@@ -1,6 +1,8 @@
-# Build dist\CFOPCoach\CFOPCoach.exe (Windows, needs the .venv with pyinstaller + pywebview installed)
+# Build dist\CFOPCoach\CFOPCoach.exe (folder) or, with -OneFile, a single dist\CFOPCoach.exe (Windows, needs the .venv with pyinstaller + pywebview)
+param([switch]$OneFile)
 Set-Location $PSScriptRoot
-& .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed --name CFOPCoach `
+$mode = if ($OneFile) { '--onefile' } else { '--onedir' }
+& .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed $mode --name CFOPCoach `
   --add-data "data\cfop_dataset.json;data" --add-data "web;web" `
   --collect-submodules uvicorn --collect-submodules webview --hidden-import twophase.defs `
   desktop.py

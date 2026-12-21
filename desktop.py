@@ -12,9 +12,10 @@ os.environ.setdefault("CFOP_DESKTOP", "1")
 def _unblock_downloaded_files() -> None:
     """A zip downloaded from the internet marks every file 'from the internet' (Zone.Identifier); .NET then refuses to load
     pythonnet's DLL and the window never opens. Clear the mark on our own files before importing the window library."""
-    if os.name != "nt" or not getattr(sys, "frozen", False):
+    base = getattr(sys, "_MEIPASS", None)          # the app's own bundled files only (never the folder the exe sits in)
+    if os.name != "nt" or not getattr(sys, "frozen", False) or not base:
         return
-    for root, _dirs, files in os.walk(os.path.dirname(sys.executable)):
+    for root, _dirs, files in os.walk(base):
         for f in files:
             try:
                 os.remove(os.path.join(root, f) + ":Zone.Identifier")
