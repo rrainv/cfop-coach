@@ -1,0 +1,27 @@
+# CFOP Coach
+
+An offline desktop trainer for **OLL, PLL, F2L, Cross** and **3BLD**, built around one rule: *every algorithm is checked by an exact 3D cube
+simulator before it reaches the dataset* (939 algs, 0 unverified, no leading `y` rotations).
+
+- **Learn:** OLL/PLL/F2L case browser with 2D and 2-sided diagrams, colour-coded triggers, lookalike comparator, 3-part recognition cues,
+  recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, tier filter for your own plan.
+- **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits.
+- **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill.
+- **Scrambles:** case-targeted (OLL/PLL/F2L/last layer) and random-state 3x3 (Kociemba two-phase).
+
+## Run
+```
+python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m pipeline.fetch_raw      # once: fetch the PLL/F2L source pages (personal use)
+.venv\Scripts\python -m pipeline                # rebuild data/cfop_dataset.json (aborts on any unverified alg)
+.venv\Scripts\python desktop.py                 # native window   |   run_dev.py -> http://localhost:8765
+.venv\Scripts\python -m pytest                  # 600+ tests
+powershell -File build_desktop.ps1              # dist\CFOPCoach\CFOPCoach.exe
+```
+User data lives in `%APPDATA%\CFOPCoach` (the exe) or `data/` (dev). Random-state tables are built once on first run in a separate
+low-priority process (30+ min); until then scrambles are random-move and labelled so.
+
+## Licence and data
+GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3). The PLL/F2L algorithms come from SpeedCubeDB pages fetched for personal
+use (robots.txt: `ai-train=no, use=reference`); this repo is private for that reason. Check their terms before making it public.
+csTimer (GPLv3) was only a source of ideas; no code was copied.

@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+fsrs>=6
+RubikTwoPhase
+pywebview
+pytest
+httpx2
+pyinstaller

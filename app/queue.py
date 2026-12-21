@@ -1,0 +1,113 @@
+"""Adaptive scheduling: composite priority and the daily session (pure functions)."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from fractions import Fraction
+
+TWO_LOOK = {"oll": 4.0, "pll": 4.5, "f2l": 3.0}      # configurable 2-look fallback (s)
+TARGET = {"oll": 1.2, "pll": 1.3, "f2l": 1.0}        # target recog+exec time (s)
+DEFAULT_SETTINGS = {"two_look_oll": 4.0, "two_look_pll": 4.5, "two_look_f2l": 3.0, "target_oll": 1.2, "target_pll": 1.3,
+                    "target_f2l": 1.0, "new_per_day": 3, "daily_goal": 20, "hold_to_start": False, "bld_method": "op", "simple_mode": True,
+                    "bld_corner_buffer": "A", "bld_edge_buffer": "B", "bld_corner_scheme": "ABCDEFGHIJKLMNOPQRSTUVWX",
+                    "bld_edge_scheme": "ABCDEFGHIJKLMNOPQRSTUVWX", "bld_top": "W", "bld_front": "G"}
+KNOWN = {"comfortable", "mastered"}
+SHAKY = {"learning", "shaky"}
+TOTAL = {"oll": 216, "pll": 72, "f2l": 1}
+
+
+def configure(cfg: dict) -> None:
+    """Apply user settings to the scheduling constants."""
+    for st in ("oll", "pll", "f2l"):
+        TWO_LOOK[st] = float(cfg.get(f"two_look_{st}", TWO_LOOK[st]))
+        TARGET[st] = float(cfg.get(f"target_{st}", TARGET[st]))
+
+
+def initial_status(stage: str, case: dict) -> str:
+    return "comfortable" if stage == "oll" and case.get("suggested_tier") == 0 else "unseen"
+
+
+def est_time(stage: str, st: dict) -> float:
+    t = st.get("telemetry", {}).get("total_ms", [])
+    if st["status"] in KNOWN and t:
+        return sum(t[-10:]) / len(t[-10:]) / 1000
+    if st["status"] in KNOWN:
+        return TARGET[stage] + 0.8
+    return TWO_LOOK[stage]
+
+
+def prob(case: dict) -> float:
+    return float(Fraction(case["prob"])) if "prob" in case else 1 / 41
+
+
+def known_triggers(cases: dict, states: dict) -> set[str]:
+    out: set[str] = set()
+    for key, c in cases.items():
+        if states[key]["status"] in KNOWN:
+            idx = min(states[key]["active_alg"], len(c["algs"]) - 1)
+            out.update(c["algs"][idx].get("triggers", []))
+    return out
+
+
+def readiness(case: dict, known: set[str]) -> float:
+    trig = case["algs"][0].get("triggers", [])
+    return 1.0 if not trig else sum(t in known for t in trig) / len(trig)
+
+
+def priority(stage: str, case: dict, st: dict, known: set[str]) -> float:
+    p = prob(case) * 216  # scale so numbers are readable
+    roi = p * max(0.0, est_time(stage, st) - TARGET[stage])
+    if st["status"] == "suspended":
+        return -1.0
+    boost = 1.0
+    if st["status"] in SHAKY:
+        boost += 1.5
+    if st["comfort"] <= 2:
+        boost += 0.75 * (3 - st["comfort"])
+    if st["status"] == "unseen":
+        boost += readiness(case, known)
+    boost += min(st.get("lapses", 0), 5) * 0.2
+    return roi * boost
+
+
+def is_due(st: dict, now: datetime) -> bool:
+    if not st.get("due"):
+        return False
+    return datetime.fromisoformat(st["due"]) <= now
+
+
+def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusions: list[dict],
+                  now: datetime | None = None, new_n: int = 3, new_stage: str = "oll") -> list[dict]:
+    """stage_cases/states keyed by 'stage:case_id'."""
+    now = now or datetime.now(timezone.utc)
+    items: list[dict] = []
+    used: set[str] = set()
+
+    def add(kind: str, key: str, reason: str):
+        if key in used:
+            return
+        used.add(key)
+        stage, cid = key.split(":", 1)
+        items.append({"kind": kind, "stage": stage, "case_id": cid, "reason": reason})
+
+    live = {k: s for k, s in states.items() if s["status"] != "suspended"}
+    for k, s in sorted(live.items(), key=lambda kv: kv[1]["due"] or ""):
+        if is_due(s, now) and s["status"] not in SHAKY:
+            add("overdue", k, "FSRS review due")
+    known = {st: known_triggers({k: c for k, c in stage_cases.items() if k.startswith(st + ":")}, states)
+             for st in TOTAL}
+    repair = [k for k, s in live.items() if s["status"] in SHAKY or (s["comfort"] <= 2 and s["status"] != "unseen")]
+    repair.sort(key=lambda k: -priority(k.split(":")[0], stage_cases[k], states[k], known[k.split(":")[0]]))
+    for k in repair:
+        s = states[k]
+        add("repair", k, "shaky" if s["status"] in SHAKY else f"low comfort ({s['comfort']}/5)")
+    for c in sorted(confusions, key=lambda c: -c["count"]):
+        if c["count"] >= 2:
+            a, b = f"{c['stage']}:{c['a']}", f"{c['stage']}:{c['b']}"
+            if a in live and b in live:
+                add("isolation", a, f"confused with {c['b']} ×{c['count']}")
+                add("isolation", b, f"confused with {c['a']} ×{c['count']}")
+    unseen = [k for k, s in live.items() if k.startswith(new_stage + ":") and s["status"] == "unseen"]
+    unseen.sort(key=lambda k: -priority(new_stage, stage_cases[k], states[k], known[new_stage]))
+    for k in unseen[:new_n]:
+        add("new", k, "highest ROI + trigger-ready")
+    return items

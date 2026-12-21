@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CFOP Coach</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">CFOP<b>Coach</b></div>
+  <nav id="tabs" role="tablist">
+    <button data-tab="oll" class="on">OLL <i id="n-oll"></i></button>
+    <button data-tab="pll">PLL <i id="n-pll"></i></button>
+    <button data-tab="f2l">F2L <i id="n-f2l"></i></button>
+    <button data-tab="cross">Cross</button>
+    <button data-tab="timer">Timer</button>
+    <button data-tab="bld">BLD</button>
+    <button data-tab="learn">Learn</button>
+    <button data-tab="session">Today</button>
+    <button data-tab="stats">Stats</button>
+  </nav>
+  <div class="grow"></div>
+  <button id="startSession" class="primary" title="Build today's adaptive queue">Start Today's Session</button>
+  <button id="viewMode" title="Toggle 2D / 2-sided diagrams">2-sided</button>
+  <button id="help" title="Keyboard help (?)">?</button>
+  <button id="cog" title="Settings">⚙</button>
+  <button id="theme" title="Toggle theme">◐</button>
+  <button id="export" title="Download a full backup">Backup</button>
+  <button id="import" title="Import a CFOP Coach backup or an oll_trainer_v4 backup">Import</button>
+  <input type="file" id="importFile" accept=".json" hidden>
+</header>
+
+<section id="legend" class="legend"></section>
+
+<main id="view"></main>
+
+<div id="modal" class="modal" hidden><div class="modal-box" role="dialog" aria-modal="true"></div></div>
+<div id="pop" class="pop" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

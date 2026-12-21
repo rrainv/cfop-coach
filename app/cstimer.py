@@ -1,0 +1,63 @@
+"""Parse csTimer exports (JSON export file or a plain list of times) into our solve records."""
+from __future__ import annotations
+
+import json
+import re
+
+SCR_EVENT = {"333": "3x3", "333ni": "3bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "444wca": "4x4"}
+
+
+def _time_to_ms(tok: str) -> float:
+    m = re.fullmatch(r"(?:(\d+):)?(\d+(?:\.\d+)?)", tok)
+    if not m:
+        raise ValueError(f"bad time {tok!r}")
+    return round(((int(m.group(1)) * 60) if m.group(1) else 0) * 1000 + float(m.group(2)) * 1000, 1)
+
+
+def parse_text(text: str) -> list[dict]:
+    """One solve per line: '12.34', '1:02.50', '12.34+' (+2), 'DNF', optionally followed by a scramble."""
+    out = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        tok = re.sub(r"^\d+[.)]\s+", "", line).split()[0] if re.match(r"^\d+[.)]\s+\S", line) else line.split()[0]
+        pen = ""
+        if tok.upper().startswith("DNF"):
+            m = re.search(r"\(([\d:.]+)\)", line)
+            out.append({"time_ms": _time_to_ms(m.group(1)) if m else 0.0, "penalty": "DNF", "scramble": None, "note": "", "ts": None})
+            continue
+        if tok.endswith("+"):
+            tok, pen = tok[:-1], "+2"
+        try:
+            ms = _time_to_ms(tok)
+        except ValueError:
+            continue
+        out.append({"time_ms": ms - (2000 if pen else 0), "penalty": pen, "scramble": None, "note": "", "ts": None})
+    return out
+
+
+def parse_json(data: dict) -> list[dict]:
+    """-> [{'name', 'event', 'solves': [...]}] for every sessionN in a csTimer export."""
+    props = {}
+    try:
+        props = json.loads(data.get("properties", {}).get("sessionData", "{}")) if isinstance(data.get("properties"), dict) else {}
+    except (TypeError, ValueError):
+        props = {}
+    sessions = []
+    for key in sorted((k for k in data if re.fullmatch(r"session\d+", k)), key=lambda k: int(k[7:])):
+        n = key[7:]
+        meta = props.get(n, {})
+        scr = (meta.get("opt") or {}).get("scrType", "333")
+        solves = []
+        for s in data[key]:
+            try:
+                (pen, t), scramble = s[0][:2], s[1] if len(s) > 1 else None
+            except (TypeError, ValueError, IndexError):
+                continue
+            penalty = "DNF" if pen == -1 else "+2" if pen == 2000 else ""
+            solves.append({"time_ms": float(t), "penalty": penalty, "scramble": scramble or None,
+                           "note": (s[2] if len(s) > 2 and isinstance(s[2], str) else ""),
+                           "ts": s[3] if len(s) > 3 else None})
+        sessions.append({"name": str(meta.get("name", n)), "event": SCR_EVENT.get(scr, "free"), "solves": solves})
+    return sessions

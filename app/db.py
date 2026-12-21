@@ -1,0 +1,98 @@
+"""SQLite (WAL) persistence."""
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS case_state(
+  stage TEXT NOT NULL, case_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'unseen', comfort INTEGER NOT NULL DEFAULT 3,
+  active_alg INTEGER NOT NULL DEFAULT 0, custom_algs TEXT NOT NULL DEFAULT '[]',
+  fsrs_json TEXT, lapses INTEGER NOT NULL DEFAULT 0, reps INTEGER NOT NULL DEFAULT 0,
+  due TEXT, telemetry TEXT NOT NULL DEFAULT '{}', updated TEXT,
+  PRIMARY KEY(stage, case_id));
+CREATE TABLE IF NOT EXISTS review_log(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, stage TEXT, case_id TEXT, rating INTEGER,
+  recog_ms REAL, exec_ms REAL, total_ms REAL, auf_ok INTEGER, ts TEXT);
+CREATE TABLE IF NOT EXISTS confusion(
+  stage TEXT, a TEXT, b TEXT, count INTEGER NOT NULL DEFAULT 0, last_ts TEXT,
+  PRIMARY KEY(stage, a, b));
+CREATE TABLE IF NOT EXISTS solves(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL, session TEXT NOT NULL DEFAULT 'main',
+  scramble TEXT, time_ms REAL NOT NULL, penalty TEXT NOT NULL DEFAULT '',
+  splits TEXT NOT NULL DEFAULT '[]', extra TEXT NOT NULL DEFAULT '{}', note TEXT DEFAULT '', ts TEXT);
+CREATE INDEX IF NOT EXISTS solves_ev ON solves(event, session, id);
+CREATE TABLE IF NOT EXISTS bld_words(pair TEXT PRIMARY KEY, word TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+"""
+
+
+import threading
+
+
+class _Result:
+    """A fully-fetched result, so no cursor is shared between threads."""
+    def __init__(self, cur: sqlite3.Cursor):
+        self._rows = cur.fetchall() if cur.description else []
+        self.rowcount, self.lastrowid = cur.rowcount, cur.lastrowid
+        self._i = 0
+
+    def fetchone(self):
+        r = self._rows[self._i] if self._i < len(self._rows) else None
+        self._i += 1
+        return r
+
+    def fetchall(self):
+        return self._rows
+
+    def __iter__(self):
+        return iter(self._rows)
+
+
+class LockedConnection:
+    """One SQLite connection shared by FastAPI's worker threads: every statement (and every ``with con:``
+    transaction) runs under one re-entrant lock."""
+    def __init__(self, con: sqlite3.Connection):
+        self._con, self._lock = con, threading.RLock()
+
+    def execute(self, sql, params=()):
+        with self._lock:
+            return _Result(self._con.execute(sql, params))
+
+    def executescript(self, sql):
+        with self._lock:
+            self._con.executescript(sql)
+
+    def commit(self):
+        with self._lock:
+            self._con.commit()
+
+    def __enter__(self):
+        self._lock.acquire()
+        self._con.__enter__()
+        return self
+
+    def __exit__(self, *exc):
+        try:
+            return self._con.__exit__(*exc)
+        finally:
+            self._lock.release()
+
+
+def connect(path: str | Path) -> LockedConnection:
+    raw = sqlite3.connect(str(path), check_same_thread=False)
+    raw.row_factory = sqlite3.Row
+    raw.execute("PRAGMA journal_mode=WAL")
+    raw.executescript(SCHEMA)
+    return LockedConnection(raw)
+
+
+def row_to_state(r: sqlite3.Row) -> dict:
+    d = dict(r)
+    d["custom_algs"] = json.loads(d["custom_algs"])
+    d["telemetry"] = json.loads(d["telemetry"])
+    raw = d.pop("fsrs_json")
+    d["fsrs"] = json.loads(raw) if raw else None
+    return d

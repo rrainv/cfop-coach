@@ -1,0 +1,59 @@
+"""Desktop shell: runs the FastAPI app on a private localhost port inside a native WebView2 window."""
+import os
+import socket
+import sys
+import threading
+import time
+import urllib.request
+
+os.environ.setdefault("CFOP_DESKTOP", "1")
+
+if "--build-tables" in sys.argv:           # child process used by the frozen exe for the one-time table build
+    from pipeline import randstate
+    try:
+        randstate.warm()
+    finally:
+        randstate._BUILDING.unlink(missing_ok=True)
+    sys.exit(0)
+
+import uvicorn
+import webview
+
+from app.main import app
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def main() -> None:
+    port = free_port()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    threading.Thread(target=server.run, daemon=True).start()
+    url = f"http://127.0.0.1:{port}/"
+    for _ in range(100):                       # wait until the API answers
+        try:
+            urllib.request.urlopen(url + "api/scramble/status", timeout=0.5)
+            break
+        except Exception:
+            time.sleep(0.1)
+    smoke = "--smoke" in sys.argv
+    win = webview.create_window("CFOP Coach", url, width=1280, height=860, min_size=(900, 600), hidden=smoke)
+
+    def smoke_test():
+        time.sleep(3)
+        out = f"title={win.evaluate_js('document.title')} cards={win.evaluate_js(chr(100)+'ocument.querySelectorAll(\'.case-card\').length')}"
+        print("SMOKE", out)
+        if os.environ.get("CFOP_SMOKE_OUT"):          # windowed exe has no console
+            open(os.environ["CFOP_SMOKE_OUT"], "w").write(out)
+        win.destroy()
+
+    webview.start(smoke_test if smoke else None)   # blocks until the window closes
+    server.should_exit = True
+    time.sleep(0.3)
+
+
+if __name__ == "__main__":
+    main()

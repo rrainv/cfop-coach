@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+dist/
+build/
+.pytest_cache/
+.claude/
+data/user.db*
+data/twophase/
+data/raw/
+data/seed/oll_trainer_v4.html
+/_*

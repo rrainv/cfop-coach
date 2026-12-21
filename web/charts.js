@@ -1,0 +1,34 @@
+// Tiny dependency-free SVG charts.
+const sec = v => (v / 1000).toFixed(2);
+
+/** Trend chart: raw solves as dots, ao5 / ao12 / ao100 as lines. DNF (null) = red tick on the baseline. */
+export function trendChart(s, w = 760, h = 240) {
+  const n = s.times.length; if (!n) return '<div class="muted">No solves yet.</div>';
+  const all = [...s.times, ...s.ao5, ...s.ao12, ...s.ao100].filter(v => v != null);
+  const lo = Math.min(...all), hi = Math.max(...all), pad = { l: 44, r: 10, t: 10, b: 22 };
+  const x = i => pad.l + (n === 1 ? (w - pad.l - pad.r) / 2 : i * (w - pad.l - pad.r) / (n - 1));
+  const y = v => pad.t + (1 - (v - lo) / ((hi - lo) || 1)) * (h - pad.t - pad.b);
+  const line = (arr, col) => { let d = '', pen = false; arr.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; }); return d ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8"/>` : ''; };
+  const grid = [0, .25, .5, .75, 1].map(t => { const v = lo + (hi - lo) * t, yy = y(v); return `<line x1="${pad.l}" x2="${w - pad.r}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${pad.l - 4}" y="${yy + 3}" text-anchor="end" font-size="10" fill="var(--muted)">${sec(v)}</text>`; }).join('');
+  const dots = s.times.map((v, i) => v == null ? `<line x1="${x(i)}" x2="${x(i)}" y1="${h - pad.b - 8}" y2="${h - pad.b}" stroke="var(--bad)"/>` : `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2" fill="var(--muted)"/>`).join('');
+  const pbs = s.pbs.map(p => `<circle cx="${x(p.index).toFixed(1)}" cy="${y(p.time_ms).toFixed(1)}" r="4" fill="none" stroke="var(--ok)" stroke-width="1.6"><title>PB ${sec(p.time_ms)}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px">${grid}${dots}${line(s.ao100, 'var(--k-pll)')}${line(s.ao12, 'var(--k-sune)')}${line(s.ao5, 'var(--accent)')}${pbs}
+    <text x="${pad.l}" y="${h - 4}" font-size="10" fill="var(--muted)">solve 1 … ${n}</text>
+    <g font-size="10"><text x="${w - 190}" y="12" fill="var(--accent)">— ao5</text><text x="${w - 140}" y="12" fill="var(--k-sune)">— ao12</text><text x="${w - 85}" y="12" fill="var(--k-pll)">— ao100</text><text x="${w - 35}" y="12" fill="var(--ok)">◯ PB</text></g></svg>`;
+}
+
+export function histogram(times, w = 380, h = 150) {
+  const v = times.filter(t => t != null); if (v.length < 2) return '<div class="muted">Need 2+ solves.</div>';
+  const lo = Math.min(...v), hi = Math.max(...v), bins = Math.min(14, Math.max(4, Math.round(Math.sqrt(v.length)))), bw = ((hi - lo) || 1) / bins;
+  const c = Array(bins).fill(0); v.forEach(t => c[Math.min(bins - 1, Math.floor((t - lo) / bw))]++);
+  const m = Math.max(...c), cw = (w - 20) / bins;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px">${c.map((k, i) => `<rect x="${10 + i * cw}" y="${h - 20 - (h - 34) * k / m}" width="${cw - 2}" height="${(h - 34) * k / m}" fill="var(--accent)" opacity=".75"><title>${sec(lo + i * bw)}–${sec(lo + (i + 1) * bw)}s: ${k}</title></rect>`).join('')}
+    <text x="10" y="${h - 4}" font-size="10" fill="var(--muted)">${sec(lo)}</text><text x="${w - 10}" y="${h - 4}" font-size="10" text-anchor="end" fill="var(--muted)">${sec(hi)}</text></svg>`;
+}
+
+/** Sparkline of a list of ms values (per-case telemetry). */
+export function spark(vals, w = 160, h = 34) {
+  if (!vals || vals.length < 2) return '<span class="muted">not enough data</span>';
+  const lo = Math.min(...vals), hi = Math.max(...vals), x = i => 2 + i * (w - 4) / (vals.length - 1), y = v => 2 + (1 - (v - lo) / ((hi - lo) || 1)) * (h - 4);
+  return `<svg width="${w}" height="${h}"><path d="${vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')}" fill="none" stroke="var(--accent)" stroke-width="1.6"/></svg>`;
+}

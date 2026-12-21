@@ -1,0 +1,191 @@
+"""Exact 3D sticker-vector cube simulator (port of the v4 trainer's Sim3D).
+
+Coordinates: x right(+)/left(-), y up(+)/down(-), z front(+)/back(-).
+Each sticker is (position, normal, colour). Yellow is U, white D, green F,
+blue B, red R, orange L in the solved state.
+
+U-layer mask order (21 chars), matching the seed dataset:
+  0-8   U face, rows back->front (z=-1..1), cols left->right (x=-1..1)
+  9-11  B-side stickers of the U layer, x=-1..1
+  12-14 R-side, z=-1..1
+  15-17 F-side, x=-1..1
+  18-20 L-side, z=-1..1
+"""
+from __future__ import annotations
+
+import re
+from typing import Callable
+
+Vec = tuple[int, int, int]
+Sticker = tuple[Vec, Vec, str]
+
+
+def _rx(v: Vec) -> Vec: return (v[0], v[2], -v[1])
+def _rxi(v: Vec) -> Vec: return (v[0], -v[2], v[1])
+def _ry(v: Vec) -> Vec: return (-v[2], v[1], v[0])
+def _ryi(v: Vec) -> Vec: return (v[2], v[1], -v[0])
+def _rz(v: Vec) -> Vec: return (v[1], -v[0], v[2])
+def _rzi(v: Vec) -> Vec: return (-v[1], v[0], v[2])
+
+
+_MOVES: dict[str, tuple[Callable[[Vec], bool], Callable[[Vec], Vec]]] = {
+    "R": (lambda p: p[0] == 1, _rx), "L": (lambda p: p[0] == -1, _rxi),
+    "U": (lambda p: p[1] == 1, _ry), "D": (lambda p: p[1] == -1, _ryi),
+    "F": (lambda p: p[2] == 1, _rz), "B": (lambda p: p[2] == -1, _rzi),
+    "r": (lambda p: p[0] >= 0, _rx), "l": (lambda p: p[0] <= 0, _rxi),
+    "u": (lambda p: p[1] >= 0, _ry), "d": (lambda p: p[1] <= 0, _ryi),
+    "f": (lambda p: p[2] >= 0, _rz), "b": (lambda p: p[2] <= 0, _rzi),
+    "M": (lambda p: p[0] == 0, _rxi), "E": (lambda p: p[1] == 0, _ryi),
+    "S": (lambda p: p[2] == 0, _rz),
+    "x": (lambda p: True, _rx), "y": (lambda p: True, _ry), "z": (lambda p: True, _rz),
+}
+
+_TOKEN = re.compile(r"([RLUDFBMESxyzrludfb])(w)?(2'|2|3|')?")
+
+
+def parse_moves(s: str) -> list[str]:
+    """Tokenise an alg into canonical tokens like ``R``, ``U'``, ``r2``.
+
+    ``Rw`` is normalised to ``r``; ``2'`` and ``''`` forms collapse to ``2`` / ``'``.
+    """
+    clean = re.sub(r"[()\[\]]", " ", s)
+    out: list[str] = []
+    for m in _TOKEN.finditer(clean):
+        base, wide, mod = m.group(1), m.group(2), m.group(3) or ""
+        if wide:
+            base = base.lower()
+        if mod == "2'":
+            mod = "2"
+        elif mod == "3":
+            mod = "'"
+        out.append(base + mod)
+    return out
+
+
+def _split(tok: str) -> tuple[str, int]:
+    base, mod = tok[0], tok[1:]
+    return base, {"": 1, "2": 2, "'": 3}[mod]
+
+
+class Cube:
+    __slots__ = ("stickers",)
+
+    def __init__(self, stickers: list[Sticker]):
+        self.stickers = stickers
+
+    @classmethod
+    def solved(cls) -> "Cube":
+        out: list[Sticker] = []
+        faces = [((0, 1, 0), "Y"), ((0, -1, 0), "W"), ((0, 0, 1), "G"),
+                 ((0, 0, -1), "B"), ((1, 0, 0), "R"), ((-1, 0, 0), "O")]
+        for n, col in faces:
+            for x in (-1, 0, 1):
+                for y in (-1, 0, 1):
+                    for z in (-1, 0, 1):
+                        if (n[0] and x == n[0]) or (n[1] and y == n[1]) or (n[2] and z == n[2]):
+                            out.append(((x, y, z), n, col))
+        return cls(out)
+
+    def apply(self, moves: list[str] | str) -> "Cube":
+        toks = parse_moves(moves) if isinstance(moves, str) else moves
+        cur = self.stickers
+        for tok in toks:
+            base, reps = _split(tok)
+            pred, fn = _MOVES[base]
+            for _ in range(reps):
+                cur = [(fn(p), fn(n), c) if pred(p) else (p, n, c) for p, n, c in cur]
+        return Cube(cur)
+
+    # -- orientation helpers -------------------------------------------------
+    def _centre_normal(self, colour: str) -> Vec:
+        for p, n, c in self.stickers:
+            if p == n and c == colour:
+                return n
+        raise ValueError(colour)
+
+    def normalised(self) -> "Cube":
+        """Rotate so the yellow centre is on U (green F is handled in is_solved)."""
+        table = {(0, 1, 0): [], (0, -1, 0): ["x2"], (0, 0, 1): ["x"], (0, 0, -1): ["x'"],
+                 (1, 0, 0): ["z'"], (-1, 0, 0): ["z"]}
+        return self.apply(table[self._centre_normal("Y")])
+
+    def is_solved(self) -> bool:
+        """Solved up to whole-cube rotation (centres define the colours)."""
+        s = self.normalised()
+        table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
+        s = s.apply(table[s._centre_normal("G")])
+        face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "R", (-1, 0, 0): "O",
+                (0, 1, 0): "Y"}
+        return all(c == face[n] for p, n, c in s.stickers)
+
+    def u_layer_solved_below(self) -> bool:
+        """Yellow on top and the two bottom layers solved (what an OLL alg must leave)."""
+        s = self.normalised()
+        table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
+        s = s.apply(table[s._centre_normal("G")])
+        face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "R", (-1, 0, 0): "O"}
+        for p, n, c in s.stickers:
+            if n[1] == 1 and p[1] == 1 and c != "Y":
+                return False
+            if p[1] <= 0 and c != face[n]:
+                return False
+        return True
+
+    def u_layer_mask(self) -> str:
+        s = self.normalised()
+        m = {(p, n): c for p, n, c in s.stickers}
+        bit = lambda p, n: "1" if m.get((p, n)) == "Y" else "0"
+        out = ""
+        for z in (-1, 0, 1):
+            for x in (-1, 0, 1):
+                out += bit((x, 1, z), (0, 1, 0))
+        for x in (-1, 0, 1):
+            out += bit((x, 1, -1), (0, 0, -1))
+        for z in (-1, 0, 1):
+            out += bit((1, 1, z), (1, 0, 0))
+        for x in (-1, 0, 1):
+            out += bit((x, 1, 1), (0, 0, 1))
+        for z in (-1, 0, 1):
+            out += bit((-1, 1, z), (-1, 0, 0))
+        return out
+
+    def f2l_solved(self) -> bool:
+        """Cross + all four F2L slots solved (U layer unconstrained)."""
+        s = self.normalised()
+        table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
+        s = s.apply(table[s._centre_normal("G")])
+        face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "R", (-1, 0, 0): "O"}
+        return all(c == face[n] for p, n, c in s.stickers if p[1] <= 0)
+
+    def view27(self) -> str:
+        """U, F, R faces (9 colours each) with yellow up / green front. Faces read as seen from outside:
+        U rows back->front, F and R rows top->bottom; F cols left->right, R cols front->back."""
+        s = self.normalised()
+        table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
+        s = s.apply(table[s._centre_normal("G")])
+        m = {(p, n): c for p, n, c in s.stickers}
+        out = ""
+        for z in (-1, 0, 1):
+            out += "".join(m[((x, 1, z), (0, 1, 0))] for x in (-1, 0, 1))
+        for y in (1, 0, -1):
+            out += "".join(m[((x, y, 1), (0, 0, 1))] for x in (-1, 0, 1))
+        for y in (1, 0, -1):
+            out += "".join(m[((1, y, z), (1, 0, 0))] for z in (1, 0, -1))
+        return out
+
+    def facelets(self) -> str:
+        """Kociemba facelet string (URFDLB order) of the yellow-up / green-front orientation."""
+        s = self.normalised()
+        table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
+        s = s.apply(table[s._centre_normal("G")])
+        m = {(p, n): c for p, n, c in s.stickers}
+        letter = {"Y": "U", "R": "R", "G": "F", "W": "D", "O": "L", "B": "B"}
+        rng = (-1, 0, 1)
+        out = []
+        out += [m[((x, 1, z), (0, 1, 0))] for z in rng for x in rng]                       # U
+        out += [m[((1, y, z), (1, 0, 0))] for y in (1, 0, -1) for z in (1, 0, -1)]          # R
+        out += [m[((x, y, 1), (0, 0, 1))] for y in (1, 0, -1) for x in rng]                 # F
+        out += [m[((x, -1, z), (0, -1, 0))] for z in (1, 0, -1) for x in rng]               # D
+        out += [m[((-1, y, z), (-1, 0, 0))] for y in (1, 0, -1) for z in rng]               # L
+        out += [m[((x, y, -1), (0, 0, -1))] for y in (1, 0, -1) for x in (1, 0, -1)]        # B
+        return "".join(letter[c] for c in out)

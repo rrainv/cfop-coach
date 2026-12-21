@@ -1,0 +1,623 @@
+"""FastAPI app: serves the verified dataset, per-case state, FSRS reviews and the daily session."""
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import Body, FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from fsrs import Card, Rating, Scheduler
+
+from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
+from pipeline import bld as bld_mod, loops as loops_mod
+from pipeline.oll import verify_alg
+from pipeline.pll import verify_f2l_alg, verify_pll_alg
+
+from . import cstimer, queue, stats as st_mod
+from .db import connect, row_to_state
+
+from pipeline.paths import bundle_root, user_dir
+
+ROOT = bundle_root()
+DATA = json.loads((ROOT / "data/cfop_dataset.json").read_text("utf-8"))
+CASES = {f"{s}:{c['id']}": c for s, cs in DATA["stages"].items() for c in cs}
+STATUSES = {"unseen", "learning", "shaky", "comfortable", "mastered", "suspended"}
+V4_STATUS = {"new": "unseen", "learning": "learning", "shaky": "shaky", "comfortable": "comfortable",
+             "mastered": "mastered", "suspended": "suspended"}
+
+app = FastAPI(title="CFOP Trainer")
+
+
+@app.on_event("startup")
+def _warm_cross_table():
+    """Build the 190k-state cross table in the background so the first Cross Lab scramble is instant."""
+    import threading
+    from pipeline.cross import _table
+    threading.Thread(target=_table, daemon=True).start()
+    from pipeline import randstate
+    if not os.environ.get("CFOP_NO_RANDSTATE"):
+        randstate.start_background()   # first run builds tables in a separate low-priority process (one time)
+con = connect(os.environ.get("CFOP_DB", user_dir() / "user.db"))
+sched = Scheduler()
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _ensure(key: str) -> None:
+    stage, cid = key.split(":", 1)
+    con.execute("INSERT OR IGNORE INTO case_state(stage,case_id,status,updated) VALUES(?,?,?,?)",
+                (stage, cid, queue.initial_status(stage, CASES.get(key, {})), _now().isoformat()))
+
+
+def _states() -> dict[str, dict]:
+    for k in CASES:
+        _ensure(k)
+    con.commit()
+    return {f"{r['stage']}:{r['case_id']}": row_to_state(r) for r in con.execute("SELECT * FROM case_state")
+            if f"{r['stage']}:{r['case_id']}" in CASES}
+
+
+def _state_of(stage: str, case_id: str) -> dict:
+    return row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone())
+
+
+def _key(stage: str, case_id: str) -> str:
+    key = f"{stage}:{case_id}"
+    if stage == "bld" and re.fullmatch(r"[A-Z]{2}", case_id) and case_id[0] != case_id[1]:
+        return key                                   # letter pairs are virtual cases (FSRS-scheduled)
+    if key not in CASES:
+        raise HTTPException(404, f"unknown case {key}")
+    return key
+
+
+@app.get("/api/dataset")
+def dataset():
+    return FileResponse(ROOT / "data/cfop_dataset.json", media_type="application/json")
+
+
+@app.get("/api/state")
+def state():
+    return _states()
+
+
+@app.put("/api/state/{stage}/{case_id}")
+def set_state(stage: str, case_id: str, body: dict = Body(...)):
+    key = _key(stage, case_id)
+    _ensure(key)
+    sets, vals = [], []
+    if "status" in body:
+        if body["status"] not in STATUSES:
+            raise HTTPException(422, "bad status")
+        sets.append("status=?"); vals.append(body["status"])
+        # demotion / re-entry: make sure the case has an FSRS card so it is scheduled right away
+        if body["status"] in queue.SHAKY | {"unseen"}:
+            sets.append("due=?"); vals.append(_now().isoformat())
+    if "comfort" in body:
+        c = int(body["comfort"])
+        if not 1 <= c <= 5:
+            raise HTTPException(422, "comfort 1..5")
+        sets.append("comfort=?"); vals.append(c)
+    if "active_alg" in body:
+        sets.append("active_alg=?"); vals.append(int(body["active_alg"]))
+    if sets:
+        sets.append("updated=?"); vals.append(_now().isoformat())
+        con.execute(f"UPDATE case_state SET {','.join(sets)} WHERE stage=? AND case_id=?", (*vals, stage, case_id))
+        con.commit()
+    return _state_of(stage, case_id)
+
+
+@app.post("/api/review")
+def review(body: dict = Body(...)):
+    key = _key(body["stage"], str(body["case_id"]))
+    _ensure(key)
+    row = row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?",
+                                   (body["stage"], str(body["case_id"]))).fetchone())
+    rating = Rating(int(body.get("rating", 3)))
+    card = Card.from_dict(row["fsrs"]) if row["fsrs"] else Card()
+    card, _log = sched.review_card(card, rating)
+    tel = row["telemetry"]
+    for k in ("recog_ms", "exec_ms", "total_ms"):
+        if body.get(k) is not None:
+            tel.setdefault(k, []).append(float(body[k]))
+            tel[k] = tel[k][-50:]
+    lapses = row["lapses"] + (1 if rating == Rating.Again else 0)
+    status = row["status"]
+    if rating == Rating.Again and status in queue.KNOWN:
+        status = "shaky"
+    elif status in ("unseen",):
+        status = "learning"
+    con.execute("UPDATE case_state SET fsrs_json=?, due=?, reps=reps+1, lapses=?, telemetry=?, status=?, updated=? "
+                "WHERE stage=? AND case_id=?",
+                (json.dumps(card.to_dict(), default=str), card.due.isoformat(), lapses, json.dumps(tel), status,
+                 _now().isoformat(), body["stage"], str(body["case_id"])))
+    con.execute("INSERT INTO review_log(stage,case_id,rating,recog_ms,exec_ms,total_ms,auf_ok,ts) VALUES(?,?,?,?,?,?,?,?)",
+                (body["stage"], str(body["case_id"]), int(rating), body.get("recog_ms"), body.get("exec_ms"),
+                 body.get("total_ms"), body.get("auf_ok"), _now().isoformat()))
+    if body.get("confused_with") is not None:
+        a, b = str(body["case_id"]), str(body["confused_with"])
+        con.execute("INSERT INTO confusion(stage,a,b,count,last_ts) VALUES(?,?,?,1,?) "
+                    "ON CONFLICT(stage,a,b) DO UPDATE SET count=count+1,last_ts=excluded.last_ts",
+                    (body["stage"], min(a, b), max(a, b), _now().isoformat()))
+    con.commit()
+    return _state_of(body["stage"], str(body["case_id"]))
+
+
+@app.post("/api/custom_alg/{stage}/{case_id}")
+def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
+    key = _key(stage, case_id)
+    c, alg = CASES[key], body.get("alg", "")
+    if stage == "oll":
+        r = verify_alg(c["fixed_setup"], alg)
+    elif stage == "pll":
+        r = verify_pll_alg(c["setup"], alg)
+    else:
+        r = verify_f2l_alg(c["setup"], alg)
+    if not r.ok:
+        raise HTTPException(422, f"alg rejected by simulator: {r.reason}")
+    _ensure(key)
+    cur = _state_of(stage, case_id)["custom_algs"]
+    if r.alg not in cur:
+        cur.append(r.alg)
+    con.execute("UPDATE case_state SET custom_algs=? WHERE stage=? AND case_id=?", (json.dumps(cur), stage, case_id))
+    con.commit()
+    return {"alg": r.alg, "custom_algs": cur}
+
+
+@app.get("/api/session")
+def session(new_n: int | None = None, new_stage: str = "oll"):
+    new_n = _settings()["new_per_day"] if new_n is None else new_n
+    sts = _states()
+    conf = [dict(r) for r in con.execute("SELECT * FROM confusion")]
+    items = queue.daily_session(CASES, sts, conf, _now(), new_n, new_stage)
+    items.append({"kind": "warmup", "stage": "cross", "case_id": "easy-cross", "reason": "5-min Easy Cross burst"})
+    return items
+
+
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words")
+
+
+@app.get("/api/export")
+def export_all():
+    return {"format": "cfop-coach-backup", "version": 1, "exported": _now().isoformat(),
+            **{t: [dict(r) for r in con.execute(f"SELECT * FROM {t}")] for t in BACKUP_TABLES}}
+
+
+@app.post("/api/import/backup")
+def import_backup(body: dict = Body(...)):
+    if body.get("format") != "cfop-coach-backup":
+        raise HTTPException(422, "not a CFOP Coach backup")
+    counts = {}
+    with con:
+        for t in BACKUP_TABLES:
+            rows = body.get(t, [])
+            con.execute(f"DELETE FROM {t}")
+            for r in rows:
+                cols = ",".join(r)
+                con.execute(f"INSERT INTO {t}({cols}) VALUES({','.join('?' * len(r))})", list(r.values()))
+            counts[t] = len(rows)
+    return counts
+
+
+@app.get("/api/confusions")
+def confusions():
+    return [dict(r) for r in con.execute("SELECT stage,a,b,count,last_ts FROM confusion ORDER BY count DESC LIMIT 30")]
+
+
+@app.get("/api/stats")
+def stats():
+    sts = _states()
+    out = {}
+    for stage in ("oll", "pll"):
+        et = 0.0
+        for k, c in CASES.items():
+            if k.startswith(stage + ":"):
+                et += queue.prob(c) * queue.est_time(stage, sts[k])
+        out[f"E_T_{stage}"] = round(et, 3)
+    known = {s: queue.known_triggers({k: c for k, c in CASES.items() if k.startswith(s + ":")}, sts)
+             for s in ("oll", "pll", "f2l")}
+    rank = []
+    for k, c in CASES.items():
+        s = k.split(":")[0]
+        if s in ("oll", "pll"):
+            gain = queue.prob(c) * max(0.0, queue.est_time(s, sts[k]) - queue.TARGET[s])
+            rank.append({"stage": s, "case_id": str(c["id"]), "gain_ms": round(gain * 1000, 1),
+                         "priority": round(queue.priority(s, c, sts[k], known[s]), 3)})
+    rank.sort(key=lambda r: -r["priority"])
+    out["top_roi"] = rank[:10]
+    return out
+
+
+@app.post("/api/import/v4")
+def import_v4(body: dict = Body(...)):
+    imported, skipped = 0, []
+    for cid, status in body.get("status", {}).items():
+        key = f"oll:{cid}"
+        if key not in CASES:
+            skipped.append(cid)
+            continue
+        _ensure(key)
+        con.execute("UPDATE case_state SET status=?, active_alg=?, custom_algs=? WHERE stage='oll' AND case_id=?",
+                    (V4_STATUS.get(status, "unseen"), int(body.get("selectedAlg", {}).get(cid, 0)),
+                     json.dumps([a["alg"] if isinstance(a, dict) else a for a in body.get("customAlgs", {}).get(cid, [])]),
+                     str(cid)))
+        st = body.get("stats", {}).get(cid, {})
+        if st.get("times"):
+            tel = {"total_ms": st["times"][-50:], "recog_ms": st.get("recogTimes", [])[-50:],
+                   "exec_ms": st.get("execTimes", [])[-50:]}
+            con.execute("UPDATE case_state SET telemetry=? WHERE stage='oll' AND case_id=?", (json.dumps(tel), str(cid)))
+        imported += 1
+    for k, n in body.get("confusions", {}).items():
+        try:
+            a, b = k.split("-")
+        except ValueError:
+            continue
+        con.execute("INSERT OR REPLACE INTO confusion(stage,a,b,count,last_ts) VALUES('oll',?,?,?,?)",
+                    (min(a, b), max(a, b), int(n), _now().isoformat()))
+    con.commit()
+    return {"imported": imported, "skipped": skipped}
+
+
+# ---------------- timer / cross lab ----------------
+EVENTS = {"cross", "oll", "pll", "f2l", "lastlayer", "3x3", "3bld", "3bld-memo", "free"}
+
+
+@app.get("/api/cross/scramble")
+def cross_scramble(n: int = 4, face: str = "D", count: int = 1):
+    if face not in ("D", "U") or not 0 <= n <= 8:
+        raise HTTPException(422, "face D|U, n 0..8")
+    return [easy_cross(n, face) for _ in range(min(count, 10))]
+
+
+@app.get("/api/cross/solve")
+def cross_solve(scramble: str, face: str = "D"):
+    try:
+        return {"length": cross_length(scramble, face), "solutions": cross_solutions(scramble, face, 8)}
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/api/scramble")
+def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None, pll: str | None = None):
+    """3x3/3bld: random-state when the two-phase tables are ready, else random-move (flagged).
+    oll/pll/f2l/ll: case-targeted scrambles from the verified catalogue (random weighted case if none given)."""
+    import random
+    from pipeline import randstate, scrambles as sc
+    rng = random.Random()
+    try:
+        if event == "oll":
+            r = sc.oll_scramble(case or sc.weighted_case("oll", rng), rng)
+        elif event == "pll":
+            r = sc.pll_scramble(case or sc.weighted_case("pll", rng), rng)
+        elif event == "f2l":
+            r = sc.f2l_scramble(case or sc.weighted_case("f2l", rng), rng)
+        elif event == "ll":
+            r = sc.ll_scramble(oll or sc.weighted_case("oll", rng), pll or sc.weighted_case("pll", rng), rng)
+        else:
+            if randstate.ready():
+                r = randstate.random_state_scramble()
+                s = r["scramble"]
+                rs = True
+            else:
+                s, rs = random_scramble(rng, 25 if event == "3bld" else 20), False
+            if event == "3bld":
+                s = f"{random.choice(['', 'x', 'x2', 'x', 'z', 'z'])} {random.choice(['', 'y', 'y2', 'y'])} {s}".strip()
+            return {"event": event, "scramble": " ".join(s.split()), "random_state": rs}
+    except StopIteration:
+        raise HTTPException(404, "unknown case")
+    return {"event": event, "scramble": r["scramble"], "random_state": False, "case_scramble": True,
+            "solution": r.get("solution"), "case": r.get("case"), "oll": r.get("oll"), "pll": r.get("pll")}
+
+
+@app.get("/api/scramble/status")
+def scramble_status():
+    from pipeline import randstate
+    return {"random_state_ready": randstate.ready()}
+
+
+@app.post("/api/solves")
+def add_solve(body: dict = Body(...)):
+    ev = body.get("event", "free")
+    cur = con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,splits,extra,ts) VALUES(?,?,?,?,?,?,?,?)",
+                      (ev, body.get("session", "main"), body.get("scramble"), float(body["time_ms"]),
+                       body.get("penalty", ""), json.dumps(body.get("splits", [])), json.dumps(body.get("extra", {})),
+                       _now().isoformat()))
+    con.commit()
+    return {"id": cur.lastrowid, **_solve_stats(ev, body.get("session", "main"))}
+
+
+def _solve_stats(event: str, session: str) -> dict:
+    rows = con.execute("SELECT id,time_ms,penalty FROM solves WHERE event=? AND session=? ORDER BY id", (event, session)).fetchall()
+    return {"stats": st_mod.summary([(r["time_ms"], r["penalty"]) for r in rows])}
+
+
+@app.get("/api/solves")
+def list_solves(event: str, session: str = "main", limit: int = 50):
+    rows = con.execute("SELECT * FROM solves WHERE event=? AND session=? ORDER BY id DESC LIMIT ?", (event, session, limit)).fetchall()
+    out = []
+    for r in rows:
+        d = dict(r); d["splits"] = json.loads(d["splits"]); d["extra"] = json.loads(d["extra"]); out.append(d)
+    return {"solves": out, **_solve_stats(event, session)}
+
+
+@app.get("/api/sessions")
+def sessions(event: str):
+    rows = con.execute("SELECT session, COUNT(*) n, MAX(id) last FROM solves WHERE event=? GROUP BY session ORDER BY last DESC", (event,)).fetchall()
+    names = [r["session"] for r in rows]
+    if "main" not in names:
+        names.append("main")
+    return {"sessions": [{"name": r["session"], "count": r["n"]} for r in rows] + ([{"name": "main", "count": 0}] if "main" not in [r["session"] for r in rows] else [])}
+
+
+@app.get("/api/solves/series")
+def series(event: str, session: str = "main", limit: int = 5000):
+    rows = con.execute("SELECT id,time_ms,penalty,ts FROM solves WHERE event=? AND session=? ORDER BY id DESC LIMIT ?", (event, session, limit)).fetchall()[::-1]
+    eff = [st_mod.effective(r["time_ms"], r["penalty"]) for r in rows]
+    pb, best = [], None
+    for i, v in enumerate(eff):
+        if v is not None and (best is None or v < best):
+            best = v
+            pb.append({"index": i, "time_ms": v, "ts": rows[i]["ts"]})
+    return {"ids": [r["id"] for r in rows], "times": eff, "ao5": st_mod.rolling(eff, 5), "ao12": st_mod.rolling(eff, 12),
+            "ao100": st_mod.rolling(eff, 100), "pbs": pb, **_solve_stats(event, session)}
+
+
+@app.post("/api/import/cstimer")
+def import_cstimer(body: dict = Body(...)):
+    """body: {data: <csTimer JSON export object | text of times>, event?: str, session?: str}.
+    JSON exports create one session per csTimer session (prefixed 'cs:'); text goes into one session."""
+    data, ev = body.get("data"), body.get("event")
+    if isinstance(data, str):
+        try:
+            data = json.loads(data)
+        except ValueError:
+            pass
+    groups = (cstimer.parse_json(data) if isinstance(data, dict)
+              else [{"name": body.get("session", "imported"), "event": ev or "3x3", "solves": cstimer.parse_text(str(data or ""))}])
+    summary = []
+    with con:
+        for g in groups:
+            event = ev or g["event"]
+            name = (body.get("session") or ("cs:" + g["name"])) if isinstance(data, dict) else g["name"]
+            for sv in g["solves"]:
+                con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES(?,?,?,?,?,?,?)",
+                            (event, name, sv["scramble"], sv["time_ms"], sv["penalty"], sv["note"],
+                             datetime.fromtimestamp(sv["ts"], timezone.utc).isoformat() if isinstance(sv["ts"], (int, float)) else _now().isoformat()))
+            summary.append({"event": event, "session": name, "count": len(g["solves"])})
+    if not any(x["count"] for x in summary):
+        raise HTTPException(422, "no solves found in that data")
+    return {"imported": summary}
+
+
+@app.delete("/api/sessions/{event}/{name}")
+def delete_session(event: str, name: str):
+    n = con.execute("DELETE FROM solves WHERE event=? AND session=?", (event, name)).rowcount
+    con.commit()
+    return {"deleted": n}
+
+
+@app.patch("/api/solves/{sid}")
+def patch_solve(sid: int, body: dict = Body(...)):
+    if body.get("penalty", "") not in ("", "+2", "DNF"):
+        raise HTTPException(422, "penalty '', '+2' or 'DNF'")
+    con.execute("UPDATE solves SET penalty=?, note=COALESCE(?,note) WHERE id=?", (body.get("penalty", ""), body.get("note"), sid))
+    con.commit()
+    r = con.execute("SELECT event,session FROM solves WHERE id=?", (sid,)).fetchone()
+    if not r:
+        raise HTTPException(404, "no such solve")
+    return _solve_stats(r["event"], r["session"])
+
+
+@app.delete("/api/solves/{sid}")
+def del_solve(sid: int):
+    r = con.execute("SELECT event,session FROM solves WHERE id=?", (sid,)).fetchone()
+    if not r:
+        raise HTTPException(404, "no such solve")
+    con.execute("DELETE FROM solves WHERE id=?", (sid,)); con.commit()
+    return _solve_stats(r["event"], r["session"])
+
+
+# ---------------- settings / today / focus / loops / audit ----------------
+def _settings() -> dict:
+    cfg = dict(queue.DEFAULT_SETTINGS)
+    for r in con.execute("SELECT key,value FROM settings"):
+        if r["key"] in cfg:
+            cfg[r["key"]] = json.loads(r["value"])
+    return cfg
+
+
+queue.configure(_settings())
+
+
+@app.get("/api/settings")
+def get_settings():
+    return _settings()
+
+
+@app.put("/api/settings")
+def put_settings(body: dict = Body(...)):
+    defaults = queue.DEFAULT_SETTINGS
+    with con:
+        for k, v in body.items():
+            if k not in defaults or type(v) is not type(defaults[k]) and not (isinstance(defaults[k], float) and isinstance(v, int)):
+                raise HTTPException(422, f"bad setting {k}")
+            if k.endswith("_scheme") and not bld_mod.valid_scheme(v):
+                raise HTTPException(422, "a letter scheme needs 24 distinct letters A-Z")
+            if k in ("bld_top", "bld_front") and v not in "WYGBRO" or k in ("bld_top", "bld_front") and len(v) != 1:
+                raise HTTPException(422, "colour must be one of W Y G B R O")
+            con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, json.dumps(v)))
+    queue.configure(_settings())
+    return _settings()
+
+
+@app.get("/api/today")
+def today():
+    from datetime import timedelta
+    days = {r["d"] for r in con.execute("SELECT DISTINCT substr(ts,1,10) d FROM review_log")}
+    d0 = _now().date()
+    n = sum(1 for r in con.execute("SELECT 1 FROM review_log WHERE substr(ts,1,10)=?", (d0.isoformat(),)))
+    streak, d = 0, d0 if d0.isoformat() in days else d0 - timedelta(days=1)
+    while d.isoformat() in days:
+        streak += 1
+        d -= timedelta(days=1)
+    sess = queue.daily_session(CASES, _states(), [dict(r) for r in con.execute("SELECT * FROM confusion")], _now(), 0)
+    return {"reviews_today": n, "streak": streak, "goal": _settings()["daily_goal"], "queued": len(sess)}
+
+
+def _known_mass(sts: dict, stage="oll") -> int:
+    return 1 + sum(c["weight"] for k, c in CASES.items() if k.startswith(stage + ":") and sts[k]["status"] in queue.KNOWN)
+
+
+@app.get("/api/focus")
+def focus(n: int = 4):
+    """The next cases worth learning (ROI + trigger readiness) and what 1-look OLL coverage they would add."""
+    sts = _states()
+    known = queue.known_triggers({k: c for k, c in CASES.items() if k.startswith("oll:")}, sts)
+    cand = [(queue.priority("oll", c, sts[k], known), k, c) for k, c in CASES.items()
+            if k.startswith("oll:") and sts[k]["status"] == "unseen"]
+    cand.sort(key=lambda t: -t[0])
+    pick = cand[:n]
+    base = _known_mass(sts)
+    return {"known_216": base, "known_pct": round(base / 2.16, 1),
+            "after_pct": round((base + sum(c["weight"] for _, _, c in pick)) / 2.16, 1),
+            "cases": [{"id": c["id"], "name": c["name"], "group": c["group"], "weight": c["weight"],
+                       "readiness": round(queue.readiness(c, known), 2), "priority": round(p, 2)} for p, _, c in pick],
+            "tiers": [{"tier": t, "cases": sum(1 for k, c in CASES.items() if k.startswith("oll:") and c["suggested_tier"] == t),
+                       "known": sum(1 for k, c in CASES.items() if k.startswith("oll:") and c["suggested_tier"] == t and sts[k]["status"] in queue.KNOWN)} for t in range(5)]}
+
+
+_loops_cache: dict = {}
+
+
+@app.get("/api/loops")
+def loops():
+    if not _loops_cache:
+        _loops_cache["inverse_pairs"] = loops_mod.inverse_pairs()
+        _loops_cache["fidget"] = loops_mod.fidget_loops()
+    return _loops_cache
+
+
+@app.get("/api/audit")
+def audit():
+    import time
+    from pipeline.oll import verify_alg as v_oll
+    from pipeline.pll import verify_f2l_alg as v_f2l, verify_pll_alg as v_pll
+    t0, total, bad = time.time(), 0, []
+    for key, c in CASES.items():
+        stage = key.split(":")[0]
+        for a in c["algs"]:
+            total += 1
+            r = (v_oll(c["fixed_setup"], a["alg"]) if stage == "oll" else v_pll(c["setup"], a["alg"]) if stage == "pll"
+                 else v_f2l(c["setup"], a["alg"]))
+            if not r.ok:
+                bad.append({"case": key, "alg": a["alg"], "reason": r.reason})
+    return {"algs_checked": total, "failures": bad, "seconds": round(time.time() - t0, 2), "cases": len(CASES),
+            "leading_rotations_in_oll_pll": sum(1 for k, c in CASES.items() if not k.startswith("f2l") for a in c["algs"] if a["alg"].split()[0][0] == "y")}
+
+
+# ---------------- BLD ----------------
+def _bld_cfg(method: str | None = None) -> dict:
+    """Effective BLD setup: scheme + buffers (user letters -> Speffz) + orientation. A named preset overrides the buffers."""
+    cfg = _settings()
+    scheme = bld_mod.Scheme(cfg["bld_corner_scheme"], cfg["bld_edge_scheme"])
+    if method:
+        if method not in bld_mod.PRESETS:
+            raise HTTPException(422, "method op|m2|3style")
+        buffers = {"corner": bld_mod.PRESETS[method]["corner"], "edge": bld_mod.PRESETS[method]["edge"]}
+    else:
+        try:
+            buffers = {"corner": scheme.to_speffz("corner", cfg["bld_corner_buffer"]), "edge": scheme.to_speffz("edge", cfg["bld_edge_buffer"])}
+        except KeyError:
+            raise HTTPException(422, "buffer letter is not in your letter scheme")
+    return {"scheme": scheme, "buffers": buffers, "top": cfg["bld_top"], "front": cfg["bld_front"]}
+
+
+def _pairs_of(letters: list[str]) -> list[str]:
+    return ["".join(letters[i:i + 2]) for i in range(0, len(letters), 2)]
+
+
+@app.get("/api/bld/methods")
+def bld_methods():
+    cfg = _settings()
+    return {"current": cfg["bld_method"], "methods": bld_mod.PRESETS, "names": bld_mod.piece_names(),
+            "setup": {k: cfg[k] for k in ("bld_corner_buffer", "bld_edge_buffer", "bld_corner_scheme", "bld_edge_scheme", "bld_top", "bld_front")}}
+
+
+@app.get("/api/bld/scramble")
+def bld_scramble():
+    return scramble(event="3bld")
+
+
+@app.get("/api/bld/memo")
+def bld_memo(scramble: str, method: str | None = None):
+    """Memo in YOUR letters, using your saved buffers/scheme/orientation (or a named preset's buffers)."""
+    cfg = _bld_cfg(method)
+    try:
+        m = bld_mod.memo_for(bld_mod.bld_cube(scramble, cfg["top"], cfg["front"]), cfg["top"], cfg["front"], buffers=cfg["buffers"])
+    except (ValueError, KeyError) as e:
+        raise HTTPException(422, f"bad scramble or orientation: {e}")
+    d = cfg["scheme"].memo_to_user(m)
+    d["corner_pairs"], d["edge_pairs"] = _pairs_of(d["corners"]), _pairs_of(d["edges"])
+    s = _settings()
+    d["scheme"] = {"name": "custom" if not method else method, "label": f"corners {s['bld_corner_buffer']} · edges {s['bld_edge_buffer']}" if not method else bld_mod.PRESETS[method]["name"],
+                   "method": method or "custom", "top": cfg["top"], "front": cfg["front"],
+                   "corner_buffer": s["bld_corner_buffer"] if not method else cfg["scheme"].to_user("corner", [cfg["buffers"]["corner"]])[0],
+                   "edge_buffer": s["bld_edge_buffer"] if not method else cfg["scheme"].to_user("edge", [cfg["buffers"]["edge"]])[0]}
+    return d
+
+
+def _letters(s: str) -> list[str]:
+    return [ch for ch in s.upper() if "A" <= ch <= "Z"]
+
+
+@app.post("/api/bld/check")
+def bld_check(body: dict = Body(...)):
+    cfg = _bld_cfg(body.get("method"))
+    m = bld_mod.memo_for(bld_mod.bld_cube(body["scramble"], cfg["top"], cfg["front"]), cfg["top"], cfg["front"], buffers=cfg["buffers"])
+    u = cfg["scheme"].memo_to_user(m)
+    out = {}
+    for kind, want in (("corners", u["corners"]), ("edges", u["edges"])):
+        got = _letters(body.get(kind, ""))
+        bad = next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), None)
+        if bad is None and len(got) != len(want):
+            bad = min(len(got), len(want))
+        out[kind] = {"correct": got == want, "first_error": bad, "expected": want, "given": got}
+    out["twists_flips"] = {"corner_twists": u["corner_twists"], "edge_flips": u["edge_flips"], "parity": m.parity}
+    out["all_correct"] = out["corners"]["correct"] and out["edges"]["correct"]
+    return out
+
+
+@app.get("/api/bld/pairs/due")
+def bld_due(new: int = 8, kind: str = "edges"):
+    import random as _r
+    now = _now().isoformat()
+    due = [r["case_id"] for r in con.execute("SELECT case_id FROM case_state WHERE stage='bld' AND due<=? AND status!='suspended' ORDER BY due LIMIT 30", (now,))]
+    seen = {r["case_id"] for r in con.execute("SELECT case_id FROM case_state WHERE stage='bld'")}
+    cfg = _settings()
+    alpha = cfg["bld_edge_scheme" if kind == "edges" else "bld_corner_scheme"]
+    pool = [a + b for a in alpha for b in alpha if a != b and a + b not in seen]
+    _r.shuffle(pool)
+    ids = due + pool[:new]
+    words = {r["pair"]: r["word"] for r in con.execute("SELECT * FROM bld_words")}
+    return [{"pair": i, "word": words.get(i, ""), "due": i in due} for i in ids]
+
+
+@app.put("/api/bld/word/{pair}")
+def bld_word(pair: str, body: dict = Body(...)):
+    _key("bld", pair)
+    con.execute("INSERT INTO bld_words(pair,word) VALUES(?,?) ON CONFLICT(pair) DO UPDATE SET word=excluded.word", (pair, str(body.get("word", ""))[:80]))
+    con.commit()
+    return {"pair": pair, "word": body.get("word", "")}
+
+
+@app.get("/api/bld/words")
+def bld_words():
+    return {r["pair"]: r["word"] for r in con.execute("SELECT * FROM bld_words WHERE word!=''")}
+
+
+app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")

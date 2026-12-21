@@ -1,0 +1,60 @@
+// Memoised SVG renderers (cache hit = string lookup, well under 16 ms).
+const U_CW_FROM = [6,3,0,7,4,1,8,5,2,20,19,18,9,10,11,14,13,12,15,16,17];
+export function rotateMask(mask, steps) {
+  let a = mask.split('');
+  for (let s = 0; s < ((steps % 4) + 4) % 4; s++) a = U_CW_FROM.map(i => a[i]);
+  return a.join('');
+}
+const CACHE = new Map();
+const memo = (key, fn) => { let v = CACHE.get(key); if (v === undefined) { v = fn(); CACHE.set(key, v); } return v; };
+
+// ---- OLL (mask based): '2d' top-down or '2sided' U+F+R isometric ----
+export function ollSvg(mask, size = 84, mode = '2d') {
+  return memo(`o|${mask}|${size}|${mode}`, () => mode === '2sided' ? oll2sided(mask, size) : oll2d(mask, size));
+}
+function oll2d(m, size) {
+  const pad = 12, cell = 24, gap = 2, sh = 7, total = pad * 2 + cell * 3 + gap * 2, els = [];
+  const f = b => b === '1' ? 'var(--yellow)' : 'var(--tile-off)';
+  const R = (x, y, w, h, b, r = 2.5) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f(b)}" stroke="var(--tile-stroke)"/>`;
+  for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) els.push(R(pad + x * (cell + gap), pad + z * (cell + gap), cell, cell, m[z * 3 + x]));
+  for (let i = 0; i < 3; i++) {
+    const o = pad + i * (cell + gap) + 1;
+    els.push(R(o, pad - sh - 2, cell - 2, sh, m[9 + i], 1.5));                        // B
+    els.push(R(o, pad + 3 * cell + 2 * gap + 2, cell - 2, sh, m[15 + i], 1.5));        // F
+    els.push(R(pad - sh - 2, o, sh, cell - 2, m[18 + i], 1.5));                        // L
+    els.push(R(pad + 3 * cell + 2 * gap + 2, o, sh, cell - 2, m[12 + i], 1.5));        // R
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${total} ${total}">${els.join('')}</svg>`;
+}
+const ISO = { cx: 60, cy: 10, ux: 16.5, uy: 9.5, zx: -16.5, zy: 9.5, dy: 14 };
+const pt = (x, z, drop = 0) => `${(ISO.cx + x * ISO.ux + z * ISO.zx).toFixed(1)},${(ISO.cy + x * ISO.uy + z * ISO.zy + drop).toFixed(1)}`;
+function poly(p, fill, extra = '') { return `<polygon points="${p}" fill="${fill}" stroke="var(--tile-stroke)" stroke-width="1.2" stroke-linejoin="round" ${extra}/>`; }
+function oll2sided(m, size) {
+  const f = b => b === '1' ? 'var(--yellow)' : 'var(--tile-off)', P = [];
+  for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++)
+    P.push(poly(`${pt(x, z)} ${pt(x + 1, z)} ${pt(x + 1, z + 1)} ${pt(x, z + 1)}`, f(m[z * 3 + x])));
+  for (let x = 0; x < 3; x++) P.push(poly(`${pt(x, 3)} ${pt(x + 1, 3)} ${pt(x + 1, 3, 14)} ${pt(x, 3, 14)}`, f(m[15 + x])));
+  for (let z = 0; z < 3; z++) P.push(poly(`${pt(3, z)} ${pt(3, z + 1)} ${pt(3, z + 1, 14)} ${pt(3, z, 14)}`, f(m[12 + z])));
+  P.push(`<text x="20" y="106" font-size="9" font-family="var(--mono)" fill="var(--muted)" font-weight="700">F</text><text x="95" y="106" font-size="9" font-family="var(--mono)" fill="var(--muted)" font-weight="700">R</text>`);
+  return `<svg width="${size}" height="${Math.round(size * 114 / 120)}" viewBox="0 0 120 114">${P.join('')}</svg>`;
+}
+
+// ---- PLL / F2L (27-sticker view: U, F, R; each 9 colour letters) ----
+const COL = c => `var(--c-${c})`;
+export function viewSvg(view, size = 96, topOnly = false) {
+  return memo(`v|${view}|${size}|${topOnly}`, () => {
+    const P = [], U = view.slice(0, 9), F = view.slice(9, 18), R = view.slice(18, 27);
+    for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++)
+      P.push(poly(`${pt(x, z)} ${pt(x + 1, z)} ${pt(x + 1, z + 1)} ${pt(x, z + 1)}`, COL(U[z * 3 + x])));
+    // F face: 3 cols (x) x 3 rows, each row 14px tall below the U layer
+    const h = 14;
+    for (let r = 0; r < 3; r++) for (let x = 0; x < 3; x++)
+      P.push(poly(`${pt(x, 3, r * h)} ${pt(x + 1, 3, r * h)} ${pt(x + 1, 3, (r + 1) * h)} ${pt(x, 3, (r + 1) * h)}`, COL(F[r * 3 + x])));
+    // R face: cols run front->back (z = 2..0)
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      const z = 2 - c;
+      P.push(poly(`${pt(3, z, r * h)} ${pt(3, z + 1, r * h)} ${pt(3, z + 1, (r + 1) * h)} ${pt(3, z, (r + 1) * h)}`, COL(R[r * 3 + c])));
+    }
+    return `<svg width="${size}" height="${Math.round(size * 1.12)}" viewBox="0 0 120 134">${P.join('')}</svg>`;
+  });
+}
