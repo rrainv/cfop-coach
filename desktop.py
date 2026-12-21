@@ -8,6 +8,22 @@ import urllib.request
 
 os.environ.setdefault("CFOP_DESKTOP", "1")
 
+
+def _unblock_downloaded_files() -> None:
+    """A zip downloaded from the internet marks every file 'from the internet' (Zone.Identifier); .NET then refuses to load
+    pythonnet's DLL and the window never opens. Clear the mark on our own files before importing the window library."""
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return
+    for root, _dirs, files in os.walk(os.path.dirname(sys.executable)):
+        for f in files:
+            try:
+                os.remove(os.path.join(root, f) + ":Zone.Identifier")
+            except OSError:
+                pass
+
+
+_unblock_downloaded_files()
+
 if "--build-tables" in sys.argv:           # child process used by the frozen exe for the one-time table build
     from pipeline import randstate
     try:
