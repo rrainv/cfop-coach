@@ -78,8 +78,8 @@ def start_background() -> None:
     if ready():
         threading.Thread(target=warm, daemon=True).start()      # tables on disk: loading is quick
         return
-    if _BUILDING.exists() and time.time() - _BUILDING.stat().st_mtime < 6 * 3600:
-        return                                                    # a build is already running
+    if _BUILDING.exists() and time.time() - _BUILDING.stat().st_mtime < 120:
+        return                                                    # a live build touches its lock every 30 s
     _TABLES.mkdir(parents=True, exist_ok=True)
     _BUILDING.write_text(str(time.time()))
     cmd = [sys.executable, "--build-tables"] if getattr(sys, "frozen", False) else [sys.executable, "-m", "pipeline.randstate"]
@@ -87,8 +87,22 @@ def start_background() -> None:
     subprocess.Popen(cmd, creationflags=flags, cwd=None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent))
 
 
-if __name__ == "__main__":
+def build_with_heartbeat() -> None:
+    """Child-process entry: build the tables while keeping the lock fresh, so a killed build is retried next launch."""
+    import time
+    done = threading.Event()
+
+    def beat():
+        while not done.wait(30):
+            _BUILDING.write_text(str(time.time()))
+
+    threading.Thread(target=beat, daemon=True).start()
     try:
         warm()
     finally:
+        done.set()
         _BUILDING.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    build_with_heartbeat()

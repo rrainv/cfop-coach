@@ -8562,6 +8562,7 @@
    {
     "id": "Aa",
     "view": "YYYYYYYYYGGBGGGGGGORGRRRRRR",
+    "bl": "RBRBOO",
     "name": "Aa",
     "stage": "pll",
     "group": "Adj Swap",
@@ -8684,6 +8685,7 @@
    {
     "id": "Ab",
     "view": "YYYYYYYYYGGRGGGGGGBRBRRRRRR",
+    "bl": "GBOROO",
     "name": "Ab",
     "stage": "pll",
     "group": "Adj Swap",
@@ -8796,6 +8798,7 @@
    {
     "id": "E",
     "view": "YYYYYYYYYBRGGGGGGGRBORRRRRR",
+    "bl": "BOGOGR",
     "name": "E",
     "stage": "pll",
     "group": "Opp Swap",
@@ -8972,6 +8975,7 @@
    {
     "id": "F",
     "view": "YYYYYYYYYBRGGGGGGGRGBRRRRRR",
+    "bl": "OOOGBR",
     "name": "F",
     "stage": "pll",
     "group": "Adj Swap",
@@ -9093,6 +9097,7 @@
    {
     "id": "Ga",
     "view": "YYYYYYYYYGRRGGGGGGBOGRRRRRR",
+    "bl": "BGROBO",
     "name": "Ga",
     "stage": "pll",
     "group": "Adj Swap",
@@ -9236,6 +9241,7 @@
    {
     "id": "Gb",
     "view": "YYYYYYYYYGBRGGGGGGBGGRRRRRR",
+    "bl": "BORORO",
     "name": "Gb",
     "stage": "pll",
     "group": "Adj Swap",
@@ -9338,6 +9344,7 @@
    {
     "id": "Gc",
     "view": "YYYYYYYYYGBRGGGGGGBOGRRRRRR",
+    "bl": "BRROGO",
     "name": "Gc",
     "stage": "pll",
     "group": "Adj Swap",
@@ -9494,6 +9501,7 @@
    {
     "id": "Gd",
     "view": "YYYYYYYYYGORGGGGGGBBGRRRRRR",
+    "bl": "BGRORO",
     "name": "Gd",
     "stage": "pll",
     "group": "Adj Swap",
@@ -9654,6 +9662,7 @@
    {
     "id": "H",
     "view": "YYYYYYYYYGBGGGGGGGRORRRRRRR",
+    "bl": "BGBORO",
     "name": "H",
     "stage": "pll",
     "group": "EPLL",
@@ -9756,6 +9765,7 @@
    {
     "id": "Ja",
     "view": "YYYYYYYYYBBGGGGGGGRRBRRRRRR",
+    "bl": "OOOGGR",
     "name": "Ja",
     "stage": "pll",
     "group": "Adj Swap",
@@ -9878,6 +9888,7 @@
    {
     "id": "Jb",
     "view": "YYYYYYYYYOGGGGGGGGROORRRRRR",
+    "bl": "RRGBBB",
     "name": "Jb",
     "stage": "pll",
     "group": "Adj Swap",
@@ -9995,6 +10006,7 @@
    {
     "id": "Na",
     "view": "YYYYYYYYYBGGGGGGGGROORRRRRR",
+    "bl": "BBGORR",
     "name": "Na",
     "stage": "pll",
     "group": "Opp Swap",
@@ -10144,6 +10156,7 @@
    {
     "id": "Nb",
     "view": "YYYYYYYYYGGBGGGGGGOORRRRRRR",
+    "bl": "GBBRRO",
     "name": "Nb",
     "stage": "pll",
     "group": "Opp Swap",
@@ -10299,6 +10312,7 @@
    {
     "id": "Ra",
     "view": "YYYYYYYYYRGOGGGGGGGBRRRRRRR",
+    "bl": "BRBOOG",
     "name": "Ra",
     "stage": "pll",
     "group": "Adj Swap",
@@ -10445,6 +10459,7 @@
    {
     "id": "Rb",
     "view": "YYYYYYYYYOGOGGGGGGGORRRRRRR",
+    "bl": "GRBRBB",
     "name": "Rb",
     "stage": "pll",
     "group": "Adj Swap",
@@ -10605,6 +10620,7 @@
    {
     "id": "T",
     "view": "YYYYYYYYYGGRGGGGGGBOGRRRRRR",
+    "bl": "BBRORO",
     "name": "T",
     "stage": "pll",
     "group": "Adj Swap",
@@ -10728,6 +10744,7 @@
    {
     "id": "Ua",
     "view": "YYYYYYYYYBOBGGGGGGORORRRRRR",
+    "bl": "GGGRBR",
     "name": "Ua",
     "stage": "pll",
     "group": "EPLL",
@@ -10846,6 +10863,7 @@
    {
     "id": "Ub",
     "view": "YYYYYYYYYBRBGGGGGGOBORRRRRR",
+    "bl": "GGGROR",
     "name": "Ub",
     "stage": "pll",
     "group": "EPLL",
@@ -10968,6 +10986,7 @@
    {
     "id": "V",
     "view": "YYYYYYYYYGGBGGGGGGOBRRRRRRR",
+    "bl": "GRBROO",
     "name": "V",
     "stage": "pll",
     "group": "Opp Swap",
@@ -11099,6 +11118,7 @@
    {
     "id": "Y",
     "view": "YYYYYYYYYGGBGGGGGGORRRRRRRR",
+    "bl": "GOBRBO",
     "name": "Y",
     "stage": "pll",
     "group": "Opp Swap",
@@ -11254,6 +11274,7 @@
    {
     "id": "Z",
     "view": "YYYYYYYYYBOBGGGGGGOBORRRRRR",
+    "bl": "GRGRGR",
     "name": "Z",
     "stage": "pll",
     "group": "EPLL",
@@ -11357,7 +11378,8 @@
   "f2l": [
    {
     "id": 1,
-    "view": "YYOYYGRRGYYWGGGGGGRRGYRRYRR",
+    "view": "XXXXYGXXGXXWGGXGGXRRXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 1",
     "stage": "f2l",
     "group": "Free Pairs",
@@ -11742,7 +11764,8 @@
    },
    {
     "id": 2,
-    "view": "YYGYYGBRRRGGGGYGGYWYYRRRRRR",
+    "view": "XXXXYXXRRXGGGGXGGXWXXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 2",
     "stage": "f2l",
     "group": "Free Pairs",
@@ -12113,7 +12136,8 @@
    },
    {
     "id": 3,
-    "view": "RYYRYYYYGGGWGGRGGRRBBYRRYRR",
+    "view": "XXXRYXXXGXXWGGXGGXRXXXRRXRR",
+    "bl": "XXXXGX",
     "name": "F2L 3",
     "stage": "f2l",
     "group": "Free Pairs",
@@ -12516,7 +12540,8 @@
    },
    {
     "id": 4,
-    "view": "GGYYYYYYROOGGGYGGYWRRGRRGRR",
+    "view": "XGXXYXXXRXXGGGXGGXWXXXRRXRR",
+    "bl": "XRXXXX",
     "name": "F2L 4",
     "stage": "f2l",
     "group": "Free Pairs",
@@ -12903,7 +12928,8 @@
    },
    {
     "id": 5,
-    "view": "OGOYYYYYGRGWGGYGGYRBGORRBRR",
+    "view": "XGXXYXXXGXXWGGXGGXRXXXRRXRR",
+    "bl": "XRXXXX",
     "name": "F2L 5",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -13397,7 +13423,8 @@
    },
    {
     "id": 6,
-    "view": "BYYRYYBYRROGGGBGGOWRGYRRYRR",
+    "view": "XXXRYXXXRXXGGGXGGXWXXXRRXRR",
+    "bl": "XXXXGX",
     "name": "F2L 6",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -13830,7 +13857,8 @@
    },
    {
     "id": 7,
-    "view": "OYGGYYBYGRGWGGYGGORORRRRBRR",
+    "view": "XXXGYXXXGXXWGGXGGXRXXXRRXRR",
+    "bl": "XXXXRX",
     "name": "F2L 7",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -14205,7 +14233,8 @@
    },
    {
     "id": 8,
-    "view": "YRRBYYBYRRGGGGYGGYWRYORRORR",
+    "view": "XRXXYXXXRXXGGGXGGXWXXXRRXRR",
+    "bl": "XGXXXX",
     "name": "F2L 8",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -14564,7 +14593,8 @@
    },
    {
     "id": 9,
-    "view": "RRRRYYOYGBGWGGYGGOROYBRRYRR",
+    "view": "XRXXYXXXGXXWGGXGGXRXXXRRXRR",
+    "bl": "XGXXXX",
     "name": "F2L 9",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -15032,7 +15062,8 @@
    },
    {
     "id": 10,
-    "view": "YYBGYYGYROOGGGYGGGWGOBRRYRR",
+    "view": "XXXGYXXXRXXGGGXGGXWXXXRRXRR",
+    "bl": "XXXXRX",
     "name": "F2L 10",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -15505,7 +15536,8 @@
    },
    {
     "id": 11,
-    "view": "ORRYYRGYGYGWGGYGGYRGBORRORR",
+    "view": "XXXXYRXXGXXWGGXGGXRGXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 11",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -15937,7 +15969,8 @@
    },
    {
     "id": 12,
-    "view": "YYBYYYOGRYRGGGYGGRWBOGRRGRR",
+    "view": "XXXXYXXGRXRGGGXGGXWXXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 12",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -16343,7 +16376,8 @@
    },
    {
     "id": 13,
-    "view": "GYRGYYORGBGWGGYGGGROBRRRORR",
+    "view": "XXXXYXXRGXGWGGXGGXRXXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 13",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -16764,7 +16798,8 @@
    },
    {
     "id": 14,
-    "view": "YYGYYGBYRROGGGYGGBWRRRRRYRR",
+    "view": "XXXXYGXXRXXGGGXGGXWRXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 14",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -17159,7 +17194,8 @@
    },
    {
     "id": 15,
-    "view": "OYGYYYBGGRRWGGYGGORGRORRBRR",
+    "view": "XXXXYXXGGXRWGGXGGXRXXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 15",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -17596,7 +17632,8 @@
    },
    {
     "id": 16,
-    "view": "YYYYYRRRRYYGGGYGGYWGOGRRRRR",
+    "view": "XXXXYRXXRXXGGGXGGXWGXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 16",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -18009,7 +18046,8 @@
    },
    {
     "id": 17,
-    "view": "YYGYYGRYWYBRGGYGGYGRRORRORR",
+    "view": "XXXXYGXXWXXRGGXGGXGRXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 17",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -18417,7 +18455,8 @@
    },
    {
     "id": 18,
-    "view": "YYRYYYYRWOGRGGBGGYGRYYRRBRR",
+    "view": "XXXXYXXRWXGRGGXGGXGXXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 18",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -18710,7 +18749,8 @@
    },
    {
     "id": 19,
-    "view": "OGGYYYGYWYBRGGYGGYGRYORRBRR",
+    "view": "XGXXYXXXWXXRGGXGGXGXXXRRXRR",
+    "bl": "XRXXXX",
     "name": "F2L 19",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -19088,7 +19128,8 @@
    },
    {
     "id": 20,
-    "view": "YRRRYYGYWOBRGGYGGRGGBORRGRR",
+    "view": "XXXRYXXXWXXRGGXGGXGXXXRRXRR",
+    "bl": "XXXXGX",
     "name": "F2L 20",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -19455,7 +19496,8 @@
    },
    {
     "id": 21,
-    "view": "YYYGYYYYWGGRGGYGGRGBBORRGRR",
+    "view": "XXXGYXXXWXXRGGXGGXGXXXRRXRR",
+    "bl": "XXXXRX",
     "name": "F2L 21",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -19839,7 +19881,8 @@
    },
    {
     "id": 22,
-    "view": "YRGYYGRRWYYRGGBGGRGYYYRRGRR",
+    "view": "XRXXYXXXWXXRGGXGGXGXXXRRXRR",
+    "bl": "XGXXXX",
     "name": "F2L 22",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -20252,7 +20295,8 @@
    },
    {
     "id": 23,
-    "view": "BYYYYYGGWORRGGYGGGGBBGRRYRR",
+    "view": "XXXXYXXGWXRRGGXGGXGXXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 23",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -20695,7 +20739,8 @@
    },
    {
     "id": 24,
-    "view": "YYGYYROOWBYRGGYGGGGGYBRRYRR",
+    "view": "XXXXYRXXWXXRGGXGGXGGXXRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 24",
     "stage": "f2l",
     "group": "Connected Pairs",
@@ -21180,7 +21225,8 @@
    },
    {
     "id": 25,
-    "view": "YYGYYGYYOGGYGGYGGGBRRBRRRRR",
+    "view": "XXXXYGXXXXXXGGXGGGXRXXRRRRR",
+    "bl": "XXXXXX",
     "name": "F2L 25",
     "stage": "f2l",
     "group": "Corner In Slot",
@@ -21605,7 +21651,8 @@
    },
    {
     "id": 26,
-    "view": "YYGYYOBRYYGGGGYGGGRYYBRRRRR",
+    "view": "XXXXYXXRXXGXGGXGGGXXXXRRRRR",
+    "bl": "XXXXXX",
     "name": "F2L 26",
     "stage": "f2l",
     "group": "Corner In Slot",
@@ -22038,7 +22085,8 @@
    },
    {
     "id": 27,
-    "view": "YYOYYGGYBYBYGGYGGWRRYRRRGRR",
+    "view": "XXXXYGXXXXXXGGXGGWXRXXRRGRR",
+    "bl": "XXXXXX",
     "name": "F2L 27",
     "stage": "f2l",
     "group": "Corner In Slot",
@@ -22397,7 +22445,8 @@
    },
    {
     "id": 28,
-    "view": "YYYYYYBRRRGYGGGGGRGBBYRRWRR",
+    "view": "XXXXYXXRXXGXGGXGGRXXXXRRWRR",
+    "bl": "XXXXXX",
     "name": "F2L 28",
     "stage": "f2l",
     "group": "Corner In Slot",
@@ -22687,7 +22736,8 @@
    },
    {
     "id": 29,
-    "view": "YYBYYGGRGOGRGGYGGWYYYRRRGRR",
+    "view": "XXXXYXXRXXGXGGXGGWXXXXRRGRR",
+    "bl": "XXXXXX",
     "name": "F2L 29",
     "stage": "f2l",
     "group": "Corner In Slot",
@@ -23087,7 +23137,8 @@
    },
    {
     "id": 30,
-    "view": "RYGYYGYYGOOYGGYGGRORRRRRWRR",
+    "view": "XXXXYGXXXXXXGGXGGRXRXXRRWRR",
+    "bl": "XXXXXX",
     "name": "F2L 30",
     "stage": "f2l",
     "group": "Corner In Slot",
@@ -23477,7 +23528,8 @@
    },
    {
     "id": 31,
-    "view": "RYYRYYGYWYBRGGRGGYGOOGRRORR",
+    "view": "XXXXYXXXWXXRGGRGGXGXXGRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 31",
     "stage": "f2l",
     "group": "Edge In Slot",
@@ -23873,7 +23925,8 @@
    },
    {
     "id": 32,
-    "view": "RYRYYYYYWOORGGGGGGGGBRRRORR",
+    "view": "XXXXYXXXWXXRGGGGGXGXXRRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 32",
     "stage": "f2l",
     "group": "Edge In Slot",
@@ -24344,7 +24397,8 @@
    },
    {
     "id": 33,
-    "view": "GYYYYYBYGYGWGGGGGORRRRRRYRR",
+    "view": "XXXXYXXXGXXWGGGGGXRXXRRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 33",
     "stage": "f2l",
     "group": "Edge In Slot",
@@ -24751,7 +24805,8 @@
    },
    {
     "id": 34,
-    "view": "YYGYYYRYRGOGGGGGGYWRYRRRBRR",
+    "view": "XXXXYXXXRXXGGGGGGXWXXRRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 34",
     "stage": "f2l",
     "group": "Edge In Slot",
@@ -25148,7 +25203,8 @@
    },
    {
     "id": 35,
-    "view": "YYOYYRYYGBGWGGRGGRRYGGRRGRR",
+    "view": "XXXXYXXXGXXWGGRGGXRXXGRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 35",
     "stage": "f2l",
     "group": "Edge In Slot",
@@ -25597,7 +25653,8 @@
    },
    {
     "id": 36,
-    "view": "YBBYYYRYRYOGGGRGGRWROGRRGRR",
+    "view": "XXXXYXXXRXXGGGRGGXWXXGRRXRR",
+    "bl": "XXXXXX",
     "name": "F2L 36",
     "stage": "f2l",
     "group": "Edge In Slot",
@@ -26034,7 +26091,8 @@
    },
    {
     "id": 37,
-    "view": "BGYYYYYYGROYGGRGGGOBRGRRRRR",
+    "view": "XXXXYXXXXXXXGGRGGGXXXGRRRRR",
+    "bl": "XXXXXX",
     "name": "F2L 37",
     "stage": "f2l",
     "group": "Pieces In Slot",
@@ -26439,7 +26497,8 @@
    },
    {
     "id": 38,
-    "view": "RYYYYYRYOYBYGGGGGWBRORRRGRR",
+    "view": "XXXXYXXXXXXXGGGGGWXXXRRRGRR",
+    "bl": "XXXXXX",
     "name": "F2L 38",
     "stage": "f2l",
     "group": "Pieces In Slot",
@@ -26913,7 +26972,8 @@
    },
    {
     "id": 39,
-    "view": "RYYYYYBYYROBGGGGGROBORRRWRR",
+    "view": "XXXXYXXXXXXXGGGGGRXXXRRRWRR",
+    "bl": "XXXXXX",
     "name": "F2L 39",
     "stage": "f2l",
     "group": "Pieces In Slot",
@@ -27390,7 +27450,8 @@
    },
    {
     "id": 40,
-    "view": "BYYRYYGYYYBRGGRGGWBOOGRRGRR",
+    "view": "XXXXYXXXXXXXGGRGGWXXXGRRGRR",
+    "bl": "XXXXXX",
     "name": "F2L 40",
     "stage": "f2l",
     "group": "Pieces In Slot",
@@ -27815,7 +27876,8 @@
    },
    {
     "id": 41,
-    "view": "YYYGYYRYGGOYGGRGGRORRGRRWRR",
+    "view": "XXXXYXXXXXXXGGRGGRXXXGRRWRR",
+    "bl": "XXXXXX",
     "name": "F2L 41",
     "stage": "f2l",
     "group": "Pieces In Slot",

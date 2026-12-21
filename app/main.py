@@ -14,6 +14,8 @@ from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
+from pipeline.cube import parse_moves
+from pipeline.triggers import default_triggers
 from pipeline.oll import verify_alg
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
@@ -518,6 +520,49 @@ def audit():
                 bad.append({"case": key, "alg": a["alg"], "reason": r.reason})
     return {"algs_checked": total, "failures": bad, "seconds": round(time.time() - t0, 2), "cases": len(CASES),
             "leading_rotations_in_oll_pll": sum(1 for k, c in CASES.items() if not k.startswith("f2l") for a in c["algs"] if a["alg"].split()[0][0] == "y")}
+
+
+# ---------------- user-editable triggers ----------------
+def _triggers() -> list[dict]:
+    r = con.execute("SELECT value FROM settings WHERE key='triggers'").fetchone()
+    return json.loads(r["value"]) if r else default_triggers()
+
+
+@app.get("/api/triggers")
+def get_triggers():
+    return _triggers()
+
+
+@app.put("/api/triggers")
+def put_triggers(body: list = Body(...)):
+    out, ids = [], set()
+    for t in body[:60]:
+        if not isinstance(t, dict):
+            raise HTTPException(422, "each trigger is an object")
+        name, moves, color = str(t.get("name", "")).strip(), str(t.get("moves", "")).strip(), str(t.get("color", ""))
+        toks = parse_moves(moves)
+        leftover = re.sub(r"[RLUDFBMESxyzrludfb]w?(2'|2|3|')?|[\s()\[\]]", "", moves)
+        if not name or len(name) > 30:
+            raise HTTPException(422, "every trigger needs a name of 1 to 30 characters")
+        if len(toks) < 2 or leftover:
+            raise HTTPException(422, f"{name}: enter at least two moves in cube notation")
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            raise HTTPException(422, f"{name}: pick a colour")
+        tid = re.sub(r"[^a-z0-9]", "", str(t.get("id") or name).lower()) or "custom"
+        while tid in ids:
+            tid += "x"
+        ids.add(tid)
+        out.append({"id": tid, "name": name, "moves": " ".join(toks), "color": color.lower()})
+    with con:
+        con.execute("INSERT INTO settings(key,value) VALUES('triggers',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(out),))
+    return out
+
+
+@app.delete("/api/triggers")
+def reset_triggers():
+    with con:
+        con.execute("DELETE FROM settings WHERE key='triggers'")
+    return default_triggers()
 
 
 # ---------------- BLD ----------------

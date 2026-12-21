@@ -66,8 +66,8 @@ def build_pll(text: str) -> list[dict]:
                          "chunks": chunks, "triggers": trig, **_metrics(r.alg)})
         w = pll_orbit_weight(rc.setup)
         d = algs[0]
-        view = _conj(rc.setup, d["angle"]).apply(d["pre_auf"] or []).view27()
-        out.append({"id": rc.name, "view": view, "name": rc.name, "stage": "pll", "group": rc.subgroup, "setup": rc.setup,
+        state = _conj(rc.setup, d["angle"]).apply(d["pre_auf"] or [])
+        out.append({"id": rc.name, "view": state.view27(), "bl": state.back_left(), "name": rc.name, "stage": "pll", "group": rc.subgroup, "setup": rc.setup,
                     "fingerprint": pll_fingerprint(Cube.solved().apply(rc.setup)), "prob": str(w),
                     "weight": int(w * 288 / 4), "scdb_url": f"https://speedcubedb.com/a/3x3/PLL/{rc.name}",
                     "algs": algs})
@@ -89,8 +89,8 @@ def build_f2l(text: str) -> list[dict]:
                          "chunks": chunks, "triggers": trig, **_metrics(r.alg)})
         d = algs[0]
         base = _conj(rc.setup, d["slot_rot"])
-        view = (base.apply(d["pre_auf"]) if d["pre_auf"] else base).view27()
-        out.append({"id": n, "view": view, "name": rc.name, "stage": "f2l", "group": rc.subgroup, "setup": rc.setup,
+        state = (base.apply(d["pre_auf"]) if d["pre_auf"] else base).without_last_layer()
+        out.append({"id": n, "view": state.view27(), "bl": state.back_left(), "name": rc.name, "stage": "f2l", "group": rc.subgroup, "setup": rc.setup,
                     "scdb_url": "https://speedcubedb.com/a/3x3/F2L/" + rc.name.replace(" ", "_"),
                     "algs": algs})
     return out

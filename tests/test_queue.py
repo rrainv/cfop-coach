@@ -209,3 +209,16 @@ def test_locked_connection_threads():
     with cf.ThreadPoolExecutor(8) as ex:
         assert all(ex.map(work, range(16)))
     assert len(db.execute("SELECT * FROM case_state WHERE stage='t'").fetchall()) == 50
+
+
+def test_triggers_can_be_edited_added_and_restored():
+    base = c.get("/api/triggers").json()
+    assert {"sexy", "insert", "antisune"} <= {t["id"] for t in base} and len({t["id"] for t in base}) == len(base)
+    mine = base + [{"name": "Almost sexy", "moves": "R U R' U", "color": "#888888"}]
+    saved = c.put("/api/triggers", json=mine).json()
+    assert saved[-1]["id"] == "almostsexy" and c.get("/api/triggers").json() == saved
+    for bad in [{"name": "", "moves": "R U", "color": "#888888"}, {"name": "x", "moves": "R", "color": "#888888"},
+                {"name": "x", "moves": "R U hello", "color": "#888888"}, {"name": "x", "moves": "R U", "color": "red"}]:
+        assert c.put("/api/triggers", json=[bad]).status_code == 422
+    assert c.get("/api/triggers").json() == saved                      # a rejected save changes nothing
+    assert c.delete("/api/triggers").json() == base

@@ -1,4 +1,5 @@
-import { ollSvg, viewSvg, rotateMask } from './svg.js';
+import { ollSvg, viewSvg, topSvg, rotateMask } from './svg.js';
+import { chunkAlg, setTriggers, triggers, triggerById } from './triggers.js';
 import { mountTimer, fmt } from './timer.js';
 import { trendChart, histogram, spark } from './charts.js';
 
@@ -8,17 +9,10 @@ const api = (u, o) => fetch(u, o).then(r => r.ok ? r.json() : r.json().then(e =>
 const put = (u, b) => api(u, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 const post = (u, b) => api(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 
-const KINDS = [ // legend: kind, label, canonical moves
-  ['sexy', 'Sexy', "R U R' U'"], ['antisexy', 'Anti-Sexy', "U R U' R'"], ['sledge', 'Sledge', "R' F R F'"],
-  ['hedge', 'Hedge', "F R' F' R"], ['sune', 'Sune / Anti-Sune', "R U R' U R U2 R'"], ['wide', 'Wide Trigger', "r U r'"],
-  ['pll', 'PLL Core (T/Y)', "R' F R2 U R' U' F'"], ['ru2r2', 'R U2 R2', 'R U2 R2'], ['insert', 'F2L Insert', "R U R'"],
-  ['left', 'Lefty', "L' U' L U"]];
-const TRIG_TOKENS = { sexy: 'sexy', antisexy: 'antisexy', sledge: 'sledge', hedge: 'hedge', sune: 'sune', wide: 'wide', pll: 'pll', insert: 'insert', left: 'left', ru2r2: 'ru2r2' };
-const KCOL = k => `var(--k-${k})`;
 const STATUSES = ['unseen', 'learning', 'shaky', 'comfortable', 'mastered', 'suspended'];
 
 let mounted = null;
-const S = { data: null, user: {}, tab: 'oll', view: '2d', focus: new Set(), q: '', group: '', status: '', stack: [], timers: new Set() };
+const S = { gen: 0, scope: new AbortController(), data: null, user: {}, tab: 'oll', view: 'top', focus: new Set(), q: '', group: '', status: '', stack: [], timers: new Set() };
 const caseOf = (stage, id) => S.data.stages[stage].find(c => String(c.id) === String(id));
 const stateOf = (stage, id) => S.user[`${stage}:${id}`] || { status: 'unseen', comfort: 3, active_alg: 0, custom_algs: [] };
 
@@ -29,7 +23,10 @@ function startTimer(el) {
   const h = { stop() { stopped = true; cancelAnimationFrame(raf); S.timers.delete(h); return performance.now() - t0; } };
   S.timers.add(h); tick(); return h;
 }
-const cancelTimers = () => { [...S.timers].forEach(h => h.stop()); mounted?.destroy(); mounted = null; };
+// Leaving a view stops its timers, removes its key handlers and marks in-flight loads as stale.
+const cancelTimers = () => { S.gen++; S.scope.abort(); S.scope = new AbortController(); [...S.timers].forEach(h => h.stop()); mounted?.destroy(); mounted = null; };
+const onViewKey = fn => document.addEventListener('keydown', fn, { signal: S.scope.signal });
+const head = (title, right = '') => `<div class="head"><h1>${title}</h1><div class="grow"></div>${right}</div>`;
 
 // ---------- algs / chunks ----------
 function algsOf(stage, c) {
@@ -38,7 +35,9 @@ function algsOf(stage, c) {
 }
 function activeAlg(stage, c) { const a = algsOf(stage, c); return a[Math.min(stateOf(stage, c.id).active_alg, a.length - 1)] || a[0]; }
 function chunksHtml(a) {
-  return `<span class="alg">${a.chunks.map(ch => `<span class="chunk" data-k="${ch.kind}" style="--kc:${KCOL(ch.kind)}">${esc(ch.text)}</span>`).join(' ')}</span>`;
+  return `<span class="alg">${chunkAlg(a.alg).map(c => c.trigger
+    ? `<span class="chunk hit" data-k="${c.trigger.id}" title="${esc(c.trigger.name)}" style="--kc:${c.trigger.color}">${esc(c.text)}</span>`
+    : `<span class="chunk" data-k="">${esc(c.text)}</span>`).join(' ')}</span>`;
 }
 function applyFocus(root = document) {
   root.querySelectorAll('.chunk').forEach(el => el.classList.toggle('dim', S.focus.size > 0 && !S.focus.has(el.dataset.k)));
@@ -48,10 +47,10 @@ function applyFocus(root = document) {
 function tokenize(text) {
   let t = esc(text)
     .replace(/\bOLL (\d{1,2})\b/g, '{{OLL:$1}}').replace(/\bF2L (\d{1,2})\b/g, '{{F2L:$1}}')
-    .replace(/\b(Sexy|Anti-Sexy|Sledge|Hedge|Sune|Anti-Sune)\b/g, (m, w) => `{{TRIG:${w.toLowerCase().replace('anti-sexy', 'antisexy').replace('anti-sune', 'sune')}}}`)
+    .replace(/\b(Sexy|Anti-Sexy|Sledge|Hedge|Sune|Anti-Sune)\b/g, (m, w) => `{{TRIG:${w.toLowerCase().replace('-', '')}}}`)
     .replace(/\bT-perm\b/gi, '{{PLL:T}}');
   return t.replace(/\{\{(OLL|PLL|F2L|TRIG):([^}]+)\}\}/g, (_, k, v) => {
-    if (k === 'TRIG') { const kind = TRIG_TOKENS[v]; return kind ? `<span class="ref trig" tabindex="0" data-ref="TRIG:${kind}" style="--kc:${KCOL(kind)}">${KINDS.find(x => x[0] === kind)[1].split(' /')[0]}</span>` : v; }
+    if (k === 'TRIG') { const tr = triggerById(v); return tr ? `<span class="ref trig" tabindex="0" data-ref="TRIG:${tr.id}" style="--kc:${tr.color}">${esc(tr.name)}</span>` : v; }
     return `<span class="ref" tabindex="0" data-ref="${k}:${v}">${k} ${v}</span>`;
   });
 }
@@ -60,7 +59,7 @@ function tokenize(text) {
 const pop = $('#pop');
 function popHtml(ref) {
   const [k, v] = ref.split(':');
-  if (k === 'TRIG') { const t = KINDS.find(x => x[0] === v); return `<b>${t[1]}</b><div class="alg">${t[2]}</div>`; }
+  if (k === 'TRIG') { const t = triggerById(v); return t ? `<b>${esc(t.name)}</b><div class="alg">${esc(t.moves)}</div>` : ''; }
   const stage = k.toLowerCase(), c = caseOf(stage, v); if (!c) return `<span class="muted">Unknown ${esc(ref)}</span>`;
   const a = activeAlg(stage, c), st = stateOf(stage, c.id);
   return `<div class="row" style="gap:8px;flex-wrap:nowrap">${diagram(stage, c, a, 80)}<div><b>${k} ${esc(c.id)}</b> ${c.name && String(c.name) !== String(c.id) ? `<span class="muted">${esc(c.name)}</span>` : ''}
@@ -83,11 +82,12 @@ document.addEventListener('click', e => {
   if (k !== 'TRIG') openCase(k.toLowerCase(), v, true);
   else toggleFocus(v);
 }, true);
+document.addEventListener('click', e => { for (const m of document.querySelectorAll('details.menu[open]')) if (!m.contains(e.target)) m.open = false; });
 
 // ---------- diagrams ----------
-function diagram(stage, c, alg, size = 84, mode = S.view) {
-  if (stage === 'oll') return ollSvg(alg.exec_mask || c.canonical_mask, size, mode);
-  return viewSvg(c.view, size);
+function diagram(stage, c, alg, size = 84, mode = S.view, rot = 0) {
+  if (stage === 'oll') { const m = alg.exec_mask || c.canonical_mask; return ollSvg(rot ? rotateMask(m, rot) : m, size, mode === '3d' ? '2sided' : '2d'); }
+  return mode === '3d' ? viewSvg(c.view, size) : topSvg(c.view, c.bl, size, stage === 'f2l' ? 3 : 1);
 }
 
 // ---------- 3-part execution-anchored recognition cues ----------
@@ -115,16 +115,16 @@ function recognition(stage, c, alg) {
   return { top_shape: `${c.group}: cross solved on D, pair shown at the Front-Right slot.`, binary_diff: `Setup from solved: ${c.setup}`, exec_anchor: `Execute at slot angle y-turn ${alg.slot_rot || 0}${alg.pre_auf ? `, pre-AUF ${alg.pre_auf}` : ''} (U layer is free).` };
 }
 
-// ---------- legend ----------
-function renderLegend() {
-  const el = $('#legend');
-  el.innerHTML = `<span class="lt" id="lt">▾ Trigger colours</span><div class="chips">${KINDS.map(([k, l, m]) =>
-    `<span class="lchip ${S.focus.has(k) ? 'on' : ''}" data-k="${k}" tabindex="0" role="button" style="--kc:${KCOL(k)}"><i></i>${l} <code>${m}</code></span>`).join('')}
-    <span class="muted" style="font-size:11px">click to focus a family</span></div>`;
-  $('#lt').onclick = () => { el.classList.toggle('collapsed'); $('#lt').textContent = (el.classList.contains('collapsed') ? '▸' : '▾') + ' Trigger colours'; };
-  el.querySelectorAll('.lchip').forEach(ch => { ch.onclick = () => toggleFocus(ch.dataset.k); ch.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFocus(ch.dataset.k); } }; });
+// ---------- trigger highlight menu ----------
+const legendHtml = () => `<details class="menu" id="trigmenu"><summary>Triggers${S.focus.size ? ` (${S.focus.size})` : ''}</summary><div class="menu-body" style="min-width:340px">
+  ${triggers().map(t => `<button class="lchip ${S.focus.has(t.id) ? 'on' : ''}" data-k="${t.id}" style="--kc:${t.color}"><i></i>${esc(t.name)}<code>${esc(t.moves)}</code></button>`).join('')}
+  <button data-edit class="ghost">Edit triggers</button></div></details>`;
+function toggleFocus(k) {
+  S.focus.has(k) ? S.focus.delete(k) : S.focus.add(k);
+  const m = $('#trigmenu');
+  if (m) { m.querySelector('summary').textContent = `Triggers${S.focus.size ? ` (${S.focus.size})` : ''}`; m.querySelectorAll('.lchip').forEach(b => b.classList.toggle('on', S.focus.has(b.dataset.k))); }
+  applyFocus();
 }
-function toggleFocus(k) { S.focus.has(k) ? S.focus.delete(k) : S.focus.add(k); renderLegend(); applyFocus(); }
 
 // ---------- browse ----------
 function matches(stage, c) {
@@ -136,64 +136,81 @@ function matches(stage, c) {
   const q = S.q.toLowerCase();
   return [c.id, c.name, c.group, ...c.algs.map(a => a.alg)].some(x => String(x).toLowerCase().includes(q));
 }
+const label = s => s[0].toUpperCase() + s.slice(1);
 function cardHtml(stage, c) {
-  const st = stateOf(stage, c.id), a = activeAlg(stage, c);
-  const tier = stage === 'oll' ? `<span class="pill" title="Initial curriculum hint only">tier ${c.suggested_tier}</span>` : '';
+  const st = stateOf(stage, c.id), a = activeAlg(stage, c), flagged = st.comfort <= 2;
   return `<article class="case-card" role="button" tabindex="0" data-id="${esc(c.id)}">
-    <div class="hd"><b>${stage.toUpperCase()} ${esc(c.id)}</b><span class="nm">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span>${tier}
-      <span class="st st-${st.status}" title="status">${st.status}</span></div>
-    <div class="mid">${diagram(stage, c, a)}<div><div>${chunksHtml(a)}</div><div class="muted">${a.stm} STM · ${esc(c.group)}${c.prob_label || c.prob ? ' · p ' + (c.prob_label || c.prob) : ''}</div></div></div>
-    <div class="ctl">
-      <select data-act="status" title="Set status">${STATUSES.map(s => `<option ${s === st.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-      <button data-act="flag" title="Flag uncomfortable (comfort ${st.comfort}/5)">${st.comfort <= 2 ? '⚑ flagged' : '⚐ flag'}</button>
-      <button data-act="copy">Copy alg</button><button data-act="copysetup">Copy setup</button>
-      <button data-act="group" class="pill">${esc(c.group)}</button><button data-act="drill">Drill</button>
-    </div></article>`;
+    <div class="fig">${diagram(stage, c, a, 92)}</div>
+    <div class="hd"><b>${stage.toUpperCase()} ${esc(c.id)}</b><span class="nm">${esc(String(c.name) !== String(c.id) && stage !== 'f2l' ? c.name : '')}</span></div>
+    <div class="body">${chunksHtml(a)}</div>
+    <div class="ctl"><span class="dot st-${st.status}"></span>
+      <select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
+      <span class="acts ${flagged ? 'keep' : ''}">
+        <button class="ghost ${flagged ? 'flagged' : ''}" data-act="flag" title="Comfort ${st.comfort}/5">${flagged ? 'Flagged' : 'Flag'}</button>
+        <button class="ghost" data-act="copy">Copy</button><button class="ghost" data-act="copysetup">Setup</button><button data-act="drill">Drill</button>
+      </span></div></article>`;
+}
+const shown = stage => S.data.stages[stage].filter(c => matches(stage, c) && !(S.hideKnown && ['comfortable', 'mastered'].includes(stateOf(stage, c.id).status)));
+function renderGrid() {
+  const stage = S.tab, list = shown(stage);
+  const groups = [...new Set(list.map(c => c.group))];
+  $('#grid').innerHTML = groups.map(g => { const cs = list.filter(c => c.group === g); return `
+    <div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span><button class="ghost sm" data-compare="${esc(g)}">Compare</button></div>
+    <div class="grid">${cs.map(c => cardHtml(stage, c)).join('')}</div>`; }).join('') || '<div class="empty">No cases match these filters.</div>';
+  $('#count').textContent = `${list.length} of ${S.data.stages[stage].length}`;
+  const d = $('#drillShown'); d.textContent = `Drill the ${list.length} shown`; d.disabled = !list.length;
+  applyFocus(); updateCounts();
 }
 function renderBrowse() {
   const stage = S.tab, cases = S.data.stages[stage];
   const groups = [...new Set(cases.map(c => c.group))];
-  const list = cases.filter(c => matches(stage, c) && !(S.hideKnown && ['comfortable', 'mastered'].includes(stateOf(stage, c.id).status)));
-  $('#view').innerHTML = `<div id="strip" class="strip"></div><div class="toolbar">
-    <input type="search" id="q" placeholder="Search id, name, group, alg…  ( / )" value="${esc(S.q)}">
-    <select id="fg"><option value="">All groups</option>${groups.map(g => `<option ${g === S.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
-    <select id="fs"><option value="">Any status</option>${STATUSES.map(s => `<option ${s === S.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-    ${stage !== 'f2l' ? '<button id="quizBtn" class="primary">Recognition quiz</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Pre-AUF + case</button>' : ''}
-    <button id="cmpBtn" ${S.group ? '' : 'disabled'} title="Pick a group first">Compare lookalikes</button>
-    ${stage === 'oll' ? `<select id="ft" title="Suggested learning order (tier 0 = baseline)"><option value="">All tiers</option>${[0, 1, 2, 3, 4].map(t => `<option value="${t}" ${String(S.tier) === String(t) ? 'selected' : ''}>${t === 0 ? 'Baseline' : 'Tier ' + t}</option>`).join('')}</select>` : ''}
-    <label><input type="checkbox" id="hk" ${S.hideKnown ? 'checked' : ''}> hide known</label><button id="drillShown" title="Drill the cases currently shown">Drill shown (${list.length})</button>
-    <span class="muted">${list.length}/${cases.length} cases</span></div>
-    <div class="grid" id="grid">${list.map(c => cardHtml(stage, c)).join('')}</div>`;
-  $('#q').oninput = e => { S.q = e.target.value; const p = e.target.selectionStart; renderBrowse(); const q = $('#q'); q.focus(); q.setSelectionRange(p, p); };
-  $('#fg').onchange = e => { S.group = e.target.value; renderBrowse(); };
-  $('#fs').onchange = e => { S.status = e.target.value; renderBrowse(); };
-  $('#hk').onchange = e => { S.hideKnown = e.target.checked; renderBrowse(); };
-  $('#ft')?.addEventListener('change', e => { S.tier = e.target.value; renderBrowse(); });
-  $('#drillShown').onclick = () => { const ids = list.map(c => String(c.id)).sort(() => Math.random() - .5).slice(0, 40); if (!ids.length) return toast('No cases shown'); startDrill(ids.map(id => ({ kind: stateOf(stage, id).reps ? 'review' : 'new', stage, case_id: id, reason: 'drill of the shown cases' }))); };
-  fillStrip();
-  $('#quizBtn')?.addEventListener('click', () => startQuiz(stage, null, false, list.map(c => String(c.id))));
-  $('#quizAuf')?.addEventListener('click', () => startQuiz(stage, null, true, list.map(c => String(c.id))));
-  $('#cmpBtn').onclick = () => openCompare(stage, S.group);
-  $('#grid').onclick = onGridClick;
-  $('#grid').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('case-card')) { e.preventDefault(); openCase(stage, e.target.dataset.id); } };
-  $('#grid').onchange = e => { if (e.target.dataset.act === 'status') { e.stopPropagation(); setStatus(stage, e.target.closest('.case-card').dataset.id, e.target.value); } };
-  $('#grid').querySelectorAll('select').forEach(s => s.onclick = e => e.stopPropagation());
-  applyFocus(); updateCounts();
+  $('#view').innerHTML = `
+    <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>
+      <div class="seg" id="vm"><button data-v="top" class="${S.view === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.view === '3d' ? 'on' : ''}">3D</button></div>
+      <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
+        ${stage !== 'f2l' ? '<button id="quizBtn">Recognition quiz</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Case and pre-AUF quiz</button>' : ''}
+        <button id="drillShown"></button></div></details></div>
+    <div id="strip" class="strip"></div>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search number, name or moves  ( / )" value="${esc(S.q)}">
+      <select id="fg" aria-label="Group"><option value="">All shapes</option>${groups.map(g => `<option ${g === S.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+      <select id="fs" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}" ${s === S.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
+      ${stage === 'oll' ? `<select id="ft" aria-label="Tier" title="Suggested learning order"><option value="">All tiers</option>${[0, 1, 2, 3, 4].map(t => `<option value="${t}" ${String(S.tier) === String(t) ? 'selected' : ''}>${t === 0 ? 'Baseline' : 'Tier ' + t}</option>`).join('')}</select>` : ''}
+      <label><input type="checkbox" id="hk" ${S.hideKnown ? 'checked' : ''}>Hide known</label>
+      <div class="grow"></div>${legendHtml()}
+    </div>
+    <div id="grid"></div>`;
+  $('#q').oninput = e => { S.q = e.target.value; renderGrid(); };
+  $('#fg').onchange = e => { S.group = e.target.value; renderGrid(); };
+  $('#fs').onchange = e => { S.status = e.target.value; renderGrid(); };
+  $('#hk').onchange = e => { S.hideKnown = e.target.checked; renderGrid(); };
+  $('#ft')?.addEventListener('change', e => { S.tier = e.target.value; renderGrid(); });
+  $('#vm').onclick = e => { const v = e.target.dataset.v; if (!v) return; S.view = v; localStorage.setItem('view', v); $('#vm').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); renderGrid(); };
+  $('#trigmenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) toggleFocus(b.dataset.k); else switchTab('settings', 'triggers'); };
+  const ids = () => shown(stage).map(c => String(c.id));
+  $('#drillShown').onclick = () => startDrill(ids().sort(() => Math.random() - .5).slice(0, 40).map(id => ({ kind: stateOf(stage, id).reps ? 'review' : 'new', stage, case_id: id, reason: 'from your filter' })));
+  $('#quizBtn')?.addEventListener('click', () => startQuiz(stage, null, false, ids()));
+  $('#quizAuf')?.addEventListener('click', () => startQuiz(stage, null, true, ids()));
+  const grid = $('#grid');
+  grid.onclick = onGridClick;
+  grid.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('case-card')) { e.preventDefault(); openCase(stage, e.target.dataset.id); } };
+  grid.onchange = e => { if (e.target.dataset.act === 'status') setStatus(stage, e.target.closest('.case-card').dataset.id, e.target.value); };
+  renderGrid(); fillStrip();
 }
 async function setStatus(stage, id, status) {
   S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status });
   toast(`${stage.toUpperCase()} ${id} → ${status}${['shaky', 'learning', 'unseen'].includes(status) ? ' (queued for today)' : ''}`);
-  S.tab === stage && $('#grid') ? renderBrowse() : null;
+  if (S.tab === stage && $('#grid')) renderGrid();
 }
 function onGridClick(e) {
+  const cmp = e.target.dataset.compare; if (cmp) return openCompare(S.tab, cmp);
   const card = e.target.closest('.case-card'); if (!card) return;
   const act = e.target.closest('[data-act]')?.dataset.act, stage = S.tab, c = caseOf(stage, card.dataset.id);
   if (!act) return openCase(stage, c.id);
   e.stopPropagation();
   if (act === 'copy') copyText(activeAlg(stage, c).alg, e.target);
   else if (act === 'copysetup') copyText(c.fixed_setup || c.setup, e.target);
-  else if (act === 'flag') { const st = stateOf(stage, c.id); put(`/api/state/${stage}/${c.id}`, { comfort: st.comfort <= 2 ? 3 : 1 }).then(r => { S.user[`${stage}:${c.id}`] = r; renderBrowse(); toast(r.comfort <= 2 ? 'Flagged: added to repair queue' : 'Flag cleared'); }); }
-  else if (act === 'group') { S.group = c.group; renderBrowse(); }
+  else if (act === 'flag') { const st = stateOf(stage, c.id); put(`/api/state/${stage}/${c.id}`, { comfort: st.comfort <= 2 ? 3 : 1 }).then(r => { S.user[`${stage}:${c.id}`] = r; if ($('#grid')) renderGrid(); toast(r.comfort <= 2 ? 'Flagged and added to the repair queue' : 'Flag cleared'); }); }
   else if (act === 'drill') startDrill([{ kind: 'new', stage, case_id: String(c.id), reason: 'manual drill' }]);
 }
 function copyText(t, btn) { navigator.clipboard?.writeText(t).catch(() => {}); if (btn) { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = o, 800); } }
@@ -202,7 +219,7 @@ function copyText(t, btn) { navigator.clipboard?.writeText(t).catch(() => {}); i
 const modal = $('#modal'), box = $('.modal-box', modal);
 function openCase(stage, id, push = false) {
   if (!modal.hidden && push) S.stack.push(S.modalKey); else if (modal.hidden) S.stack = [];
-  S.modalKey = [stage, String(id)]; renderModal(); modal.hidden = false;
+  S.modalKey = [stage, String(id)]; renderModal(); showModal();
 }
 function renderModal() {
   const [stage, id] = S.modalKey, c = caseOf(stage, id); if (!c) return;
@@ -211,20 +228,20 @@ function renderModal() {
   box.innerHTML = `${prev ? `<span class="crumb" id="back">← Back to ${prev[0].toUpperCase()} ${esc(prev[1])}</span>` : ''}
     <h2>${stage.toUpperCase()} ${esc(c.id)} <span class="muted" style="font-size:13px">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span> <span class="st st-${st.status}">${st.status}</span></h2>
     <div class="row">
-      <div class="panel">${stage === 'oll' ? ollSvg(act.exec_mask, 150, '2d') : viewSvg(c.view, 150)}${stage === 'oll' ? ollSvg(act.exec_mask, 150, '2sided') : ''}<div class="muted" style="font-size:11px">${stage === 'oll' ? '2D · 2-sided (U+F+R)' : '2-sided: U + F + R'} at the active alg's angle</div></div>
+      <div class="panel center"><div class="row center">${diagram(stage, c, act, 150, 'top')}${diagram(stage, c, act, 150, '3d')}</div><div class="muted" style="font-size:12px">Top and 3D, at your active alg's angle</div></div>
       <div style="flex:1;min-width:280px"><dl class="recog panel">
         <dt>Top shape</dt><dd>${tokenize(rec.top_shape)}</dd><dt>Binary diff</dt><dd>${tokenize(rec.binary_diff)}</dd><dt>Execution anchor</dt><dd>${tokenize(rec.exec_anchor)}</dd></dl>
         <div class="row" style="margin-top:6px"><label>Status <select id="mst">${STATUSES.map(s => `<option ${s === st.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
         <label>Comfort <select id="mcf">${[1, 2, 3, 4, 5].map(n => `<option ${n === st.comfort ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <button id="mdrill">Drill</button><a class="muted" href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB ↗</a></div></div></div>
-    <div class="muted" style="margin-top:6px">Your times (last ${(st.telemetry.total_ms || []).length}): ${spark(st.telemetry.total_ms)} · recog ${spark(st.telemetry.recog_ms)}</div>
-    <h3>Algorithms (${algs.length}) <span class="muted" style="font-size:11px">all simulator-verified${stage === 'oll' ? '' : ''}</span></h3>
+    <div class="muted" style="margin-top:12px">Your times (last ${(st.telemetry.total_ms || []).length}): ${spark(st.telemetry.total_ms)} · recog ${spark(st.telemetry.recog_ms)}</div>
+    <h3>Algorithms (${algs.length})</h3>
     ${algs.map((a, i) => `<div class="algrow ${i === Math.min(st.active_alg, algs.length - 1) ? 'active' : ''}">
       <button data-use="${i}">${i === Math.min(st.active_alg, algs.length - 1) ? '✓ Active' : 'Use'}</button><div style="flex:1">${chunksHtml(a)}</div>
       <span class="meta">${a.stm} STM${a.pre_auf ? ' · pre ' + a.pre_auf : ''}${a.custom ? ' · custom' : ''}${(a.slice_equivalents || []).length ? ' · ≡ ' + esc(a.slice_equivalents[0]) : ''}</span>
       <button data-copy="${i}">Copy</button></div>`).join('')}
-    <div class="row" style="margin-top:8px"><input id="newalg" placeholder="Add custom alg (checked by the 3D simulator)" style="flex:1;min-width:220px"><button id="addalg">Add</button></div>
-    <div class="muted" id="algmsg"></div>
+    <div class="row" style="margin-top:8px"><input id="newalg" placeholder="Add your own alg, for example R U R' U R U2 R'" style="flex:1;min-width:220px"><button id="addalg">Add</button></div>
+    <div class="preview" id="algprev"></div><div class="bad" id="algmsg"></div>
     <p class="muted" style="font-size:11px">Setup: <span class="alg">${esc(c.fixed_setup || c.setup)}</span></p>`;
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); });
   $('#mst').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status: e.target.value }); renderModal(); refresh(); };
@@ -232,6 +249,7 @@ function renderModal() {
   $('#mdrill').onclick = () => { closeModal(); startDrill([{ kind: 'new', stage, case_id: String(id), reason: 'manual drill' }]); };
   box.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { active_alg: +b.dataset.use }); renderModal(); refresh(); });
   box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(algs[+b.dataset.copy].alg, b));
+  $('#newalg').oninput = e => { $('#algprev').innerHTML = chunksHtml({ alg: e.target.value }); $('#algmsg').textContent = ''; };
   $('#addalg').onclick = async () => {
     try { const r = await post(`/api/custom_alg/${stage}/${id}`, { alg: $('#newalg').value }); S.user = await api('/api/state'); renderModal(); toast('Verified and added: ' + r.alg); }
     catch (err) { $('#algmsg').textContent = '✗ ' + err.message; }
@@ -243,12 +261,13 @@ function openCompare(stage, group) {
   box.innerHTML = `<h2>Lookalikes: ${esc(group)} <span class="muted" style="font-size:13px">${cs.length} cases, active algs, at their own angles</span></h2>
     <div class="cmp">${cs.map(c => { const a = activeAlg(stage, c), r = recognition(stage, c, a); return `<div class="panel cmpc" tabindex="0" data-open="${esc(c.id)}">
       <b>${stage.toUpperCase()} ${esc(c.id)}</b> <span class="muted">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span>
-      <div class="row" style="gap:4px;flex-wrap:nowrap">${stage === 'oll' ? ollSvg(a.exec_mask, 92, '2d') + ollSvg(a.exec_mask, 92, '2sided') : viewSvg(c.view, 92)}</div>
+      <div class="row" style="flex-wrap:nowrap">${diagram(stage, c, a, 92, 'top')}${diagram(stage, c, a, 92, '3d')}</div>
       <div class="muted" style="font-size:11px">${tokenize(r.binary_diff)}</div><div>${chunksHtml(a)}</div></div>`; }).join('')}</div>`;
   box.querySelectorAll('.cmpc').forEach(el => el.onclick = e => { if (!e.target.closest('.ref')) { S.stack = []; S.modalKey = [stage, el.dataset.open]; renderModal(); } });
-  modal.hidden = false; applyFocus(box);
+  showModal(); applyFocus(box);
 }
-function closeModal() { modal.hidden = true; S.stack = []; cancelTimers(); pop.hidden = true; refresh(); }
+function showModal() { clearTimeout(showModal.t); modal.classList.remove('closing'); modal.hidden = false; }
+function closeModal() { S.stack = []; pop.hidden = true; modal.classList.add('closing'); showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); }, 120); if ($('#grid')) refresh(); }
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
@@ -273,7 +292,7 @@ function startQuiz(stage, forcedPair, withAuf = false, ids = null) {
     const distract = [...pool, ...sameGroup.sort(() => Math.random() - .5), ...others].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
     const choices = [c, ...distract].sort(() => Math.random() - .5);
     const a = activeAlg(stage, c), rot = Math.floor(Math.random() * 4);
-    const svg = stage === 'oll' ? ollSvg(rotateMask(a.exec_mask, rot), 190, S.view) : viewSvg(c.view, 190);
+    const svg = diagram(stage, c, a, 190, S.view, stage === 'oll' ? rot : 0);
     $('#view').innerHTML = `<div class="drill"><div class="muted">${stage.toUpperCase()} recognition · ${right}/${done} correct · streak ${streak} · keys A S D F or 1–4 · Esc to exit</div>${svg}
       <div class="clock" style="font-size:34px;padding:6px" id="qclock">0.00</div>
       <div class="rate" id="qch" style="flex-wrap:wrap">${choices.map((x, i) => `<button data-id="${esc(x.id)}" style="min-width:180px">${i + 1} ${esc(caseLabel(stage, x))}</button>`).join('')}</div>
@@ -310,7 +329,7 @@ function startQuiz(stage, forcedPair, withAuf = false, ids = null) {
       if (stage2) { if (i >= 0 && AUFS[i]) { $('#qauf')?.remove(); $('#qa')?.remove(); answer(AUFS[i][0]); } return; }
       if (i >= 0 && choices[i]) answer(choices[i].id);
     };
-    document.addEventListener('keydown', onKey);
+    onViewKey(onKey);
     $('#qch').onclick = e => e.target.dataset.id && answer(e.target.dataset.id);
     $('#qquit').onclick = () => { document.removeEventListener('keydown', onKey); cancelTimers(); switchTab(S.tab); };
   };
@@ -330,8 +349,10 @@ function startDrill(items) {
     const it = queue[idx], stage = it.stage, c = caseOf(stage, it.case_id), a = activeAlg(stage, c), st = stateOf(stage, c.id);
     const rot = Math.floor(Math.random() * 4);
     const physical = !!S.physical && ['oll', 'pll', 'f2l'].includes(stage), study = it.kind === 'new' && !st.reps;
+    const gen = S.gen;
     const scr = physical ? await api(`/api/scramble?event=${stage}&case=${encodeURIComponent(c.id)}`).catch(() => null) : null;
-    const svg = physical && scr ? `<div class="scr alg" style="font-size:22px;margin:14px 0">${esc(scr.scramble)}</div>` : stage === 'oll' ? ollSvg(rotateMask(a.exec_mask, rot), 170, S.view) : viewSvg(c.view, 170);
+    if (gen !== S.gen) return;
+    const svg = physical && scr ? `<div class="scr alg" style="font-size:22px;margin:14px 0">${esc(scr.scramble)}</div>` : diagram(stage, c, a, 170, S.view, stage === 'oll' ? rot : 0);
     let phase = (physical && scr) || study ? -1 : 0, recog = 0, exec = 0, timer = null;
     const idle = study ? 'NEW CASE — study the alg below, practise it slowly on your cube, then press Space to be timed' : 'Apply the scramble on your cube, then press Space to start recognising';
     $('#view').innerHTML = `<div class="drill"><div class="muted">${idx + 1}/${queue.length} · <span class="kind kind-${it.kind}">${it.kind}</span> ${esc(it.reason)}${physical ? ' · physical cube' : ''}</div>
@@ -346,6 +367,7 @@ function startDrill(items) {
     const finish = async rating => {
       document.removeEventListener('keydown', onKey);
       S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: recog, exec_ms: exec, total_ms: recog + exec });
+      if (gen !== S.gen) return;
       idx++; done++; step();
     };
     const onKey = e => {
@@ -357,33 +379,35 @@ function startDrill(items) {
       else if (phase === 2 && '1234'.includes(e.key) && e.key) finish(+e.key);
       else if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); cancelTimers(); switchTab(S.tab); }
     };
-    document.addEventListener('keydown', onKey);
+    onViewKey(onKey);
     $('#rate').onclick = e => e.target.dataset.r && finish(+e.target.dataset.r);
-    $('#skip').onclick = () => { document.removeEventListener('keydown', onKey); cancelTimers(); idx++; step(); };
+    $('#skip').onclick = () => { document.removeEventListener('keydown', onKey); [...S.timers].forEach(h => h.stop()); idx++; step(); };
     $('#quit').onclick = () => { document.removeEventListener('keydown', onKey); cancelTimers(); switchTab(S.tab); };
   };
   step();
 }
-async function renderSession(autoStart) {
+async function renderSession() {
+  const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;
   const [items, today] = await Promise.all([api('/api/session'), api('/api/today')]);
-  if (autoStart) { const cases = items.filter(i => i.stage !== 'cross'); if (cases.length) return startDrill(items); }
-  $('#view').innerHTML = `<h3>Today's adaptive queue <span class="muted">${items.length} items: overdue → repair → isolation → new → warm-up</span></h3>
-    <p class="muted">Reviews today ${today.reviews_today}/${today.goal} · streak ${today.streak} day${today.streak === 1 ? '' : 's'}</p>
-    ${items.map(i => `<div class="session-item"><span class="kind kind-${i.kind}">${i.kind}</span><b>${i.stage.toUpperCase()} ${esc(i.case_id)}</b><span class="muted">${esc(i.reason)}</span></div>`).join('') || '<p class="muted">Nothing due — mark some cases shaky or unseen to feed the queue.</p>'}
-    <p><label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Physical-cube mode (show the scramble, time recognition and execution on your real cube)</label></p>
-    <p><button class="primary" id="go">Start drilling</button></p>`;
+  if (gen !== S.gen) return;
+  $('#view').innerHTML = `<div class="page">${head('Today', '<button class="primary" id="go">Start drilling</button>')}
+    <p class="muted">${today.reviews_today} of ${today.goal} reviews done. ${today.streak}-day streak.</p>
+    <p><label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}>Use my real cube: show a scramble and time recognition and execution</label></p>
+    ${items.map(i => `<div class="session-item"><span class="kind kind-${i.kind}">${label(i.kind)}</span><b>${i.stage === 'cross' ? 'Cross warm-up' : i.stage.toUpperCase() + ' ' + esc(i.case_id)}</b><span class="muted">${esc(i.reason)}</span></div>`).join('') || '<div class="empty">Nothing is due. Mark a case as learning or shaky and it appears here.</div>'}</div>`;
   $('#phys').onchange = e => { S.physical = e.target.checked; localStorage.setItem('physical', S.physical ? '1' : ''); };
   $('#go').onclick = () => startDrill(items);
 }
 async function renderStats() {
+  const gen = S.gen; $('#view').innerHTML = head('Statistics');
   const s = await api('/api/stats');
-  $('#view').innerHTML = `<h3>Solve history</h3><div id="hist"></div><h3>Expected time per solve</h3><table class="table"><tr><th>E[T] OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>E[T] PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
+  if (gen !== S.gen) return;
+  $('#view').innerHTML = `${head('Statistics')}<h3>Solve history</h3><div id="hist"></div><h3>Expected time per solve</h3><table class="table"><tr><th>E[T] OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>E[T] PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
     <p class="muted">Computed from exact case probabilities (216 / 72 states), your logged times, and the 4.0 s / 4.5 s two-look fallback for unlearned cases.</p>
     <h3>Confusion pairs</h3><div id="conf" class="muted">loading…</div>
     <h3>Highest-ROI actions</h3><table class="table"><tr><th>Case</th><th>Gain / solve</th><th>Priority</th></tr>
     ${s.top_roi.map(r => `<tr><td><span class="ref" tabindex="0" data-ref="${r.stage.toUpperCase()}:${esc(r.case_id)}">${r.stage.toUpperCase()} ${esc(r.case_id)}</span></td><td>−${r.gain_ms} ms</td><td>${r.priority}</td></tr>`).join('')}</table>`;
   renderHistory($('#hist'));
-  api('/api/confusions').then(rows => { $('#conf').innerHTML = rows.length ? `<table class="table"><tr><th>Pair</th><th>Mix-ups</th><th></th></tr>${rows.map(r => `<tr><td>${r.stage.toUpperCase()} ${esc(r.a)} ↔ ${esc(r.b)}</td><td>${r.count}</td><td><button data-pair="${r.stage}|${esc(r.a)}|${esc(r.b)}">Isolate</button></td></tr>`).join('')}</table>` : 'No mix-ups logged yet — take a recognition quiz.';
+  api('/api/confusions').then(rows => { if (gen !== S.gen) return; $('#conf').innerHTML = rows.length ? `<table class="table"><tr><th>Pair</th><th>Mix-ups</th><th></th></tr>${rows.map(r => `<tr><td>${r.stage.toUpperCase()} ${esc(r.a)} ↔ ${esc(r.b)}</td><td>${r.count}</td><td><button data-pair="${r.stage}|${esc(r.a)}|${esc(r.b)}">Isolate</button></td></tr>`).join('')}</table>` : 'No mix-ups logged yet — take a recognition quiz.';
     $('#conf').onclick = e => { const p = e.target.dataset.pair?.split('|'); if (p) startQuiz(p[0], [p[1], p[2]]); }; });
 }
 
@@ -391,11 +415,11 @@ async function renderStats() {
 const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pll: 'PLL (case scrambles)', ll: 'OLL → PLL (full last layer)', f2l: 'F2L (single pair)', '3bld': '3BLD (memo + exec)' };
 function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerEvent = ev; cancelTimers();
-  $('#view').innerHTML = `<div class="toolbar" style="justify-content:center"><label>Event <select id="tev">${Object.entries(EVENT_LABEL).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-    <label>Session <select id="tsess"></select></label><button id="tnew">New session</button> <span class="muted">${ev === '3bld' ? 'Space starts memo, Space again starts execution, Space again stops. Mark DNF if the solve failed.' : 'Hold Space, release to start.'}</span></div><div id="tmount"></div>`;
+  $('#view').innerHTML = `${head('Timer')}<div class="filters center"><label>Event <select id="tev">${Object.entries(EVENT_LABEL).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost">New session</button> <span class="muted">${ev === '3bld' ? 'Space starts memo, Space again starts execution, Space again stops. Mark DNF if the solve failed.' : 'Hold Space, release to start.'}</span></div><div id="tmount"></div>`;
   $('#tev').onchange = e => renderTimer(e.target.value);
   S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main';
-  api('/api/sessions?event=' + ev).then(r => { const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
+  const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
   $('#tsess').onchange = e => { S.timerSession[ev] = e.target.value; renderTimer(ev); };
   $('#tnew').onclick = () => { const n = prompt('New session name'); if (n) { S.timerSession[ev] = n.trim(); renderTimer(ev); } };
   mounted = mountTimer($('#tmount'), { hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, phases: ev === '3bld' ? 2 : 1, inspection: ev === '3x3',
@@ -407,7 +431,7 @@ function renderTimer(ev = S.timerEvent || '3x3') {
 function renderCross() {
   cancelTimers();
   const cfg = JSON.parse(localStorage.getItem('crossCfg') || '{"n":4,"face":"D","plus1":false}');
-  $('#view').innerHTML = `<div class="toolbar" style="justify-content:center">
+  $('#view').innerHTML = `${head('Cross')}<div class="filters center">
     <label>Optimal moves <select id="cn">${[3, 4, 5, 6, 7, 8].map(n => `<option ${n === cfg.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Cross <select id="cf"><option value="D" ${cfg.face === 'D' ? 'selected' : ''}>White (D)</option><option value="U" ${cfg.face === 'U' ? 'selected' : ''}>Yellow (U)</option><option value="dual" ${cfg.face === 'dual' ? 'selected' : ''}>Dual (random)</option></select></label>
     <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (track a pair)</label></div><div id="tmount"></div>`;
@@ -431,12 +455,14 @@ function renderCross() {
 const HIST_EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3bld': '3BLD', 'bld-memo': 'BLD memo checks' };
 async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSession || 'main') {
   S.histEvent = ev; S.histSession = session;
+  const gen = S.gen;
   const sess = (await api('/api/sessions?event=' + ev)).sessions; if (!sess.find(x => x.name === session)) session = sess[0]?.name || 'main';
   const s = await api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), st = s.stats;
-  el.innerHTML = `<div class="toolbar"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+  if (gen !== S.gen) return;
+  el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Session <select id="hs">${sess.map(x => `<option value="${esc(x.name)}" ${x.name === session ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}</select></label>
-    <button id="himp">Import csTimer / times…</button><input type="file" id="hfile" accept=".json,.txt,.csv" hidden><button id="hdel" title="Delete this session's solves">Delete session</button></div>
-    ${trendChart(s)}<div class="hist"><div><div class="muted">Distribution</div>${histogram(s.times)}</div>
+    <button id="himp">Import csTimer / times…</button><input type="file" id="hfile" accept=".json,.txt,.csv" hidden><div class="grow"></div><button id="hdel" class="danger">Delete session</button></div>
+    ${trendChart(s)}<div class="hist" ${st.count ? '' : 'hidden'}><div><div class="muted">Distribution</div>${histogram(s.times)}</div>
     <table class="table" style="max-width:340px"><tr><th>solves</th><td>${st.count} (${st.dnf} DNF)</td></tr>${['best', 'worst', 'mean', 'mo3', 'ao5', 'ao12', 'ao50', 'ao100', 'best_ao5', 'best_ao12', 'best_ao100'].map(k => `<tr><th>${k.replace('_', ' ')}</th><td>${st[k] == null ? '—' : fmt(st[k])}</td></tr>`).join('')}</table>
     <div><div class="muted">PB history</div>${s.pbs.slice(-8).reverse().map(p => `<div class="alg">${fmt(p.time_ms)} <span class="muted">#${p.index + 1}</span></div>`).join('') || '—'}</div></div>`;
   $('#he').onchange = e => renderHistory(el, e.target.value, 'main'); $('#hs').onchange = e => renderHistory(el, ev, e.target.value);
@@ -454,12 +480,14 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
 const fmtPairs = (cycles, kind) => cycles.map(c => c.length ? c.join('').replace(/(..)/g, '$1 ').trim() : '').filter(Boolean).join('  |  ') || '— (all solved)';
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWX', COLS = { W: 'White', Y: 'Yellow', G: 'Green', B: 'Blue', R: 'Red', O: 'Orange' };
 async function renderBld(sub = S.bldSub || 'memo') {
-  S.bldSub = sub; cancelTimers(); const ms = await api('/api/bld/methods'), cfg = ms.setup;
+  S.bldSub = sub; cancelTimers(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
+  const ms = await api('/api/bld/methods'), cfg = ms.setup;
+  if (gen !== S.gen) return;
   const L = (kind, k) => k === 'corner' ? cfg.bld_corner_scheme : cfg.bld_edge_scheme;
   const user = (kind, speffz) => L(null, kind)[ALPHA.indexOf(speffz)];
   const opts = kind => [...L(null, kind)].map((u, i) => `<option value="${u}" ${u === cfg[kind === 'corner' ? 'bld_corner_buffer' : 'bld_edge_buffer']}>${u} — ${esc(ms.names[kind][ALPHA[i]])}</option>`).join('');
-  $('#view').innerHTML = `<div class="toolbar" style="justify-content:center">${[['memo', 'Memo trainer'], ['pairs', 'Letter pairs'], ['timer', '3BLD timer']].map(([k, l]) => `<button class="${k === sub ? 'primary' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>
-    <details class="panel" id="bsetup" style="max-width:820px;margin:0 auto 10px"><summary><b>Setup</b> <span class="muted">corners buffer ${esc(cfg.bld_corner_buffer)} · edges buffer ${esc(cfg.bld_edge_buffer)} · ${COLS[cfg.bld_top]} top / ${COLS[cfg.bld_front]} front</span></summary>
+  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['memo', 'Memo'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
+    <details class="panel" id="bsetup" style="margin-bottom:16px"><summary><b>Setup</b> <span class="muted">corners buffer ${esc(cfg.bld_corner_buffer)} · edges buffer ${esc(cfg.bld_edge_buffer)} · ${COLS[cfg.bld_top]} top / ${COLS[cfg.bld_front]} front</span></summary>
       <div class="row" style="margin-top:8px"><span class="muted">Presets:</span>${Object.entries(ms.methods).map(([k, v]) => `<button data-preset="${k}">${esc(v.name)}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><label>Corner buffer <select id="bcb">${opts('corner')}</select></label><label>Edge buffer <select id="beb">${opts('edge')}</select></label>
         <label>Top <select id="btop">${Object.entries(COLS).map(([k, v]) => `<option value="${k}" ${k === cfg.bld_top ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -467,7 +495,7 @@ async function renderBld(sub = S.bldSub || 'memo') {
       <div style="margin-top:8px" class="muted">Your lettering: type the letter you use for each Speffz position (A…X in order, 24 different letters from A–Z).</div>
       <div class="row" style="margin-top:4px"><label>Corners <input id="bcs" class="alg" style="width:15em" maxlength="24" value="${esc(cfg.bld_corner_scheme)}"></label><label>Edges <input id="bes" class="alg" style="width:15em" maxlength="24" value="${esc(cfg.bld_edge_scheme)}"></label>
         <button id="bsave">Save lettering</button><button id="breset">Reset to Speffz</button></div><div id="bmsg" class="muted"></div></details>
-    <div id="bldbody"></div>`;
+    <div id="bldbody"></div></div>`;
   const save = async obj => { try { await put('/api/settings', obj); renderBld(sub); } catch (e) { $('#bmsg').textContent = '✗ ' + e.message; $('#bsetup').open = true; } };
   document.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => b.dataset.bs === 'timer' ? switchTab('timer', '3bld') : renderBld(b.dataset.bs));
   document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { const m = ms.methods[b.dataset.preset]; save({ bld_corner_buffer: user('corner', m.corner), bld_edge_buffer: user('edge', m.edge), bld_method: b.dataset.preset }); });
@@ -480,17 +508,23 @@ async function renderBld(sub = S.bldSub || 'memo') {
   if (sub === 'memo') bldMemo(); else bldPairs();
 }
 async function bldMemo() {
-  const body = $('#bldbody'); const sc = await api('/api/bld/scramble');
-  body.innerHTML = `<div class="timer"><div class="scr alg">${esc(sc.scramble)}</div>${sc.random_state ? '' : '<div class="muted">random-move scramble (random-state tables still building)</div>'}
-    <div class="clock" id="mclock" style="font-size:54px">0.00</div>
-    <div id="mphase"><button class="primary" id="mdone">Done memorising (Space)</button> <button id="mnew">New scramble</button></div>
-    <div id="mcheck" hidden class="panel" style="text-align:left"><div>Corners (letters, any spacing) <input id="mc" style="width:60%" autocomplete="off"></div><div style="margin-top:6px">Edges <input id="me" style="width:60%" autocomplete="off"></div>
-      <div style="margin-top:6px"><button class="primary" id="mchk">Check</button> <button id="mrev">Reveal memo</button></div><div id="mres"></div></div></div>`;
-  const clock = $('#mclock'); let t = startTimer(clock), ms = 0;
-  const done = () => { if (!t) return; ms = t.stop(); t = null; $('#mphase').hidden = true; $('#mcheck').hidden = false; clock.textContent = (ms / 1000).toFixed(2); $('#mc').focus(); document.removeEventListener('keydown', key); };
-  const key = e => { if (e.code === 'Space' && !e.target.matches?.('input')) { e.preventDefault(); done(); } };
-  document.addEventListener('keydown', key);
-  $('#mdone').onclick = done; $('#mnew').onclick = () => { document.removeEventListener('keydown', key); cancelTimers(); bldMemo(); };
+  const body = $('#bldbody'), gen = S.gen; body.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
+  const sc = await api('/api/bld/scramble');
+  if (gen !== S.gen) return;
+  body.innerHTML = `<div class="timer"><div class="scr alg">${esc(sc.scramble)}</div>${sc.random_state ? '' : '<div class="muted">Random-move scramble while the solver tables are being built</div>'}
+    <div class="clock" id="mclock" style="font-size:56px">0.00</div>
+    <div class="row center" id="mphase"><button class="primary" id="mdone">Start memorising (Space)</button><button class="ghost" id="mnew">New scramble</button></div>
+    <div id="mcheck" hidden class="panel" style="text-align:left"><div class="field">Corners <input id="mc" style="width:70%" autocomplete="off"></div><div class="field">Edges <input id="me" style="width:70%" autocomplete="off"></div>
+      <div class="row"><button class="primary" id="mchk">Check</button><button id="mrev">Reveal memo</button></div><div id="mres"></div></div></div>`;
+  const clock = $('#mclock'); let t = null, ms = 0;
+  const key = e => { if (e.code === 'Space' && !e.repeat && !e.target.matches?.('input,select,textarea')) { e.preventDefault(); advance(); } };
+  const advance = () => {
+    if (!t) { t = startTimer(clock); $('#mdone').textContent = 'Done memorising (Space)'; return; }
+    ms = t.stop(); $('#mphase').hidden = true; $('#mcheck').hidden = false; clock.textContent = (ms / 1000).toFixed(2); $('#mc').focus(); document.removeEventListener('keydown', key);
+  };
+  onViewKey(key);
+  $('#mdone').onclick = e => { e.target.blur(); advance(); };
+  $('#mnew').onclick = () => { cancelTimers(); bldMemo(); };
   const show = (m) => `<div class="memo"><div>Corners: ${m.corner_pairs.map(p => `<span class="p">${p}</span>`).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div>
     <div>Edges: ${m.edge_pairs.map(p => `<span class="p">${p}</span>`).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div></div>
     <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${m.corner_twists.map(x => x.cubie).join(', ') || 'none'} · flipped edges: ${m.edge_flips.map(x => x.cubie).join(', ') || 'none'}</div>`;
@@ -504,7 +538,8 @@ async function bldMemo() {
   };
 }
 async function bldPairs() {
-  const body = $('#bldbody'); const list = await api('/api/bld/pairs/due?new=8');
+  const body = $('#bldbody'), gen = S.gen; const list = await api('/api/bld/pairs/due?new=8');
+  if (gen !== S.gen) return;
   let i = 0, revealed = false;
   const step = () => {
     if (i >= list.length) { body.innerHTML = '<div class="drill"><h3>Session complete 🎉</h3><button class="primary" id="again">More pairs</button></div>'; $('#again').onclick = bldPairs; return; }
@@ -518,7 +553,7 @@ async function bldPairs() {
     const onKey = e => { if (e.target.matches?.('input')) { if (e.key === 'Escape') e.target.blur(); return; }
       if (e.key === ' ' && !revealed) { e.preventDefault(); revealed = true; $('#prev').hidden = false; $('#prate').hidden = false; $('#phint').textContent = 'Rate 1–4'; }
       else if (revealed && '1234'.includes(e.key) && e.key) rate(+e.key); else if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); renderBld('pairs'); } };
-    document.addEventListener('keydown', onKey);
+    onViewKey(onKey);
     $('#prate').onclick = e => e.target.dataset.r && rate(+e.target.dataset.r); $('#pquit').onclick = () => { document.removeEventListener('keydown', onKey); renderBld('memo'); };
   };
   step();
@@ -526,14 +561,15 @@ async function bldPairs() {
 
 // ---------- Learn: focus path, coverage, loops, recognition guides, audit ----------
 async function renderLearn() {
-  cancelTimers();
+  cancelTimers(); const gen = S.gen; $('#view').innerHTML = head('Learn');
   const [f, lp, today] = await Promise.all([api('/api/focus?n=4'), api('/api/loops'), api('/api/today')]);
+  if (gen !== S.gen) return;
   const mini = (stage, id, size = 56) => { const c = caseOf(stage, id), a = activeAlg(stage, c); return diagram(stage, c, a, size, '2d'); };
   const chip = id => `<span class="ref" tabindex="0" data-ref="OLL:${id}">OLL ${id}</span>`;
   const act = id => { const c = caseOf('oll', id); return stateOf('oll', id).active_alg; };
   const loopsFor = lp.fidget.filter(l => l.alg === Math.min(stateOf('oll', l.case).active_alg, caseOf('oll', l.case).algs.length - 1) && l.visits.some(v => v.oll && v.oll !== l.case));
   const pairs = lp.inverse_pairs.filter((p, i, a) => a.findIndex(q => q.a === p.a && q.b === p.b) === i);
-  $('#view').innerHTML = `
+  $('#view').innerHTML = `${head('Learn')}
     <div class="panel"><b>1-look OLL coverage</b> <span class="muted">(cases you rate comfortable/mastered, incl. the 1/216 skip)</span>
       <div class="progress"><i style="width:${f.known_pct}%"></i><i class="next" style="left:${f.known_pct}%;width:${(f.after_pct - f.known_pct).toFixed(1)}%"></i></div>
       <b>${f.known_pct}%</b> now → <b>${f.after_pct}%</b> after the 4 cases below · today ${today.reviews_today}/${today.goal} reviews · ${today.streak}-day streak</div>
@@ -563,67 +599,118 @@ async function renderLearn() {
 // ---------- header strip on the case lists ----------
 async function fillStrip() {
   const el = $('#strip'); if (!el || S.settings?.simple_mode) return;
-  const [t, f] = await Promise.all([api('/api/today'), api('/api/focus?n=1')]);
+  const gen = S.gen, [t, f] = await Promise.all([api('/api/today'), api('/api/focus?n=1')]);
+  if (gen !== S.gen) return;
   const pct = Math.min(100, Math.round(100 * t.reviews_today / t.goal));
-  el.innerHTML = `<span><b>Today</b> ${t.reviews_today}/${t.goal} <span class="progress sm"><i style="width:${pct}%"></i></span></span><span>🔥 ${t.streak}d</span><span>queued ${t.queued}</span><span>1-look OLL <b>${f.known_pct}%</b></span>
-    <button data-go="session" class="primary" style="padding:1px 8px">Review</button><button data-go="learn" style="padding:1px 8px">Learn next</button>`;
+  el.innerHTML = `<span><b>Today</b> ${t.reviews_today}/${t.goal} <span class="progress sm"><i style="width:${pct}%"></i></span></span><span>${t.streak}-day streak</span><span>queued ${t.queued}</span><span>1-look OLL <b>${f.known_pct}%</b></span>
+    <button data-go="session" class="sm">Review</button><button data-go="learn" class="sm">Learn next</button>`;
   el.onclick = e => e.target.dataset.go && switchTab(e.target.dataset.go);
 }
 
 // ---------- Settings ----------
-const SETTING_DEFS = [
-  ['two_look_oll', 'Two-look OLL fallback time (s)', 'number'], ['two_look_pll', 'Two-look PLL fallback time (s)', 'number'], ['two_look_f2l', 'F2L pair fallback time (s)', 'number'],
-  ['target_oll', 'OLL target (recog+exec, s)', 'number'], ['target_pll', 'PLL target (s)', 'number'], ['target_f2l', 'F2L pair target (s)', 'number'],
-  ['new_per_day', 'New cases per daily session', 'int'], ['daily_goal', 'Daily review goal', 'int'], ['simple_mode', 'Simple mode: hide the Learn tab and the status strip (all tools stay available)', 'bool'], ['hold_to_start', 'Timer: hold Space ~0.3 s before it arms (off = start on release)', 'bool']];
-async function renderSettings() {
-  cancelTimers(); const cfg = await api('/api/settings'); S.settings = cfg;
-  $('#view').innerHTML = `<div class="panel" style="max-width:640px"><h3 style="margin-top:0">Settings</h3>${SETTING_DEFS.map(([k, l, t]) => `<div class="algrow"><label style="flex:1">${l}</label>${t === 'bool' ? `<input type="checkbox" data-k="${k}" ${cfg[k] ? 'checked' : ''}>` : `<input data-k="${k}" data-t="${t}" type="number" step="${t === 'int' ? 1 : 0.1}" value="${cfg[k]}" style="width:90px">`}</div>`).join('')}
-    <p class="muted">Targets and fallbacks drive the "time gain" priority that orders what you learn and review next.</p></div>`;
+const SETTING_SECTIONS = [
+  ['Practice', 'What the daily queue asks of you.', [['new_per_day', 'New cases per day', 'int'], ['daily_goal', 'Daily review goal', 'int']]],
+  ['Times', 'Used to rank which case saves you the most time.', [['target_oll', 'OLL target', 'number'], ['target_pll', 'PLL target', 'number'], ['target_f2l', 'F2L pair target', 'number'], ['two_look_oll', 'Two-look OLL time', 'number'], ['two_look_pll', 'Two-look PLL time', 'number'], ['two_look_f2l', 'Unlearned F2L pair time', 'number']]],
+  ['Behaviour', 'How the app and the timer act.', [['hold_to_start', 'Hold Space briefly before the timer arms', 'bool'], ['simple_mode', 'Simple mode (hides the Learn section and status line)', 'bool']]]];
+const fieldHtml = (cfg, [k, l, t]) => `<div class="field"><label for="set-${k}">${l}</label>${t === 'bool' ? `<input id="set-${k}" type="checkbox" data-k="${k}" ${cfg[k] ? 'checked' : ''}>` : `<input id="set-${k}" data-k="${k}" data-t="${t}" type="number" min="0" step="${t === 'int' ? 1 : 0.1}" value="${cfg[k]}">`}</div>`;
+const section = (title, note, body, id = '') => `<section class="set" ${id ? `id="${id}"` : ''}><header><h2>${title}</h2><p>${note}</p></header><div>${body}</div></section>`;
+const triggerRow = t => `<div class="trow" data-id="${esc(t.id || '')}"><input type="color" class="co" value="${t.color}" aria-label="Colour"><input class="nm" value="${esc(t.name)}" placeholder="Name" maxlength="30" aria-label="Name"><input class="mv" value="${esc(t.moves)}" placeholder="R U R' U" aria-label="Moves"><button class="ghost sm" data-remove>Remove</button></div>`;
+async function renderSettings(jump) {
+  cancelTimers(); const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Settings')}</div>`;
+  const cfg = await api('/api/settings'); if (gen !== S.gen) return; S.settings = cfg;
+  const theme = document.documentElement.dataset.theme;
+  $('#view').innerHTML = `<div class="page">${head('Settings')}
+    ${section('Appearance', 'Theme and how cases are drawn.', `<div class="field">Theme<div class="seg" data-seg="theme">${['dark', 'light'].map(t => `<button data-v="${t}" class="${t === theme ? 'on' : ''}">${label(t)}</button>`).join('')}</div></div>
+      <div class="field">Diagrams<div class="seg" data-seg="view">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.view ? 'on' : ''}">${l}</button>`).join('')}</div></div>`)}
+    ${SETTING_SECTIONS.map(([t, n, fields]) => section(t, n, fields.map(f => fieldHtml(cfg, f)).join(''))).join('')}
+    ${section('Triggers', 'Move groups that are highlighted in every alg, including your own. The longest match wins.', `<div id="trows">${triggers().map(triggerRow).join('')}</div>
+      <div class="row" style="margin-top:10px"><button id="tadd">Add trigger</button><button class="primary" id="tsave">Save triggers</button><div class="grow"></div><button class="ghost" id="treset">Restore built-in triggers</button></div><p class="bad" id="terr"></p>`, 'triggers')}
+    ${section('Your data', 'Everything is stored on this computer.', `<div class="field"><span>Backup<small>Progress, solves and triggers in one file</small></span><button id="export">Download</button></div>
+      <div class="field"><span>Import<small>A backup from this app, or from the v4 trainer</small></span><button id="import">Choose file</button><input type="file" id="importFile" accept=".json" hidden></div>`)}
+  </div>`;
   $('#view').onchange = async e => { const k = e.target.dataset.k; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.dataset.t === 'int' ? parseInt(e.target.value) : parseFloat(e.target.value);
     try { S.settings = await put('/api/settings', { [k]: v }); applySimple(); toast('Saved'); } catch (err) { toast(err.message); } };
+  $('#view').querySelectorAll('[data-seg]').forEach(seg => seg.onclick = e => {
+    const v = e.target.dataset.v; if (!v) return;
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    if (seg.dataset.seg === 'theme') { document.documentElement.dataset.theme = v; localStorage.setItem('theme', v); } else { S.view = v; localStorage.setItem('view', v); }
+  });
+  $('#trows').onclick = e => { if (e.target.dataset.remove !== undefined) e.target.closest('.trow').remove(); };
+  $('#tadd').onclick = () => { $('#trows').insertAdjacentHTML('beforeend', triggerRow({ id: '', name: '', moves: '', color: '#8ab4a8' })); $('#trows').lastElementChild.querySelector('.nm').focus(); };
+  const saved = (list, msg) => { setTriggers(list); S.focus.clear(); $('#trows').innerHTML = list.map(triggerRow).join(''); $('#terr').textContent = ''; toast(msg); };
+  $('#tsave').onclick = async () => {
+    const list = [...document.querySelectorAll('.trow')].map(r => ({ id: r.dataset.id, name: r.querySelector('.nm').value, moves: r.querySelector('.mv').value, color: r.querySelector('.co').value }));
+    try { saved(await put('/api/triggers', list), 'Triggers saved'); } catch (err) { $('#terr').textContent = err.message; }
+  };
+  $('#treset').onclick = async () => { if (confirm('Replace your triggers with the built-in ones?')) saved(await api('/api/triggers', { method: 'DELETE' }), 'Built-in triggers restored'); };
+  $('#export').onclick = exportBackup;
+  $('#import').onclick = () => $('#importFile').click();
+  $('#importFile').onchange = importBackup;
+  if (jump) $('#' + jump)?.scrollIntoView({ behavior: 'smooth' });
+}
+async function exportBackup() {
+  const b = new Blob([JSON.stringify(await api('/api/export'))], { type: 'application/json' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = `cfop-coach-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+}
+async function importBackup(e) {
+  try {
+    const j = JSON.parse(await e.target.files[0].text());
+    if (j.format === 'cfop-coach-backup') {
+      if (!confirm('Replace ALL current progress with this backup?')) return;
+      const c = await post('/api/import/backup', j); toast(`Restored ${c.case_state} cases and ${c.solves} solves`);
+    } else { const r = await post('/api/import/v4', j); toast(`Imported ${r.imported} cases${r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`); }
+    [S.user, S.settings] = await Promise.all([api('/api/state'), api('/api/settings')]); setTriggers(await api('/api/triggers')); applySimple(); switchTab('oll');
+  } catch (err) { toast('Import failed: ' + err.message); }
 }
 
 // ---------- keyboard help ----------
 function showHelp() {
   box.innerHTML = `<h2>Keyboard & tips</h2><table class="table">${[['/', 'focus search'], ['Esc', 'close dialog / leave drill'], ['Space', 'drill: recognised → finished; timer: hold, release to start, press to stop'], ['1–4 / A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open a focused card'], ['?', 'this help']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
     <p class="muted">Cards: click anywhere to open. Status, flag, copy, drill and group buttons act without opening. Hover any case or trigger chip for a preview with your active alg.</p>`;
-  modal.hidden = false;
+  showModal();
 }
 
 function applySimple() { const simple = !!S.settings?.simple_mode; document.querySelector('[data-tab=learn]').hidden = simple; if (simple && S.tab === 'learn') switchTab('oll'); }
 
 // ---------- chrome ----------
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }
-function updateCounts() { for (const st of ['oll', 'pll', 'f2l']) $('#n-' + st).textContent = S.data.stages[st].filter(c => ['unseen', 'learning', 'shaky'].includes(stateOf(st, c.id).status)).length + ' to learn'; }
-async function refresh() { S.user = await api('/api/state'); if (['oll', 'pll', 'f2l'].includes(S.tab) && !$('.drill')) renderBrowse(); }
-function switchTab(tab, arg) {
-  cancelTimers(); S.tab = tab; $('#legend').hidden = !['oll', 'pll', 'f2l'].includes(tab); $('#view').onclick = $('#view').onchange = null; S.group = S.status = ''; S.q = '';
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'timer' && arg === '3bld' && b.dataset.tab === 'bld')));
-  if (tab === 'session') renderSession(false); else if (tab === 'stats') renderStats(); else if (tab === 'cross') renderCross(); else if (tab === 'timer') renderTimer(arg); else if (tab === 'bld') renderBld(); else if (tab === 'learn') renderLearn(); else if (tab === 'settings') renderSettings(); else renderBrowse();
+function updateCounts() { for (const st of ['oll', 'pll', 'f2l']) $('#n-' + st).textContent = S.data.stages[st].filter(c => ['learning', 'shaky'].includes(stateOf(st, c.id).status)).length || ''; }
+async function refresh() { S.user = await api('/api/state'); if ($('#grid')) renderGrid(); }
+function markTab(name) {
+  let on = null;
+  document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const hit = b.dataset.tab === name; b.classList.toggle('on', hit); if (hit) on = b; });
+  if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-$('#tabs').onclick = e => e.target.dataset.tab && switchTab(e.target.dataset.tab);
-$('#startSession').onclick = () => { S.tab = 'session'; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'session')); renderSession(true); };
-$('#viewMode').onclick = () => { S.view = S.view === '2d' ? '2sided' : '2d'; $('#viewMode').textContent = S.view === '2d' ? '2-sided' : '2D'; localStorage.setItem('view', S.view); if (['oll', 'pll', 'f2l'].includes(S.tab)) renderBrowse(); };
-$('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); };
-$('#help').onclick = showHelp; $('#cog').onclick = () => switchTab('settings');
-$('#export').onclick = async () => { const b = new Blob([JSON.stringify(await api('/api/export'))], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `cfop-coach-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); };
-$('#import').onclick = () => $('#importFile').click();
-$('#importFile').onchange = async e => {
-  try { const j = JSON.parse(await e.target.files[0].text());
-    if (j.format === 'cfop-coach-backup') { if (!confirm('Replace ALL current progress with this backup?')) return; const c = await post('/api/import/backup', j); S.user = await api('/api/state'); toast(`Restored ${c.case_state} cases, ${c.solves} solves`); return switchTab('oll'); }
-    const r = await post('/api/import/v4', j); S.user = await api('/api/state'); toast(`Imported ${r.imported} cases${r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`); switchTab('oll'); }
-  catch (err) { toast('Import failed: ' + err.message); }
-};
+const PAGES = { session: () => renderSession(), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+function switchTab(tab, arg) {
+  cancelTimers(); S.tab = tab; const view = $('#view'); view.onclick = view.onchange = null; S.group = S.status = ''; S.q = '';
+  markTab(tab === 'timer' && arg === '3bld' ? 'bld' : tab);
+  (PAGES[tab] || renderBrowse)(arg);
+  $('#main').scrollTop = 0;
+  view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
+}
+$('#tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b) return; if (e.detail) b.blur(); switchTab(b.dataset.tab); };
+$('#help').onclick = e => { if (e.detail) e.currentTarget.blur(); showHelp(); };
+// window buttons exist only in the desktop shell
+function initWindowChrome() {
+  if (!window.pywebview?.api?.minimize) return;
+  document.documentElement.classList.add('desktop'); $('#titlebar').hidden = false; markTab(S.tab);
+  $('#titlebar').onclick = e => { const b = e.target.closest('[data-win]'); if (b) window.pywebview.api[b.dataset.win](); };
+  $('#tb-drag').onmousedown = e => { if (e.button === 0) window.pywebview.api[e.detail === 2 ? 'toggle_maximize' : 'drag'](); };
+  $('#tb-grip').onmousedown = e => { if (e.button === 0) window.pywebview.api.resize_top(); };
+}
+window.addEventListener('pywebviewready', initWindowChrome);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !modal.hidden) closeModal();
   else if (e.key === '/' && !e.target.matches?.('input,select,textarea')) { e.preventDefault(); $('#q')?.focus(); }
   else if (e.key === '?' && !e.target.matches?.('input,select,textarea')) showHelp();
 });
-document.addEventListener('visibilitychange', () => document.hidden && cancelTimers());
+document.addEventListener('visibilitychange', () => document.hidden && [...S.timers].forEach(h => h.stop()));
 
 (async function init() {
   document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
-  S.view = localStorage.getItem('view') || '2d'; S.physical = !!localStorage.getItem('physical'); $('#viewMode').textContent = S.view === '2d' ? '2-sided' : '2D';
-  [S.data, S.user, S.settings] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings')]);
-  window.__S = S; applySimple(); renderLegend(); switchTab('oll');
+  S.view = ['3d', '2sided'].includes(localStorage.getItem('view')) ? '3d' : 'top'; S.physical = !!localStorage.getItem('physical');
+  const [data, user, settings, trig] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers')]);
+  Object.assign(S, { data, user, settings }); setTriggers(trig);
+  window.__S = S; applySimple(); switchTab('oll'); initWindowChrome();
 })();

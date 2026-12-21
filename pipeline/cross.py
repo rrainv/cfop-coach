@@ -7,6 +7,7 @@ from collections import deque
 from functools import lru_cache
 
 from .cube import _MOVES, parse_moves
+from .paths import user_dir
 
 FACES = "UDLRFB"
 MOVES = [f + m for f in FACES for m in ("", "2", "'")]
@@ -43,6 +44,23 @@ def _step(state: tuple, m: str) -> tuple:
 
 @lru_cache(maxsize=1)
 def _table() -> dict:
+    """The BFS takes a few seconds in pure Python, so keep the result on disk after the first run."""
+    cache = user_dir() / "cross_table.bin"
+    try:
+        raw = cache.read_bytes()
+        if len(raw) == 190080 * 5:
+            return {tuple(raw[i:i + 4]): raw[i + 4] for i in range(0, len(raw), 5)}
+    except OSError:
+        pass
+    dist = _bfs()
+    try:
+        cache.write_bytes(b"".join(bytes((*k, d)) for k, d in dist.items()))
+    except OSError:
+        pass
+    return dist
+
+
+def _bfs() -> dict:
     dist = {_SOLVED: 0}
     q = deque([_SOLVED])
     while q:

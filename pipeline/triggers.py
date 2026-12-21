@@ -48,3 +48,18 @@ def chunk_alg(alg: str) -> tuple[list[dict], list[str]]:
             i += 1
     flush()
     return chunks, labels
+
+
+_META = {"sune": "#3ecf8e", "ru2r2": "#a78bfa", "sexy": "#6fa8ff", "antisexy": "#3cc5d6", "sledge": "#f08a24", "hedge": "#e7b53a",
+         "pll": "#f06ba8", "left": "#ef6b6b", "wide": "#2dd4bf", "insert": "#a3aab5"}
+
+
+def default_triggers() -> list[dict]:
+    """The editable trigger list the UI starts from (ids stay stable so cue chips keep resolving)."""
+    seen: dict[str, int] = {}
+    out = []
+    for kind, label, moves in TRIGGERS:
+        seen[kind] = seen.get(kind, 0) + 1
+        tid = "antisune" if label == "Anti-Sune" else kind if seen[kind] == 1 else f"{kind}{seen[kind]}"
+        out.append({"id": tid, "name": label, "moves": moves, "color": _META[kind]})
+    return out

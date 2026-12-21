@@ -27,16 +27,14 @@ _unblock_downloaded_files()
 
 if "--build-tables" in sys.argv:           # child process used by the frozen exe for the one-time table build
     from pipeline import randstate
-    try:
-        randstate.warm()
-    finally:
-        randstate._BUILDING.unlink(missing_ok=True)
+    randstate.build_with_heartbeat()
     sys.exit(0)
 
 import uvicorn
 import webview
 
 from app.main import app
+from winchrome import Chrome
 
 
 def free_port() -> int:
@@ -57,11 +55,17 @@ def main() -> None:
         except Exception:
             time.sleep(0.1)
     smoke = "--smoke" in sys.argv
-    win = webview.create_window("CFOP Coach", url, width=1280, height=860, min_size=(900, 600), hidden=smoke)
+    chrome = Chrome()
+    win = webview.create_window("CFOP Coach", url, width=1280, height=860, min_size=(900, 600),
+                                js_api=chrome, background_color="#222224")
+    chrome.attach(win)
+    win.events.shown += chrome.install
 
     def smoke_test():
         time.sleep(3)
         out = f"title={win.evaluate_js('document.title')} cards={win.evaluate_js(chr(100)+'ocument.querySelectorAll(\'.case-card\').length')}"
+        titlebar = win.evaluate_js("!document.getElementById('titlebar').hidden")
+        out += f" titlebar={titlebar} chrome={bool(chrome._old)}"
         print("SMOKE", out)
         if os.environ.get("CFOP_SMOKE_OUT"):          # windowed exe has no console
             open(os.environ["CFOP_SMOKE_OUT"], "w").write(out)

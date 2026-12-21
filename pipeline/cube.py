@@ -189,3 +189,19 @@ class Cube:
         out += [m[((-1, y, z), (-1, 0, 0))] for y in (1, 0, -1) for z in rng]               # L
         out += [m[((x, y, -1), (0, 0, -1))] for y in (1, 0, -1) for x in (1, 0, -1)]        # B
         return "".join(letter[c] for c in out)
+
+    def back_left(self) -> str:
+        """U-layer side stickers the 27-view cannot see: Back (x=-1..1) then Left (z=-1..1)."""
+        s = self.normalised()
+        table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
+        s = s.apply(table[s._centre_normal("G")])
+        m = {(p, n): c for p, n, c in s.stickers}
+        return ("".join(m[((x, 1, -1), (0, 0, -1))] for x in (-1, 0, 1))
+                + "".join(m[((-1, 1, z), (-1, 0, 0))] for z in (-1, 0, 1)))
+
+    def without_last_layer(self) -> "Cube":
+        """Copy with every last-layer piece blanked to 'X' (centres kept), so F2L diagrams show only what matters."""
+        colours: dict = {}
+        for p, _n, c in self.stickers:
+            colours.setdefault(p, set()).add(c)
+        return Cube([(p, n, "X" if "Y" in colours[p] and sum(map(abs, p)) > 1 else c) for p, n, c in self.stickers])
