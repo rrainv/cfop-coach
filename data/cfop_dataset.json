@@ -245,7 +245,12 @@
       "qtm": 14,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
+       "apart": "Not OLL 2: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: one sticker in the middle. Left: a full yellow bar."
+      }
      },
      {
       "alg": "R U' R2 D' r U' r' D R2 U R'",
@@ -275,7 +280,12 @@
       "qtm": 13,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
+       "apart": "Not OLL 2: there the front shows two together on the right side; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: a full yellow bar. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "L' U2 L2 F' L' F U2 L F' L' F",
@@ -297,7 +307,12 @@
       "qtm": 14,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
+       "apart": "Not OLL 2: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: one sticker in the middle. Left: a full yellow bar."
+      }
      },
      {
       "alg": "R U2 R' R' F R F' U2 R' F R F'",
@@ -332,7 +347,12 @@
       "qtm": 14,
       "etm": 12,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
+       "apart": "Not OLL 2: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: one sticker in the middle. Left: a full yellow bar."
+      }
      },
      {
       "alg": "f R U R' U' R f' U' r' U' R U M'",
@@ -363,9 +383,15 @@
       "qtm": 13,
       "etm": 13,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
+       "apart": "Not OLL 2: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: one sticker in the middle. Left: a full yellow bar."
+      }
      }
-    ]
+    ],
+    "note": "OLL 35 start + U2 + Sledge."
    },
    {
     "id": 2,
@@ -432,7 +458,12 @@
       "move_group": "RUS",
       "slice_equivalents": [
        "F R U R' U' S R U R' U' f'"
-      ]
+      ],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
+       "apart": "Not OLL 1: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: two together on the right side. Left: a full yellow bar."
+      }
      },
      {
       "alg": "R U' R2 D' r U r' D R2 U R'",
@@ -462,7 +493,12 @@
       "qtm": 13,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
+       "apart": "Not OLL 1: there the front shows one sticker in the middle; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: two together on the back side. Back: one sticker in the middle. Left: two together on the back side."
+      }
      },
      {
       "alg": "F R U R' U' S R U R' U' f'",
@@ -502,7 +538,12 @@
       "qtm": 11,
       "etm": 11,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
+       "apart": "Not OLL 1: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: two together on the right side. Left: a full yellow bar."
+      }
      },
      {
       "alg": "r U r' U2 R U2 R' U2 r U' r'",
@@ -532,9 +573,15 @@
       "qtm": 14,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
+       "apart": "Not OLL 1: there the right shows a full yellow bar; here it shows two together on the front side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: a full yellow bar. Left: two together on the front side."
+      }
      }
-    ]
+    ],
+    "note": "OLL 45 + OLL 44."
    },
    {
     "id": 3,
@@ -599,7 +646,12 @@
       "qtm": 13,
       "etm": 13,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-right.",
+       "apart": "Not OLL 4: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: two together on the left side. Left: two together on the front side."
+      }
      },
      {
       "alg": "r' R2 U R' U r U2 r' U M'",
@@ -621,7 +673,12 @@
       "qtm": 12,
       "etm": 10,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-left.",
+       "apart": "Not OLL 4: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: two together on the left side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "M R U R' U r U2 r' U M'",
@@ -651,7 +708,12 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-left.",
+       "apart": "Not OLL 4: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: two together on the left side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R' F2 R2 U2 R' F R U2 R2 F2 R",
@@ -681,9 +743,15 @@
       "qtm": 17,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at back-left.",
+       "apart": "Not OLL 4: there the front shows two together on the left side; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: one sticker in the middle. Left: two together on the front side."
+      }
      }
-    ]
+    ],
+    "note": "OLL 44 + U' + OLL 45."
    },
    {
     "id": 4,
@@ -748,7 +816,12 @@
       "qtm": 13,
       "etm": 13,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at back-right.",
+       "apart": "Not OLL 3: there the front shows two together on the right side; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the back side."
+      }
      },
      {
       "alg": "R' F2 R2 U2 R' F' R U2 R2 F2 R",
@@ -778,7 +851,12 @@
       "qtm": 17,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at back-right.",
+       "apart": "Not OLL 3: there the front shows two together on the right side; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the back side."
+      }
      },
      {
       "alg": "R' F R F' U' S R' U' R U R S'",
@@ -805,7 +883,12 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-right.",
+       "apart": "Not OLL 3: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: two together on the right side. Left: two together on the back side."
+      }
      },
      {
       "alg": "F U R U' R' F' U' F R U R' U' F'",
@@ -847,9 +930,15 @@
       "qtm": 13,
       "etm": 13,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-left.",
+       "apart": "Not OLL 3: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: two together on the right side. Left: two together on the back side."
+      }
      }
-    ]
+    ],
+    "note": "OLL 44 + U + OLL 45."
    },
    {
     "id": 5,
@@ -903,7 +992,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at back-left.",
+       "apart": "Not OLL 6: there the front shows two together on the left side; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: nothing. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "r' U2 R U R' U r",
@@ -933,7 +1027,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with one yellow corner at front-right.",
+       "apart": "Not OLL 6: there the front shows one sticker at the left end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the back end. Back: two together on the left side. Left: two together on the front side."
+      }
      },
      {
       "alg": "l' U2 L U L' U l",
@@ -955,7 +1054,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at back-left.",
+       "apart": "Not OLL 6: there the front shows two together on the left side; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: nothing. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "R' F2 L F L' F R",
@@ -975,9 +1079,15 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at back-left.",
+       "apart": "Not OLL 6: there the front shows two together on the left side; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: nothing. Left: one sticker at the front end."
+      }
      }
-    ]
+    ],
+    "note": "R' F2 (r U r') F R."
    },
    {
     "id": 6,
@@ -1023,7 +1133,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at back-right.",
+       "apart": "Not OLL 5: there the front shows two together on the right side; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: nothing. Left: two together on the back side."
+      }
      },
      {
       "alg": "l U2 L' U' L U' l'",
@@ -1045,7 +1160,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with one yellow corner at front-left.",
+       "apart": "Not OLL 5: there the front shows one sticker at the right end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: two together on the front side. Back: two together on the right side. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "L F2 l' U' l F' L'",
@@ -1067,7 +1187,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at back-right.",
+       "apart": "Not OLL 5: there the front shows two together on the right side; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: nothing. Left: two together on the back side."
+      }
      },
      {
       "alg": "F U' R2 D R' U' R D' R2 U F'",
@@ -1089,9 +1214,15 @@
       "qtm": 13,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at back-right.",
+       "apart": "Not OLL 5: there the front shows two together on the right side; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: nothing. Left: two together on the back side."
+      }
      }
-    ]
+    ],
+    "note": "Front wide Anti-Sune."
    },
    {
     "id": 7,
@@ -1137,7 +1268,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at front-left.",
+       "apart": "Not OLL 12: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: one sticker at the left end. Left: nothing."
+      }
      },
      {
       "alg": "L' U2 L U2 L F' L' F",
@@ -1159,7 +1295,12 @@
       "qtm": 10,
       "etm": 8,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at front-left.",
+       "apart": "Not OLL 12: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: one sticker at the left end. Left: nothing."
+      }
      },
      {
       "alg": "S' R U R' U R U2 R' U S",
@@ -1191,7 +1332,12 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at front-left.",
+       "apart": "Not OLL 12: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: one sticker at the left end. Left: nothing."
+      }
      },
      {
       "alg": "f R U R' U' f' y2 F R' F' r U R U' r'",
@@ -1223,9 +1369,15 @@
       "qtm": 14,
       "etm": 15,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with one yellow corner at back-right.",
+       "apart": "Not OLL 12: there the front shows one sticker at the left end; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: two together on the left side. Left: two together on the front side."
+      }
      }
-    ]
+    ],
+    "note": "Wide Sune."
    },
    {
     "id": 8,
@@ -1276,7 +1428,12 @@
       "qtm": 10,
       "etm": 8,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at front-right.",
+       "apart": "Not OLL 11: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: one sticker at the right end. Left: two together on the back side."
+      }
      },
      {
       "alg": "r' U' R U' R' U2 r",
@@ -1306,7 +1463,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with one yellow corner at back-left.",
+       "apart": "Not OLL 11: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: two together on the front side. Back: two together on the right side. Left: nothing."
+      }
      },
      {
       "alg": "l' U' L U' L' U2 l",
@@ -1328,7 +1490,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at front-right.",
+       "apart": "Not OLL 11: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: one sticker at the right end. Left: two together on the back side."
+      }
      },
      {
       "alg": "R' F' r U' r' F2 R",
@@ -1358,9 +1525,15 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at front-right.",
+       "apart": "Not OLL 11: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: one sticker at the right end. Left: two together on the back side."
+      }
      }
-    ]
+    ],
+    "note": "R U2 R' U2 + Sledge."
    },
    {
     "id": 9,
@@ -1412,7 +1585,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at front-right.",
+       "apart": "Not OLL 10: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: one sticker at the right end. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "R U2 R' U' S' R U' R' S",
@@ -1442,7 +1620,12 @@
       "qtm": 10,
       "etm": 9,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with one yellow corner at back-right.",
+       "apart": "Not OLL 10: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: two together on the front side. Back: one sticker in the middle. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "F' U' F r U' r' U r U r'",
@@ -1476,7 +1659,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at front-left.",
+       "apart": "Not OLL 10: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: one sticker at the right end. Left: two together on the back side."
+      }
      },
      {
       "alg": "L' U' L U' L F' L' F L' U2 L",
@@ -1498,7 +1686,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with one yellow corner at back-left.",
+       "apart": "Not OLL 10: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the front end. Back: two together on the right side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R U R' U' R' F R R U R' U' F'",
@@ -1533,9 +1726,15 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at front-right.",
+       "apart": "Not OLL 10: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: one sticker at the right end. Left: one sticker at the back end."
+      }
      }
-    ]
+    ],
+    "note": "Sexy + T-perm core."
    },
    {
     "id": 10,
@@ -1594,7 +1793,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with one yellow corner at back-right.",
+       "apart": "Not OLL 9: there the front shows one sticker at the left end; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: two together on the left side. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "F U F' R' F R U' R' F' R",
@@ -1624,7 +1828,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at front-right.",
+       "apart": "Not OLL 9: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: one sticker at the left end. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "M' R' U2 R U R' U R U M",
@@ -1654,7 +1863,12 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at front-right.",
+       "apart": "Not OLL 9: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: one sticker at the left end. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "L' U' L U L F' L2 U' L U F",
@@ -1680,9 +1894,15 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at front-left.",
+       "apart": "Not OLL 9: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: one sticker at the left end. Left: one sticker in the middle."
+      }
      }
-    ]
+    ],
+    "note": "Sune start + Sledge + R U2 R'."
    },
    {
     "id": 11,
@@ -1737,7 +1957,12 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with one yellow corner at front-left.",
+       "apart": "Not OLL 8: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "r' R2 U R' U R U2 R' U M'",
@@ -1759,7 +1984,12 @@
       "qtm": 12,
       "etm": 10,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with one yellow corner at front-left.",
+       "apart": "Not OLL 8: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "S R U R' U R U2 R' U2 S'",
@@ -1791,7 +2021,12 @@
       "qtm": 12,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with one yellow corner at front-left.",
+       "apart": "Not OLL 8: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "r U R' U R' F R F' R U2 r'",
@@ -1821,9 +2056,15 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with one yellow corner at back-right.",
+       "apart": "Not OLL 8: there the front shows two together on the left side; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the left end. Left: one sticker at the front end."
+      }
      }
-    ]
+    ],
+    "note": "M + Sune + U M'."
    },
    {
     "id": 12,
@@ -1888,7 +2129,12 @@
       "qtm": 13,
       "etm": 13,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with one yellow corner at back-right.",
+       "apart": "Not OLL 7: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the front end. Back: one sticker in the middle. Left: two together on the back side."
+      }
      },
      {
       "alg": "M' R' U' R U' R' U2 R U' M",
@@ -1918,7 +2164,12 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at back-left.",
+       "apart": "Not OLL 7: there the front shows two together on the right side; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: one sticker at the right end. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "S R' U' R U' R' U2 R U2 S'",
@@ -1949,7 +2200,12 @@
       "qtm": 12,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with one yellow corner at back-left.",
+       "apart": "Not OLL 7: there the front shows two together on the right side; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: one sticker at the right end. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "M L' U' L U' L' U2 L U' M'",
@@ -1972,9 +2228,15 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with one yellow corner at front-right.",
+       "apart": "Not OLL 7: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker in the middle. Back: two together on the right side. Left: one sticker at the back end."
+      }
      }
-    ]
+    ],
+    "note": "OLL 45 + U + OLL 45."
    },
    {
     "id": 13,
@@ -2029,7 +2291,12 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
+       "apart": "Not OLL 16: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: two together on the left side. Left: nothing."
+      }
      },
      {
       "alg": "r U' r' U' r U r' F' U F",
@@ -2063,7 +2330,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
+       "apart": "Not OLL 16: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: two together on the left side. Left: nothing."
+      }
      },
      {
       "alg": "f R U R2 U' R' U R U' f'",
@@ -2085,7 +2357,12 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at back-right.",
+       "apart": "Not OLL 16: there the front shows two together on the left side; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: two together on the left side. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "F U R U' R2 F' R U R U' R'",
@@ -2112,9 +2389,15 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
+       "apart": "Not OLL 16: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: two together on the left side. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "F U + pair pull/insert + F'."
    },
    {
     "id": 14,
@@ -2164,7 +2447,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
+       "apart": "Not OLL 15: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the right side. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "R' F R U R' F' R F U' F'",
@@ -2194,7 +2482,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
+       "apart": "Not OLL 15: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the right side. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "l' U l U l' U' l F U' F'",
@@ -2216,7 +2509,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
+       "apart": "Not OLL 15: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the right side. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "S R U R' U' R' F R2 U R' U' f'",
@@ -2248,9 +2546,15 @@
       "qtm": 13,
       "etm": 12,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
+       "apart": "Not OLL 15: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the right side. Left: one sticker at the back end."
+      }
      }
-    ]
+    ],
+    "note": "Wide-Sexy + T-perm core."
    },
    {
     "id": 15,
@@ -2300,7 +2604,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
+       "apart": "Not OLL 14: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "r' U' r R' U' R U r' U r",
@@ -2330,7 +2639,12 @@
       "move_group": "other",
       "slice_equivalents": [
        "r' U' M' U' R U r' U r"
-      ]
+      ],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
+       "apart": "Not OLL 14: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "l' U' l L' U' L U l' U l",
@@ -2362,7 +2676,12 @@
       "move_group": "other",
       "slice_equivalents": [
        "l' U' M U' L U l' U l"
-      ]
+      ],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at back-left.",
+       "apart": "Not OLL 14: there the front shows two together on the left side; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "R' F' R L' U' L U R' F R",
@@ -2392,9 +2711,15 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at back-left.",
+       "apart": "Not OLL 14: there the front shows two together on the left side; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker at the front end."
+      }
      }
-    ]
+    ],
+    "note": "M'-slice Knight: r' U' M' U' R U r' U r."
    },
    {
     "id": 16,
@@ -2451,7 +2776,12 @@
       "move_group": "other",
       "slice_equivalents": [
        "r U M U R' U' r U' r'"
-      ]
+      ],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at back-right.",
+       "apart": "Not OLL 13: there the front shows two together on the right side; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: one sticker in the middle. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "r U M U R' U' r U' r'",
@@ -2478,7 +2808,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at back-right.",
+       "apart": "Not OLL 13: there the front shows two together on the right side; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: one sticker in the middle. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "l U l' L U L' U' l U' l'",
@@ -2502,7 +2837,12 @@
       "move_group": "other",
       "slice_equivalents": [
        "l U M' U L' U' l U' l'"
-      ]
+      ],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
+       "apart": "Not OLL 13: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: two together on the right side. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "R' F R U R' U' F' R U' R' U2 R",
@@ -2542,9 +2882,15 @@
       "qtm": 13,
       "etm": 12,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
+       "apart": "Not OLL 13: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: two together on the right side. Left: one sticker at the back end."
+      }
      }
-    ]
+    ],
+    "note": "Front wide wrap: (r U r') Sexy (r U' r')."
    },
    {
     "id": 17,
@@ -2607,7 +2953,12 @@
       "qtm": 14,
       "etm": 13,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with two diagonal yellow corners (back-left and front-right).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: two together on the right side. Left: two together on the front side."
+      }
      },
      {
       "alg": "F R' F' R U S' R U' R' S",
@@ -2643,7 +2994,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with two diagonal yellow corners (back-left and front-right).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "F' r U r' U' S r' F r S'",
@@ -2675,7 +3031,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with two diagonal yellow corners (back-right and front-left).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker in the middle. Left: two together on the back side."
+      }
      },
      {
       "alg": "F R' F' R2 r' U R U' R' U' M'",
@@ -2706,9 +3067,15 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with two diagonal yellow corners (back-left and front-right).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      }
-    ]
+    ],
+    "note": "OLL 10 start + U2 + Sledge."
    },
    {
     "id": 18,
@@ -2759,7 +3126,12 @@
       "qtm": 15,
       "etm": 12,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 19: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: a full yellow bar."
+      }
      },
      {
       "alg": "F S' R U' R' S R U2 R' U' F'",
@@ -2790,7 +3162,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 19: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: a full yellow bar."
+      }
      },
      {
       "alg": "R U2 R' R' F R F' U2 M' U R U' r'",
@@ -2821,7 +3198,12 @@
       "qtm": 15,
       "etm": 13,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 19: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: a full yellow bar."
+      }
      },
      {
       "alg": "r U R' U R U2 r2 U' R U' R' U2 r",
@@ -2851,7 +3233,12 @@
       "qtm": 16,
       "etm": 13,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 19: there the front shows one sticker in the middle; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R D r' U' r D' R' U' R2 F R F' R",
@@ -2879,9 +3266,15 @@
       "qtm": 14,
       "etm": 13,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 19: there the front shows one sticker in the middle; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      }
-    ]
+    ],
+    "note": "OLL 35 start + U2 + OLL 57 end."
    },
    {
     "id": 19,
@@ -2941,7 +3334,12 @@
       "qtm": 11,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 18: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the front side."
+      }
      },
      {
       "alg": "S' R U R' S U' R' F R F'",
@@ -2977,7 +3375,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 18: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: two together on the left side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R' U2 F R U R' U' F2 U2 F R",
@@ -3008,7 +3411,12 @@
       "qtm": 14,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 18: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the front side."
+      }
      },
      {
       "alg": "r' R U R U R' U' r R2 F R F'",
@@ -3040,9 +3448,15 @@
       "move_group": "other",
       "slice_equivalents": [
        "M U R U R' U' r R2 F R F'"
-      ]
+      ],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 18: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the front side."
+      }
      }
-    ]
+    ],
+    "note": "M U Sexy M' Sledge."
    },
    {
     "id": 20,
@@ -3102,7 +3516,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "M' U2 M U2 M' U M U2 M' U2 M",
@@ -3124,7 +3543,12 @@
       "qtm": 15,
       "etm": 11,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "S' R U R' S U' M' U R U' r'",
@@ -3155,7 +3579,12 @@
       "qtm": 11,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "S R' U' R U R U R U' R' S'",
@@ -3187,9 +3616,15 @@
       "qtm": 11,
       "etm": 11,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "Only the centre is yellow among the top edges (a dot), with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      }
-    ]
+    ],
+    "note": "OLL 28 with M2 + U' M'."
    },
    {
     "id": 21,
@@ -3244,7 +3679,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with no yellow corners.",
+       "apart": "Not OLL 22: there the front shows one sticker at the right end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: headlights (a sticker at each end). Back: nothing. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "R U2 R' U' R U R' U' R U' R'",
@@ -3275,7 +3715,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with no yellow corners.",
+       "apart": "Not OLL 22: there the front shows one sticker at the right end; here it shows headlights (a sticker at each end).",
+       "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: headlights (a sticker at each end). Left: nothing."
+      }
      },
      {
       "alg": "R' U' R U' R' U R U' R' U2 R",
@@ -3310,7 +3755,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with no yellow corners.",
+       "apart": "Not OLL 22: there the front shows one sticker at the right end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: headlights (a sticker at each end). Back: nothing. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "F R U R' U' R U R' U' R U R' U' F'",
@@ -3351,9 +3801,15 @@
       "qtm": 14,
       "etm": 14,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with no yellow corners.",
+       "apart": "Not OLL 22: there the front shows one sticker at the right end; here it shows headlights (a sticker at each end).",
+       "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: headlights (a sticker at each end). Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": ""
    },
    {
     "id": 22,
@@ -3403,7 +3859,12 @@
       "qtm": 14,
       "etm": 9,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with no yellow corners.",
+       "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "R' U2 R2 U R2 U R2 U2 R'",
@@ -3425,7 +3886,12 @@
       "qtm": 14,
       "etm": 9,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with no yellow corners.",
+       "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "R U2 R2 U' R2 U' R2 U' U' R",
@@ -3451,7 +3917,12 @@
       "qtm": 14,
       "etm": 10,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with no yellow corners.",
+       "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "f R U R' U' S' R U R' U' F'",
@@ -3491,7 +3962,12 @@
       "qtm": 11,
       "etm": 11,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with no yellow corners.",
+       "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "f R U R' U' f' F R U R' U' F'",
@@ -3534,9 +4010,15 @@
       "move_group": "RUS",
       "slice_equivalents": [
        "f R U R' U' S' R U R' U' F'"
-      ]
+      ],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with no yellow corners.",
+       "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      }
      }
-    ]
+    ],
+    "note": ""
    },
    {
     "id": 23,
@@ -3580,7 +4062,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "RUD",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 24: there the front shows nothing; here it shows headlights (a sticker at each end).",
+       "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "R2 D' R U2 R' D R U2 R",
@@ -3600,7 +4087,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "RUD",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 24: there the right shows one sticker at the back end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: nothing. Back: headlights (a sticker at each end). Left: nothing."
+      }
      },
      {
       "alg": "R U R' U R U2 R2 U' R U' R' U2 R",
@@ -3642,7 +4134,12 @@
       "qtm": 16,
       "etm": 13,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 24: there the front shows nothing; here it shows headlights (a sticker at each end).",
+       "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "R U R' U' R U' R' U2 R U' R' U2 R U R'",
@@ -3685,9 +4182,15 @@
       "qtm": 17,
       "etm": 15,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 24: there the front shows one sticker at the left end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: nothing. Back: nothing. Left: headlights (a sticker at each end)."
+      }
      }
-    ]
+    ],
+    "note": ""
    },
    {
     "id": 24,
@@ -3738,7 +4241,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 23: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: one sticker at the left end. Left: nothing."
+      }
      },
      {
       "alg": "R' F' r U R U' r' F",
@@ -3758,7 +4266,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 23: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: nothing."
+      }
      },
      {
       "alg": "R U R D R' U' R D' R2",
@@ -3778,7 +4291,12 @@
       "qtm": 10,
       "etm": 9,
       "move_group": "RUD",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 23: there the right shows nothing; here it shows one sticker at the back end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the back end. Back: nothing. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "x' R U R' D R U' R' D' x",
@@ -3816,9 +4334,15 @@
       "qtm": 8,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 23: there the front shows headlights (a sticker at each end); here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the front end. Back: nothing. Left: one sticker at the front end."
+      }
      }
-    ]
+    ],
+    "note": ""
    },
    {
     "id": 25,
@@ -3872,7 +4396,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: nothing. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "F R' F' r U R U' r'",
@@ -3892,7 +4421,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "R U2 R D R' U2 R D' R2",
@@ -3912,7 +4446,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "RUD",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "x R' U R D' R' U' R D x'",
@@ -3934,9 +4473,15 @@
       "qtm": 8,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: nothing. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "Wide-Sexy + Wide-Sledge."
    },
    {
     "id": 26,
@@ -3983,7 +4528,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with one yellow corner at back-right.",
+       "apart": "Not OLL 27: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the front end. Back: nothing. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "R' U' R U' R' U2 R",
@@ -4013,7 +4563,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with one yellow corner at back-left.",
+       "apart": "Not OLL 27: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the front end. Back: one sticker at the right end. Left: nothing."
+      }
      },
      {
       "alg": "L' U' L U' L' U2 L",
@@ -4035,7 +4590,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with one yellow corner at front-right.",
+       "apart": "Not OLL 27: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: one sticker at the right end. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "L' U R U' L U R'",
@@ -4055,9 +4615,15 @@
       "qtm": 7,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with one yellow corner at front-right.",
+       "apart": "Not OLL 27: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: one sticker at the right end. Left: one sticker at the back end."
+      }
      }
-    ]
+    ],
+    "note": ""
    },
    {
     "id": 27,
@@ -4104,7 +4670,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with one yellow corner at front-left.",
+       "apart": "Not OLL 26: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: one sticker at the left end. Left: nothing."
+      }
      },
      {
       "alg": "R' U2 R U R' U R",
@@ -4134,7 +4705,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "2-gen RU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with one yellow corner at front-right.",
+       "apart": "Not OLL 26: there the front shows one sticker at the left end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the back end. Back: one sticker at the left end. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "L' U2 L U L' U L",
@@ -4156,7 +4732,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with one yellow corner at back-left.",
+       "apart": "Not OLL 26: there the front shows one sticker at the left end; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: nothing. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "L U L' U L U2 L'",
@@ -4178,9 +4759,15 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "The top edges make a yellow cross, with one yellow corner at back-right.",
+       "apart": "Not OLL 26: there the front shows one sticker at the left end; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the left end. Left: one sticker at the front end."
+      }
      }
-    ]
+    ],
+    "note": ""
    },
    {
     "id": 28,
@@ -4236,7 +4823,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "M' U M U2 M' U M",
@@ -4258,7 +4850,12 @@
       "qtm": 8,
       "etm": 7,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: nothing. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R' F R S R' F' R S'",
@@ -4280,7 +4877,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "r U R' U' r' R U R U' R'",
@@ -4313,9 +4915,15 @@
       "move_group": "other",
       "slice_equivalents": [
        "r U R' U' M U R U' R'"
-      ]
+      ],
+      "recog": {
+       "spot": "A small yellow L points back and left, with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": ""
    },
    {
     "id": 29,
@@ -4377,7 +4985,12 @@
       "qtm": 11,
       "etm": 11,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 42: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: one sticker at the left end. Left: nothing."
+      }
      },
      {
       "alg": "r2 D' r U r' D r2 U' r' U' r",
@@ -4411,7 +5024,12 @@
       "qtm": 13,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 42: there the front shows headlights (a sticker at each end); here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: two together on the front side. Back: one sticker in the middle. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "M U R U R' U' R' F R F' M'",
@@ -4448,7 +5066,12 @@
       "qtm": 11,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 42: there the front shows headlights (a sticker at each end); here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: two together on the front side. Back: one sticker in the middle. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "R U R' U' R U' R' F' U' F R U R'",
@@ -4483,9 +5106,15 @@
       "qtm": 13,
       "etm": 13,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 42: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: one sticker at the left end. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "S' + OLL 33 + U S."
    },
    {
     "id": 30,
@@ -4532,7 +5161,12 @@
       "qtm": 13,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 41: there the right shows one sticker in the middle; here it shows two together on the back side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: nothing. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "S' R' U' R f R' U R U' F'",
@@ -4555,7 +5189,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 41: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker in the middle. Back: two together on the left side. Left: nothing."
+      }
      },
      {
       "alg": "F R' F R2 U' R' U' R U R' F2",
@@ -4586,7 +5225,12 @@
       "qtm": 13,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 41: there the right shows one sticker in the middle; here it shows two together on the back side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: nothing. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "r' D' r U' r' D r2 U' r' U r U r'",
@@ -4624,9 +5268,15 @@
       "qtm": 14,
       "etm": 13,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 41: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker at the right end. Left: one sticker in the middle."
+      }
      }
-    ]
+    ],
+    "note": "F U + 2x(R U2 R' U') + F'."
    },
    {
     "id": 31,
@@ -4681,7 +5331,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 43: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: one sticker at the left end. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "S R U R' U' f' U' F",
@@ -4713,7 +5368,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 43: there the right shows nothing; here it shows one sticker at the back end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the back end. Back: one sticker in the middle. Left: two together on the back side."
+      }
      },
      {
       "alg": "S' L' U' L U L F' L' f",
@@ -4745,7 +5405,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 43: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: two together on the right side. Left: nothing."
+      }
      },
      {
       "alg": "F R' F' R U R U R' U' R U' R'",
@@ -4781,9 +5446,15 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 43: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: nothing. Left: one sticker at the front end."
+      }
      }
-    ]
+    ],
+    "note": "Inverse of OLL 40."
    },
    {
     "id": 32,
@@ -4839,7 +5510,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 44: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: two together on the left side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "L U F' U' L' U L F L'",
@@ -4861,7 +5537,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 44: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the right end. Left: nothing."
+      }
      },
      {
       "alg": "R U B' U' R' U R B R'",
@@ -4883,7 +5564,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 44: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: two together on the left side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R' F R F' U' r U' r' U r U r'",
@@ -4922,9 +5608,15 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 44: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: nothing. Left: two together on the front side."
+      }
      }
-    ]
+    ],
+    "note": "S + Sexy + Wide Sledge."
    },
    {
     "id": 33,
@@ -4977,7 +5669,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 45: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the left side. Left: nothing."
+      }
      },
      {
       "alg": "L' U' L U L F' L' F",
@@ -5003,7 +5700,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 45: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: two together on the right side. Left: nothing."
+      }
      },
      {
       "alg": "r' F' r U r U' r' F",
@@ -5033,7 +5735,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 45: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: two together on the right side. Left: nothing."
+      }
      },
      {
       "alg": "R U R' F' U' F R U' R'",
@@ -5063,9 +5770,15 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 45: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the left side. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "Sexy + Sledge."
    },
    {
     "id": 34,
@@ -5119,7 +5832,12 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 46: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: one sticker in the middle. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "f R f' U' r' U' R U M'",
@@ -5141,7 +5859,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 46: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker in the middle. Back: one sticker at the left end. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R U R' U' B' R' F R F' B",
@@ -5177,7 +5900,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 46: there the right shows nothing; here it shows one sticker at the back end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "R U R2 U' R' F R U R U' F'",
@@ -5199,9 +5927,15 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 46: there the right shows nothing; here it shows one sticker at the back end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker at the back end."
+      }
      }
-    ]
+    ],
+    "note": "F Sexy R' F' + Wide Insert."
    },
    {
     "id": 35,
@@ -5252,7 +5986,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "L' U2 L2 F' L' F L' U2 L",
@@ -5274,7 +6013,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "R U2 R' R' F R F' R U2 R'",
@@ -5305,7 +6049,12 @@
       "qtm": 12,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R U2 R' d' R' F R U' R' F' R",
@@ -5335,7 +6084,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "f R U R' U' f' R U R' U R U2 R'",
@@ -5371,9 +6125,15 @@
       "qtm": 14,
       "etm": 13,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      }
-    ]
+    ],
+    "note": "(R U2 R2) (F R F') (R U2 R')."
    },
    {
     "id": 36,
@@ -5428,7 +6188,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 38: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: two together on the back side. Back: one sticker in the middle. Left: nothing."
+      }
      },
      {
       "alg": "R U R2 F' U' F U R2 U2 R'",
@@ -5450,7 +6215,12 @@
       "qtm": 13,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "Not OLL 38: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: nothing. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "L' U' L U' L' U L U L F' L' F",
@@ -5472,7 +6242,12 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 38: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker at the right end. Left: two together on the front side."
+      }
      },
      {
       "alg": "R U R' F' R U R' U' R' F R U' R' F R F'",
@@ -5516,9 +6291,15 @@
       "qtm": 16,
       "etm": 16,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 38: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker at the right end. Left: two together on the front side."
+      }
      }
-    ]
+    ],
+    "note": "Sexy + F' U2 F + Insert."
    },
    {
     "id": 37,
@@ -5582,7 +6363,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 35: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "F R' F' R U R U' R'",
@@ -5610,7 +6396,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 35: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "F' r U r' U' r' F r",
@@ -5640,7 +6431,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "Not OLL 35: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: nothing. Left: two together on the back side."
+      }
      },
      {
       "alg": "R F R2 F' R U R2 U' R2",
@@ -5662,9 +6458,15 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 35: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: nothing. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "F R U' R' U' R U R' F'."
    },
    {
     "id": 38,
@@ -5724,7 +6526,12 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "Not OLL 36: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker at the left end. Left: nothing."
+      }
      },
      {
       "alg": "F R U' R' S U' R U R' f'",
@@ -5763,7 +6570,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "Not OLL 36: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the back end. Back: nothing. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "r U R' U' r' F R U R U' R' F'",
@@ -5798,7 +6610,12 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "Not OLL 36: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker at the left end. Left: nothing."
+      }
      },
      {
       "alg": "L U L' U L U' L' U' L' B L B'",
@@ -5821,9 +6638,15 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "Not OLL 36: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker in the middle. Left: two together on the back side."
+      }
      }
-    ]
+    ],
+    "note": "Standard W-shape."
    },
    {
     "id": 39,
@@ -5873,7 +6696,12 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker in the middle. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "L F' L' U' L U F U' L'",
@@ -5903,7 +6731,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: two together on the left side. Left: nothing."
+      }
      },
      {
       "alg": "f' r U r' U' r' F r S",
@@ -5935,7 +6768,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker in the middle. Left: one sticker at the back end."
+      }
      },
      {
       "alg": "f' L F L' U' L' U L S",
@@ -5959,9 +6797,15 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker in the middle. Left: one sticker at the back end."
+      }
      }
-    ]
+    ],
+    "note": "Insert + (F' U' F) + U R U2 R'."
    },
    {
     "id": 40,
@@ -6017,7 +6861,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: two together on the right side. Left: one sticker at the front end."
+      }
      },
      {
       "alg": "f R' F' R U R U' R' S'",
@@ -6049,7 +6898,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the back end. Back: one sticker in the middle. Left: nothing."
+      }
      },
      {
       "alg": "R r D r' U r D' r' U' R'",
@@ -6077,7 +6931,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with two diagonal yellow corners (back-right and front-left).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: nothing. Left: two together on the back side."
+      }
      },
      {
       "alg": "L' U' L F U F' U' L' U2 L",
@@ -6099,9 +6958,15 @@
       "qtm": 11,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-left and front-right).",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the back end. Back: one sticker in the middle. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "R' F Sexy F' U R."
    },
    {
     "id": 41,
@@ -6162,7 +7027,12 @@
       "qtm": 14,
       "etm": 13,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 30: there the right shows two together on the back side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: nothing."
+      }
      },
      {
       "alg": "S U' R' F' U' F U R S'",
@@ -6185,7 +7055,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 30: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: nothing. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "M U' F' L' U' L U F M'",
@@ -6215,7 +7090,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 30: there the front shows nothing; here it shows headlights (a sticker at each end).",
+       "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: one sticker in the middle. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "F U R2 D R' U' R D' R2 F'",
@@ -6237,9 +7117,15 @@
       "qtm": 12,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 30: there the right shows two together on the back side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "Sune + OLL 45."
    },
    {
     "id": 42,
@@ -6300,7 +7186,12 @@
       "qtm": 15,
       "etm": 15,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 29: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "F S' R U R' U' F' U S",
@@ -6332,7 +7223,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 29: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "R' U' F2 u' R U R' D R2 B",
@@ -6362,7 +7258,12 @@
       "qtm": 12,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 29: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "R' U' R U' R' U2 R F R U R' U' F'",
@@ -6402,9 +7303,15 @@
       "qtm": 14,
       "etm": 13,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 29: there the front shows nothing; here it shows headlights (a sticker at each end).",
+       "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: one sticker in the middle. Back: one sticker in the middle. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "2x Sledge + Sexy + Insert."
    },
    {
     "id": 43,
@@ -6450,7 +7357,12 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 31: there the front shows one sticker in the middle; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "F' U' L' U L F",
@@ -6472,7 +7384,12 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 31: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: nothing. Left: a full yellow bar."
+      }
      },
      {
       "alg": "f' L' U' L U f",
@@ -6502,7 +7419,12 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 31: there the front shows one sticker at the right end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: one sticker in the middle. Left: nothing."
+      }
      },
      {
       "alg": "B' U' R' U R B",
@@ -6524,9 +7446,15 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 31: there the front shows one sticker at the right end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: one sticker in the middle. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "R' U' (F' U F) R."
    },
    {
     "id": 44,
@@ -6582,7 +7510,12 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 32: there the front shows one sticker at the left end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: nothing. Back: one sticker in the middle. Left: a full yellow bar."
+      }
      },
      {
       "alg": "F U R U' R' F'",
@@ -6614,7 +7547,12 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 32: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: nothing. Left: nothing."
+      }
      },
      {
       "alg": "R U B U' B' R'",
@@ -6636,7 +7574,12 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 32: there the right shows two together on the back side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker in the middle. Back: a full yellow bar. Left: nothing."
+      }
      },
      {
       "alg": "L U F U' F' L'",
@@ -6656,9 +7599,15 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 32: there the front shows one sticker in the middle; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: nothing. Left: one sticker in the middle."
+      }
      }
-    ]
+    ],
+    "note": "f Sexy f'."
    },
    {
     "id": 45,
@@ -6715,7 +7664,12 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at back-right and front-right.",
+       "apart": "Not OLL 33: there the front shows two together on the left side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "R' F' U' F U R",
@@ -6737,7 +7691,12 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with yellow corners at front-left and front-right.",
+       "apart": "Not OLL 33: there the right shows two together on the back side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: one sticker in the middle."
+      }
      },
      {
       "alg": "f U R U' R' f'",
@@ -6768,7 +7727,12 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 33: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: nothing."
+      }
      },
      {
       "alg": "F' L' U' L U F",
@@ -6798,9 +7762,15 @@
       "qtm": 6,
       "etm": 6,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 33: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "F Sexy F'."
    },
    {
     "id": 46,
@@ -6855,7 +7825,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 34: there the front shows one sticker at the right end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R' F' U' F R U' R' U2 R",
@@ -6885,7 +7860,12 @@
       "qtm": 10,
       "etm": 9,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 34: there the front shows one sticker at the right end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "l' U2 L2 F' L' F U L' U l",
@@ -6907,7 +7887,12 @@
       "qtm": 12,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with yellow corners at back-left and front-left.",
+       "apart": "Not OLL 34: there the front shows one sticker at the right end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "F R U R' U' F' U' R U R' U R U2 R'",
@@ -6944,9 +7929,15 @@
       "qtm": 15,
       "etm": 14,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with yellow corners at back-left and back-right.",
+       "apart": "Not OLL 34: there the front shows one sticker in the middle; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: one sticker in the middle. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "R' U' Sledge U R."
    },
    {
     "id": 47,
@@ -7006,7 +7997,12 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with no yellow corners.",
+       "apart": "Not OLL 48: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 50: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 53: there the front shows a full yellow bar; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: headlights (a sticker at each end). Back: one sticker at the left end. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "F' L' U' L U L' U' L U F",
@@ -7041,7 +8037,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with no yellow corners.",
+       "apart": "Not OLL 48: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 50: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 53: there the front shows a full yellow bar; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: headlights (a sticker at each end). Back: one sticker at the left end. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R' F' U' F U F' U' F U R",
@@ -7063,7 +8064,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 48: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 50: there the front shows two together on the left side; here it shows one sticker in the middle. Not OLL 53: there the right shows a full yellow bar; here it shows two together on the front side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: headlights (a sticker at each end). Left: one sticker at the front end."
+      }
      },
      {
       "alg": "F R' F' R U2 R U' R' U R U2 R'",
@@ -7098,9 +8104,15 @@
       "qtm": 14,
       "etm": 12,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 48: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 50: there the front shows two together on the left side; here it shows one sticker in the middle. Not OLL 53: there the right shows a full yellow bar; here it shows two together on the front side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: headlights (a sticker at each end). Left: one sticker at the front end."
+      }
      }
-    ]
+    ],
+    "note": "R' U' (2x Sledge) U R."
    },
    {
     "id": 48,
@@ -7161,7 +8173,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "f U R U' R' U R U' R' f'",
@@ -7197,7 +8214,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end. Not OLL 49: there the front shows nothing; here it shows one sticker at the left end. Not OLL 53: there the front shows nothing; here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: headlights (a sticker at each end). Back: two together on the left side. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "F l F l' U' l F l' U' F'",
@@ -7220,7 +8242,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "R U2 R' U' R U R' U2 R' F R F'",
@@ -7255,9 +8282,15 @@
       "qtm": 14,
       "etm": 12,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      }
      }
-    ]
+    ],
+    "note": "F (2x Sexy) F'."
    },
    {
     "id": 49,
@@ -7301,7 +8334,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with no yellow corners.",
+       "apart": "Not OLL 48: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 50: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows a full yellow bar; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker at the right end. Left: a full yellow bar."
+      }
      },
      {
       "alg": "l U' l2 U l2 U l2 U' l",
@@ -7323,7 +8361,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with no yellow corners.",
+       "apart": "Not OLL 48: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end. Not OLL 50: there the front shows nothing; here it shows one sticker at the left end. Not OLL 53: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: two together on the left side. Left: nothing."
+      }
      },
      {
       "alg": "R B' R2 F R2 B R2 F' R",
@@ -7345,7 +8388,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with no yellow corners.",
+       "apart": "Not OLL 48: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end. Not OLL 50: there the front shows nothing; here it shows one sticker at the left end. Not OLL 53: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: two together on the left side. Left: nothing."
+      }
      },
      {
       "alg": "R' F R' F' R2 U2 B' R B R'",
@@ -7367,9 +8415,15 @@
       "qtm": 12,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with no yellow corners.",
+       "apart": "Not OLL 48: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 50: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows a full yellow bar; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker at the right end. Left: a full yellow bar."
+      }
      }
-    ]
+    ],
+    "note": "Front wide-r2 rhythm."
    },
    {
     "id": 50,
@@ -7430,7 +8484,12 @@
       "qtm": 14,
       "etm": 13,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows two together on the left side; here it shows a full yellow bar. Not OLL 49: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 53: there the right shows nothing; here it shows one sticker at the back end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker at the back end. Back: nothing. Left: two together on the back side."
+      }
      },
      {
       "alg": "r' U r2 U' r2 U' r2 U r'",
@@ -7452,7 +8511,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows headlights (a sticker at each end); here it shows one sticker at the right end. Not OLL 49: there the front shows nothing; here it shows one sticker at the right end. Not OLL 53: there the front shows nothing; here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: two together on the right side. Left: a full yellow bar."
+      }
      },
      {
       "alg": "R' F R2 B' R2 F' R2 B R'",
@@ -7474,7 +8538,12 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: a full yellow bar. Back: one sticker at the left end. Left: nothing."
+      }
      },
      {
       "alg": "l' U l2 U' l2 U' l2 U l'",
@@ -7496,9 +8565,15 @@
       "qtm": 12,
       "etm": 9,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: a full yellow bar. Back: one sticker at the left end. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "Anti-Sune + OLL 45."
    },
    {
     "id": 51,
@@ -7558,7 +8633,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with no yellow corners.",
+       "apart": "Not OLL 52: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 55: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 56: there the front shows one sticker in the middle; here it shows two together on the right side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: two together on the right side. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "F U R U' R' U R U' R' F'",
@@ -7595,7 +8675,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with no yellow corners.",
+       "apart": "Not OLL 52: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 55: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 56: there the front shows one sticker in the middle; here it shows two together on the left side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: headlights (a sticker at each end). Back: two together on the left side. Left: nothing."
+      }
      },
      {
       "alg": "r' F' U' F U F' U' F U r",
@@ -7615,7 +8700,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with no yellow corners.",
+       "apart": "Not OLL 52: there the front shows one sticker at the right end; here it shows nothing. Not OLL 55: there the right shows a full yellow bar; here it shows two together on the front side. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: two together on the front side. Back: headlights (a sticker at each end). Left: two together on the front side."
+      }
      },
      {
       "alg": "R' U' R' F R F' R U' R' U2 R",
@@ -7650,9 +8740,15 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with no yellow corners.",
+       "apart": "Not OLL 52: there the front shows one sticker at the right end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows nothing; here it shows headlights (a sticker at each end). Not OLL 56: there the right shows one sticker in the middle; here it shows two together on the back side.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: two together on the back side. Back: nothing. Left: two together on the back side."
+      }
      }
-    ]
+    ],
+    "note": "f (2x Sexy) f'."
    },
    {
     "id": 52,
@@ -7706,7 +8802,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows nothing; here it shows one sticker at the right end. Not OLL 55: there the front shows nothing; here it shows one sticker at the right end. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows one sticker at the right end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: one sticker at the right end. Left: a full yellow bar."
+      }
      },
      {
       "alg": "R U R' U R U' B U' B' R'",
@@ -7732,7 +8833,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows nothing; here it shows one sticker at the left end. Not OLL 55: there the front shows nothing; here it shows one sticker at the left end. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: one sticker at the left end. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R U R' U R d' R U' R' F'",
@@ -7766,7 +8872,12 @@
       "qtm": 10,
       "etm": 10,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows nothing; here it shows one sticker at the left end. Not OLL 55: there the front shows nothing; here it shows one sticker at the left end. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: one sticker at the left end. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R U R' U R U' y R U' R' F'",
@@ -7800,9 +8911,15 @@
       "qtm": 10,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows nothing; here it shows one sticker at the left end. Not OLL 55: there the front shows nothing; here it shows one sticker at the left end. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: one sticker at the left end. Left: one sticker in the middle."
+      }
      }
-    ]
+    ],
+    "note": "R' (F' U' F U') (R U R' U) R."
    },
    {
     "id": 53,
@@ -7861,7 +8978,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points right and front, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows headlights (a sticker at each end); here it shows nothing. Not OLL 48: there the front shows one sticker at the left end; here it shows nothing. Not OLL 49: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end).",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: a full yellow bar."
+      }
      },
      {
       "alg": "r' U2 R U R' U' R U R' U r",
@@ -7896,7 +9018,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows one sticker at the right end; here it shows headlights (a sticker at each end). Not OLL 48: there the right shows two together on the back side; here it shows one sticker in the middle. Not OLL 49: there the front shows one sticker at the left end; here it shows headlights (a sticker at each end).",
+       "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: one sticker in the middle. Back: a full yellow bar. Left: nothing."
+      }
      },
      {
       "alg": "l' U' L U' L' U L U' L' U2 l",
@@ -7918,7 +9045,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 47: there the right shows two together on the front side; here it shows a full yellow bar. Not OLL 48: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 49: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: nothing. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "l' U2 L U L' U' L U L' U l",
@@ -7948,9 +9080,15 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows two together on the left side; here it shows a full yellow bar. Not OLL 48: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 49: there the front shows two together on the right side; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: headlights (a sticker at each end). Left: one sticker in the middle."
+      }
      }
-    ]
+    ],
+    "note": "Double back wide-Sune."
    },
    {
     "id": 54,
@@ -8012,7 +9150,12 @@
       "move_group": "other",
       "slice_equivalents": [
        "r U M U R' U' R U R' U' r U' r'"
-      ]
+      ],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 48: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 49: there the right shows two together on the back side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: nothing."
+      }
      },
      {
       "alg": "r U R' U R U' R' U R U2 r'",
@@ -8042,7 +9185,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and right, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows two together on the left side; here it shows one sticker in the middle. Not OLL 48: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 49: there the front shows two together on the right side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: nothing. Left: a full yellow bar."
+      }
      },
      {
       "alg": "r U2 R' U' R U R' U' R U' r'",
@@ -8072,7 +9220,12 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points back and left, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 48: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 49: there the right shows two together on the back side; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: nothing."
+      }
      },
      {
       "alg": "l U L' U L U' L' U L U2 l'",
@@ -8094,9 +9247,15 @@
       "qtm": 12,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A small yellow L points left and front, with no yellow corners.",
+       "apart": "Not OLL 47: there the front shows one sticker at the right end; here it shows nothing. Not OLL 48: there the front shows headlights (a sticker at each end); here it shows nothing. Not OLL 49: there the front shows one sticker at the left end; here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      }
      }
-    ]
+    ],
+    "note": "(r U r') 2x Sexy (r U' r')."
    },
    {
     "id": 55,
@@ -8147,7 +9306,12 @@
       "qtm": 14,
       "etm": 11,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with no yellow corners.",
+       "apart": "Not OLL 51: there the right shows two together on the front side; here it shows a full yellow bar. Not OLL 52: there the front shows one sticker at the right end; here it shows nothing. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: a full yellow bar."
+      }
      },
      {
       "alg": "R U2 R2 U' R U' R' U2 F R F'",
@@ -8181,7 +9345,12 @@
       "qtm": 14,
       "etm": 11,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with no yellow corners.",
+       "apart": "Not OLL 51: there the right shows two together on the front side; here it shows a full yellow bar. Not OLL 52: there the front shows one sticker at the right end; here it shows nothing. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows nothing.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: a full yellow bar."
+      }
      },
      {
       "alg": "R' F U R U' R2 F' R2 U R' U' R",
@@ -8203,7 +9372,12 @@
       "qtm": 14,
       "etm": 12,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 52: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 56: there the front shows one sticker in the middle; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: a full yellow bar. Left: nothing."
+      }
      },
      {
       "alg": "R' F R U R U' R2 F' R2 U' R' U R U R'",
@@ -8229,9 +9403,15 @@
       "qtm": 17,
       "etm": 15,
       "move_group": "RUF",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 52: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 56: there the front shows one sticker in the middle; here it shows a full yellow bar.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: a full yellow bar. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "Wide OLL 1: r U2 R2 Sledge U2 r' Sledge."
    },
    {
     "id": 56,
@@ -8293,7 +9473,12 @@
       "move_group": "other",
       "slice_equivalents": [
        "r U r' U R U' R' U R U' M' U' r'"
-      ]
+      ],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 52: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "r U r' U R U' R' M' U R U2 r'",
@@ -8325,7 +9510,12 @@
       "qtm": 13,
       "etm": 12,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 52: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "F R U R' U' R F' r U R' U' r'",
@@ -8364,7 +9554,12 @@
       "qtm": 12,
       "etm": 12,
       "move_group": "other",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 52: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      }
      },
      {
       "alg": "r' U' r U' R' U R U' R' U R r' U r",
@@ -8404,9 +9599,15 @@
       "move_group": "other",
       "slice_equivalents": [
        "r' U' r U' R' U R U' R' U M U r"
-      ]
+      ],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with no yellow corners.",
+       "apart": "Not OLL 51: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 52: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows a full yellow bar; here it shows one sticker in the middle.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      }
      }
-    ]
+    ],
+    "note": "(r U r') 2x Anti-Sexy (r U' r')."
    },
    {
     "id": 57,
@@ -8457,7 +9658,12 @@
       "qtm": 9,
       "etm": 9,
       "move_group": "MU",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker in the middle. Left: nothing."
+      }
      },
      {
       "alg": "R U' R' S' R U R' S",
@@ -8491,7 +9697,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker in the middle. Back: nothing. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R U R' S' R U' R' S",
@@ -8525,7 +9736,12 @@
       "qtm": 8,
       "etm": 8,
       "move_group": "RUS",
-      "slice_equivalents": []
+      "slice_equivalents": [],
+      "recog": {
+       "spot": "A yellow line runs from back to front, with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker in the middle. Back: nothing. Left: one sticker in the middle."
+      }
      },
      {
       "alg": "R U R' U' R' r U R U' r'",
@@ -8553,9 +9769,15 @@
       "move_group": "other",
       "slice_equivalents": [
        "R U R' U' M' U R U' r'"
-      ]
+      ],
+      "recog": {
+       "spot": "A yellow line runs from left to right, with all four corners yellow.",
+       "apart": "No other case has this top, so the top alone identifies it.",
+       "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker in the middle. Left: nothing."
+      }
      }
-    ]
+    ],
+    "note": "Sexy + M' + U R U' r'."
    }
   ],
   "pll": [
@@ -8680,7 +9902,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side right of the headlights, away from the headlights; a pair on the side opposite the headlights, toward your right as you face the headlights.",
+     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows three different colours.",
+     "hold": "Match those two sides, then start the alg. Behind you: headlights around a neighbouring colour. Left: a matching pair on the right."
+    }
    },
    {
     "id": "Ab",
@@ -8793,7 +10020,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side opposite the headlights, toward your left as you face the headlights; a pair on the side left of the headlights, away from the headlights.",
+     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows headlights around a neighbouring colour.",
+     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: a matching pair on the right."
+    }
    },
    {
     "id": "E",
@@ -8970,7 +10202,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "No headlights anywhere, so two diagonal corners swap. There are no matching pairs on any side.",
+     "apart": "From the drawn angle the front shows three different colours and the right shows three different colours.",
+     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: three different colours."
+    }
    },
    {
     "id": "F",
@@ -9092,7 +10329,12 @@
       "move_group": "RUF",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "One solved bar is the only headlights, so two neighbouring corners swap. Nothing else in the layer matches.",
+     "apart": "From the drawn angle the front shows three different colours and the right shows three different colours.",
+     "hold": "Match those two sides, then start the alg. Behind you: a solved bar. Left: three different colours."
+    }
    },
    {
     "id": "Ga",
@@ -9236,7 +10478,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side right of the headlights, away from the headlights.",
+     "apart": "From the drawn angle the front shows a matching pair on the right and the right shows three different colours.",
+     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: headlights around a neighbouring colour."
+    }
    },
    {
     "id": "Gb",
@@ -9339,7 +10586,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on one side only, so two neighbouring corners swap. Look for an opposite colour between the headlights; a pair on the side opposite the headlights, toward your left as you face the headlights.",
+     "apart": "From the drawn angle the front shows three different colours and the right shows a matching pair on the right.",
+     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: headlights around a opposite colour."
+    }
    },
    {
     "id": "Gc",
@@ -9496,7 +10748,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side left of the headlights, away from the headlights.",
+     "apart": "From the drawn angle the front shows three different colours and the right shows three different colours.",
+     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the left. Left: headlights around a neighbouring colour."
+    }
    },
    {
     "id": "Gd",
@@ -9657,7 +10914,12 @@
       "move_group": "RUF",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on one side only, so two neighbouring corners swap. Look for an opposite colour between the headlights; a pair on the side opposite the headlights, toward your right as you face the headlights.",
+     "apart": "From the drawn angle the front shows three different colours and the right shows a matching pair on the left.",
+     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: headlights around a opposite colour."
+    }
    },
    {
     "id": "H",
@@ -9760,7 +11022,12 @@
       "move_group": "MU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on all four sides, so only edges move. No side is solved, and every middle sticker is the opposite colour of its headlights.",
+     "apart": "From the drawn angle the front shows headlights around a opposite colour and the right shows headlights around a opposite colour.",
+     "hold": "Match those two sides, then start the alg. Behind you: headlights around a opposite colour. Left: headlights around a opposite colour."
+    }
    },
    {
     "id": "Ja",
@@ -9883,7 +11150,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "One solved bar is the only headlights, so two neighbouring corners swap. Look for a pair on the side right of the headlights, next to the headlights; a pair on the side opposite the headlights, toward your right as you face the headlights; a pair on the side left of the headlights, away from the headlights.",
+     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows a matching pair on the left.",
+     "hold": "Match those two sides, then start the alg. Behind you: a solved bar. Left: a matching pair on the left."
+    }
    },
    {
     "id": "Jb",
@@ -10001,7 +11273,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "One solved bar is the only headlights, so two neighbouring corners swap. Look for a pair on the side right of the headlights, away from the headlights; a pair on the side opposite the headlights, toward your left as you face the headlights; a pair on the side left of the headlights, next to the headlights.",
+     "apart": "From the drawn angle the front shows a matching pair on the right and the right shows a matching pair on the right.",
+     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the right. Left: a solved bar."
+    }
    },
    {
     "id": "Na",
@@ -10151,7 +11428,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "No headlights anywhere, so two diagonal corners swap. A pair on every side, each on your right as you face it.",
+     "apart": "From the drawn angle the front shows a matching pair on the right and the right shows a matching pair on the right.",
+     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the right. Left: a matching pair on the right."
+    }
    },
    {
     "id": "Nb",
@@ -10307,7 +11589,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "No headlights anywhere, so two diagonal corners swap. A pair on every side, each on your left as you face it.",
+     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows a matching pair on the left.",
+     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the left. Left: a matching pair on the left."
+    }
    },
    {
     "id": "Ra",
@@ -10454,7 +11741,12 @@
       "move_group": "RUD",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side right of the headlights, next to the headlights.",
+     "apart": "From the drawn angle the front shows three different colours and the right shows three different colours.",
+     "hold": "Match those two sides, then start the alg. Behind you: headlights around a neighbouring colour. Left: a matching pair on the left."
+    }
    },
    {
     "id": "Rb",
@@ -10615,7 +11907,12 @@
       "move_group": "RUD",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side left of the headlights, next to the headlights.",
+     "apart": "From the drawn angle the front shows headlights around a neighbouring colour and the right shows three different colours.",
+     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: a matching pair on the right."
+    }
    },
    {
     "id": "T",
@@ -10739,7 +12036,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on one side only, so two neighbouring corners swap. Look for an opposite colour between the headlights; a pair on the side right of the headlights, next to the headlights; a pair on the side left of the headlights, next to the headlights.",
+     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows three different colours.",
+     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the right. Left: headlights around a opposite colour."
+    }
    },
    {
     "id": "Ua",
@@ -10858,7 +12160,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on all four sides, so only edges move. One side is a solved bar: put it at the back, and the front middle sticker belongs to the right side.",
+     "apart": "From the drawn angle the front shows headlights around a neighbouring colour and the right shows headlights around a opposite colour.",
+     "hold": "Match those two sides, then start the alg. Behind you: a solved bar. Left: headlights around a neighbouring colour."
+    }
    },
    {
     "id": "Ub",
@@ -10981,7 +12288,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on all four sides, so only edges move. One side is a solved bar: put it at the back, and the front middle sticker belongs to the left side.",
+     "apart": "From the drawn angle the front shows headlights around a neighbouring colour and the right shows headlights around a neighbouring colour.",
+     "hold": "Match those two sides, then start the alg. Behind you: a solved bar. Left: headlights around a opposite colour."
+    }
    },
    {
     "id": "V",
@@ -11113,7 +12425,12 @@
       "move_group": "RUD",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "No headlights anywhere, so two diagonal corners swap. Two pairs wrap around the same corner, so the other swapped corner is diagonally across from them.",
+     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows three different colours.",
+     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: a matching pair on the right."
+    }
    },
    {
     "id": "Y",
@@ -11269,7 +12586,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "No headlights anywhere, so two diagonal corners swap. Two pairs on neighbouring sides, both at the far ends, away from the corner those sides share.",
+     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows a matching pair on the right.",
+     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: three different colours."
+    }
    },
    {
     "id": "Z",
@@ -11372,7 +12694,12 @@
       "move_group": "MU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Headlights on all four sides, so only edges move. No side is solved, and every middle sticker is the neighbouring colour of its headlights.",
+     "apart": "From the drawn angle the front shows headlights around a neighbouring colour and the right shows headlights around a neighbouring colour.",
+     "hold": "Match those two sides, then start the alg. Behind you: headlights around a neighbouring colour. Left: headlights around a neighbouring colour."
+    }
    }
   ],
   "f2l": [
@@ -11760,7 +13087,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, green on top.",
+     "apart": "They touch and both colours line up: an already connected pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 2,
@@ -12132,7 +13464,12 @@
       "move_group": "RUF",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, red on top.",
+     "apart": "They touch and both colours line up: an already connected pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 3,
@@ -12536,7 +13873,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, red on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 4,
@@ -12924,7 +14266,12 @@
       "move_group": "MU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, green on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 5,
@@ -13419,7 +14766,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, green on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 6,
@@ -13853,7 +15205,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, red on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 7,
@@ -14229,7 +15586,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, green on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 8,
@@ -14589,7 +15951,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, red on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 9,
@@ -15058,7 +16425,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, red on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 10,
@@ -15532,7 +16904,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, green on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 11,
@@ -15965,7 +17342,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, red on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 12,
@@ -16372,7 +17754,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, green on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 13,
@@ -16794,7 +18181,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, red on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 14,
@@ -17190,7 +18582,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, green on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 15,
@@ -17628,7 +19025,12 @@
       "move_group": "RUF",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, green on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 16,
@@ -18042,7 +19444,12 @@
       "move_group": "RUF",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, red on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 17,
@@ -18451,7 +19858,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, green on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 18,
@@ -18745,7 +20157,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 19,
@@ -19124,7 +20541,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, green on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 20,
@@ -19492,7 +20914,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 21,
@@ -19877,7 +21304,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, green on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 22,
@@ -20291,7 +21723,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
+     "apart": "The pieces are apart, so first set up the pair.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 23,
@@ -20735,7 +22172,12 @@
       "move_group": "RUF",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, green on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 24,
@@ -21221,7 +22663,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
+     "apart": "They touch but the colours do not line up, so split them first.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 25,
@@ -21647,7 +23094,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing down. Edge: right of the top layer, green on top.",
+     "apart": "Only the corner is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 26,
@@ -22081,7 +23533,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, red on top.",
+     "apart": "Only the corner is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 27,
@@ -22441,7 +23898,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing front. Edge: right of the top layer, green on top.",
+     "apart": "Only the corner is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 28,
@@ -22732,7 +24194,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, red on top.",
+     "apart": "Only the corner is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 29,
@@ -23133,7 +24600,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, red on top.",
+     "apart": "Only the corner is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 30,
@@ -23524,7 +24996,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing right. Edge: right of the top layer, green on top.",
+     "apart": "Only the corner is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 31,
@@ -23921,7 +25398,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: in the slot, flipped.",
+     "apart": "Only the edge is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 32,
@@ -24393,7 +25875,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing up. Edge: in the slot, the right way round.",
+     "apart": "Only the edge is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 33,
@@ -24801,7 +26288,12 @@
       "move_group": "RUD",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: in the slot, the right way round.",
+     "apart": "Only the edge is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 34,
@@ -25199,7 +26691,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: in the slot, the right way round.",
+     "apart": "Only the edge is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 35,
@@ -25649,7 +27146,12 @@
       "move_group": "RUF",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing front. Edge: in the slot, flipped.",
+     "apart": "Only the edge is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 36,
@@ -26087,7 +27589,12 @@
       "move_group": "other",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: above the slot, white facing right. Edge: in the slot, flipped.",
+     "apart": "Only the edge is in the slot: bring it up to meet its partner.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 37,
@@ -26493,7 +28000,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing down. Edge: in the slot, flipped.",
+     "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 38,
@@ -26968,7 +28480,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing front. Edge: in the slot, the right way round.",
+     "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 39,
@@ -27446,7 +28963,12 @@
       "move_group": "2-gen RU",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing right. Edge: in the slot, the right way round.",
+     "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 40,
@@ -27872,7 +29394,12 @@
       "move_group": "RUF",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing front. Edge: in the slot, flipped.",
+     "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    },
    {
     "id": 41,
@@ -28306,7 +29833,12 @@
       "move_group": "RUS",
       "slice_equivalents": []
      }
-    ]
+    ],
+    "recog": {
+     "spot": "Corner: already in the slot, white facing right. Edge: in the slot, flipped.",
+     "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
+     "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+    }
    }
   ]
  }

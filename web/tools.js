@@ -1,0 +1,60 @@
+import { store } from './store.js';
+// Timer tools, after csTimer's tool panel: scramble picture, cross solutions, BLD memo, metronome.
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const get = u => fetch(u).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
+const q = encodeURIComponent;
+
+export function netSvg(net, width = 260) {
+  const at = { U: [1, 0], L: [0, 1], F: [1, 1], R: [2, 1], B: [3, 1], D: [1, 2] };
+  const s = 10, face = 3 * s + 3;
+  const cells = Object.entries(at).flatMap(([f, [fx, fy]]) => [...net[f]].map((c, i) =>
+    `<rect x="${fx * face + (i % 3) * s}" y="${fy * face + Math.floor(i / 3) * s}" width="${s - .8}" height="${s - .8}" rx="1.4" fill="var(--c-${c})"/>`));
+  return `<svg width="${width}" viewBox="0 0 ${4 * face - 3} ${3 * face - 3}" role="img" aria-label="Scrambled cube">${cells.join('')}</svg>`;
+}
+
+let audio = null, beat = 0;
+export function stopMetronome() { clearInterval(beat); beat = 0; audio?.close(); audio = null; }
+function startMetronome(bpm) {
+  stopMetronome(); audio = new AudioContext();
+  const tick = () => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.frequency.value = 1100; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .06); };
+  tick(); beat = setInterval(tick, 60000 / bpm);
+}
+
+export const TOOLS = {
+  picture: { label: 'Picture', async render(el, cur) {
+    el.innerHTML = `${netSvg(await get(`/api/tools/draw?scramble=${q(cur.scramble)}&top=${cur.top}`))}<div class="muted">${cur.top === 'W' ? 'White top, green front' : 'Yellow top, green front'}</div>`; } },
+  cross: { label: 'Cross', async render(el, cur) {
+    const color = store.getItem('crossColor') || 'white', r = await get(`/api/tools/cross?scramble=${q(cur.scramble)}&color=${color}`);
+    el.innerHTML = `<div class="seg">${['white', 'yellow'].map(c => `<button data-c="${c}" class="${c === color ? 'on' : ''}">${c === 'white' ? 'White' : 'Yellow'} cross</button>`).join('')}</div>
+      <p class="muted">${r.length} moves. ${esc(r.hold)}.</p><details><summary>Show solutions</summary><div class="sols">${r.solutions.map(s => `<div>${esc(s) || '(already solved)'}</div>`).join('')}</div></details>`;
+    el.querySelector('.seg').onclick = e => { const c = e.target.dataset.c; if (c) { store.setItem('crossColor', c); this.render(el, cur); } }; } },
+  memo: { label: 'Memo', async render(el, cur) {
+    el.innerHTML = '<button data-show>Show memo</button>';
+    el.firstChild.onclick = async () => { const m = await get(`/api/bld/memo?scramble=${q(cur.scramble)}`);
+      el.innerHTML = `<div class="memo"><div>Corners: ${m.corner_pairs.join(' ') || 'solved'}</div><div>Edges: ${m.edge_pairs.join(' ') || 'solved'}</div></div><div class="muted">${m.parity ? 'Parity' : 'No parity'}</div>`; }; } },
+  metronome: { label: 'Metronome', async render(el) {
+    const bpm = +store.getItem('bpm') || 100;
+    el.innerHTML = `<div class="row center"><input type="range" min="60" max="240" step="5" value="${bpm}" aria-label="Beats per minute"><output>${bpm} BPM</output><button data-play>${beat ? 'Stop' : 'Start'}</button></div><p class="muted">One turn per beat for pause-free F2L.</p>`;
+    const [range, out, play] = [el.querySelector('input'), el.querySelector('output'), el.querySelector('[data-play]')];
+    range.oninput = () => { out.textContent = range.value + ' BPM'; store.setItem('bpm', range.value); if (beat) startMetronome(+range.value); };
+    play.onclick = () => { if (beat) stopMetronome(); else startMetronome(+range.value); play.textContent = beat ? 'Stop' : 'Start'; }; } },
+};
+
+/** csTimer-style panel under the timer. Remembers which tool is open, per event. */
+export function mountTools(root, event, ids) {
+  const key = 'tool:' + event;
+  let open = store.getItem(key) ?? 'picture', cur = null;
+  if (open && !ids.includes(open)) open = 'picture';
+  root.innerHTML = `<div class="seg">${ids.map(i => `<button data-tool="${i}">${TOOLS[i].label}</button>`).join('')}<button data-tool="">Off</button></div><div class="tool-body"></div>`;
+  const body = root.querySelector('.tool-body');
+  async function draw() {
+    root.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === open));
+    if (!open) { body.innerHTML = ''; return; }
+    if (!cur) return;
+    try { await TOOLS[open].render(body, cur); body.animate?.([{ opacity: 0 }, { opacity: 1 }], 180); }
+    catch (e) { body.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+  }
+  root.querySelector('.seg').onclick = e => { if (e.target.dataset.tool === undefined) return; if (open === 'metronome') stopMetronome(); open = e.target.dataset.tool; store.setItem(key, open); draw(); };
+  draw();
+  return { update(scramble, top) { cur = { scramble, top }; draw(); }, destroy() { stopMetronome(); } };
+}

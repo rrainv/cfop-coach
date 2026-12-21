@@ -1,4 +1,6 @@
 // Timer core shared by Timer / Cross Lab / BLD. Own implementation; csTimer (GPLv3) was only a source of ideas.
+import { mountTools } from './tools.js';
+import { pulse, appear } from './motion.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const api = (u, o) => fetch(u, o).then(r => r.ok ? r.json() : r.json().then(e => Promise.reject(new Error(e.detail || r.status))));
 const send = (m, u, b) => api(u, { method: m, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
@@ -16,13 +18,17 @@ export function mountTimer(root, opts) {
   const st = { state: 'idle', raf: 0, t0: 0, splits: [], cur: null, insp0: 0, armTimer: 0, holdAt: 0, dead: false, session: opts.session || 'main' };
   root.innerHTML = `<div class="timer">
     <div class="scr alg" id="tScr">…</div><div class="muted" id="tExtra"></div>
+    <div class="row center scr-nav"><button class="ghost sm" id="tPrev">Previous</button><button class="ghost sm" id="tCopy">Copy</button><button class="ghost sm" id="tNew">Next scramble</button></div>
     <div class="clock" id="tClock" tabindex="0" role="button" aria-label="timer">0.00</div>
     <div class="muted" id="tHint"></div>
-    <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel">Delete</button><button id="tNew">New scramble</button>
+    <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel" class="danger">Delete</button><button id="tType" class="ghost">Type a time</button>
     <label><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label></div>
-    <div id="tAfter"></div><div id="tStats" class="tstats"></div><div id="tList" class="tlist"></div></div>`;
+    <div id="tAfter"></div><div id="tStats" class="tstats"></div><div id="tList" class="tlist"></div><div id="tTools" class="tools"></div></div>`;
   const $ = s => root.querySelector(s);
   const clock = $('#tClock'), hint = $('#tHint');
+  const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
+  const history = [];
+  const show = cur => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tExtra').innerHTML = cur.html || ''; $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; st.state = 'idle'; setHint(); tools?.update(cur.scramble, opts.top || 'W'); appear($('#tScr')); };
   const setHint = () => hint.textContent = ({
     idle: `Hold Space until green, release to start${opts.phases === 2 ? ' · Space = memo done · Space = solved' : ' · Space = stop'}`,
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection — hold Space and release to start',
@@ -30,10 +36,12 @@ export function mountTimer(root, opts) {
   })[st.state] || '';
 
   async function newScramble() {
-    try { st.cur = await opts.scramble(); }
-    catch (e) { st.cur = null; $('#tScr').textContent = 'Could not load a scramble (' + e.message + ') — press "New scramble".'; st.state = 'idle'; return; }
-    $('#tScr').textContent = st.cur.scramble; $('#tExtra').innerHTML = st.cur.html || '';
-    $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; st.state = 'idle'; setHint();
+    let next;
+    try { next = await opts.scramble(); }
+    catch (e) { if (st.dead) return; st.cur = null; $('#tScr').textContent = e.message; st.state = 'idle'; return; }
+    if (st.dead) return;
+    if (st.cur) history.push(st.cur);
+    show(next);
   }
   const loop = fn => { const tick = () => { if (st.dead) return; fn(); st.raf = requestAnimationFrame(tick); }; tick(); };
   const stopLoop = () => cancelAnimationFrame(st.raf);
@@ -53,7 +61,7 @@ export function mountTimer(root, opts) {
     const total = performance.now() - st.t0; stopLoop(); st.state = 'done';
     let penalty = '';
     if (st.insp0) { const over = (st.t0 - st.insp0) / 1000 - 15; penalty = over > 2 ? 'DNF' : over > 0 ? '+2' : ''; }
-    st.insp0 = 0; clock.textContent = fmt(total); clock.className = 'clock';
+    st.insp0 = 0; clock.textContent = fmt(total); clock.className = 'clock'; pulse(clock);
     const splits = st.splits.concat(total).map((v, i, a) => i ? v - a[i - 1] : v); // phase durations
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: Math.round(total), penalty, splits: splits.map(Math.round), extra: st.cur?.extra || {} };
     const r = await send('POST', '/api/solves', body); st.last = { id: r.id, ...body };
@@ -85,7 +93,7 @@ export function mountTimer(root, opts) {
   };
   const up = () => {
     clearTimeout(st.armTimer);
-    if (st.state === 'ready') startRun();
+    if (st.state === 'ready') { startRun(); pulse(clock); }
     else if (st.state === 'arming') { st.state = st.prev; clock.className = 'clock' + (st.prev === 'inspecting' ? ' insp' : ''); setHint(); }
   };
   const kd = e => { if (e.code !== 'Space' || e.repeat || e.target.matches?.('input,select,textarea,button')) return; e.preventDefault(); down(); };
@@ -97,7 +105,17 @@ export function mountTimer(root, opts) {
   $('#tDnf').onclick = () => penal(st.last?.penalty === 'DNF' ? '' : 'DNF');
   async function penal(p) { if (!st.last) return; await send('PATCH', `/api/solves/${st.last.id}`, { penalty: p }); st.last.penalty = p; await refreshList(); }
   $('#tDel').onclick = async () => { if (!st.last) return; await send('DELETE', `/api/solves/${st.last.id}`); st.last = null; await refreshList(); };
-  $('#tNew').onclick = () => { stopLoop(); st.insp0 = 0; newScramble(); };
+  const free = () => st.state === 'idle' || st.state === 'done' || st.state === 'inspecting';
+  $('#tNew').onclick = () => { if (!free()) return; stopLoop(); st.insp0 = 0; newScramble(); };
+  $('#tPrev').onclick = () => { if (free() && history.length) { stopLoop(); st.insp0 = 0; show(history.pop()); } };
+  $('#tCopy').onclick = () => st.cur && navigator.clipboard?.writeText(st.cur.scramble).catch(() => {});
+  $('#tType').onclick = async () => {
+    const v = prompt('Time in seconds (or m:ss.cc)'); if (!v) return;
+    const m = v.trim().match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); if (!m) return alert('Enter a time like 14.52 or 1:02.30');
+    const ms = Math.round(((+(m[1] || 0)) * 60 + +m[2]) * 1000);
+    const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: ms, penalty: '', splits: [], extra: { typed: true } };
+    const r = await send('POST', '/api/solves', body); st.last = { id: r.id, ...body }; await refreshList(); newScramble();
+  };
   newScramble(); refreshList();
-  return { destroy() { st.dead = true; stopLoop(); clearTimeout(st.armTimer); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  return { destroy() { tools?.destroy(); st.dead = true; stopLoop(); clearTimeout(st.armTimer); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

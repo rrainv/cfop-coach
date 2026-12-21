@@ -7,14 +7,15 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import Body, FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
-from pipeline.cube import parse_moves
+from pipeline.bld_scramble import RANGES, conditioned
+from pipeline.cube import Cube, parse_moves
 from pipeline.triggers import default_triggers
 from pipeline.oll import verify_alg
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
@@ -522,6 +523,26 @@ def audit():
             "leading_rotations_in_oll_pll": sum(1 for k, c in CASES.items() if not k.startswith("f2l") for a in c["algs"] if a["alg"].split()[0][0] == "y")}
 
 
+# ---------------- interface preferences ----------------
+@app.get("/api/prefs")
+def get_prefs():
+    r = con.execute("SELECT value FROM settings WHERE key='prefs'").fetchone()
+    return json.loads(r["value"]) if r else {}
+
+
+@app.put("/api/prefs")
+def put_prefs(body: dict = Body(...)):
+    """Merge a patch; a null value removes the key."""
+    if any(len(k) > 40 or (v is not None and (not isinstance(v, str) or len(v) > 2000)) for k, v in body.items()):
+        raise HTTPException(422, "preferences are short strings")
+    with con:
+        prefs = get_prefs()
+        prefs.update(body)
+        prefs = {k: v for k, v in prefs.items() if v is not None}
+        con.execute("INSERT INTO settings(key,value) VALUES('prefs',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(prefs),))
+    return prefs
+
+
 # ---------------- user-editable triggers ----------------
 def _triggers() -> list[dict]:
     r = con.execute("SELECT value FROM settings WHERE key='triggers'").fetchone()
@@ -594,8 +615,58 @@ def bld_methods():
 
 
 @app.get("/api/bld/scramble")
-def bld_scramble():
-    return scramble(event="3bld")
+def bld_scramble(request: Request):
+    """Plain 3BLD scramble, or one meeting the training conditions given as query parameters."""
+    q = dict(request.query_params)
+    want: dict = {}
+    if q.get("parity") in ("yes", "no"):
+        want["parity"] = q["parity"]
+    if q.get("pieces") in ("corners", "edges"):
+        want["pieces"] = q["pieces"]
+    for name in RANGES:
+        for end in ("min", "max"):
+            v = q.get(f"{name}_{end}", "")
+            if v.isdigit():
+                want[f"{name}_{end}"] = int(v)
+    if not want:
+        return scramble(event="3bld")
+    cfg = _bld_cfg()
+    try:
+        r = conditioned(want, cfg["top"], cfg["front"], cfg["buffers"])
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return {"event": "3bld", **r}
+
+
+# ---------------- timer tools ----------------
+def _moves_only(text: str) -> str:
+    if len(text) > 600 or re.sub(r"[RLUDFBMESxyzrludfb]w?(2'|2|')?|\s", "", text):
+        raise HTTPException(422, "not a scramble")
+    return text
+
+
+@app.get("/api/tools/draw")
+def draw(scramble: str, top: str = "W"):
+    """The scrambled cube as a net. ``top`` W = WCA hold (white up, green front); Y = yellow up (cross and case drills)."""
+    base = Cube.solved().apply("z2") if top == "W" else Cube.solved()
+    return base.apply(_moves_only(scramble)).net()
+
+
+@app.get("/api/tools/cross")
+def cross_for(scramble: str, color: str = "white"):
+    """Optimal cross solutions for a WCA-held scramble (white up). White cross: rotate z2 first, so the cross is on the bottom.
+    Yellow cross: already on the bottom."""
+    s = _moves_only(scramble)
+    if color == "white":
+        s = " ".join({"U": "D", "D": "U", "R": "L", "L": "R"}.get(t[0], t[0]) + t[1:] for t in parse_moves(s))
+    try:
+        return {"length": cross_length(s), "solutions": cross_solutions(s, "D", 6),
+                "hold": "Rotate z2 (white on the bottom, green front)" if color == "white" else "Hold as scrambled (yellow on the bottom)"}
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+# ---------------- timer tools end ----------------
 
 
 @app.get("/api/bld/memo")

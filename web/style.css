@@ -39,7 +39,6 @@ html.desktop{--titlebar:34px}
 .grow{flex:1}
 #main{overflow-y:auto;scrollbar-gutter:stable}
 #view{padding:24px 28px 56px;max-width:1500px;margin:0 auto}
-#view.enter{animation:enter .2s var(--ease)}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
 
 /* ---------- controls: solid = the one main action, filled = actions, ghost = quiet tools ---------- */
@@ -64,7 +63,7 @@ input[type=color]{width:34px;height:30px;padding:2px;cursor:pointer}
 .menu>summary::after{content:"";display:inline-block;width:5px;height:5px;margin-left:9px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
 .menu>summary.primary{background:var(--solid);color:var(--on-solid);font-weight:600}
 .menu-body{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 10px 30px #0006;animation:pop .14s var(--ease)}
-.menu-body>button{display:block;width:100%;text-align:left;background:none}.menu-body>button:hover{background:var(--raised)}
+.menu-body>button:not(.lchip){display:block;width:100%;text-align:left}.menu-body>button{background:none}.menu-body>button:hover{background:var(--raised)}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}}
 
 /* ---------- page heads ---------- */
@@ -117,9 +116,9 @@ h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 .ref{display:inline-block;padding:0 7px;border-radius:9px;background:var(--raised);font-size:.92em;cursor:pointer;white-space:nowrap}
 .ref:hover{background:var(--hover)}
 .ref.trig{box-shadow:inset 0 -2px 0 var(--kc)}
-.lchip{display:flex;width:100%;gap:8px;align-items:center;background:none;text-align:left}
+.lchip{display:flex;width:100%;gap:10px;align-items:center;background:none;text-align:left}
 .lchip i{width:10px;height:10px;border-radius:3px;background:var(--kc);flex:none}
-.lchip code{margin-left:auto;color:var(--muted);font:12px var(--mono);white-space:nowrap}
+.lchip code{margin-left:auto;padding-left:24px;color:var(--muted);font:12px var(--mono);white-space:nowrap}
 .lchip.on{background:var(--raised)}
 
 /* ---------- dialog, popover, toast ---------- */
@@ -182,3 +181,42 @@ h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 svg text{user-select:none}
 @media (max-width:760px){#app{grid-template-columns:132px minmax(0,1fr)}#view{padding:16px}.set{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.clock{font-size:64px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+
+/* ---------- painter ---------- */
+.painter{background:var(--surface);border-radius:10px;padding:12px 14px;margin:6px 0 10px}
+.painter p{margin:0 0 8px}
+.tokens{display:flex;flex-wrap:wrap;gap:4px;user-select:none;touch-action:none}
+.tok{font:14px var(--mono);min-width:38px;padding:6px 8px;border-radius:6px;box-shadow:inset 0 -2px 0 var(--kc)}
+.tok:active{transform:none}
+.tok.on{background:var(--solid);color:var(--on-solid)}
+.paint-save{margin-top:10px}.paint-save .sel{font:13px var(--mono);color:var(--muted)}
+
+/* ---------- timer tools and BLD conditions ---------- */
+.scr-nav{gap:4px;margin-bottom:2px}
+.tools{margin-top:22px;text-align:center}.tools .tool-body{margin-top:12px;min-height:8px}.tools .tool-body svg{display:block;margin:0 auto 6px}
+.tools input[type=range]{width:220px;accent-color:var(--solid)}
+.cond{margin-bottom:14px;text-align:left}
+.cgrid{display:grid;grid-template-columns:minmax(130px,1fr) 140px 140px;gap:8px 12px;align-items:center;margin:12px 0;max-width:520px}
+.cgrid select{padding:4px 8px}
+summary{cursor:pointer}
+
+/* ---------- motion ---------- */
+#main{view-transition-name:page}
+#tabs{view-transition-name:nav}
+::view-transition-group(*){animation-duration:.28s;animation-timing-function:var(--ease)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+html[data-vt=page] ::view-transition-old(page){animation:vt-out .12s ease-in both}
+html[data-vt=page] ::view-transition-new(page){animation:vt-in .26s var(--ease) .06s both}
+html[data-vt=case] ::view-transition-group(case){animation-duration:.34s}
+html[data-vt=case] ::view-transition-old(case),html[data-vt=case] ::view-transition-new(case){height:100%;object-fit:cover;object-position:top}
+@keyframes vt-out{to{opacity:0;transform:translateY(-6px)}}
+@keyframes vt-in{from{opacity:0;transform:translateY(12px)}}
+html[data-vt=case] .modal,html[data-vt=case] .modal-box{animation:none}
+.menu-body{transform-origin:top right}
+.clock{transition:color .12s,background-color .18s}
+.progress i{transition:width .5s var(--ease)}
+.rate button,.session-item{animation:enter .24s var(--ease) backwards}
+.rate button:nth-child(2),.session-item:nth-child(2){animation-delay:.03s}.rate button:nth-child(3),.session-item:nth-child(3){animation-delay:.06s}
+.rate button:nth-child(4),.session-item:nth-child(4){animation-delay:.09s}.session-item:nth-child(n+5){animation-delay:.12s}
+details[open]>:not(summary){animation:enter .2s var(--ease)}
+.clues{margin:6px 0 0;padding-left:18px}.clues li{margin:3px 0}

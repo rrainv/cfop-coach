@@ -205,3 +205,21 @@ class Cube:
         for p, _n, c in self.stickers:
             colours.setdefault(p, set()).add(c)
         return Cube([(p, n, "X" if "Y" in colours[p] and sum(map(abs, p)) > 1 else c) for p, n, c in self.stickers])
+
+    def net(self) -> dict:
+        """Every face as 9 colour letters (read as seen from outside), in the cube's current orientation."""
+        m = {(p, n): c for p, n, c in self.stickers}
+        r, d = (-1, 0, 1), (1, 0, -1)
+        faces = {"U": [((x, 1, z), (0, 1, 0)) for z in r for x in r], "D": [((x, -1, z), (0, -1, 0)) for z in d for x in r],
+                 "F": [((x, y, 1), (0, 0, 1)) for y in d for x in r], "B": [((x, y, -1), (0, 0, -1)) for y in d for x in d],
+                 "R": [((1, y, z), (1, 0, 0)) for y in d for z in d], "L": [((-1, y, z), (-1, 0, 0)) for y in d for z in r]}
+        return {f: "".join(m[k] for k in keys) for f, keys in faces.items()}
+
+    @classmethod
+    def from_facelets(cls, facelets: str, colours: dict) -> "Cube":
+        """Inverse of ``facelets``: a URFDLB string, with ``colours`` mapping each face letter to a sticker colour."""
+        r, d = (-1, 0, 1), (1, 0, -1)
+        order = ([((x, 1, z), (0, 1, 0)) for z in r for x in r] + [((1, y, z), (1, 0, 0)) for y in d for z in d]
+                 + [((x, y, 1), (0, 0, 1)) for y in d for x in r] + [((x, -1, z), (0, -1, 0)) for z in d for x in r]
+                 + [((-1, y, z), (-1, 0, 0)) for y in d for z in r] + [((x, y, -1), (0, 0, -1)) for y in d for x in d])
+        return cls([(p, n, colours[ch]) for (p, n), ch in zip(order, facelets)])

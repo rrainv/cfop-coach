@@ -10,6 +10,7 @@ from .algs import etm, move_group, qtm, slice_equivalents, stm
 from .cube import Cube
 from .ingest import parse_page
 from .oll import canonical_mask, case_weight, verify_alg
+from .recognition import f2l_text, oll_text, pll_text
 from .pll import _conj, pll_fingerprint, pll_orbit_weight, verify_f2l_alg, verify_pll_alg
 from .triggers import chunk_alg
 
@@ -49,6 +50,19 @@ def build_oll(seed: dict) -> list[dict]:
                       "stage": "oll", "suggested_tier": tier_of[c["id"]], "weight": c["weight"],
                       "prob": str(w), "prob_label": c["prob_label"], "algs": algs})
     return cases
+
+
+def add_recognition(oll: list[dict], pll: list[dict], f2l: list[dict]) -> None:
+    masks = {c["id"]: c["algs"][0]["exec_mask"] for c in oll}
+    for c in oll:
+        parts = c["cue"].split(". ", 1)
+        c["note"] = parts[1] if len(parts) > 1 else ""        # the memory hook typed into the seed
+        for a in c["algs"]:
+            a["recog"] = oll_text(c["id"], a["exec_mask"], masks)
+    for c in pll:
+        c["recog"] = pll_text(c["view"], c["bl"])
+    for c in f2l:
+        c["recog"] = f2l_text(c["view"], c["bl"])
 
 
 def build_pll(text: str) -> list[dict]:
@@ -108,6 +122,7 @@ def main() -> None:
     oll = build_oll(seed)
     pll = build_pll(Path(a.pll).read_text("utf-8"))
     f2l = build_f2l(Path(a.f2l).read_text("utf-8"))
+    add_recognition(oll, pll, f2l)
     assert len({canonical_mask(c["canonical_mask"]) for c in oll}) == 57
     assert sum(Fraction(c["prob"]) for c in oll) == Fraction(215, 216)
     assert len({c["fingerprint"] for c in pll}) == 21
