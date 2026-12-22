@@ -760,7 +760,9 @@ def put_prefs(body: dict = Body(...)):
 @app.get("/api/plan")
 def get_plan():
     custom = con.execute("SELECT 1 FROM settings WHERE key='study_plan'").fetchone() is not None
-    return {"stages": _plan(), "custom": custom}
+    learning, upcoming = queue.lineup(_states())
+    limit = _settings()["new_per_day"]
+    return {"stages": _plan(), "custom": custom, "limit": limit, "learning": learning, "next": upcoming[:limit]}
 
 
 @app.put("/api/plan")

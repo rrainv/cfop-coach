@@ -60,5 +60,8 @@ def place(plan: list[dict], states: dict[str, dict]) -> None:
             rank += 1
     for key, st in states.items():
         puzzle = key.split(":")[0]
-        outside = (0, rank) if st["status"] in KNOWN else first.get(puzzle, (1, rank))
+        if puzzle not in first:                             # F2L has no plan: it neither queues nor holds anything up
+            st["tier"], st["rank"] = 1, None
+            continue
+        outside = (0, rank) if st["status"] in KNOWN else first[puzzle]
         st["tier"], st["rank"] = at.get(key, outside)

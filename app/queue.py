@@ -74,6 +74,13 @@ def holds(st: dict) -> bool:
     return ((st.get("fsrs") or {}).get("stability") or 0) >= 3
 
 
+def lineup(states: dict[str, dict]) -> tuple[list[str], list[str]]:
+    """(cases still being learned, unseen cases waiting their turn), both in the order of the study plan."""
+    planned = sorted((k for k, s in states.items() if s.get("tier") and s.get("rank") is not None), key=lambda k: states[k]["rank"])
+    return ([k for k in planned if states[k]["status"] in SHAKY and not holds(states[k])],
+            [k for k in planned if states[k]["status"] == "unseen"])
+
+
 def is_due(st: dict, now: datetime) -> bool:
     if not st.get("due"):
         return False
@@ -112,9 +119,7 @@ def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusi
                 add("isolation", a, f"confused with {c['b']} ×{c['count']}")
                 add("isolation", b, f"confused with {c['a']} ×{c['count']}")
     # new cases in the order of the study plan; only new_n are learned at once, so the next wait until these hold
-    unseen = sorted((k for k, s in live.items() if s["status"] == "unseen" and s.get("rank") is not None and s.get("tier")),
-                    key=lambda k: live[k]["rank"])
-    settling = sum(1 for s in live.values() if s.get("tier") and s["status"] in SHAKY and not holds(s))
-    for k in unseen[:max(0, new_n - settling)]:
+    learning, upcoming = lineup(states)
+    for k in upcoming[:max(0, new_n - len(learning))]:
         add("new", k, "next in your plan")
     return items

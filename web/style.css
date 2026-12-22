@@ -258,10 +258,13 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 .setupbar{display:flex;gap:12px;align-items:center;margin-bottom:10px}
 .setupbar .alg{flex:1}
 .planlist{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px}
-.planrow{display:grid;grid-template-columns:auto 64px minmax(0,1fr) 104px auto;gap:12px;align-items:center;background:var(--surface);border-radius:8px;padding:6px 10px;cursor:grab}
+.planrow{display:grid;grid-template-columns:auto 64px 58px minmax(0,1fr) 104px auto;gap:12px;align-items:center;background:var(--surface);border-radius:8px;padding:6px 10px;cursor:grab}
 .planrow.done{opacity:.55}
 .planrow .fig{padding:0;line-height:0}
 .planrow .status{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px}
 .planrow .acts{display:flex;gap:4px;align-items:center}
 .planrow select{font-size:12px;padding:3px 4px}
-@media (max-width:860px){.planrow{grid-template-columns:auto 64px minmax(0,1fr)}.planrow .status{display:none}.planrow .acts{grid-column:1/-1;justify-content:flex-end}}
+@media (max-width:860px){.planrow{grid-template-columns:auto 64px 58px minmax(0,1fr)}.planrow .status{display:none}.planrow .acts{grid-column:1/-1;justify-content:flex-end}}
+.planrow .tag{font-style:normal;font-size:11px;color:var(--muted);text-align:center}
+.planrow .tag:not(:empty){border:1px solid var(--line);border-radius:999px;padding:1px 6px}
+.planrow .tag.next{color:var(--fg)}

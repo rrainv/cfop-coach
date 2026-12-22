@@ -14,7 +14,7 @@ import { section, renderSettings, autoUpdate } from './settings.js';
 
 // ---------- keyboard help ----------
 function showHelp() {
-  box.innerHTML = `<h2>Keyboard & tips</h2><table class="table">${[['/', 'focus search'], ['Ctrl + 1–9', 'jump to a section'], ['← →', 'previous or next case in an open case'], ['Esc', 'close dialog / leave drill'], ['Space', 'drill: recognised → finished; timer: hold, release to start, press to stop'], ['1–4 / A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open a focused card'], ['?', 'this help']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
+  box.innerHTML = `<h2>Keyboard & tips</h2><table class="table">${[['/', 'focus search'], ['Ctrl + 1–9, 0', 'jump to a section'], ['← →', 'previous or next case in an open case'], ['Esc', 'close dialog / leave drill'], ['Space', 'drill: recognised → finished; timer: hold, release to start, press to stop'], ['1–4 / A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open a focused card'], ['?', 'this help']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
     <p class="muted">Cards: click anywhere to open. Status, flag, copy, drill and group buttons act without opening. Hover any case or trigger chip for a preview with your active alg.</p>`;
   showModal();
 }
@@ -61,8 +61,8 @@ document.addEventListener('keydown', e => {
     if (e.key.startsWith('Arrow')) { e.preventDefault(); tiles[i < 0 ? 0 : (i + (e.key === 'ArrowLeft' ? -1 : 1) + tiles.length) % tiles.length].focus(); }
     else if (i >= 0) { e.preventDefault(); tiles[i].click(); }
   }
-  else if ((e.ctrlKey || e.metaKey) && /^[1-9]$/.test(e.key)) {
-    e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden)[+e.key - 1];
+  else if ((e.ctrlKey || e.metaKey) && /^[0-9]$/.test(e.key)) {
+    e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden)[(+e.key || 10) - 1];
     if (b && S.data) { if (!modal.hidden) closeModal(); enter($('#view'), () => switchTab(b.dataset.tab)); }
   }
   else if (e.key === 'Escape' && !modal.hidden) closeModal();

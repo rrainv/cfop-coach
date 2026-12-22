@@ -5,13 +5,20 @@ import { openCase } from './modal.js';
 
 const KNOWN = ['comfortable', 'mastered'];
 const split = key => key.split(':');
+const names = keys => keys.map(k => { const [puzzle, id] = split(k); return `${puzzle.toUpperCase()} ${id}`; }).join(', ');
+// why there is, or is not, a new case today
+export function waitText(p) {
+  const n = p.learning.length;
+  if (n >= p.limit) return `You are learning ${n} ${n === 1 ? 'case' : 'cases'} (${names(p.learning)}), so no new one is added yet.`;
+  return p.next.length ? `Next new: ${names(p.next.slice(0, p.limit - n))}.` : 'Nothing left to learn in the plan.';
+}
 
 function row(key, stageNo) {
   const [puzzle, id] = split(key), c = caseOf(puzzle, id), a = activeAlg(puzzle, c), st = stateOf(puzzle, id);
   const name = `${puzzle.toUpperCase()} ${id}`;
   return `<li class="planrow ${KNOWN.includes(st.status) ? 'done' : ''}" draggable="true" data-key="${esc(key)}">
     <button class="ghost fig" data-open title="Open ${esc(name)}">${diagram(puzzle, c, a, 40, 'top')}</button>
-    <b>${esc(name)}</b><div class="body">${chunksHtml(a)}</div>
+    <b>${esc(name)}</b>${S.plan.learning.includes(key) ? '<i class="tag">learning</i>' : S.plan.next.includes(key) ? '<i class="tag next">next</i>' : '<i></i>'}<div class="body">${chunksHtml(a)}</div>
     <span class="status"><span class="dot st-${st.status}"></span>${esc(st.status)}</span>
     <span class="acts">
       <button class="ghost sm" data-next title="Learn this before every other new case">Next up</button>
@@ -29,6 +36,7 @@ function draw() {
       <ol class="planlist">${s.cases.map(k => row(k, n)).join('')}</ol></section>`;
   }).join('');
   $('#planreset').hidden = !S.plan.custom;
+  $('#planstate').textContent = waitText(S.plan);
   applyFocus($('#planbody'));
 }
 
@@ -61,7 +69,7 @@ function nextUp(key) {
 export async function renderPlan() {
   cancelTimers(); const gen = S.gen;
   $('#view').innerHTML = `${head('Study plan', '<button class="sm" id="planreset" hidden>Back to the default order</button>')}
-    <p class="muted">New cases are taken from the top. You learn a few at a time (Settings, Practice); the next ones wait until those hold.</p><div id="planbody"></div>`;
+    <p class="muted">New cases are taken from the top. You learn a few at a time (Settings, Practice); the next ones wait until those hold.</p><p id="planstate"></p><div id="planbody"></div>`;
   const [plan, user] = await Promise.all([api('/api/plan'), api('/api/state')]);
   if (gen !== S.gen) return;
   S.plan = plan; S.user = user; draw();

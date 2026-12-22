@@ -1,4 +1,5 @@
 // Today: your level per skill, the check-up that measures it, and the session built from it.
+import { waitText } from './plan.js';
 import { store } from './store.js';
 import { $, esc, api, post, S, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
 import { chunksHtml, applyFocus } from './cases.js';
@@ -21,7 +22,7 @@ function skillRows(p) {
 
 export async function renderCoach() {
   const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;
-  const [p, plan, review, today, learn] = await Promise.all([api('/api/coach/profile'), api('/api/coach/plan'), api('/api/session'), api('/api/today'), api('/api/lessons')]);
+  const [p, plan, review, today, learn, study] = await Promise.all([api('/api/coach/profile'), api('/api/coach/plan'), api('/api/session'), api('/api/today'), api('/api/lessons'), api('/api/plan')]);
   const lesson = learn.lessons.find(l => l.id === learn.next);
   if (gen !== S.gen) return;
   const measured = p.skills.some(s => s.confidence !== 'none'), worst = [...p.skills].filter(s => s.cost).sort((a, b) => b.cost - a.cost)[0];
@@ -32,11 +33,14 @@ export async function renderCoach() {
     ${measured ? skillRows(p) : `<div class="panel"><p>The check-up measures your cross, pairs, OLL and PLL separately, so practice can go where the time is. It takes about 15 minutes with your cube, and you can stop at any point; what you have done is kept.</p></div>`}
     ${lesson ? `<h3>Next lesson</h3><div class="session-item"><b>${esc(lesson.title)}</b><span class="muted">${lesson.done} of ${lesson.total} cases solved</span><div class="grow"></div><button id="lesson">Open lesson</button></div>` : ''}
     ${plan.length ? `<h3>In your next session</h3>${plan.map(i => `<div class="session-item"><span class="kind">${label(i.skill === 'cross' ? 'cross' : i.skill.toUpperCase())}</span><b>${esc(i.title)}</b><span class="muted">${esc(i.reason)}</span></div>`).join('')}` : ''}
+    <h3>Study plan</h3>
+    <p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
     <h3>Case reviews without a cube</h3>
     <p class="muted">${today.reviews_today} of ${today.goal} reviews done today. ${today.streak}-day streak. ${cases.length ? `${cases.length} cases are waiting.` : 'Nothing is waiting.'}</p>
     <p><button id="screen" ${cases.length ? '' : 'disabled'}>Review on screen</button>
     <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label></p></div>`;
   $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
+  $('#toplan').onclick = () => switchTab('plan');
   $('#screen').onclick = () => startDrill(cases);
   if (lesson) $('#lesson').onclick = () => switchTab('lessons', lesson.id);
   $('#check').onclick = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };

@@ -75,7 +75,10 @@ def main() -> None:
     updater.cleanup_old()
 
     def smoke_test():
-        time.sleep(3)
+        for _ in range(60):                         # a first launch after an update can be slow
+            time.sleep(0.5)
+            if win.evaluate_js("document.querySelectorAll('.case-card').length"):
+                break
         out = f"title={win.evaluate_js('document.title')} cards={win.evaluate_js(chr(100)+'ocument.querySelectorAll(\'.case-card\').length')}"
         titlebar = win.evaluate_js("!document.getElementById('titlebar').hidden")
         out += f" titlebar={titlebar} chrome={bool(chrome._old)} version={updater.VERSION}"

@@ -15,10 +15,13 @@ function matches(stage, c) {
   if (S.group && c.group !== S.group) return false;
   if (S.status && st.status !== S.status) return false;
   if (!S.q) return true;
-  const q = S.q.toLowerCase();
+  const q = S.q.trim().toLowerCase().replace(/^(oll|pll|f2l)\s*/, '');
+  if (/^\d+$/.test(q)) return String(c.id) === q;             // a bare number means that case, not every alg with a 2 in it
   return [c.id, c.name, c.group, ...c.algs.map(a => a.alg)].some(x => String(x).toLowerCase().includes(q));
 }
 export const label = s => s[0].toUpperCase() + s.slice(1);
+// the list is grouped by shape unless you asked for number (or, for PLL, name) order
+const sortOf = stage => store.getItem('sort:' + stage) === 'number' ? 'number' : 'shape';
 function cardHtml(stage, c) {
   const st = stateOf(stage, c.id), a = activeAlg(stage, c), flagged = st.comfort <= 2;
   return `<article class="case-card" role="button" tabindex="0" data-id="${esc(c.id)}">
@@ -45,9 +48,13 @@ function learningRow(stage) {
 export function renderGrid() {
   const stage = S.tab, list = shown(stage);
   const groups = [...new Set(list.map(c => c.group))];
-  reflow($('#grid'), () => { $('#grid').innerHTML = learningRow(stage) + (groups.map(g => { const cs = list.filter(c => c.group === g); return `
+  const cards = cs => `<div class="grid">${cs.map(c => cardHtml(stage, c)).join('')}</div>`;
+  const body = !list.length ? '' : sortOf(stage) === 'number'
+    ? cards([...list].sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true })))
+    : groups.map(g => { const cs = list.filter(c => c.group === g); return `
     <div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span><button class="ghost sm" data-compare="${esc(g)}">Compare</button></div>
-    <div class="grid">${cs.map(c => cardHtml(stage, c)).join('')}</div>`; }).join('') || '<div class="empty">No cases match these filters.</div>'); });
+    ${cards(cs)}`; }).join('');
+  reflow($('#grid'), () => { $('#grid').innerHTML = learningRow(stage) + (body || '<div class="empty">No cases match these filters.</div>'); });
   $('#count').textContent = `${list.length} of ${S.data.stages[stage].length}`;
   const d = $('#drillShown'); d.textContent = `Drill the ${list.length} shown`; d.disabled = !list.length;
   applyFocus(); updateCounts();
@@ -58,6 +65,7 @@ export function renderBrowse() {
   $('#view').innerHTML = `
     <div class="bar">
     <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>
+      <div class="seg" id="sortby" aria-label="Order the cases by">${[['shape', 'By shape'], ['number', stage === 'pll' ? 'By name' : 'By number']].map(([v, t]) => `<button data-v="${v}" class="${sortOf(stage) === v ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="seg" id="vm"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>
       <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
         ${stage !== 'f2l' ? '<button id="quizBtn">Recognition quiz</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Case and pre-AUF quiz</button>' : ''}
@@ -83,6 +91,7 @@ export function renderBrowse() {
   $('#fs').onchange = e => { S.status = e.target.value; renderGrid(); };
   $('#hk').onchange = e => { S.hideKnown = e.target.checked; renderGrid(); };
   $('#ft')?.addEventListener('change', e => { S.tier = e.target.value; renderGrid(); });
+  $('#sortby').onclick = e => { const v = e.target.dataset.v; if (!v) return; store.setItem('sort:' + stage, v); $('#sortby').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); };
   $('#vm').onclick = e => { const v = e.target.dataset.v; if (!v) return; setView(stage, v); $('#vm').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); };
   $('#trigmenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) toggleFocus(b.dataset.k); else switchTab('settings', 'triggers'); };
   const ids = () => shown(stage).map(c => String(c.id));
@@ -97,7 +106,7 @@ export function renderBrowse() {
 }
 export async function setStatus(stage, id, status) {
   S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status });
-  toast(`${stage.toUpperCase()} ${id} → ${status}${['shaky', 'learning', 'unseen'].includes(status) ? ' (queued for today)' : ''}`);
+  toast(`${stage.toUpperCase()} ${id} → ${status}${['shaky', 'learning'].includes(status) ? ' (queued for today)' : ''}`);
   if (S.tab === stage && $('#grid')) renderGrid();
 }
 function onGridClick(e) {

@@ -4,7 +4,7 @@ An offline desktop trainer for **OLL, PLL, F2L, Cross** and **3BLD**, built arou
 simulator before it reaches the dataset* (939 algs, 0 unverified, no leading `y` rotations).
 
 - **Learn:** OLL/PLL/F2L case browser with 2D and 2-sided diagrams, colour-coded triggers, lookalike comparator, 3-part recognition cues,
-  recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, tier filter for your own plan.
+  recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, and a staged study plan you can rearrange. Case lists by shape or by number.
 - **Coach:** a check-up, a skill profile, Today sessions aimed at what costs you most, and seven F2L lessons grouped by what you see.
 - **Solver:** the shortest cross, and the shortest cross plus a first pair, for your own scramble.
 - **Blindfolded:** memo and tracing practice, flips and twists, Old Pochmann and M2 move lists with your own setups, a letter-pair word grid and a commutator finder.

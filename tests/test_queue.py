@@ -284,3 +284,27 @@ def test_moving_cases_changes_what_comes_next_and_can_be_undone():
     assert c.put("/api/plan", json={"stages": stages}).status_code == 422          # a case may not disappear
     r = c.delete("/api/plan").json()
     assert not r["custom"] and r["stages"][0]["cases"][0] == "pll:Gc"
+
+
+def test_the_plan_says_what_you_are_learning_and_what_comes_next():
+    import app.main as main
+    _settle()
+    main.con.execute("UPDATE case_state SET status='comfortable', fsrs_json=NULL WHERE stage='pll'")
+    main.con.execute("UPDATE case_state SET status='unseen' WHERE stage='pll' AND case_id IN ('Gc','Nb','Gd')")
+    main.con.commit()
+    p = c.get("/api/plan").json()
+    assert p["learning"] == [] and p["next"] == ["pll:Gc", "pll:Nb"] and p["limit"] == 2
+    c.put("/api/state/pll/Gc", json={"status": "shaky"})
+    c.put("/api/state/pll/Nb", json={"status": "learning"})
+    p = c.get("/api/plan").json()
+    assert p["learning"] == ["pll:Gc", "pll:Nb"] and p["next"] == ["pll:Gd", "oll:7"]          # who is waiting, not yet taken
+
+
+def test_f2l_practice_does_not_hold_back_the_plan():
+    import app.main as main
+    _settle()
+    main.con.execute("UPDATE case_state SET status='learning', fsrs_json=NULL WHERE stage='f2l'")
+    main.con.commit()
+    p = c.get("/api/plan").json()
+    assert p["learning"] == [] and p["next"]
+    _settle()
