@@ -1,4 +1,5 @@
 // Statistics, timer, cross trainer and solve history.
+import { pairsUrl, pairRows } from './tools.js';
 import { store } from './store.js';
 import { triggers } from './triggers.js';
 import { ask } from './dialog.js';
@@ -38,7 +39,7 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   $('#tsess').onchange = e => { S.timerSession[ev] = e.target.value; renderTimer(ev); };
   $('#tnew').onclick = async () => { const n = await ask({ title: 'New session', input: '' }); if (n) { S.timerSession[ev] = n.slice(0, 40); renderTimer(ev); } };
   S.mounted = mountTimer($('#tmount'), { hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, phases: ev === '3bld' ? 2 : 1, inspection: ev === '3x3',
-    top: ['3x3', '3bld'].includes(ev) ? 'W' : 'Y', tools: ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ev === '3x3' ? ['picture', 'cross', 'metronome'] : ['picture'],
+    top: ['3x3', '3bld'].includes(ev) ? 'W' : 'Y', tools: ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ev === '3x3' ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
     scramble: async () => { const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state ? '<span class="pill">random-state</span>' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
       return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });
 }
@@ -50,7 +51,7 @@ export function renderCross() {
   $('#view').innerHTML = `${head('Cross')}<div class="filters center">
     <label>Optimal moves <select id="cn">${[3, 4, 5, 6, 7, 8].map(n => `<option ${n === cfg.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Cross <select id="cf"><option value="D" ${cfg.face === 'D' ? 'selected' : ''}>White (D)</option><option value="U" ${cfg.face === 'U' ? 'selected' : ''}>Yellow (U)</option><option value="dual" ${cfg.face === 'dual' ? 'selected' : ''}>Dual (random)</option></select></label>
-    <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (track a pair)</label></div><div id="tmount"></div>`;
+    <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (add a pair)</label></div><div id="tmount"></div>`;
   const save = () => store.setItem('crossCfg', JSON.stringify({ n: +$('#cn').value, face: $('#cf').value, plus1: $('#cp').checked }));
   ['cn', 'cf', 'cp'].forEach(i => $('#' + i).onchange = () => { save(); renderCross(); });
   // pair colours as held: white cross is solved yellow side up (orange on the right), yellow cross white side up (red there)
@@ -62,10 +63,17 @@ export function renderCross() {
       const [r] = await api(`/api/cross/scramble?n=${cfg.n}&face=${face}`);
       const slot = cfg.plus1 ? SLOTS[face][Math.floor(Math.random() * 4)] : null;
       return { scramble: r.scramble, extra: { n: r.length, face, solutions: r.solutions, plus1: slot && slot[0] },
-        html: `<span class="pill">${face === 'D' ? 'white' : 'yellow'} cross · ${r.length} moves optimal</span>${slot ? ` <span class="pill">track the ${slot[0]} pair (${slot[1]} edge + corner)</span>` : ''}` };
+        html: `<span class="pill">${face === 'D' ? 'white' : 'yellow'} cross · ${r.length} moves optimal</span>${slot ? ` <span class="pill">add the ${slot[1]} pair (${slot[0]} slot)</span>` : ''}` };
     },
-    after: async (solve, cur) => `<div class="panel"><div>Your cross move count: <input id="um" type="number" min="1" max="20" data-opt="${cur.extra.n}" style="width:60px"> <span id="umr"></span></div>
-      <div class="sols"><b>Optimal (${cur.extra.n}):</b>${cur.extra.solutions.map(s => `<div>${esc(s)}</div>`).join('')}</div></div>` });
+    after: async (solve, cur) => {
+      const { plus1, face, n } = cur.extra, color = face === 'D' ? 'white' : 'yellow';
+      let both = '';
+      if (plus1) {
+        const r = await api(pairsUrl(cur.scramble, 'Y', color, plus1)).catch(() => null);   // never block the next scramble
+        if (r) both = `<div class="sols"><b>Cross and that pair together:</b><p class="muted">${esc(r.hold)}.</p>${pairRows(r, color)}</div>`;
+      }
+      return `<div class="panel"><div>Your cross move count: <input id="um" type="number" min="1" max="20" data-opt="${cur.extra.n}" style="width:60px"> <span id="umr"></span></div>
+      <div class="sols"><b>Optimal (${cur.extra.n}):</b>${cur.extra.solutions.map(s => `<div>${esc(s)}</div>`).join('')}</div>${both}</div>`; } });
   $('#tmount').addEventListener('change', e => { if (e.target.id === 'um') { const o = +e.target.dataset.opt, u = +e.target.value; $('#umr').textContent = u <= o ? '✓ optimal' : `+${u - o} over optimal`; } });
 }
 

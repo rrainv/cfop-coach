@@ -20,6 +20,13 @@ function startMetronome(bpm) {
   tick(); beat = setInterval(tick, 60000 / bpm);
 }
 
+// which pair sits in which slot, holding the cross on the bottom and green in front
+export const PAIR_COLOURS = { white: { FR: 'green-orange', FL: 'green-red', BL: 'blue-red', BR: 'blue-orange' },
+  yellow: { FR: 'green-red', FL: 'green-orange', BL: 'blue-orange', BR: 'blue-red' } };
+export const pairsUrl = (scramble, held, color, slot) => `/api/tools/pairs?scramble=${q(scramble)}&held=${held}&color=${color}${slot ? '&slot=' + slot : ''}`;
+export const pairRows = (r, color) => r.slots.map(s => `<div class="pairrow"><b>${PAIR_COLOURS[color][s.slot]} pair</b><span class="muted">${s.length === null ? 'none found in time' : s.length + ' moves, ' + s.slot}</span>
+  ${s.solutions.map(x => `<div class="alg">${esc(x) || '(already done)'}</div>`).join('')}</div>`).join('');
+
 export const TOOLS = {
   picture: { label: 'Picture', async render(el, cur) {
     el.innerHTML = `${netSvg(await get(`/api/tools/draw?scramble=${q(cur.scramble)}&top=${cur.top}`))}<div class="muted">${cur.top === 'W' ? 'White top, green front' : 'Yellow top, green front'}</div>`; } },
@@ -28,6 +35,17 @@ export const TOOLS = {
     el.innerHTML = `<div class="seg">${['white', 'yellow'].map(c => `<button data-c="${c}" class="${c === color ? 'on' : ''}">${c === 'white' ? 'White' : 'Yellow'} cross</button>`).join('')}</div>
       <p class="muted">${r.length} moves. ${esc(r.hold)}.</p><details><summary>Show solutions</summary><div class="sols">${r.solutions.map(s => `<div>${esc(s) || '(already solved)'}</div>`).join('')}</div></details>`;
     el.querySelector('.seg').onclick = e => { const c = e.target.dataset.c; if (c) { store.setItem('crossColor', c); this.render(el, cur); } }; } },
+  pairs: { label: 'Cross + pair', async render(el, cur) {
+    const color = store.getItem('crossColor') || 'white', box = document.createElement('div');
+    box.innerHTML = `<div class="seg">${['white', 'yellow'].map(c => `<button data-c="${c}" class="${c === color ? 'on' : ''}">${c === 'white' ? 'White' : 'Yellow'} cross</button>`).join('')}</div>
+      <p class="muted">The shortest way to build the cross and a first pair together.</p><button data-find>Find them</button><div class="found"></div>`;
+    el.replaceChildren(box);                  // a slow answer for an old scramble lands in a box that is no longer shown
+    box.querySelector('.seg').onclick = e => { const c = e.target.dataset.c; if (c) { store.setItem('crossColor', c); this.render(el, cur); } };
+    box.querySelector('[data-find]').onclick = async e => {
+      e.target.disabled = true; e.target.blur(); e.target.textContent = 'Searching...';
+      try { const r = await get(pairsUrl(cur.scramble, cur.top, color));
+        box.querySelector('.found').innerHTML = `<p class="muted">${esc(r.hold)}.</p>${pairRows(r, color)}`; e.target.remove(); }
+      catch (err) { e.target.textContent = err.message; } }; } },
   memo: { label: 'Memo', async render(el, cur) {
     el.innerHTML = '<button data-show>Show memo</button>';
     el.firstChild.onclick = async () => { const m = await get(`/api/bld/memo?scramble=${q(cur.scramble)}`);

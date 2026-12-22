@@ -243,4 +243,4 @@ button.tchip{font:13px var(--mono);padding:2px 9px;background:var(--surface)}
 .step .how .muted{width:96px;flex:none}
 .step .state{font-size:12px;color:var(--muted)}
 .step .state.done,.step .state.fast{color:var(--ok)}.step .state.missed{color:var(--bad)}
-
+.pairrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}.pairrow .alg{flex-basis:100%;text-align:left}

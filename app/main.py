@@ -886,6 +886,24 @@ def cross_for(scramble: str, color: str = "white"):
         raise HTTPException(422, str(e))
 
 
+@app.get("/api/tools/pairs")
+def pairs_for(scramble: str, color: str = "white", held: str = "W", slot: str | None = None):
+    """Shortest ways to finish the cross and one pair. ``held`` W = a WCA timer scramble (white on top), Y = a drill
+    scramble (yellow on top). The answer says how to hold the cube for the moves shown."""
+    from pipeline import xcross
+    moves = _moves_only(scramble)
+    if slot and slot not in ("FR", "FL", "BL", "BR"):
+        raise HTTPException(422, "slot is FR, FL, BL or BR")
+    cube = (Cube.solved().apply("z2") if held == "W" else Cube.solved()).apply(moves)
+    face = "D" if color == "white" else "U"
+    if color == "white":
+        hold = "Rotate z2 (white on the bottom, green front)" if held == "W" else "Yellow on top, green in front"
+    else:
+        hold = "Hold as scrambled (yellow on the bottom)" if held == "W" else "Turn it over with z2 (yellow on the bottom, green front)"
+    found = [xcross.solve(cube, s, face, limit=3) for s in ([slot] if slot else ["FR", "FL", "BL", "BR"])]
+    return {"slots": sorted(found, key=lambda r: (r["length"] is None, r["length"])), "hold": hold}
+
+
 # ---------------- timer tools end ----------------
 
 
