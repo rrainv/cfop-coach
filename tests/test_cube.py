@@ -32,3 +32,13 @@ def test_sune_oll_mask_and_solve():
     assert not c.is_solved()
     assert c.u_layer_mask().count("1") < 21
     assert c.apply("R U2 R' U' R U' R'").is_solved()
+
+
+def test_colours_are_those_of_a_real_cube():
+    """Standard scheme: white up and green front has red on the right. Yellow up and green front has orange there."""
+    from pipeline.bld import bld_cube
+    held = bld_cube("", "W", "G").net()
+    assert {face: s[4] for face, s in held.items()} == {"U": "W", "R": "R", "F": "G", "D": "Y", "L": "O", "B": "B"}
+    assert {face: s[4] for face, s in Cube.solved().net().items()} == {"U": "Y", "R": "O", "F": "G", "D": "W", "L": "R", "B": "B"}
+    # after R, the front's right column comes up: white top shows green there
+    assert bld_cube("R", "W", "G").net()["U"] == "WWGWWGWWG"

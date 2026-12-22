@@ -53,12 +53,14 @@ export function renderCross() {
     <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (track a pair)</label></div><div id="tmount"></div>`;
   const save = () => store.setItem('crossCfg', JSON.stringify({ n: +$('#cn').value, face: $('#cf').value, plus1: $('#cp').checked }));
   ['cn', 'cf', 'cp'].forEach(i => $('#' + i).onchange = () => { save(); renderCross(); });
-  const SLOTS = [['FR', 'green-red'], ['FL', 'green-orange'], ['BR', 'blue-red'], ['BL', 'blue-orange']];
+  // pair colours as held: white cross is solved yellow side up (orange on the right), yellow cross white side up (red there)
+  const SLOTS = { D: [['FR', 'green-orange'], ['FL', 'green-red'], ['BR', 'blue-orange'], ['BL', 'blue-red']],
+                  U: [['FR', 'green-red'], ['FL', 'green-orange'], ['BR', 'blue-red'], ['BL', 'blue-orange']] };
   S.mounted = mountTimer($('#tmount'), { hold: S.settings?.hold_to_start ? 300 : 0, event: 'cross', phases: 1, inspection: true, top: 'Y', tools: ['picture', 'metronome'],
     scramble: async () => {
       const face = cfg.face === 'dual' ? ['D', 'U'][Math.floor(Math.random() * 2)] : cfg.face;
       const [r] = await api(`/api/cross/scramble?n=${cfg.n}&face=${face}`);
-      const slot = cfg.plus1 ? SLOTS[Math.floor(Math.random() * 4)] : null;
+      const slot = cfg.plus1 ? SLOTS[face][Math.floor(Math.random() * 4)] : null;
       return { scramble: r.scramble, extra: { n: r.length, face, solutions: r.solutions, plus1: slot && slot[0] },
         html: `<span class="pill">${face === 'D' ? 'white' : 'yellow'} cross · ${r.length} moves optimal</span>${slot ? ` <span class="pill">track the ${slot[0]} pair (${slot[1]} edge + corner)</span>` : ''}` };
     },

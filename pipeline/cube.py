@@ -2,7 +2,7 @@
 
 Coordinates: x right(+)/left(-), y up(+)/down(-), z front(+)/back(-).
 Each sticker is (position, normal, colour). Yellow is U, white D, green F,
-blue B, red R, orange L in the solved state.
+blue B, orange R, red L in the solved state (the standard scheme, turned yellow side up).
 
 U-layer mask order (21 chars), matching the seed dataset:
   0-8   U face, rows back->front (z=-1..1), cols left->right (x=-1..1)
@@ -77,7 +77,7 @@ class Cube:
     def solved(cls) -> "Cube":
         out: list[Sticker] = []
         faces = [((0, 1, 0), "Y"), ((0, -1, 0), "W"), ((0, 0, 1), "G"),
-                 ((0, 0, -1), "B"), ((1, 0, 0), "R"), ((-1, 0, 0), "O")]
+                 ((0, 0, -1), "B"), ((1, 0, 0), "O"), ((-1, 0, 0), "R")]
         for n, col in faces:
             for x in (-1, 0, 1):
                 for y in (-1, 0, 1):
@@ -114,7 +114,7 @@ class Cube:
         s = self.normalised()
         table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
         s = s.apply(table[s._centre_normal("G")])
-        face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "R", (-1, 0, 0): "O",
+        face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "O", (-1, 0, 0): "R",
                 (0, 1, 0): "Y"}
         return all(c == face[n] for p, n, c in s.stickers)
 
@@ -123,7 +123,7 @@ class Cube:
         s = self.normalised()
         table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
         s = s.apply(table[s._centre_normal("G")])
-        face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "R", (-1, 0, 0): "O"}
+        face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "O", (-1, 0, 0): "R"}
         for p, n, c in s.stickers:
             if n[1] == 1 and p[1] == 1 and c != "Y":
                 return False
@@ -154,7 +154,7 @@ class Cube:
         s = self.normalised()
         table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
         s = s.apply(table[s._centre_normal("G")])
-        face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "R", (-1, 0, 0): "O"}
+        face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "O", (-1, 0, 0): "R"}
         return all(c == face[n] for p, n, c in s.stickers if p[1] <= 0)
 
     def view27(self) -> str:
@@ -179,7 +179,7 @@ class Cube:
         table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
         s = s.apply(table[s._centre_normal("G")])
         m = {(p, n): c for p, n, c in s.stickers}
-        letter = {"Y": "U", "R": "R", "G": "F", "W": "D", "O": "L", "B": "B"}
+        letter = {"Y": "U", "O": "R", "G": "F", "W": "D", "R": "L", "B": "B"}
         rng = (-1, 0, 1)
         out = []
         out += [m[((x, 1, z), (0, 1, 0))] for z in rng for x in rng]                       # U

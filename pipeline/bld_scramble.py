@@ -11,7 +11,7 @@ from .cross import random_scramble
 from .cube import Cube
 
 RANGES = ("edge_targets", "corner_targets", "edge_breaks", "corner_breaks", "flips", "twists")
-WHITE_TOP = {"U": "W", "R": "O", "F": "G", "D": "Y", "L": "R", "B": "B"}       # face letter -> colour as a solver holds it
+WHITE_TOP = {"U": "W", "R": "R", "F": "G", "D": "Y", "L": "O", "B": "B"}       # face letter -> colour as a solver holds it
 
 
 def measure(m: Memo) -> dict:

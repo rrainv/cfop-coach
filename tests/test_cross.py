@@ -26,8 +26,8 @@ def test_easy_cross_exact_and_solutions_verify(n):
         m = {(p, nn): col for p, nn, col in c.stickers}
         for pos in [(0, -1, 1), (1, -1, 0), (0, -1, -1), (-1, -1, 0)]:
             assert m[(pos, (0, -1, 0))] == "W"
-        for pos, nrm, col in [((0, -1, 1), (0, 0, 1), "G"), ((1, -1, 0), (1, 0, 0), "R"),
-                              ((0, -1, -1), (0, 0, -1), "B"), ((-1, -1, 0), (-1, 0, 0), "O")]:
+        for pos, nrm, col in [((0, -1, 1), (0, 0, 1), "G"), ((1, -1, 0), (1, 0, 0), "O"),
+                              ((0, -1, -1), (0, 0, -1), "B"), ((-1, -1, 0), (-1, 0, 0), "R")]:
             assert m[(pos, nrm)] == col
 
 

@@ -38,4 +38,4 @@ def test_f2l_diagrams_blank_the_last_layer_but_keep_the_pair():
     assert grey.view27()[:9] == "XXXXYXXXX" and grey.back_left() == "XXXXXX" and grey.view27()[12:18] == "GGGGGG"
     for case in S["f2l"]:
         stickers = case["view"] + case["bl"]
-        assert "X" in stickers and set("GR") <= set(stickers), case["id"]
+        assert "X" in stickers and set("GO") <= set(stickers), case["id"]

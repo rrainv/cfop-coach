@@ -10715,8 +10715,8 @@
   "pll": [
    {
     "id": "Aa",
-    "view": "YYYYYYYYYGGBGGGGGGORGRRRRRR",
-    "bl": "RBRBOO",
+    "view": "YYYYYYYYYGGBGGGGGGROGOOOOOO",
+    "bl": "OBOBRR",
     "name": "Aa",
     "stage": "pll",
     "group": "Adj Swap",
@@ -10847,8 +10847,8 @@
    },
    {
     "id": "Ab",
-    "view": "YYYYYYYYYGGRGGGGGGBRBRRRRRR",
-    "bl": "GBOROO",
+    "view": "YYYYYYYYYGGOGGGGGGBOBOOOOOO",
+    "bl": "GBRORR",
     "name": "Ab",
     "stage": "pll",
     "group": "Adj Swap",
@@ -10969,8 +10969,8 @@
    },
    {
     "id": "E",
-    "view": "YYYYYYYYYBRGGGGGGGRBORRRRRR",
-    "bl": "BOGOGR",
+    "view": "YYYYYYYYYBOGGGGGGGOBROOOOOO",
+    "bl": "BRGRGO",
     "name": "E",
     "stage": "pll",
     "group": "Opp Swap",
@@ -11155,8 +11155,8 @@
    },
    {
     "id": "F",
-    "view": "YYYYYYYYYBRGGGGGGGRGBRRRRRR",
-    "bl": "OOOGBR",
+    "view": "YYYYYYYYYBOGGGGGGGOGBOOOOOO",
+    "bl": "RRRGBO",
     "name": "F",
     "stage": "pll",
     "group": "Adj Swap",
@@ -11286,8 +11286,8 @@
    },
    {
     "id": "Ga",
-    "view": "YYYYYYYYYGRRGGGGGGBOGRRRRRR",
-    "bl": "BGROBO",
+    "view": "YYYYYYYYYGOOGGGGGGBRGOOOOOO",
+    "bl": "BGORBR",
     "name": "Ga",
     "stage": "pll",
     "group": "Adj Swap",
@@ -11439,8 +11439,8 @@
    },
    {
     "id": "Gb",
-    "view": "YYYYYYYYYGBRGGGGGGBGGRRRRRR",
-    "bl": "BORORO",
+    "view": "YYYYYYYYYGBOGGGGGGBGGOOOOOO",
+    "bl": "BROROR",
     "name": "Gb",
     "stage": "pll",
     "group": "Adj Swap",
@@ -11551,8 +11551,8 @@
    },
    {
     "id": "Gc",
-    "view": "YYYYYYYYYGBRGGGGGGBOGRRRRRR",
-    "bl": "BRROGO",
+    "view": "YYYYYYYYYGBOGGGGGGBRGOOOOOO",
+    "bl": "BOORGR",
     "name": "Gc",
     "stage": "pll",
     "group": "Adj Swap",
@@ -11717,8 +11717,8 @@
    },
    {
     "id": "Gd",
-    "view": "YYYYYYYYYGORGGGGGGBBGRRRRRR",
-    "bl": "BGRORO",
+    "view": "YYYYYYYYYGROGGGGGGBBGOOOOOO",
+    "bl": "BGOROR",
     "name": "Gd",
     "stage": "pll",
     "group": "Adj Swap",
@@ -11887,8 +11887,8 @@
    },
    {
     "id": "H",
-    "view": "YYYYYYYYYGBGGGGGGGRORRRRRRR",
-    "bl": "BGBORO",
+    "view": "YYYYYYYYYGBGGGGGGGOROOOOOOO",
+    "bl": "BGBROR",
     "name": "H",
     "stage": "pll",
     "group": "EPLL",
@@ -11999,8 +11999,8 @@
    },
    {
     "id": "Ja",
-    "view": "YYYYYYYYYBBGGGGGGGRRBRRRRRR",
-    "bl": "OOOGGR",
+    "view": "YYYYYYYYYBBGGGGGGGOOBOOOOOO",
+    "bl": "RRRGGO",
     "name": "Ja",
     "stage": "pll",
     "group": "Adj Swap",
@@ -12131,8 +12131,8 @@
    },
    {
     "id": "Jb",
-    "view": "YYYYYYYYYOGGGGGGGGROORRRRRR",
-    "bl": "RRGBBB",
+    "view": "YYYYYYYYYRGGGGGGGGORROOOOOO",
+    "bl": "OOGBBB",
     "name": "Jb",
     "stage": "pll",
     "group": "Adj Swap",
@@ -12258,8 +12258,8 @@
    },
    {
     "id": "Na",
-    "view": "YYYYYYYYYBGGGGGGGGROORRRRRR",
-    "bl": "BBGORR",
+    "view": "YYYYYYYYYBGGGGGGGGORROOOOOO",
+    "bl": "BBGROO",
     "name": "Na",
     "stage": "pll",
     "group": "Opp Swap",
@@ -12417,8 +12417,8 @@
    },
    {
     "id": "Nb",
-    "view": "YYYYYYYYYGGBGGGGGGOORRRRRRR",
-    "bl": "GBBRRO",
+    "view": "YYYYYYYYYGGBGGGGGGRROOOOOOO",
+    "bl": "GBBOOR",
     "name": "Nb",
     "stage": "pll",
     "group": "Opp Swap",
@@ -12582,8 +12582,8 @@
    },
    {
     "id": "Ra",
-    "view": "YYYYYYYYYRGOGGGGGGGBRRRRRRR",
-    "bl": "BRBOOG",
+    "view": "YYYYYYYYYOGRGGGGGGGBOOOOOOO",
+    "bl": "BOBRRG",
     "name": "Ra",
     "stage": "pll",
     "group": "Adj Swap",
@@ -12738,8 +12738,8 @@
    },
    {
     "id": "Rb",
-    "view": "YYYYYYYYYOGOGGGGGGGORRRRRRR",
-    "bl": "GRBRBB",
+    "view": "YYYYYYYYYRGRGGGGGGGROOOOOOO",
+    "bl": "GOBOBB",
     "name": "Rb",
     "stage": "pll",
     "group": "Adj Swap",
@@ -12908,8 +12908,8 @@
    },
    {
     "id": "T",
-    "view": "YYYYYYYYYGGRGGGGGGBOGRRRRRR",
-    "bl": "BBRORO",
+    "view": "YYYYYYYYYGGOGGGGGGBRGOOOOOO",
+    "bl": "BBOROR",
     "name": "T",
     "stage": "pll",
     "group": "Adj Swap",
@@ -13041,8 +13041,8 @@
    },
    {
     "id": "Ua",
-    "view": "YYYYYYYYYBOBGGGGGGORORRRRRR",
-    "bl": "GGGRBR",
+    "view": "YYYYYYYYYBRBGGGGGGROROOOOOO",
+    "bl": "GGGOBO",
     "name": "Ua",
     "stage": "pll",
     "group": "EPLL",
@@ -13169,8 +13169,8 @@
    },
    {
     "id": "Ub",
-    "view": "YYYYYYYYYBRBGGGGGGOBORRRRRR",
-    "bl": "GGGROR",
+    "view": "YYYYYYYYYBOBGGGGGGRBROOOOOO",
+    "bl": "GGGORO",
     "name": "Ub",
     "stage": "pll",
     "group": "EPLL",
@@ -13301,8 +13301,8 @@
    },
    {
     "id": "V",
-    "view": "YYYYYYYYYGGBGGGGGGOBRRRRRRR",
-    "bl": "GRBROO",
+    "view": "YYYYYYYYYGGBGGGGGGRBOOOOOOO",
+    "bl": "GOBORR",
     "name": "V",
     "stage": "pll",
     "group": "Opp Swap",
@@ -13442,8 +13442,8 @@
    },
    {
     "id": "Y",
-    "view": "YYYYYYYYYGGBGGGGGGORRRRRRRR",
-    "bl": "GOBRBO",
+    "view": "YYYYYYYYYGGBGGGGGGROOOOOOOO",
+    "bl": "GRBOBR",
     "name": "Y",
     "stage": "pll",
     "group": "Opp Swap",
@@ -13607,8 +13607,8 @@
    },
    {
     "id": "Z",
-    "view": "YYYYYYYYYBOBGGGGGGOBORRRRRR",
-    "bl": "GRGRGR",
+    "view": "YYYYYYYYYBRBGGGGGGRBROOOOOO",
+    "bl": "GOGOGO",
     "name": "Z",
     "stage": "pll",
     "group": "EPLL",
@@ -13721,7 +13721,7 @@
   "f2l": [
    {
     "id": 1,
-    "view": "XXXXYGXXGXXWGGXGGXRRXXRRXRR",
+    "view": "XXXXYGXXGXXWGGXGGXOOXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 1",
     "stage": "f2l",
@@ -14112,8 +14112,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYGXXGXXWGGXGGXRRXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYGXXGXXWGGXGGXOOXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -14138,8 +14138,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XRRXYXXXXXXXGGGGGGXXWRRXRRX",
-      "sides": "XBBBBXBBXXXXOOOOOO",
+      "view": "XOOXYXXXXXXXGGGGGGXXWOOXOOX",
+      "sides": "XBBBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -14153,15 +14153,15 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, orange on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "BXXBYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "WXXXBBXBBOOXXOOXOO",
+      "view": "BXXBYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "WXXXBBXBBRRXXRRXRR",
       "algs": [
        8,
        9,
@@ -14182,8 +14182,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXOOXGGXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXWOOXOOX",
+      "view": "XXXXYXRRXGGXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXWRRXRRX",
       "algs": [
        4,
        5,
@@ -14197,7 +14197,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, red on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -14206,7 +14206,7 @@
    },
    {
     "id": 2,
-    "view": "XXXXYXXRRXGGGGXGGXWXXXRRXRR",
+    "view": "XXXXYXXOOXGGGGXGGXWXXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 2",
     "stage": "f2l",
@@ -14576,15 +14576,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, orange on top.",
      "apart": "They touch and both colours line up: an already connected pair.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXRRXGGGGXGGXWXXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXOOXGGGGXGGXWXXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -14598,7 +14598,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, orange on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -14609,8 +14609,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXBXYBXXXXXXGGGGGGXRRRRXRRX",
-      "sides": "XXWBBXBBXXXXOOOOOO",
+      "view": "XXBXYBXXXXXXGGGGGGXOOOOXOOX",
+      "sides": "XXWBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -14631,8 +14631,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "OOXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "BBXXBBXBBWXXXOOXOO",
+      "view": "RRXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "BBXXBBXBBWXXXRRXRR",
       "algs": [
        8,
        9,
@@ -14646,15 +14646,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, red on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXGYXGXXWXXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXOOOOXOOX",
+      "view": "XXXGYXGXXWXXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXRRRRXRRX",
       "algs": [
        4,
        5,
@@ -14677,7 +14677,7 @@
    },
    {
     "id": 3,
-    "view": "XXXRYXXXGXXWGGXGGXRXXXRRXRR",
+    "view": "XXXOYXXXGXXWGGXGGXOXXXOOXOO",
     "bl": "XXXXGX",
     "name": "F2L 3",
     "stage": "f2l",
@@ -15079,15 +15079,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, orange on top.",
      "apart": "The pieces are apart, so first set up the pair.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXRYXXXGXXWGGXGGXRXXXRRXRR",
-      "sides": "XXXBBBBBBXGXOOOOOO",
+      "view": "XXXOYXXXGXXWGGXGGXOXXXOOXOO",
+      "sides": "XXXBBBBBBXGXRRRRRR",
       "algs": [
        0,
        1,
@@ -15101,7 +15101,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -15117,8 +15117,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXRXYXXBXXRXGGGGGGXXWRRXRRX",
-      "sides": "XXBBBXBBXXXXOOOOOO",
+      "view": "XXOXYXXBXXOXGGGGGGXXWOOXOOX",
+      "sides": "XXBBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -15139,8 +15139,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "BXXXYOXXXXXXGGGGGGXBXRRRRRR",
-      "sides": "WXXXBBXBBOXXXOOXOO",
+      "view": "BXXXYRXXXXXXGGGGGGXBXOOOOOO",
+      "sides": "WXXXBBXBBRXXXRRXRR",
       "algs": [
        8,
        9,
@@ -15154,15 +15154,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XGXXYXOXXGXXXGGXGGXXXRRRRRR",
-      "sides": "XOXBBBBBBXXWOOXOOX",
+      "view": "XGXXYXRXXGXXXGGXGGXXXOOOOOO",
+      "sides": "XRXBBBBBBXXWRRXRRX",
       "algs": [
        4,
        5,
@@ -15185,8 +15185,8 @@
    },
    {
     "id": 4,
-    "view": "XGXXYXXXRXXGGGXGGXWXXXRRXRR",
-    "bl": "XRXXXX",
+    "view": "XGXXYXXXOXXGGGXGGXWXXXOOXOO",
+    "bl": "XOXXXX",
     "name": "F2L 4",
     "stage": "f2l",
     "group": "Free Pairs",
@@ -15578,8 +15578,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XGXXYXXXRXXGGGXGGXWXXXRRXRR",
-      "sides": "XRXBBBBBBXXXOOOOOO",
+      "view": "XGXXYXXXOXXGGGXGGXWXXXOOXOO",
+      "sides": "XOXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -15609,8 +15609,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXBRYXXXXXXXGGGGGGXXRRRXRRX",
-      "sides": "XXWBBXBBXXBXOOOOOO",
+      "view": "XXBOYXXXXXXXGGGGGGXXOOOXOOX",
+      "sides": "XXWBBXBBXXBXRRRRRR",
       "algs": [
        12,
        13,
@@ -15624,15 +15624,15 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "OXXXYXXBXXOXGGGGGGXXXRRRRRR",
-      "sides": "BXXXBBXBBWXXXOOXOO",
+      "view": "RXXXYXXBXXRXGGGGGGXXXOOOOOO",
+      "sides": "BXXXBBXBBWXXXRRXRR",
       "algs": [
        8,
        9,
@@ -15653,8 +15653,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYOGXXWXXXGGXGGXGXRRRRRR",
-      "sides": "XXXBBBBBBXXOOOXOOX",
+      "view": "XXXXYRGXXWXXXGGXGGXGXOOOOOO",
+      "sides": "XXXBBBBBBXXRRRXRRX",
       "algs": [
        4,
        5,
@@ -15668,7 +15668,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -15677,8 +15677,8 @@
    },
    {
     "id": 5,
-    "view": "XGXXYXXXGXXWGGXGGXRXXXRRXRR",
-    "bl": "XRXXXX",
+    "view": "XGXXYXXXGXXWGGXGGXOXXXOOXOO",
+    "bl": "XOXXXX",
     "name": "F2L 5",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -16177,8 +16177,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XGXXYXXXGXXWGGXGGXRXXXRRXRR",
-      "sides": "XRXBBBBBBXXXOOOOOO",
+      "view": "XGXXYXXXGXXWGGXGGXOXXXOOXOO",
+      "sides": "XOXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -16208,8 +16208,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXRRYXXXXXXXGGGGGGXXWRRXRRX",
-      "sides": "XXBBBXBBXXBXOOOOOO",
+      "view": "XXOOYXXXXXXXGGGGGGXXWOOXOOX",
+      "sides": "XXBBBXBBXXBXRRRRRR",
       "algs": [
        12,
        13,
@@ -16223,15 +16223,15 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "BXXXYXXBXXOXGGGGGGXXXRRRRRR",
-      "sides": "WXXXBBXBBOXXXOOXOO",
+      "view": "BXXXYXXBXXRXGGGGGGXXXOOOOOO",
+      "sides": "WXXXBBXBBRXXXRRXRR",
       "algs": [
        8,
        9,
@@ -16252,8 +16252,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYOOXXGXXXGGXGGXGXRRRRRR",
-      "sides": "XXXBBBBBBXXWOOXOOX",
+      "view": "XXXXYRRXXGXXXGGXGGXGXOOOOOO",
+      "sides": "XXXBBBBBBXXWRRXRRX",
       "algs": [
        4,
        5,
@@ -16267,7 +16267,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -16276,7 +16276,7 @@
    },
    {
     "id": 6,
-    "view": "XXXRYXXXRXXGGGXGGXWXXXRRXRR",
+    "view": "XXXOYXXXOXXGGGXGGXWXXXOOXOO",
     "bl": "XXXXGX",
     "name": "F2L 6",
     "stage": "f2l",
@@ -16708,15 +16708,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, orange on top.",
      "apart": "The pieces are apart, so first set up the pair.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXRYXXXRXXGGGXGGXWXXXRRXRR",
-      "sides": "XXXBBBBBBXGXOOOOOO",
+      "view": "XXXOYXXXOXXGGGXGGXWXXXOOXOO",
+      "sides": "XXXBBBBBBXGXRRRRRR",
       "algs": [
        0,
        1,
@@ -16730,7 +16730,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -16746,8 +16746,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXBXYXXBXXRXGGGGGGXXRRRXRRX",
-      "sides": "XXWBBXBBXXXXOOOOOO",
+      "view": "XXBXYXXBXXOXGGGGGGXXOOOXOOX",
+      "sides": "XXWBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -16768,8 +16768,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "OXXXYOXXXXXXGGGGGGXBXRRRRRR",
-      "sides": "BXXXBBXBBWXXXOOXOO",
+      "view": "RXXXYRXXXXXXGGGGGGXBXOOOOOO",
+      "sides": "BXXXBBXBBWXXXRRXRR",
       "algs": [
        8,
        9,
@@ -16783,15 +16783,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XGXXYXGXXWXXXGGXGGXXXRRRRRR",
-      "sides": "XOXBBBBBBXXOOOXOOX",
+      "view": "XGXXYXGXXWXXXGGXGGXXXOOOOOO",
+      "sides": "XRXBBBBBBXXRRRXRRX",
       "algs": [
        4,
        5,
@@ -16814,8 +16814,8 @@
    },
    {
     "id": 7,
-    "view": "XXXGYXXXGXXWGGXGGXRXXXRRXRR",
-    "bl": "XXXXRX",
+    "view": "XXXGYXXXGXXWGGXGGXOXXXOOXOO",
+    "bl": "XXXXOX",
     "name": "F2L 7",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -17195,8 +17195,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXGYXXXGXXWGGXGGXRXXXRRXRR",
-      "sides": "XXXBBBBBBXRXOOOOOO",
+      "view": "XXXGYXXXGXXWGGXGGXOXXXOOXOO",
+      "sides": "XXXBBBBBBXOXRRRRRR",
       "algs": [
        0,
        1,
@@ -17226,8 +17226,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXRXYXXRXXBXGGGGGGXXWRRXRRX",
-      "sides": "XXBBBXBBXXXXOOOOOO",
+      "view": "XXOXYXXOXXBXGGGGGGXXWOOXOOX",
+      "sides": "XXBBBXBBXXXXRRRRRR",
       "algs": [
        11,
        12,
@@ -17241,15 +17241,15 @@
        "14": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "BXXXYBXXXXXXGGGGGGXOXRRRRRR",
-      "sides": "WXXXBBXBBOXXXOOXOO",
+      "view": "BXXXYBXXXXXXGGGGGGXRXOOOOOO",
+      "sides": "WXXXBBXBBRXXXRRXRR",
       "algs": [
        8,
        9,
@@ -17268,8 +17268,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XOXXYXOXXGXXXGGXGGXXXRRRRRR",
-      "sides": "XGXBBBBBBXXWOOXOOX",
+      "view": "XRXXYXRXXGXXXGGXGGXXXOOOOOO",
+      "sides": "XGXBBBBBBXXWRRXRRX",
       "algs": [
        4,
        5,
@@ -17283,7 +17283,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -17292,7 +17292,7 @@
    },
    {
     "id": 8,
-    "view": "XRXXYXXXRXXGGGXGGXWXXXRRXRR",
+    "view": "XOXXYXXXOXXGGGXGGXWXXXOOXOO",
     "bl": "XGXXXX",
     "name": "F2L 8",
     "stage": "f2l",
@@ -17650,15 +17650,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, orange on top.",
      "apart": "The pieces are apart, so first set up the pair.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XRXXYXXXRXXGGGXGGXWXXXRRXRR",
-      "sides": "XGXBBBBBBXXXOOOOOO",
+      "view": "XOXXYXXXOXXGGGXGGXWXXXOOXOO",
+      "sides": "XGXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -17672,7 +17672,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -17688,8 +17688,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXBBYXXXXXXXGGGGGGXXRRRXRRX",
-      "sides": "XXWBBXBBXXRXOOOOOO",
+      "view": "XXBBYXXXXXXXGGGGGGXXOOOXOOX",
+      "sides": "XXWBBXBBXXOXRRRRRR",
       "algs": [
        12,
        13
@@ -17706,8 +17706,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "OXXXYXXOXXBXGGGGGGXXXRRRRRR",
-      "sides": "BXXXBBXBBWXXXOOXOO",
+      "view": "RXXXYXXRXXBXGGGGGGXXXOOOOOO",
+      "sides": "BXXXBBXBBWXXXRRXRR",
       "algs": [
        8,
        9,
@@ -17721,15 +17721,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYGGXXWXXXGGXGGXOXRRRRRR",
-      "sides": "XXXBBBBBBXXOOOXOOX",
+      "view": "XXXXYGGXXWXXXGGXGGXRXOOOOOO",
+      "sides": "XXXBBBBBBXXRRRXRRX",
       "algs": [
        4,
        5,
@@ -17752,7 +17752,7 @@
    },
    {
     "id": 9,
-    "view": "XRXXYXXXGXXWGGXGGXRXXXRRXRR",
+    "view": "XOXXYXXXGXXWGGXGGXOXXXOOXOO",
     "bl": "XGXXXX",
     "name": "F2L 9",
     "stage": "f2l",
@@ -18219,15 +18219,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, orange on top.",
      "apart": "The pieces are apart, so first set up the pair.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XRXXYXXXGXXWGGXGGXRXXXRRXRR",
-      "sides": "XGXBBBBBBXXXOOOOOO",
+      "view": "XOXXYXXXGXXWGGXGGXOXXXOOXOO",
+      "sides": "XGXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -18241,7 +18241,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -18257,8 +18257,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXRBYXXXXXXXGGGGGGXXWRRXRRX",
-      "sides": "XXBBBXBBXXRXOOOOOO",
+      "view": "XXOBYXXXXXXXGGGGGGXXWOOXOOX",
+      "sides": "XXBBBXBBXXOXRRRRRR",
       "algs": [
        12,
        13,
@@ -18279,8 +18279,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "BXXXYXXOXXBXGGGGGGXXXRRRRRR",
-      "sides": "WXXXBBXBBOXXXOOXOO",
+      "view": "BXXXYXXRXXBXGGGGGGXXXOOOOOO",
+      "sides": "WXXXBBXBBRXXXRRXRR",
       "algs": [
        8,
        9,
@@ -18294,15 +18294,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYGOXXGXXXGGXGGXOXRRRRRR",
-      "sides": "XXXBBBBBBXXWOOXOOX",
+      "view": "XXXXYGRXXGXXXGGXGGXRXOOOOOO",
+      "sides": "XXXBBBBBBXXWRRXRRX",
       "algs": [
        4,
        5,
@@ -18325,8 +18325,8 @@
    },
    {
     "id": 10,
-    "view": "XXXGYXXXRXXGGGXGGXWXXXRRXRR",
-    "bl": "XXXXRX",
+    "view": "XXXGYXXXOXXGGGXGGXWXXXOOXOO",
+    "bl": "XXXXOX",
     "name": "F2L 10",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -18804,8 +18804,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXGYXXXRXXGGGXGGXWXXXRRXRR",
-      "sides": "XXXBBBBBBXRXOOOOOO",
+      "view": "XXXGYXXXOXXGGGXGGXWXXXOOXOO",
+      "sides": "XXXBBBBBBXOXRRRRRR",
       "algs": [
        0,
        1,
@@ -18835,8 +18835,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXBXYXXRXXBXGGGGGGXXRRRXRRX",
-      "sides": "XXWBBXBBXXXXOOOOOO",
+      "view": "XXBXYXXOXXBXGGGGGGXXOOOXOOX",
+      "sides": "XXWBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -18850,15 +18850,15 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "OXXXYBXXXXXXGGGGGGXOXRRRRRR",
-      "sides": "BXXXBBXBBWXXXOOXOO",
+      "view": "RXXXYBXXXXXXGGGGGGXRXOOOOOO",
+      "sides": "BXXXBBXBBWXXXRRXRR",
       "algs": [
        8,
        9,
@@ -18879,8 +18879,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XOXXYXGXXWXXXGGXGGXXXRRRRRR",
-      "sides": "XGXBBBBBBXXOOOXOOX",
+      "view": "XRXXYXGXXWXXXGGXGGXXXOOOOOO",
+      "sides": "XGXBBBBBBXXRRRXRRX",
       "algs": [
        4,
        5,
@@ -18894,7 +18894,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -18903,7 +18903,7 @@
    },
    {
     "id": 11,
-    "view": "XXXXYRXXGXXWGGXGGXRGXXRRXRR",
+    "view": "XXXXYOXXGXXWGGXGGXOGXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 11",
     "stage": "f2l",
@@ -19334,15 +19334,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, orange on top.",
      "apart": "They touch but the colours do not line up, so split them first.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYRXXGXXWGGXGGXRGXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYOXXGXXWGGXGGXOGXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -19356,7 +19356,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -19367,8 +19367,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XBRXYXXXXXXXGGGGGGXXWRRXRRX",
-      "sides": "XRBBBXBBXXXXOOOOOO",
+      "view": "XBOXYXXXXXXXGGGGGGXXWOOXOOX",
+      "sides": "XOBBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -19389,8 +19389,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "BXXOYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "WXXXBBXBBOBXXOOXOO",
+      "view": "BXXRYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "WXXXBBXBBRBXXRRXRR",
       "algs": [
        8,
        9,
@@ -19404,15 +19404,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXOGXGOXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXWOOXOOX",
+      "view": "XXXXYXRGXGRXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXWRRXRRX",
       "algs": [
        4,
        5,
@@ -19435,7 +19435,7 @@
    },
    {
     "id": 12,
-    "view": "XXXXYXXGRXRGGGXGGXWXXXRRXRR",
+    "view": "XXXXYXXGOXOGGGXGGXWXXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 12",
     "stage": "f2l",
@@ -19847,8 +19847,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXGRXRGGGXGGXWXXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXGOXOGGGXGGXWXXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -19873,8 +19873,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXBXYRXXXXXXGGGGGGXBRRRXRRX",
-      "sides": "XXWBBXBBXXXXOOOOOO",
+      "view": "XXBXYOXXXXXXGGGGGGXBOOOXOOX",
+      "sides": "XXWBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -19888,15 +19888,15 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "OBXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "BOXXBBXBBWXXXOOXOO",
+      "view": "RBXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "BRXXBBXBBWXXXRRXRR",
       "algs": [
        8,
        9,
@@ -19917,8 +19917,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXOYXGXXWXXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXGOOOXOOX",
+      "view": "XXXRYXGXXWXXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXGRRRXRRX",
       "algs": [
        4,
        5,
@@ -19932,7 +19932,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -19941,7 +19941,7 @@
    },
    {
     "id": 13,
-    "view": "XXXXYXXRGXGWGGXGGXRXXXRRXRR",
+    "view": "XXXXYXXOGXGWGGXGGXOXXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 13",
     "stage": "f2l",
@@ -20361,15 +20361,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, orange on top.",
      "apart": "They touch but the colours do not line up, so split them first.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXRGXGWGGXGGXRXXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXOGXGWGGXGGXOXXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -20383,7 +20383,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -20394,8 +20394,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXRXYBXXXXXXGGGGGGXRWRRXRRX",
-      "sides": "XXBBBXBBXXXXOOOOOO",
+      "view": "XXOXYBXXXXXXGGGGGGXOWOOXOOX",
+      "sides": "XXBBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13
@@ -20412,8 +20412,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "BOXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "WBXXBBXBBOXXXOOXOO",
+      "view": "BRXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "WBXXBBXBBRXXXRRXRR",
       "algs": [
        8,
        9,
@@ -20427,15 +20427,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXGYXOXXGXXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXOWOOXOOX",
+      "view": "XXXGYXRXXGXXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXRWRRXRRX",
       "algs": [
        4,
        5,
@@ -20458,7 +20458,7 @@
    },
    {
     "id": 14,
-    "view": "XXXXYGXXRXXGGGXGGXWRXXRRXRR",
+    "view": "XXXXYGXXOXXGGGXGGXWOXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 14",
     "stage": "f2l",
@@ -20859,8 +20859,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYGXXRXXGGGXGGXWRXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYGXXOXXGGGXGGXWOXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -20885,8 +20885,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XRBXYXXXXXXXGGGGGGXXRRRXRRX",
-      "sides": "XBWBBXBBXXXXOOOOOO",
+      "view": "XOBXYXXXXXXXGGGGGGXXOOOXOOX",
+      "sides": "XBWBBXBBXXXXRRRRRR",
       "algs": [
        10,
        11,
@@ -20900,15 +20900,15 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "OXXBYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "BXXXBBXBBWOXXOOXOO",
+      "view": "RXXBYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "BXXXBBXBBWRXXRRXRR",
       "algs": [
        8,
        9
@@ -20925,8 +20925,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXGOXWGXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXOOOXOOX",
+      "view": "XXXXYXGRXWGXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXRRRXRRX",
       "algs": [
        4,
        5,
@@ -20940,7 +20940,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -20949,7 +20949,7 @@
    },
    {
     "id": 15,
-    "view": "XXXXYXXGGXRWGGXGGXRXXXRRXRR",
+    "view": "XXXXYXXGGXOWGGXGGXOXXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 15",
     "stage": "f2l",
@@ -21392,8 +21392,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXGGXRWGGXGGXRXXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXGGXOWGGXGGXOXXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -21418,8 +21418,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXRXYRXXXXXXGGGGGGXBWRRXRRX",
-      "sides": "XXBBBXBBXXXXOOOOOO",
+      "view": "XXOXYOXXXXXXGGGGGGXBWOOXOOX",
+      "sides": "XXBBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -21433,15 +21433,15 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "BBXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "WOXXBBXBBOXXXOOXOO",
+      "view": "BBXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "WRXXBBXBBRXXXRRXRR",
       "algs": [
        8,
        9,
@@ -21462,8 +21462,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXOYXOXXGXXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXGWOOXOOX",
+      "view": "XXXRYXRXXGXXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXGWRRXRRX",
       "algs": [
        4,
        5,
@@ -21477,7 +21477,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -21486,7 +21486,7 @@
    },
    {
     "id": 16,
-    "view": "XXXXYRXXRXXGGGXGGXWGXXRRXRR",
+    "view": "XXXXYOXXOXXGGGXGGXWGXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 16",
     "stage": "f2l",
@@ -21898,15 +21898,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, orange on top.",
      "apart": "They touch but the colours do not line up, so split them first.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYRXXRXXGGGXGGXWGXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYOXXOXXGGGXGGXWGXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -21920,7 +21920,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -21931,8 +21931,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XBBXYXXXXXXXGGGGGGXXRRRXRRX",
-      "sides": "XRWBBXBBXXXXOOOOOO",
+      "view": "XBBXYXXXXXXXGGGGGGXXOOOXOOX",
+      "sides": "XOWBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -21953,8 +21953,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "OXXOYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "BXXXBBXBBWBXXOOXOO",
+      "view": "RXXRYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "BXXXBBXBBWBXXRRXRR",
       "algs": [
        8,
        9,
@@ -21968,15 +21968,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXGGXWOXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXOOOXOOX",
+      "view": "XXXXYXGGXWRXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXRRRXRRX",
       "algs": [
        4,
        5,
@@ -21999,7 +21999,7 @@
    },
    {
     "id": 17,
-    "view": "XXXXYGXXWXXRGGXGGXGRXXRRXRR",
+    "view": "XXXXYGXXWXXOGGXGGXGOXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 17",
     "stage": "f2l",
@@ -22413,8 +22413,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYGXXWXXRGGXGGXGRXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYGXXWXXOGGXGGXGOXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -22439,8 +22439,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XRWXYXXXXXXXGGGGGGXXBRRXRRX",
-      "sides": "XBRBBXBBXXXXOOOOOO",
+      "view": "XOWXYXXXXXXXGGGGGGXXBOOXOOX",
+      "sides": "XBOBBXBBXXXXRRRRRR",
       "algs": [
        10,
        11,
@@ -22454,15 +22454,15 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "WXXBYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "OXXXBBXBBBOXXOOXOO",
+      "view": "WXXBYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "RXXXBBXBBBRXXRRXRR",
       "algs": [
        8,
        9
@@ -22479,8 +22479,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXWOXOGXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXGOOXOOX",
+      "view": "XXXXYXWRXRGXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXGRRXRRX",
       "algs": [
        4,
        5,
@@ -22494,7 +22494,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -22503,7 +22503,7 @@
    },
    {
     "id": 18,
-    "view": "XXXXYXXRWXGRGGXGGXGXXXRRXRR",
+    "view": "XXXXYXXOWXGOGGXGGXGXXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 18",
     "stage": "f2l",
@@ -22795,15 +22795,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, orange on top.",
      "apart": "They touch but the colours do not line up, so split them first.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXRWXGRGGXGGXGXXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXOWXGOGGXGGXGXXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -22817,7 +22817,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -22828,8 +22828,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXWXYBXXXXXXGGGGGGXRBRRXRRX",
-      "sides": "XXRBBXBBXXXXOOOOOO",
+      "view": "XXWXYBXXXXXXGGGGGGXOBOOXOOX",
+      "sides": "XXOBBXBBXXXXRRRRRR",
       "algs": [
        9
       ],
@@ -22844,8 +22844,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "WOXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "OBXXBBXBBBXXXOOXOO",
+      "view": "WRXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "RBXXBBXBBBXXXRRXRR",
       "algs": [
        5,
        6,
@@ -22859,15 +22859,15 @@
        "8": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXGYXWXXOXXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXOGOOXOOX",
+      "view": "XXXGYXWXXRXXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXRGRRXRRX",
       "algs": [
        4
       ],
@@ -22884,8 +22884,8 @@
    },
    {
     "id": 19,
-    "view": "XGXXYXXXWXXRGGXGGXGXXXRRXRR",
-    "bl": "XRXXXX",
+    "view": "XGXXYXXXWXXOGGXGGXGXXXOOXOO",
+    "bl": "XOXXXX",
     "name": "F2L 19",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -23268,8 +23268,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XGXXYXXXWXXRGGXGGXGXXXRRXRR",
-      "sides": "XRXBBBBBBXXXOOOOOO",
+      "view": "XGXXYXXXWXXOGGXGGXGXXXOOXOO",
+      "sides": "XOXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -23299,8 +23299,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXWRYXXXXXXXGGGGGGXXBRRXRRX",
-      "sides": "XXRBBXBBXXBXOOOOOO",
+      "view": "XXWOYXXXXXXXGGGGGGXXBOOXOOX",
+      "sides": "XXOBBXBBXXBXRRRRRR",
       "algs": [
        10,
        11,
@@ -23314,15 +23314,15 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "WXXXYXXBXXOXGGGGGGXXXRRRRRR",
-      "sides": "OXXXBBXBBBXXXOOXOO",
+      "view": "WXXXYXXBXXRXGGGGGGXXXOOOOOO",
+      "sides": "RXXXBBXBBBXXXRRXRR",
       "algs": [
        8,
        9
@@ -23339,8 +23339,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYOWXXOXXXGGXGGXGXRRRRRR",
-      "sides": "XXXBBBBBBXXGOOXOOX",
+      "view": "XXXXYRWXXRXXXGGXGGXGXOOOOOO",
+      "sides": "XXXBBBBBBXXGRRXRRX",
       "algs": [
        4,
        5,
@@ -23354,7 +23354,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -23363,7 +23363,7 @@
    },
    {
     "id": 20,
-    "view": "XXXRYXXXWXXRGGXGGXGXXXRRXRR",
+    "view": "XXXOYXXXWXXOGGXGGXGXXXOOXOO",
     "bl": "XXXXGX",
     "name": "F2L 20",
     "stage": "f2l",
@@ -23729,15 +23729,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, orange on top.",
      "apart": "The pieces are apart, so first set up the pair.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXRYXXXWXXRGGXGGXGXXXRRXRR",
-      "sides": "XXXBBBBBBXGXOOOOOO",
+      "view": "XXXOYXXXWXXOGGXGGXGXXXOOXOO",
+      "sides": "XXXBBBBBBXGXRRRRRR",
       "algs": [
        0,
        1,
@@ -23751,7 +23751,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -23767,8 +23767,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXWXYXXBXXRXGGGGGGXXBRRXRRX",
-      "sides": "XXRBBXBBXXXXOOOOOO",
+      "view": "XXWXYXXBXXOXGGGGGGXXBOOXOOX",
+      "sides": "XXOBBXBBXXXXRRRRRR",
       "algs": [
        11,
        12
@@ -23785,8 +23785,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "WXXXYOXXXXXXGGGGGGXBXRRRRRR",
-      "sides": "OXXXBBXBBBXXXOOXOO",
+      "view": "WXXXYRXXXXXXGGGGGGXBXOOOOOO",
+      "sides": "RXXXBBXBBBXXXRRXRR",
       "algs": [
        7,
        8,
@@ -23800,15 +23800,15 @@
        "10": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XGXXYXWXXOXXXGGXGGXXXRRRRRR",
-      "sides": "XOXBBBBBBXXGOOXOOX",
+      "view": "XGXXYXWXXRXXXGGXGGXXXOOOOOO",
+      "sides": "XRXBBBBBBXXGRRXRRX",
       "algs": [
        4,
        5,
@@ -23829,8 +23829,8 @@
    },
    {
     "id": 21,
-    "view": "XXXGYXXXWXXRGGXGGXGXXXRRXRR",
-    "bl": "XXXXRX",
+    "view": "XXXGYXXXWXXOGGXGGXGXXXOOXOO",
+    "bl": "XXXXOX",
     "name": "F2L 21",
     "stage": "f2l",
     "group": "Disconnected Pairs",
@@ -24219,8 +24219,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXGYXXXWXXRGGXGGXGXXXRRXRR",
-      "sides": "XXXBBBBBBXRXOOOOOO",
+      "view": "XXXGYXXXWXXOGGXGGXGXXXOOXOO",
+      "sides": "XXXBBBBBBXOXRRRRRR",
       "algs": [
        0,
        1,
@@ -24250,8 +24250,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXWXYXXRXXBXGGGGGGXXBRRXRRX",
-      "sides": "XXRBBXBBXXXXOOOOOO",
+      "view": "XXWXYXXOXXBXGGGGGGXXBOOXOOX",
+      "sides": "XXOBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -24265,15 +24265,15 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "WXXXYBXXXXXXGGGGGGXOXRRRRRR",
-      "sides": "OXXXBBXBBBXXXOOXOO",
+      "view": "WXXXYBXXXXXXGGGGGGXRXOOOOOO",
+      "sides": "RXXXBBXBBBXXXRRXRR",
       "algs": [
        8,
        9,
@@ -24294,8 +24294,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XOXXYXWXXOXXXGGXGGXXXRRRRRR",
-      "sides": "XGXBBBBBBXXGOOXOOX",
+      "view": "XRXXYXWXXRXXXGGXGGXXXOOOOOO",
+      "sides": "XGXBBBBBBXXGRRXRRX",
       "algs": [
        4,
        5,
@@ -24309,7 +24309,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -24318,7 +24318,7 @@
    },
    {
     "id": 22,
-    "view": "XRXXYXXXWXXRGGXGGXGXXXRRXRR",
+    "view": "XOXXYXXXWXXOGGXGGXGXXXOOXOO",
     "bl": "XGXXXX",
     "name": "F2L 22",
     "stage": "f2l",
@@ -24730,15 +24730,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, orange on top.",
      "apart": "The pieces are apart, so first set up the pair.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XRXXYXXXWXXRGGXGGXGXXXRRXRR",
-      "sides": "XGXBBBBBBXXXOOOOOO",
+      "view": "XOXXYXXXWXXOGGXGGXGXXXOOXOO",
+      "sides": "XGXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -24752,7 +24752,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -24768,8 +24768,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXWBYXXXXXXXGGGGGGXXBRRXRRX",
-      "sides": "XXRBBXBBXXRXOOOOOO",
+      "view": "XXWBYXXXXXXXGGGGGGXXBOOXOOX",
+      "sides": "XXOBBXBBXXOXRRRRRR",
       "algs": [
        12,
        13,
@@ -24790,8 +24790,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "WXXXYXXOXXBXGGGGGGXXXRRRRRR",
-      "sides": "OXXXBBXBBBXXXOOXOO",
+      "view": "WXXXYXXRXXBXGGGGGGXXXOOOOOO",
+      "sides": "RXXXBBXBBBXXXRRXRR",
       "algs": [
        8,
        9,
@@ -24805,15 +24805,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYGWXXOXXXGGXGGXOXRRRRRR",
-      "sides": "XXXBBBBBBXXGOOXOOX",
+      "view": "XXXXYGWXXRXXXGGXGGXRXOOOOOO",
+      "sides": "XXXBBBBBBXXGRRXRRX",
       "algs": [
        4,
        5,
@@ -24836,7 +24836,7 @@
    },
    {
     "id": 23,
-    "view": "XXXXYXXGWXRRGGXGGXGXXXRRXRR",
+    "view": "XXXXYXXGWXOOGGXGGXGXXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 23",
     "stage": "f2l",
@@ -25285,8 +25285,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXGWXRRGGXGGXGXXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXGWXOOGGXGGXGXXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -25311,8 +25311,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXWXYRXXXXXXGGGGGGXBBRRXRRX",
-      "sides": "XXRBBXBBXXXXOOOOOO",
+      "view": "XXWXYOXXXXXXGGGGGGXBBOOXOOX",
+      "sides": "XXOBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -25326,15 +25326,15 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "WBXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "OOXXBBXBBBXXXOOXOO",
+      "view": "WBXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "RRXXBBXBBBXXXRRXRR",
       "algs": [
        8,
        9,
@@ -25355,8 +25355,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXOYXWXXOXXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXGGOOXOOX",
+      "view": "XXXRYXWXXRXXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXGGRRXRRX",
       "algs": [
        4,
        5,
@@ -25370,7 +25370,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -25379,7 +25379,7 @@
    },
    {
     "id": 24,
-    "view": "XXXXYRXXWXXRGGXGGXGGXXRRXRR",
+    "view": "XXXXYOXXWXXOGGXGGXGGXXOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 24",
     "stage": "f2l",
@@ -25863,15 +25863,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
+     "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, orange on top.",
      "apart": "They touch but the colours do not line up, so split them first.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYRXXWXXRGGXGGXGGXXRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYOXXWXXOGGXGGXGGXXOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -25885,7 +25885,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -25896,8 +25896,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XBWXYXXXXXXXGGGGGGXXBRRXRRX",
-      "sides": "XRRBBXBBXXXXOOOOOO",
+      "view": "XBWXYXXXXXXXGGGGGGXXBOOXOOX",
+      "sides": "XOOBBXBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -25918,8 +25918,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "WXXOYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "OXXXBBXBBBBXXOOXOO",
+      "view": "WXXRYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "RXXXBBXBBBBXXRRXRR",
       "algs": [
        8,
        9,
@@ -25933,15 +25933,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXWGXOOXXGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXGOOXOOX",
+      "view": "XXXXYXWGXRRXXGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXGRRXRRX",
       "algs": [
        4,
        5,
@@ -25964,7 +25964,7 @@
    },
    {
     "id": 25,
-    "view": "XXXXYGXXXXXXGGXGGGXRXXRRRRR",
+    "view": "XXXXYGXXXXXXGGXGGGXOXXOOOOO",
     "bl": "XXXXXX",
     "name": "F2L 25",
     "stage": "f2l",
@@ -26395,8 +26395,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYGXXXXXXGGXGGGXRXXRRRRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYGXXXXXXGGXGGGXOXXOOOOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -26421,8 +26421,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XRXXYXXXXXXXGGGGGGXXXRRXRRR",
-      "sides": "XBXBBXBBBXXXOOOOOO",
+      "view": "XOXXYXXXXXXXGGGGGGXXXOOXOOO",
+      "sides": "XBXBBXBBBXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -26436,15 +26436,15 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: right of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: right of the top layer, orange on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "XXXBYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XXXXBBBBBXOXXOOOOO",
+      "view": "XXXBYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XXXXBBBBBXRXXRRRRR",
       "algs": [
        8,
        9,
@@ -26465,8 +26465,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXXOXXGXXGGGGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXXOOXOOO",
+      "view": "XXXXYXXRXXGXXGGGGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXXRRXRRR",
       "algs": [
        4,
        5,
@@ -26480,7 +26480,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: right of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -26489,7 +26489,7 @@
    },
    {
     "id": 26,
-    "view": "XXXXYXXRXXGXGGXGGGXXXXRRRRR",
+    "view": "XXXXYXXOXXGXGGXGGGXXXXOOOOO",
     "bl": "XXXXXX",
     "name": "F2L 26",
     "stage": "f2l",
@@ -26921,15 +26921,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, red on top.",
+     "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, orange on top.",
      "apart": "Only the corner is in the slot: bring it up to meet its partner.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXRXXGXGGXGGGXXXXRRRRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXOXXGXGGXGGGXXXXOOOOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -26943,7 +26943,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, orange on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -26954,8 +26954,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXXXYBXXXXXXGGGGGGXRXRRXRRR",
-      "sides": "XXXBBXBBBXXXOOOOOO",
+      "view": "XXXXYBXXXXXXGGGGGGXOXOOXOOO",
+      "sides": "XXXBBXBBBXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -26976,8 +26976,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "XOXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XBXXBBBBBXXXXOOOOO",
+      "view": "XRXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XBXXBBBBBXXXXRRRRR",
       "algs": [
        8,
        9,
@@ -26991,15 +26991,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXGYXXXXXXXXGGGGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXOXOOXOOO",
+      "view": "XXXGYXXXXXXXXGGGGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXRXRRXRRR",
       "algs": [
        4,
        5,
@@ -27022,7 +27022,7 @@
    },
    {
     "id": 27,
-    "view": "XXXXYGXXXXXXGGXGGWXRXXRRGRR",
+    "view": "XXXXYGXXXXXXGGXGGWXOXXOOGOO",
     "bl": "XXXXXX",
     "name": "F2L 27",
     "stage": "f2l",
@@ -27387,8 +27387,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYGXXXXXXGGXGGWXRXXRRGRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYGXXXXXXGGXGGWXOXXOOGOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -27413,8 +27413,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XRXXYXXXXXXXGGGGGGXXXRRXRRW",
-      "sides": "XBXBBXBBRXXXOOOOOO",
+      "view": "XOXXYXXXXXXXGGGGGGXXXOOXOOW",
+      "sides": "XBXBBXBBOXXXRRRRRR",
       "algs": [
        9,
        10,
@@ -27428,15 +27428,15 @@
        "12": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: right of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing front. Edge: right of the top layer, orange on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "XXXBYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XXXXBBWBBXOXXOOBOO",
+      "view": "XXXBYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XXXXBBWBBXRXXRRBRR",
       "algs": [
        8
       ],
@@ -27451,8 +27451,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXXOXXGXXGGOGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXXOOXOOW",
+      "view": "XXXXYXXRXXGXXGGRGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXXRRXRRW",
       "algs": [
        4,
        5,
@@ -27466,7 +27466,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: already in the slot, white facing front. Edge: right of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -27475,7 +27475,7 @@
    },
    {
     "id": 28,
-    "view": "XXXXYXXRXXGXGGXGGRXXXXRRWRR",
+    "view": "XXXXYXXOXXGXGGXGGOXXXXOOWOO",
     "bl": "XXXXXX",
     "name": "F2L 28",
     "stage": "f2l",
@@ -27764,15 +27764,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, red on top.",
+     "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, orange on top.",
      "apart": "Only the corner is in the slot: bring it up to meet its partner.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXRXXGXGGXGGRXXXXRRWRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXOXXGXGGXGGOXXXXOOWOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -27786,7 +27786,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, orange on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -27797,8 +27797,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXXXYBXXXXXXGGGGGGXRXRRXRRB",
-      "sides": "XXXBBXBBWXXXOOOOOO",
+      "view": "XXXXYBXXXXXXGGGGGGXOXOOXOOB",
+      "sides": "XXXBBXBBWXXXRRRRRR",
       "algs": [
        10
       ],
@@ -27813,8 +27813,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "XOXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XBXXBBOBBXXXXOOWOO",
+      "view": "XRXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XBXXBBRBBXXXXRRWRR",
       "algs": [
        6,
        7,
@@ -27828,15 +27828,15 @@
        "9": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXGYXXXXXXXXGGWGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXOXOOXOOG",
+      "view": "XXXGYXXXXXXXXGGWGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXRXRRXRRG",
       "algs": [
        4,
        5
@@ -27855,7 +27855,7 @@
    },
    {
     "id": 29,
-    "view": "XXXXYXXRXXGXGGXGGWXXXXRRGRR",
+    "view": "XXXXYXXOXXGXGGXGGWXXXXOOGOO",
     "bl": "XXXXXX",
     "name": "F2L 29",
     "stage": "f2l",
@@ -28254,15 +28254,15 @@
      }
     ],
     "recog": {
-     "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, red on top.",
+     "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, orange on top.",
      "apart": "Only the corner is in the slot: bring it up to meet its partner.",
      "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
     },
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXRXXGXGGXGGWXXXXRRGRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXOXXGXGGXGGWXXXXOOGOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -28276,7 +28276,7 @@
        "3": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, orange on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       },
@@ -28287,8 +28287,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXXXYBXXXXXXGGGGGGXRXRRXRRW",
-      "sides": "XXXBBXBBRXXXOOOOOO",
+      "view": "XXXXYBXXXXXXGGGGGGXOXOOXOOW",
+      "sides": "XXXBBXBBOXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -28307,8 +28307,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "XOXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XBXXBBWBBXXXXOOBOO",
+      "view": "XRXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XBXXBBWBBXXXXRRBRR",
       "algs": [
        8,
        9,
@@ -28322,15 +28322,15 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
       "k": 3,
-      "view": "XXXGYXXXXXXXXGGOGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXOXOOXOOW",
+      "view": "XXXGYXXXXXXXXGGRGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXRXRRXRRW",
       "algs": [
        4,
        5,
@@ -28353,7 +28353,7 @@
    },
    {
     "id": 30,
-    "view": "XXXXYGXXXXXXGGXGGRXRXXRRWRR",
+    "view": "XXXXYGXXXXXXGGXGGOXOXXOOWOO",
     "bl": "XXXXXX",
     "name": "F2L 30",
     "stage": "f2l",
@@ -28749,8 +28749,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYGXXXXXXGGXGGRXRXXRRWRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYGXXXXXXGGXGGOXOXXOOWOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -28775,8 +28775,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XRXXYXXXXXXXGGGGGGXXXRRXRRB",
-      "sides": "XBXBBXBBWXXXOOOOOO",
+      "view": "XOXXYXXXXXXXGGGGGGXXXOOXOOB",
+      "sides": "XBXBBXBBWXXXRRRRRR",
       "algs": [
        10,
        11,
@@ -28790,15 +28790,15 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: right of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing right. Edge: right of the top layer, orange on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
       "k": 2,
-      "view": "XXXBYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XXXXBBOBBXOXXOOWOO",
+      "view": "XXXBYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XXXXBBRBBXRXXRRWRR",
       "algs": [
        8,
        9
@@ -28815,8 +28815,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXXOXXGXXGGWGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXXOOXOOG",
+      "view": "XXXXYXXRXXGXXGGWGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXXRRXRRG",
       "algs": [
        4,
        5,
@@ -28830,7 +28830,7 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: already in the slot, white facing right. Edge: right of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
        "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
       }
@@ -28839,7 +28839,7 @@
    },
    {
     "id": 31,
-    "view": "XXXXYXXXWXXRGGRGGXGXXGRRXRR",
+    "view": "XXXXYXXXWXXOGGOGGXGXXGOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 31",
     "stage": "f2l",
@@ -29241,8 +29241,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXWXXRGGRGGXGXXGRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXWXXOGGOGGXGXXGOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -29267,8 +29267,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXWXYXXXXXXXGGGGGGXXBRRBRRX",
-      "sides": "XXRBBRBBXXXXOOOOOO",
+      "view": "XXWXYXXXXXXXGGGGGGXXBOOBOOX",
+      "sides": "XXOBBOBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -29289,8 +29289,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "WXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "OXXOBBXBBBXXBOOXOO",
+      "view": "WXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "RXXRBBXBBBXXBRRXRR",
       "algs": [
        8,
        9,
@@ -29311,8 +29311,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXWXXOXXOGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXGOOGOOX",
+      "view": "XXXXYXWXXRXXRGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXGRRGRRX",
       "algs": [
        4,
        5,
@@ -29335,7 +29335,7 @@
    },
    {
     "id": 32,
-    "view": "XXXXYXXXWXXRGGGGGXGXXRRRXRR",
+    "view": "XXXXYXXXWXXOGGGGGXGXXOOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 32",
     "stage": "f2l",
@@ -29812,8 +29812,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXWXXRGGGGGXGXXRRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXWXXOGGGGGXGXXOOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -29838,8 +29838,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXWXYXXXXXXXGGGGGGXXBRRRRRX",
-      "sides": "XXRBBBBBXXXXOOOOOO",
+      "view": "XXWXYXXXXXXXGGGGGGXXBOOOOOX",
+      "sides": "XXOBBBBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -29860,8 +29860,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "WXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "OXXBBBXBBBXXOOOXOO",
+      "view": "WXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "RXXBBBXBBBXXRRRXRR",
       "algs": [
        8,
        9,
@@ -29882,8 +29882,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXWXXOXXGGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXGOOOOOX",
+      "view": "XXXXYXWXXRXXGGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXGRRRRRX",
       "algs": [
        4,
        5,
@@ -29906,7 +29906,7 @@
    },
    {
     "id": 33,
-    "view": "XXXXYXXXGXXWGGGGGXRXXRRRXRR",
+    "view": "XXXXYXXXGXXWGGGGGXOXXOOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 33",
     "stage": "f2l",
@@ -30319,8 +30319,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXGXXWGGGGGXRXXRRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXGXXWGGGGGXOXXOOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -30345,8 +30345,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXRXYXXXXXXXGGGGGGXXWRRRRRX",
-      "sides": "XXBBBBBBXXXXOOOOOO",
+      "view": "XXOXYXXXXXXXGGGGGGXXWOOOOOX",
+      "sides": "XXBBBBBBXXXXRRRRRR",
       "algs": [
        11,
        12,
@@ -30367,8 +30367,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "BXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "WXXBBBXBBOXXOOOXOO",
+      "view": "BXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "WXXBBBXBBRXXRRRXRR",
       "algs": [
        8,
        9,
@@ -30387,8 +30387,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXOXXGXXGGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXWOOOOOX",
+      "view": "XXXXYXRXXGXXGGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXWRRRRRX",
       "algs": [
        4,
        5,
@@ -30411,7 +30411,7 @@
    },
    {
     "id": 34,
-    "view": "XXXXYXXXRXXGGGGGGXWXXRRRXRR",
+    "view": "XXXXYXXXOXXGGGGGGXWXXOOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 34",
     "stage": "f2l",
@@ -30814,8 +30814,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXRXXGGGGGGXWXXRRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXOXXGGGGGGXWXXOOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -30840,8 +30840,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXBXYXXXXXXXGGGGGGXXRRRRRRX",
-      "sides": "XXWBBBBBXXXXOOOOOO",
+      "view": "XXBXYXXXXXXXGGGGGGXXOOOOOOX",
+      "sides": "XXWBBBBBXXXXRRRRRR",
       "algs": [
        11,
        12,
@@ -30862,8 +30862,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "OXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "BXXBBBXBBWXXOOOXOO",
+      "view": "RXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "BXXBBBXBBWXXRRRXRR",
       "algs": [
        7,
        8,
@@ -30884,8 +30884,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXGXXWXXGGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXOOOOOOX",
+      "view": "XXXXYXGXXWXXGGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXRRRRRRX",
       "algs": [
        4,
        5,
@@ -30906,7 +30906,7 @@
    },
    {
     "id": 35,
-    "view": "XXXXYXXXGXXWGGRGGXRXXGRRXRR",
+    "view": "XXXXYXXXGXXWGGOGGXOXXGOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 35",
     "stage": "f2l",
@@ -31361,8 +31361,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXGXXWGGRGGXRXXGRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXGXXWGGOGGXOXXGOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -31387,8 +31387,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXRXYXXXXXXXGGGGGGXXWRRBRRX",
-      "sides": "XXBBBRBBXXXXOOOOOO",
+      "view": "XXOXYXXXXXXXGGGGGGXXWOOBOOX",
+      "sides": "XXBBBOBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -31409,8 +31409,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "BXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "WXXOBBXBBOXXBOOXOO",
+      "view": "BXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "WXXRBBXBBRXXBRRXRR",
       "algs": [
        8,
        9,
@@ -31431,8 +31431,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXOXXGXXOGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXWOOGOOX",
+      "view": "XXXXYXRXXGXXRGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXWRRGRRX",
       "algs": [
        4,
        5,
@@ -31455,7 +31455,7 @@
    },
    {
     "id": 36,
-    "view": "XXXXYXXXRXXGGGRGGXWXXGRRXRR",
+    "view": "XXXXYXXXOXXGGGOGGXWXXGOOXOO",
     "bl": "XXXXXX",
     "name": "F2L 36",
     "stage": "f2l",
@@ -31898,8 +31898,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXRXXGGGRGGXWXXGRRXRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXOXXGGGOGGXWXXGOOXOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -31924,8 +31924,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXBXYXXXXXXXGGGGGGXXRRRBRRX",
-      "sides": "XXWBBRBBXXXXOOOOOO",
+      "view": "XXBXYXXXXXXXGGGGGGXXOOOBOOX",
+      "sides": "XXWBBOBBXXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -31946,8 +31946,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "OXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "BXXOBBXBBWXXBOOXOO",
+      "view": "RXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "BXXRBBXBBWXXBRRXRR",
       "algs": [
        8,
        9,
@@ -31968,8 +31968,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXGXXWXXOGGXGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXOOOGOOX",
+      "view": "XXXXYXGXXWXXRGGXGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXRRRGRRX",
       "algs": [
        4,
        5,
@@ -31992,7 +31992,7 @@
    },
    {
     "id": 37,
-    "view": "XXXXYXXXXXXXGGRGGGXXXGRRRRR",
+    "view": "XXXXYXXXXXXXGGOGGGXXXGOOOOO",
     "bl": "XXXXXX",
     "name": "F2L 37",
     "stage": "f2l",
@@ -32403,8 +32403,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXXXXXGGRGGGXXXGRRRRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGOGGGXXXGOOOOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -32429,8 +32429,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRBRRR",
-      "sides": "XXXBBRBBBXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOBOOO",
+      "sides": "XXXBBOBBBXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -32451,8 +32451,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XXXOBBBBBXXXBOOOOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XXXRBBBBBXXXBRRRRR",
       "algs": [
        8,
        9,
@@ -32473,8 +32473,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXXXXXXXOGGGGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXXOOGOOO",
+      "view": "XXXXYXXXXXXXRGGGGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXXRRGRRR",
       "algs": [
        4,
        5,
@@ -32497,7 +32497,7 @@
    },
    {
     "id": 38,
-    "view": "XXXXYXXXXXXXGGGGGWXXXRRRGRR",
+    "view": "XXXXYXXXXXXXGGGGGWXXXOOOGOO",
     "bl": "XXXXXX",
     "name": "F2L 38",
     "stage": "f2l",
@@ -32977,8 +32977,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXXXXXGGGGGWXXXRRRGRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGGGGWXXXOOOGOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -33003,8 +33003,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRRRRW",
-      "sides": "XXXBBBBBRXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOW",
+      "sides": "XXXBBBBBOXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -33023,8 +33023,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XXXBBBWBBXXXOOOBOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XXXBBBWBBXXXRRRBRR",
       "algs": [
        8,
        9,
@@ -33045,8 +33045,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXXXXXXXGGGOGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXXOOOOOW",
+      "view": "XXXXYXXXXXXXGGGRGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXXRRRRRW",
       "algs": [
        4,
        5,
@@ -33069,7 +33069,7 @@
    },
    {
     "id": 39,
-    "view": "XXXXYXXXXXXXGGGGGRXXXRRRWRR",
+    "view": "XXXXYXXXXXXXGGGGGOXXXOOOWOO",
     "bl": "XXXXXX",
     "name": "F2L 39",
     "stage": "f2l",
@@ -33552,8 +33552,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXXXXXGGGGGRXXXRRRWRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGGGGOXXXOOOWOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -33578,8 +33578,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRRRRB",
-      "sides": "XXXBBBBBWXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOB",
+      "sides": "XXXBBBBBWXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -33600,8 +33600,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XXXBBBOBBXXXOOOWOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XXXBBBRBBXXXRRRWRR",
       "algs": [
        8,
        9,
@@ -33622,8 +33622,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXXXXXXXGGGWGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXXOOOOOG",
+      "view": "XXXXYXXXXXXXGGGWGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXXRRRRRG",
       "algs": [
        4,
        5,
@@ -33646,7 +33646,7 @@
    },
    {
     "id": 40,
-    "view": "XXXXYXXXXXXXGGRGGWXXXGRRGRR",
+    "view": "XXXXYXXXXXXXGGOGGWXXXGOOGOO",
     "bl": "XXXXXX",
     "name": "F2L 40",
     "stage": "f2l",
@@ -34077,8 +34077,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXXXXXGGRGGWXXXGRRGRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGOGGWXXXGOOGOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -34103,8 +34103,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRBRRW",
-      "sides": "XXXBBRBBRXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOBOOW",
+      "sides": "XXXBBOBBOXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -34125,8 +34125,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XXXOBBWBBXXXBOOBOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XXXRBBWBBXXXBRRBRR",
       "algs": [
        8,
        9,
@@ -34147,8 +34147,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXXXXXXXOGGOGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXXOOGOOW",
+      "view": "XXXXYXXXXXXXRGGRGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXXRRGRRW",
       "algs": [
        4,
        5,
@@ -34171,7 +34171,7 @@
    },
    {
     "id": 41,
-    "view": "XXXXYXXXXXXXGGRGGRXXXGRRWRR",
+    "view": "XXXXYXXXXXXXGGOGGOXXXGOOWOO",
     "bl": "XXXXXX",
     "name": "F2L 41",
     "stage": "f2l",
@@ -34610,8 +34610,8 @@
     "slots": {
      "FR": {
       "k": 0,
-      "view": "XXXXYXXXXXXXGGRGGRXXXGRRWRR",
-      "sides": "XXXBBBBBBXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGOGGOXXXGOOWOO",
+      "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
        0,
        1,
@@ -34636,8 +34636,8 @@
      },
      "BR": {
       "k": 1,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRBRRB",
-      "sides": "XXXBBRBBWXXXOOOOOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOBOOB",
+      "sides": "XXXBBOBBWXXXRRRRRR",
       "algs": [
        12,
        13,
@@ -34658,8 +34658,8 @@
      },
      "BL": {
       "k": 2,
-      "view": "XXXXYXXXXXXXGGGGGGXXXRRRRRR",
-      "sides": "XXXOBBOBBXXXBOOWOO",
+      "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
+      "sides": "XXXRBBRBBXXXBRRWRR",
       "algs": [
        8,
        9,
@@ -34680,8 +34680,8 @@
      },
      "FL": {
       "k": 3,
-      "view": "XXXXYXXXXXXXOGGWGGXXXRRRRRR",
-      "sides": "XXXBBBBBBXXXOOGOOG",
+      "view": "XXXXYXXXXXXXRGGWGGXXXOOOOOO",
+      "sides": "XXXBBBBBBXXXRRGRRG",
       "algs": [
        4,
        5,

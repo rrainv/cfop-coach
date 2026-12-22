@@ -24,7 +24,7 @@ def test_executing_the_memo_really_solves_the_cube(method, seed):
     m = memo_for(bld_cube(scr), buffers=BUFFERS[method])
     state = {(p, n): c for p, n, c in cube.stickers}
     centres = {n: c for (p, n), c in state.items() if p == n}
-    want = {(0, 1, 0): "W", (0, -1, 0): "Y", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "O", (-1, 0, 0): "R"}
+    want = {(0, 1, 0): "W", (0, -1, 0): "Y", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "R", (-1, 0, 0): "O"}
     assert centres == want, f"centres moved: {centres}"
     left = mismatches(state)
     reported = len(m.corner_twists) + len(m.edge_flips)

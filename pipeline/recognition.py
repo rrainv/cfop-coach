@@ -224,12 +224,12 @@ _CORNERS = {  # name: ((source, index, facing), ...)
     "front-left": (("v", 6, "up"), ("v", 9, "front"), ("b", 5, "left")),
 }
 _EDGES = {"front": (("v", 7), ("v", 10)), "right": (("v", 5), ("v", 19)), "back": (("v", 1), ("b", 1)), "left": (("v", 3), ("b", 4))}
-_NAME = {"G": "green", "R": "red", "W": "white"}
+_NAME = {"G": "green", "O": "orange", "W": "white"}
 
 
-def f2l_text(view: str, bl: str, colours: tuple[str, str] = ("green", "red")) -> dict:
+def f2l_text(view: str, bl: str, colours: tuple[str, str] = ("green", "orange")) -> dict:
     """Describes the front-right slot; ``colours`` names the slot's front and right colour when the cube was turned to get there."""
-    name_of = {"G": colours[0], "R": colours[1], "W": "white"}
+    name_of = {"G": colours[0], "O": colours[1], "W": "white"}
     get = lambda src, i: view[i] if src == "v" else bl[i]
     corner_at = corner_white = None
     for name, spots in _CORNERS.items():
@@ -238,7 +238,7 @@ def f2l_text(view: str, bl: str, colours: tuple[str, str] = ("green", "red")) ->
             corner_white = next(f for s, i, f in spots if get(s, i) == "W")
     edge_at = edge_up = None
     for name, spots in _EDGES.items():
-        if all(get(*p) in ("G", "R") for p in spots):
+        if all(get(*p) in ("G", "O") for p in spots):
             edge_at, edge_up = name, get(*spots[0])
     in_slot_corner, in_slot_edge = corner_at is None, edge_at is None
     if in_slot_corner:

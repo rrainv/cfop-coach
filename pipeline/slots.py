@@ -7,7 +7,7 @@ from .pll import _conj
 from .recognition import f2l_text
 
 TURNS = ["", "U", "U2", "U'"]
-SLOT_COLOURS = {"FR": ("green", "red"), "FL": ("orange", "green"), "BL": ("blue", "orange"), "BR": ("red", "blue")}
+SLOT_COLOURS = {"FR": ("green", "orange"), "FL": ("red", "green"), "BL": ("blue", "red"), "BR": ("orange", "blue")}
 _CORNER_AT = {(1, -1, 1): "FR", (-1, -1, 1): "FL", (-1, -1, -1): "BL", (1, -1, -1): "BR"}
 
 
@@ -30,7 +30,7 @@ def pair_corner(state: Cube) -> dict:
     pieces: dict = {}
     for p, _, c in state.stickers:
         pieces.setdefault(p, set()).add(c)
-    pair = {p for p, cols in pieces.items() if cols in ({"W", "G", "R"}, {"G", "R"})}
+    pair = {p for p, cols in pieces.items() if cols in ({"W", "G", "O"}, {"G", "O"})}
     sides = [(p, *_SIDES[n]) for p, n, _ in state.stickers if p in pair and n in _SIDES]
     hidden = [(face, col(p), p[1]) for p, face, col in sides if face > 1]
     assert len(pair) == 2 and all(y == 1 for _, _, y in hidden), "a hidden pair sticker below the top layer"
