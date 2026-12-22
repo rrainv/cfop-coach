@@ -124,3 +124,25 @@ def test_api_speaks_your_lettering_and_buffers():
         assert c.get("/api/bld/commutator", params={"kind": "corner", "first": "?", "second": "A"}).status_code == 422
     finally:
         c.put("/api/settings", json={k: before[k] for k in ("bld_corner_scheme", "bld_corner_buffer")})
+
+
+def test_verify_reads_commutator_notation_like_a_published_table():
+    """A table entry comes as notation, often with typographic primes or the inner brackets left off."""
+    r = next(r for r in commutator.find("corner", "C", "I", "P", limit=12) if r["setup"])
+    s, a, b = r["setup"], r["a"], r["b"]
+    for text in (r["notation"], f"[{s}: {a}, {b}]", f"{s}: [{a}, {b}]", f"[{s}:[{a},{b}]]".replace("'", "\u2019"), r["alg"]):
+        assert commutator.verify("corner", ["C", "I", "P"], text), text
+        assert commutator.verify("corner", ["I", "P", "C"], text), "a three-cycle can be named from any of its stickers"
+        assert not commutator.verify("corner", ["C", "P", "I"], text), "the reverse cycle is a different case"
+    assert not commutator.verify("corner", ["C", "I", "P"], f"[{b}, {a}]")
+
+
+def test_expanding_notation():
+    assert commutator.expand("[U: [R' D R, U2]]") == "U R' D R U2 R' D' R U2 U'".split()
+    assert commutator.expand("[Rw U, M2']") == ["r", "U", "M2", "U'", "r'", "M2"]
+
+
+@pytest.mark.parametrize("text", ["", "[R, U", "R, U]", "[R U R']", "[R, U, F]", "[R: U: F, D]", "R Q U", "(R U)2", "R U2x3"])
+def test_unreadable_notation_is_refused_rather_than_guessed_at(text):
+    with pytest.raises(ValueError):
+        commutator.expand(text)

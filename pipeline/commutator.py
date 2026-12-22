@@ -10,6 +10,7 @@ A case is named like a memo: ``buffer``, ``first``, ``second`` are Speffz sticke
 goes to ``first``, the piece there to ``second``, and that one back to the buffer."""
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 
 from .bld import CORNER_LOC, EDGE_LOC, Memo, execute
@@ -123,15 +124,86 @@ def warm() -> None:
     _index()
 
 
+_NOTATION = re.compile(r"\s*(?:((?:[RLUDFB]w?|[rludfbMESxyz])(?:2'|2|')?)|([\[\](),:])|(\S))")
+
+
+def expand(text: str) -> list[str]:
+    """The turns meant by notation such as ``[S: [A, B]]``, ``[A, B]``, ``S: A, B`` or a plain move sequence.
+    Anything that cannot be read raises ValueError: a skipped character could quietly turn a wrong entry into a right one."""
+    tokens = []
+    for move, mark, junk in _NOTATION.findall(text.replace("\u2019", "'").replace("\u2032", "'")):
+        if junk:
+            raise ValueError(f"cannot read {junk!r} in {text!r}")
+        tokens.append(mark or parse_moves(move))
+    pos = 0
+
+    def take(mark: str) -> bool:
+        nonlocal pos
+        if pos < len(tokens) and tokens[pos] == mark:
+            pos += 1
+            return True
+        return False
+
+    def need(mark: str) -> None:
+        if not take(mark):
+            raise ValueError(f"expected {mark!r} in {text!r}")
+
+    def sequence() -> list[str]:
+        nonlocal pos
+        out, started = [], pos
+        while pos < len(tokens):
+            if take("["):
+                inner, is_commutator = expression()
+                need("]")
+                if not is_commutator:
+                    raise ValueError(f"brackets without ':' or ',' in {text!r}")
+                out += inner
+            elif take("("):
+                out += sequence()
+                need(")")
+            elif isinstance(tokens[pos], list):
+                out += tokens[pos]
+                pos += 1
+            else:
+                break
+        if pos == started:
+            raise ValueError(f"moves are missing in {text!r}")
+        return out
+
+    def commutated() -> tuple[list[str], bool]:
+        a = sequence()
+        if not take(","):
+            return a, False
+        b = sequence()
+        return [*a, *b, *invert(a), *invert(b)], True
+
+    def expression() -> tuple[list[str], bool]:
+        nonlocal pos
+        start = pos
+        setup = sequence()
+        if take(":"):
+            inner, _ = commutated()
+            return [*setup, *inner, *invert(setup)], True
+        pos = start
+        return commutated()
+
+    moves, _ = expression()
+    if pos != len(tokens):
+        raise ValueError(f"cannot read all of {text!r}")
+    return moves
+
+
 def verify(kind: str, cycle: list[str], alg: str) -> bool:
-    """Run the moves on the sticker simulator: it must give exactly what shooting the two targets from the buffer gives,
-    so those three pieces are cycled and everything else, centres included, stays solved."""
+    """Run ``alg`` (moves or commutator notation, from anywhere) on the sticker simulator. True only if it gives exactly
+    what shooting the two targets from the buffer gives: those three pieces are cycled and everything else, centres
+    included, stays solved. ValueError if the case or the notation cannot be read."""
+    _check(kind, cycle)
     buffer, first, second = cycle
     targets = [first, second]
     memo = Memo(targets if kind == "corner" else [], targets if kind == "edge" else [], [], [], False, [], [])
     held = Cube.solved().apply("z2")                    # white top, green front
     want = execute(held, memo, buffers={kind: buffer})
-    return {(p, n): c for p, n, c in held.apply(alg).stickers} == want
+    return {(p, n): c for p, n, c in held.apply(expand(alg)).stickers} == want
 
 
 def _check(kind: str, cycle: list[str]) -> None:
