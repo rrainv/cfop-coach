@@ -11,10 +11,10 @@ export async function bldWords() {
   let pick = 'AA';
   const count = () => `${Object.keys(words).length} of ${AZ.length ** 2} pairs have a word`;
   body.innerHTML = `<div class="row" style="justify-content:space-between"><span class="muted" id="wcount">${count()}</span>
-      <div class="row"><label><input type="checkbox" id="wreplace"> Replace my words on import</label><button id="wimport">Import CSV</button><a class="button" href="/api/bld/words.csv" download>Export CSV</a></div></div>
-    <input type="file" id="wfile" accept=".csv,.txt,text/csv" hidden><div id="wmsg" class="muted" aria-live="polite"></div>
+      <div class="row"><label><input type="checkbox" id="wreplace"> Replace my words on import</label><button id="wimport">Import a list</button><a class="button" href="/api/bld/words.csv" download>Export CSV</a></div></div>
+    <input type="file" id="wfile" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden><div id="wmsg" class="muted" aria-live="polite"></div>
     <div class="panel wedit"><b class="pairc" id="wpair"></b><input id="wword" maxlength="120" placeholder="your word or image" autocomplete="off" aria-label="Word for this pair">
-      <span class="muted">Enter saves and moves to the next pair.</span><a class="muted" id="wlook" target="_blank" rel="noopener">See ideas on CoLPI ↗</a></div>
+      <span class="muted">Enter saves and moves to the next pair.</span><a class="muted" id="wlook" target="_blank" rel="noopener">See ideas on CoLPI ↗</a><div id="wideas" class="row"></div></div>
     <div class="wgrid"><table><tr><th></th>${[...AZ].map(c => `<th>${c}</th>`).join('')}</tr>${[...AZ].map(a => `<tr><th>${a}</th>${[...AZ].map(b => `<td><button data-p="${a + b}" title="${a + b}">${a + b}</button></td>`).join('')}</tr>`).join('')}</table></div>`;
   const cell = p => body.querySelector(`[data-p="${p}"]`);
   const paint = p => { const b = cell(p); b.classList.toggle('has', !!words[p]); b.title = words[p] ? `${p}: ${words[p]}` : p; };
@@ -23,6 +23,12 @@ export async function bldWords() {
     $('#wpair').textContent = p; $('#wword').value = words[p] || '';
     $('#wlook').href = 'https://bestsiteever.net/colpi/?lp=' + p;
     if (focus) { $('#wword').focus(); $('#wword').select(); }
+    ideas(p);
+  };
+  const ideas = async p => {
+    const list = await api('/api/bld/ideas/' + p);
+    if (p !== pick || !body.isConnected) return;
+    $('#wideas').innerHTML = list.map(x => `<button class="sm" data-idea="${esc(x)}">${esc(x)}</button>`).join('');
   };
   const save = async () => {
     const p = pick, word = $('#wword').value.trim();
@@ -33,6 +39,7 @@ export async function bldWords() {
   };
   AZ.split('').forEach(a => AZ.split('').forEach(b => paint(a + b)));
   open('AA');
+  $('#wideas').onclick = e => { const x = e.target.dataset.idea; if (x) { $('#wword').value = x; save(); } };
   body.querySelector('.wgrid').onclick = e => { const p = e.target.dataset.p; if (p) open(p, true); };
   $('#wword').onchange = save;
   $('#wword').onkeydown = async e => {

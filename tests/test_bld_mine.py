@@ -68,3 +68,21 @@ def test_a_grid_shaped_csv_is_read_too():
     r = c.post("/api/bld/words/import", json={"text": ",A,B\nJ,jaw,jab\nK,,kebab\n", "replace": True}).json()
     words = c.get("/api/bld/words").json()
     assert r["added"] == 3 and words["JA"] == "jaw" and words["JB"] == "jab" and words["KB"] == "kebab"
+
+
+def test_a_grid_with_a_language_tag_and_an_extra_column_is_still_a_grid():
+    c = client()
+    r = c.post("/api/bld/words/import", json={"text": 'en,A,B,ʧ,\nM,"may","""yes""",cha,\nʧ,"x","y",z,\n', "replace": True}).json()
+    words = c.get("/api/bld/words").json()
+    assert r["added"] == 2 and words["MA"] == "may" and words["MB"] == '"yes"'
+
+
+def test_a_file_with_several_words_per_pair_keeps_them_as_ideas():
+    c = client()
+    c.put("/api/bld/word/NA", json={"word": "mine"})
+    r = c.post("/api/bld/words/import", json={"text": 'NA\tNAIL<br>"NAH"<br>NAIL\nNB\tNOTEBOOK<br>NOSE BLEED\nʧA\tX<br>Y\n', "replace": False}).json()
+    assert r == {"added": 1, "kept": 1, "skipped": 1}
+    words = c.get("/api/bld/words").json()
+    assert words["NA"] == "mine" and words["NB"] == "NOTEBOOK"                     # the first idea fills an empty pair
+    assert c.get("/api/bld/ideas/NA").json() == ["NAIL", '"NAH"']
+    assert c.get("/api/bld/ideas/QQ").json() == []

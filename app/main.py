@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import html
 import io
 import json
 import os
@@ -1076,32 +1077,60 @@ def bld_words_csv():
     return Response(out.getvalue(), media_type="text/csv", headers={"content-disposition": "attachment; filename=letter-pairs.csv"})
 
 
+def _read_words(text: str) -> list[tuple[str, list[str]]]:
+    """(pair, words) from the shapes these lists come in: rows of pair,word; a grid with the second letter across the
+    top and the first down the side; or tab-separated flashcard rows with the words split by <br>."""
+    text = text.lstrip("\ufeff")
+    if "\t" in text:
+        rows = [line.split("\t") for line in text.splitlines()]
+    else:
+        rows = list(csv.reader(io.StringIO(text)))
+    rows = [[c.strip() for c in r] for r in rows if any(c.strip() for c in r)]
+    if not rows:
+        return []
+    columns = [c for c in rows[0][1:] if c]
+    if len(columns) > 1 and all(len(c) == 1 for c in columns):          # a letter across the top of each column
+        found = [((r[0] + col).upper(), [word]) for r in rows[1:] for col, word in zip(rows[0][1:], r[1:]) if col and word]
+    else:
+        if rows[0][0].lower() in ("pair", "letter pair", "lp", "letters"):
+            rows = rows[1:]
+        found = []
+        for r in rows:
+            cells = [x for x in r[1:] if x]
+            several = any("<br>" in x for x in cells)
+            words = [html.unescape(w).strip() for x in cells for w in x.split("<br>")] if several else [", ".join(cells)]
+            found.append((r[0].upper(), list(dict.fromkeys(w for w in words if w))))
+    return found
+
+
 @app.post("/api/bld/words/import")
 def bld_words_import(body: dict = Body(...)):
-    """CSV text, either rows of pair,word or a grid with the second letter across the top and the first down the side.
-    Words you already have are kept unless ``replace``."""
+    """Import a word list. Words you already have are kept unless ``replace``; where a list offers several words for a
+    pair they are all kept as ideas and the first one fills the pair."""
     text = str(body.get("text", ""))
     if len(text) > 2_000_000:
         raise HTTPException(422, "that file is too large for a letter-pair list")
-    rows = [[c.strip() for c in r] for r in csv.reader(io.StringIO(text.lstrip("\ufeff"))) if any(c.strip() for c in r)]
-    if rows and len(rows[0]) > 2 and all(re.fullmatch(r"[A-Za-z]?", c) for c in rows[0]):
-        found = [((r[0] + col).upper(), word) for r in rows[1:] for col, word in zip(rows[0][1:], r[1:]) if word]
-    else:
-        if rows and rows[0][0].lower() in ("pair", "letter pair", "lp", "letters"):
-            rows = rows[1:]
-        found = [(r[0].upper(), ", ".join(x for x in r[1:] if x)) for r in rows]
     have = {r["pair"] for r in con.execute("SELECT pair FROM bld_words WHERE word!=''")}
     added = kept = skipped = 0
     with con:
-        for pair, word in found:
-            if not _PAIR.fullmatch(pair) or not word:
+        for pair, words in _read_words(text):
+            if not _PAIR.fullmatch(pair) or not words:
                 skipped += 1
-            elif pair in have and not body.get("replace"):
+                continue
+            if len(words) > 1:
+                con.execute("INSERT INTO bld_ideas(pair,words) VALUES(?,?) ON CONFLICT(pair) DO UPDATE SET words=excluded.words", (pair, json.dumps(words[:12])))
+            if pair in have and not body.get("replace"):
                 kept += 1
             else:
-                _save_word(pair, word)
+                _save_word(pair, words[0])
                 added += 1
     return {"added": added, "kept": kept, "skipped": skipped}
+
+
+@app.get("/api/bld/ideas/{pair}")
+def bld_ideas(pair: str):
+    row = con.execute("SELECT words FROM bld_ideas WHERE pair=?", (pair,)).fetchone()
+    return json.loads(row["words"]) if row else []
 
 
 @app.put("/api/bld/word/{pair}")
