@@ -165,6 +165,8 @@ h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 .session-item{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:8px;background:var(--surface);margin-bottom:6px}
 .kind{font-size:12px;width:72px;color:var(--muted)}
 .kind-overdue{color:var(--bad)}.kind-repair{color:var(--warn)}.kind-new{color:var(--ok)}
+.pinned{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.pinned button{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px}
+.cmpc:focus-visible{border-color:var(--fg)}
 .cmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}.cmpc{cursor:pointer;background:var(--surface);border:1px solid transparent}.cmpc:hover{border-color:var(--line)}
 .hist{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start;margin-top:12px}
 .hist .table{width:auto;min-width:230px;font-size:13px}.hist .table td,.hist .table th{padding:3px 10px}

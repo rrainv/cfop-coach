@@ -1,5 +1,5 @@
 import { store, loadStore } from './store.js';
-import { ollSvg, viewSvg, topSvg, rotateMask, ollCorner, pllCorner } from './svg.js';
+import { ollSvg, viewSvg, topSvg, rotateMask, ollCorner, pllCorner, f2lCorner } from './svg.js';
 import { chunkAlg, setTriggers, triggers, triggerById } from './triggers.js';
 import { enter, reflow, appear } from './motion.js';
 import { mountPainter } from './painter.js';
@@ -112,7 +112,7 @@ function diagram(stage, c, alg, size = 84, mode = S.views[stage], rot = 0, slot)
   }
   if (stage === 'pll') return mode === '3d' ? pllCorner(c.view, c.bl, c.best, size) : topSvg(c.view, c.bl, size, 1);
   const name = slotOf(c, slot), info = c.slots[name];             // the 3D picture only shows the front, so other slots unfold
-  return mode === '3d' && name === 'FR' ? viewSvg(info.view, size) : topSvg(info.view, '      ', size, 3, info.sides);
+  return mode === '3d' && name === 'FR' ? f2lCorner(info.view, info.sides, info.best, size) : topSvg(info.view, '      ', size, 3, info.sides);
 }
 // what you are shown in a quiz or drill: PLL gets a random top-layer turn and colour, like a real solve
 function practiceDiagram(stage, c, alg, size, rot, spin, slot) {
@@ -172,12 +172,20 @@ function cardHtml(stage, c) {
       </span></div></article>`;
 }
 const shown = stage => S.data.stages[stage].filter(c => matches(stage, c) && !(S.hideKnown && ['comfortable', 'mastered'].includes(stateOf(stage, c.id).status)));
+// what you are working on right now, one click away; hidden while you are searching or filtering
+function learningRow(stage) {
+  if (S.q || S.group || S.status || (S.tier ?? '') !== '') return '';
+  const now = S.data.stages[stage].filter(c => { const st = stateOf(stage, c.id); return ['learning', 'shaky'].includes(st.status) || (st.status !== 'suspended' && st.comfort <= 2); });
+  if (!now.length) return '';
+  return `<div class="group-head"><h2>Learning now</h2><span>${now.length}</span></div><div class="pinned">${now.map(c =>
+    `<button data-pin="${esc(c.id)}">${diagram(stage, c, activeAlg(stage, c), 44)}<span>${stage.toUpperCase()} ${esc(c.id)}</span></button>`).join('')}</div>`;
+}
 function renderGrid() {
   const stage = S.tab, list = shown(stage);
   const groups = [...new Set(list.map(c => c.group))];
-  reflow($('#grid'), () => { $('#grid').innerHTML = groups.map(g => { const cs = list.filter(c => c.group === g); return `
+  reflow($('#grid'), () => { $('#grid').innerHTML = learningRow(stage) + (groups.map(g => { const cs = list.filter(c => c.group === g); return `
     <div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span><button class="ghost sm" data-compare="${esc(g)}">Compare</button></div>
-    <div class="grid">${cs.map(c => cardHtml(stage, c)).join('')}</div>`; }).join('') || '<div class="empty">No cases match these filters.</div>'; });
+    <div class="grid">${cs.map(c => cardHtml(stage, c)).join('')}</div>`; }).join('') || '<div class="empty">No cases match these filters.</div>'); });
   $('#count').textContent = `${list.length} of ${S.data.stages[stage].length}`;
   const d = $('#drillShown'); d.textContent = `Drill the ${list.length} shown`; d.disabled = !list.length;
   applyFocus(); updateCounts();
@@ -232,6 +240,7 @@ async function setStatus(stage, id, status) {
 }
 function onGridClick(e) {
   const cmp = e.target.dataset.compare; if (cmp) return openCompare(S.tab, cmp);
+  const pin = e.target.closest('[data-pin]'); if (pin) return openCase(S.tab, pin.dataset.pin);
   const card = e.target.closest('.case-card'); if (!card) return;
   const act = e.target.closest('[data-act]')?.dataset.act, stage = S.tab, c = caseOf(stage, card.dataset.id);
   if (!act) return openCase(stage, c.id);
@@ -880,6 +889,11 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   const typing = e.target.matches?.('input,select,textarea');
   if (!modal.hidden && !typing && box.querySelector('#mnext') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepCase(e.key === 'ArrowLeft' ? -1 : 1); }
+  else if (!modal.hidden && !typing && box.querySelector('.cmpc') && ['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(e.key)) {
+    const tiles = [...box.querySelectorAll('.cmpc')], i = tiles.indexOf(document.activeElement);
+    if (e.key.startsWith('Arrow')) { e.preventDefault(); tiles[i < 0 ? 0 : (i + (e.key === 'ArrowLeft' ? -1 : 1) + tiles.length) % tiles.length].focus(); }
+    else if (i >= 0) { e.preventDefault(); tiles[i].click(); }
+  }
   else if ((e.ctrlKey || e.metaKey) && /^[1-9]$/.test(e.key)) {
     e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden)[+e.key - 1];
     if (b && S.data) { if (!modal.hidden) closeModal(); enter($('#view'), () => switchTab(b.dataset.tab)); }

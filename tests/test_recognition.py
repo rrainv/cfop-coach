@@ -58,3 +58,10 @@ def test_every_case_has_a_viewing_corner():
     for c in S["pll"]:
         assert c["best"]["turn"] in range(4) and c["best"]["flap"] in (None, "back", "left"), c["id"]
     assert all(a["best"]["turn"] in range(4) for c in S["oll"] for a in c["algs"])
+
+
+def test_f2l_views_show_the_whole_pair():
+    for c in S["f2l"]:
+        best = c["slots"]["FR"]["best"]
+        assert best["turn"] == 0 and all(face in (2, 3) and col in (0, 1, 2) for face, col in best["flaps"]), c["id"]
+    assert any(c["slots"]["FR"]["best"]["flaps"] for c in S["f2l"])

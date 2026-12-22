@@ -19,6 +19,24 @@ def slot_of_turn(k: int) -> str:
     return next(name for pos, name in _CORNER_AT.items() if pos in wrong)
 
 
+# outward normal -> (face index clockwise from the front, column of a sticker as you face that side)
+_SIDES = {(0, 0, 1): (0, lambda p: p[0] + 1), (1, 0, 0): (1, lambda p: 1 - p[2]),
+          (0, 0, -1): (2, lambda p: 1 - p[0]), (-1, 0, 0): (3, lambda p: p[2] + 1)}
+
+
+def pair_corner(state: Cube) -> dict:
+    """A front-right F2L case stays viewed from the front-right: no other corner that keeps the slot in sight ever
+    shows more of the pair (checked over all 41). ``flaps`` lists the pair's stickers hidden there, as (side, column)."""
+    pieces: dict = {}
+    for p, _, c in state.stickers:
+        pieces.setdefault(p, set()).add(c)
+    pair = {p for p, cols in pieces.items() if cols in ({"W", "G", "R"}, {"G", "R"})}
+    sides = [(p, *_SIDES[n]) for p, n, _ in state.stickers if p in pair and n in _SIDES]
+    hidden = [(face, col(p), p[1]) for p, face, col in sides if face > 1]
+    assert len(pair) == 2 and all(y == 1 for _, _, y in hidden), "a hidden pair sticker below the top layer"
+    return {"turn": 0, "flaps": sorted([face, col] for face, col, _ in hidden)}
+
+
 def build_slots(setup: str, algs: list[dict]) -> dict:
     out = {}
     for k in range(4):
@@ -32,4 +50,6 @@ def build_slots(setup: str, algs: list[dict]) -> dict:
         out[name] = {"k": k, "view": state.view27(), "sides": state.back_left_full(), "algs": idx,
                      "turn": {str(i): TURNS[(TURNS.index(algs[i]["pre_auf"]) - base) % 4] for i in idx},
                      "recog": f2l_text(front.view27(), front.back_left(), SLOT_COLOURS[name])}
+        if name == "FR":                     # the only slot drawn in 3D; the others unfold every side
+            out[name]["best"] = pair_corner(state)
     return out
