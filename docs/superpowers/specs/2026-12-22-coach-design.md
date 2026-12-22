@@ -15,7 +15,7 @@ The app had no evidence about the solver: no recorded drills, only imported tota
 - Cost per solve = (expected time - target) x how often it happens (pair: 4). For OLL/PLL the expected time mixes the
   measured time (known cases, weighted by probability) with the two-look fallback (unknown cases).
 - A failed attempt counts as 1.5x the target-or-median when the skill's success rate is below 100%.
-- Check-up: 4 cross, 6 pairs, 6 OLL, 6 PLL (known or learning cases only). Fewer if there are not enough cases.
+- Check-up: 5 cross, 6 pairs, 6 OLL, 6 PLL (known or learning cases only). Fewer if there are not enough cases.
 - Today: about 16 attempts, split by cost, at least 2 per skill that has any; due/shaky/confused/new cases come first.
   A missed item returns once, later in the same session. Each item says why it is there.
 

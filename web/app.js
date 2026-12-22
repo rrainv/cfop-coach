@@ -5,7 +5,7 @@ import { enter } from './motion.js';
 import { $, api, S, cancelTimers } from './core.js';
 import { renderBrowse } from './browse.js';
 import { modal, box, stepCase, showModal, closeModal } from './modal.js';
-import { renderSession } from './practice-screens.js';
+import { renderCoach } from './coach.js';
 import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
 import { renderBld } from './bld.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
@@ -25,7 +25,7 @@ function markTab(name) {
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const hit = b.dataset.tab === name; b.classList.toggle('on', hit); if (hit) on = b; });
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { session: () => renderSession(), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const PAGES = { session: () => renderCoach(), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;

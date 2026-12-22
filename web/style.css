@@ -226,3 +226,8 @@ dialog.ask .answer{width:100%;margin-top:12px}
 dialog.ask .row{justify-content:flex-end;margin-top:18px}
 button.tchip{font:13px var(--mono);padding:2px 9px;background:var(--surface)}
 .nav-arrows{float:right;display:flex;gap:4px;position:sticky;top:-28px;z-index:5;background:var(--bg);padding:4px;border-radius:8px}
+/* coach */
+.coach-scr{font-size:22px;margin:14px 0}
+.skills td{vertical-align:top}
+.skills .cost{width:140px;height:5px;margin:7px 0 3px;border-radius:3px;background:var(--line)}
+.skills .cost i{display:block;height:100%;border-radius:3px;background:var(--solid)}

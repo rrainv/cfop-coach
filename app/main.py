@@ -24,7 +24,7 @@ from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
-from . import cstimer, queue, stats as st_mod, updater
+from . import coach, cstimer, queue, stats as st_mod, updater
 from .db import connect, row_to_state
 
 from pipeline.paths import bundle_root, user_dir
@@ -206,7 +206,70 @@ def session(new_n: int | None = None, new_stage: str = "oll"):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills")
+
+
+# ---------------- coach ----------------
+def _attempts() -> list[dict]:
+    return [dict(r) for r in con.execute("SELECT skill,case_id,time_ms,ok FROM drills ORDER BY id")]
+
+
+def _solve_times() -> list[float]:
+    """Latest full solves, oldest first (csTimer imports keep their own dates, so order by date, not by row)."""
+    rows = con.execute("SELECT time_ms,penalty FROM solves WHERE event='3x3' AND penalty!='DNF' ORDER BY ts,id").fetchall()
+    return [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in rows]
+
+
+def _with_scramble(item: dict) -> dict:
+    """Every attempt starts from a real scramble, held yellow on top and green in front."""
+    import random
+    from pipeline import scrambles as sc
+    rng, skill, cid = random.Random(), item["skill"], item["case_id"]
+    if skill == "cross":
+        r = easy_cross(int(cid), "D")
+        extra = {"scramble": r["scramble"], "solutions": r["solutions"], "title": f"Cross in {cid} moves"}
+    else:
+        r = {"oll": sc.oll_scramble, "pll": sc.pll_scramble, "f2l": sc.f2l_scramble}[skill](cid, rng)
+        case = CASES[f"{skill}:{cid}"]
+        state = _state_of(skill, cid) if con.execute("SELECT 1 FROM case_state WHERE stage=? AND case_id=?", (skill, cid)).fetchone() else {}
+        algs = [a["alg"] for a in case["algs"]] + list(state.get("custom_algs") or [])
+        extra = {"scramble": r["scramble"], "alg": algs[min(state.get("active_alg") or 0, len(algs) - 1)],
+                 "title": f"{coach.NAMES[skill]} {cid}"}
+    return {**item, **extra, "hold": "Yellow on top, green in front"}
+
+
+@app.get("/api/coach/profile")
+def coach_profile():
+    return coach.profile(_attempts(), _states(), CASES, _solve_times())
+
+
+@app.get("/api/coach/checkup")
+def coach_checkup():
+    return [_with_scramble(i) for i in coach.checkup(_states(), CASES)]
+
+
+@app.get("/api/coach/plan")
+def coach_plan():
+    states = _states()
+    conf = [dict(r) for r in con.execute("SELECT * FROM confusion")]
+    queued = queue.daily_session(CASES, states, conf, _now(), 0)
+    return [_with_scramble(i) for i in coach.plan(_attempts(), states, CASES, _solve_times(), queued)]
+
+
+@app.post("/api/coach/attempt")
+def coach_attempt(body: dict = Body(...)):
+    skill, cid, ms = body.get("skill"), str(body.get("case_id")), body.get("time_ms")
+    if skill not in coach.SKILLS or not isinstance(ms, (int, float)) or not 0 < ms < 3_600_000 or "ok" not in body:
+        raise HTTPException(422, "need skill, case_id, time_ms and ok")
+    if skill != "cross":
+        _key(skill, cid)
+    ok = bool(body["ok"])
+    con.execute("INSERT INTO drills(skill,case_id,time_ms,ok,source,ts) VALUES(?,?,?,?,?,?)",
+                (skill, cid, float(ms), int(ok), str(body.get("source", "today")), _now().isoformat()))
+    con.commit()
+    if skill != "cross":                                  # the same attempt also schedules the case
+        review({"stage": skill, "case_id": cid, "rating": 3 if ok else 1, "total_ms": ms})
+    return {"ok": True}
 
 
 @app.get("/api/export")

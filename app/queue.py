@@ -92,7 +92,7 @@ def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusi
     live = {k: s for k, s in states.items() if s["status"] != "suspended"}
     for k, s in sorted(live.items(), key=lambda kv: kv[1]["due"] or ""):
         if is_due(s, now) and s["status"] not in SHAKY:
-            add("overdue", k, "FSRS review due")
+            add("overdue", k, "due for review")
     known = {st: known_triggers({k: c for k, c in stage_cases.items() if k.startswith(st + ":")}, states)
              for st in TOTAL}
     repair = [k for k, s in live.items() if s["status"] in SHAKY or (s["comfort"] <= 2 and s["status"] != "unseen")]

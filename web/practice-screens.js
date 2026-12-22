@@ -1,4 +1,4 @@
-// Recognition quiz, drills and the daily session.
+// Recognition quiz and case drills.
 import { store } from './store.js';
 import { appear } from './motion.js';
 import { $, esc, api, post, S, caseOf, stateOf, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
@@ -124,15 +124,4 @@ export function startDrill(items) {
     $('#quit').onclick = () => { document.removeEventListener('keydown', onKey); cancelTimers(); switchTab(S.tab); };
   };
   step();
-}
-export async function renderSession() {
-  const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;
-  const [items, today] = await Promise.all([api('/api/session'), api('/api/today')]);
-  if (gen !== S.gen) return;
-  $('#view').innerHTML = `<div class="page">${head('Today', '<button class="primary" id="go">Start drilling</button>')}
-    <p class="muted">${today.reviews_today} of ${today.goal} reviews done. ${today.streak}-day streak.</p>
-    <p><label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}>Use my real cube: show a scramble and time recognition and execution</label></p>
-    ${items.map(i => `<div class="session-item"><span class="kind kind-${i.kind}">${label(i.kind)}</span><b>${i.stage === 'cross' ? 'Cross warm-up' : i.stage.toUpperCase() + ' ' + esc(i.case_id)}</b><span class="muted">${esc(i.reason)}</span></div>`).join('') || '<div class="empty">Nothing is due. Mark a case as learning or shaky and it appears here.</div>'}</div>`;
-  $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
-  $('#go').onclick = () => startDrill(items);
 }
