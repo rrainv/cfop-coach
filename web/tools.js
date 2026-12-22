@@ -47,14 +47,14 @@ export function mountTools(root, event, ids) {
   if (open && !ids.includes(open)) open = 'picture';
   root.innerHTML = `<div class="seg">${ids.map(i => `<button data-tool="${i}">${TOOLS[i].label}</button>`).join('')}<button data-tool="">Off</button></div><div class="tool-body"></div>`;
   const body = root.querySelector('.tool-body');
-  async function draw() {
+  async function draw(chosen) {
     root.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === open));
     if (!open) { body.innerHTML = ''; return; }
     if (!cur) return;
-    try { await TOOLS[open].render(body, cur); body.animate?.([{ opacity: 0 }, { opacity: 1 }], 180); }
+    try { await TOOLS[open].render(body, cur); if (chosen) body.animate?.([{ opacity: .35 }, { opacity: 1 }], 140); }
     catch (e) { body.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
   }
-  root.querySelector('.seg').onclick = e => { if (e.target.dataset.tool === undefined) return; if (open === 'metronome') stopMetronome(); open = e.target.dataset.tool; store.setItem(key, open); draw(); };
+  root.querySelector('.seg').onclick = e => { if (e.target.dataset.tool === undefined) return; if (open === 'metronome') stopMetronome(); open = e.target.dataset.tool; store.setItem(key, open); draw(true); };
   draw();
   return { update(scramble, top) { cur = { scramble, top }; draw(); }, destroy() { stopMetronome(); } };
 }

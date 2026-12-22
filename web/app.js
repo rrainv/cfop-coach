@@ -1,7 +1,7 @@
 import { store, loadStore } from './store.js';
 import { ollSvg, viewSvg, topSvg, rotateMask } from './svg.js';
 import { chunkAlg, setTriggers, triggers, triggerById } from './triggers.js';
-import { transition, reflow, appear } from './motion.js';
+import { enter, reflow, appear } from './motion.js';
 import { mountPainter } from './painter.js';
 import { turnFace } from './practice.js';
 import { ask, blocked } from './dialog.js';
@@ -200,13 +200,13 @@ function renderBrowse() {
     </div>
     <div id="grid"></div>`;
   $('#q').oninput = e => { S.q = e.target.value; renderGrid(); };
-  $('#slots')?.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; transition('fade', () => { store.setItem('f2lSlot', v); $('#slots').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); renderGrid(); }); });
+  $('#slots')?.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; store.setItem('f2lSlot', v); $('#slots').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); });
   document.querySelectorAll('[data-pref]').forEach(box => box.onchange = () => store.setItem(box.dataset.pref, box.checked ? '1' : '0'));
   $('#fg').onchange = e => { S.group = e.target.value; renderGrid(); };
   $('#fs').onchange = e => { S.status = e.target.value; renderGrid(); };
   $('#hk').onchange = e => { S.hideKnown = e.target.checked; renderGrid(); };
   $('#ft')?.addEventListener('change', e => { S.tier = e.target.value; renderGrid(); });
-  $('#vm').onclick = e => { const v = e.target.dataset.v; if (!v) return; transition('fade', () => { setView(stage, v); $('#vm').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); renderGrid(); }); };
+  $('#vm').onclick = e => { const v = e.target.dataset.v; if (!v) return; setView(stage, v); $('#vm').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); };
   $('#trigmenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) toggleFocus(b.dataset.k); else switchTab('settings', 'triggers'); };
   const ids = () => shown(stage).map(c => String(c.id));
   $('#drillShown').onclick = () => startDrill(ids().sort(() => Math.random() - .5).slice(0, 40).map(id => ({ kind: stateOf(stage, id).reps ? 'review' : 'new', stage, case_id: id, reason: 'from your filter' })));
@@ -227,10 +227,7 @@ function onGridClick(e) {
   const cmp = e.target.dataset.compare; if (cmp) return openCompare(S.tab, cmp);
   const card = e.target.closest('.case-card'); if (!card) return;
   const act = e.target.closest('[data-act]')?.dataset.act, stage = S.tab, c = caseOf(stage, card.dataset.id);
-  if (!act) {                                   // the card grows into the dialog
-    card.style.viewTransitionName = 'case';
-    return transition('case', () => { card.style.viewTransitionName = ''; openCase(stage, c.id); box.style.viewTransitionName = 'case'; });
-  }
+  if (!act) return openCase(stage, c.id);
   e.stopPropagation();
   if (act === 'copy') copyText(activeAlg(stage, c).alg, e.target);
   else if (act === 'copysetup') copyText(c.fixed_setup || c.setup, e.target);
@@ -297,8 +294,7 @@ function stepCase(by) {
   const cards = stage === S.tab ? [...document.querySelectorAll('#grid .case-card')].map(c => c.dataset.id) : [];
   const ids = cards.includes(id) ? cards : S.data.stages[stage].map(c => String(c.id));
   const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length];
-  S.stack = []; S.modalKey = [stage, next]; box.style.viewTransitionName = ''; renderModal(); modal.scrollTop = 0;
-  appear(box.querySelector('.row'));
+  S.stack = []; S.modalKey = [stage, next]; renderModal(); modal.scrollTop = 0;
 }
 function openCompare(stage, group) {
   const cs = S.data.stages[stage].filter(c => c.group === group);
@@ -312,11 +308,8 @@ function openCompare(stage, group) {
 }
 function showModal() { clearTimeout(showModal.t); modal.classList.remove('closing'); modal.hidden = false; }
 function closeModal() {
-  S.stack = []; pop.hidden = true;
-  const card = box.style.viewTransitionName && S.modalKey && $(`#grid .case-card[data-id="${CSS.escape(S.modalKey[1])}"]`);
-  if (card) transition('case', () => { modal.hidden = true; box.style.viewTransitionName = ''; card.style.viewTransitionName = 'case'; });
-  else { modal.classList.add('closing'); showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); box.style.viewTransitionName = ''; }, 130); }
-  setTimeout(() => { document.querySelectorAll('.case-card').forEach(c => { c.style.viewTransitionName = ''; }); if ($('#grid')) refresh(); }, 320);
+  S.stack = []; pop.hidden = true; modal.classList.add('closing');
+  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); if ($('#grid')) refresh(); }, 120);
 }
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
@@ -857,7 +850,7 @@ function switchTab(tab, arg) {
   return done;
 }
 addEventListener('resize', () => markTab(S.tab));
-$('#tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) transition('page', () => switchTab(b.dataset.tab)); else switchTab(b.dataset.tab); };
+$('#tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) enter($('#view'), () => switchTab(b.dataset.tab)); else switchTab(b.dataset.tab); };
 $('#help').onclick = e => { if (e.detail) e.currentTarget.blur(); showHelp(); };
 // window buttons exist only in the desktop shell
 function initWindowChrome() {
@@ -874,7 +867,7 @@ document.addEventListener('keydown', e => {
   if (!modal.hidden && !typing && box.querySelector('#mnext') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepCase(e.key === 'ArrowLeft' ? -1 : 1); }
   else if ((e.ctrlKey || e.metaKey) && /^[1-9]$/.test(e.key)) {
     e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden)[+e.key - 1];
-    if (b && S.data) { if (!modal.hidden) closeModal(); transition('page', () => switchTab(b.dataset.tab)); }
+    if (b && S.data) { if (!modal.hidden) closeModal(); enter($('#view'), () => switchTab(b.dataset.tab)); }
   }
   else if (e.key === 'Escape' && !modal.hidden) closeModal();
   else if (e.key === '/' && !e.target.matches?.('input,select,textarea')) { e.preventDefault(); $('#q')?.focus(); }

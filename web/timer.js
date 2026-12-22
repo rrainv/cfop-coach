@@ -1,6 +1,6 @@
 // Timer core shared by Timer / Cross Lab / BLD. Own implementation; csTimer (GPLv3) was only a source of ideas.
 import { mountTools } from './tools.js';
-import { pulse, appear } from './motion.js';
+import { pulse } from './motion.js';
 import { ask, blocked } from './dialog.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const api = (u, o) => fetch(u, o).then(r => r.ok ? r.json() : r.json().then(e => Promise.reject(new Error(e.detail || r.status))));
@@ -30,7 +30,7 @@ export function mountTimer(root, opts) {
   const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
   const history = [];
   // `keep` leaves the last result on the clock while the next scramble is already up
-  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); tools?.update(cur.scramble, opts.top || 'W'); appear($('#tScr')); };
+  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); tools?.update(cur.scramble, opts.top || 'W'); };
   const setHint = () => hint.textContent = ({
     idle: `Hold Space until green, release to start${opts.phases === 2 ? ' · Space = memo done · Space = solved' : ' · Space = stop'}`,
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection — hold Space and release to start',

@@ -35,7 +35,7 @@ html.desktop{--titlebar:34px}
 #tabs button:hover{color:var(--fg);background:color-mix(in srgb,var(--raised) 55%,transparent)}
 #tabs button.on{color:var(--fg)}
 #tabs i{font-style:normal;font-size:12px;color:var(--muted)}
-#nav-mark{position:absolute;left:10px;right:10px;top:0;height:34px;border-radius:6px;background:var(--raised);transition:transform .24s var(--ease),height .24s var(--ease)}
+#nav-mark{position:absolute;left:10px;right:10px;top:0;height:34px;border-radius:6px;background:var(--raised);transition:transform .14s var(--ease),height .14s var(--ease)}
 .grow{flex:1}
 #main{overflow-y:auto;scrollbar-gutter:stable}
 #view{padding:24px 28px 56px;max-width:1500px;margin:0 auto}
@@ -203,29 +203,12 @@ svg text{user-select:none}
 summary{cursor:pointer}
 
 /* ---------- motion ---------- */
-/* names exist only while their own transition runs: a named layer paints above everything, including an open dialog */
-html[data-vt=page] #main{view-transition-name:page}
-/* no space before ::view-transition-*: these live on the root element itself */
-html[data-vt=page]::view-transition-old(root){display:none}
-html[data-vt=page]::view-transition-new(root){animation:none}
-html[data-vt=page]::view-transition-group(page){animation:none}
-html[data-vt=page]::view-transition-old(page){animation:vt-out .11s ease-in both}
-html[data-vt=page]::view-transition-new(page){animation:vt-in .24s var(--ease) .07s both}
-html[data-vt=fade]::view-transition-old(root),html[data-vt=fade]::view-transition-new(root),
-html[data-vt=case]::view-transition-old(root),html[data-vt=case]::view-transition-new(root){animation-duration:.2s}
-html[data-vt=case]::view-transition-group(case){animation-duration:.32s;animation-timing-function:var(--ease)}
-html[data-vt=case]::view-transition-old(case),html[data-vt=case]::view-transition-new(case){height:100%;object-fit:cover;object-position:top}
-@keyframes vt-out{to{opacity:0;transform:translateY(-6px)}}
-@keyframes vt-in{from{opacity:0;transform:translateY(12px)}}
-html[data-vt=case] .modal,html[data-vt=case] .modal-box{animation:none}
-html[data-vt=page] .session-item,html[data-vt=page] .rate button{animation:none}
 .menu-body{transform-origin:top right}
 .clock{transition:color .12s,background-color .18s}
 .progress i{transition:width .5s var(--ease)}
 .rate button,.session-item{animation:enter .24s var(--ease) backwards}
 .rate button:nth-child(2),.session-item:nth-child(2){animation-delay:.03s}.rate button:nth-child(3),.session-item:nth-child(3){animation-delay:.06s}
 .rate button:nth-child(4),.session-item:nth-child(4){animation-delay:.09s}.session-item:nth-child(n+5){animation-delay:.12s}
-details[open]>:not(summary){animation:enter .2s var(--ease)}
 .clues{margin:6px 0 0;padding-left:18px}.clues li{margin:3px 0}
 #updbar{position:fixed;right:20px;bottom:20px;z-index:65;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px #0007;animation:enter .24s var(--ease)}
 .menu-body .opt{display:block;padding:7px 12px;color:var(--muted)}

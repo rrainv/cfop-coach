@@ -1,23 +1,19 @@
-// Motion built on the platform: View Transitions for page and dialog changes, the Web Animations API for list reflow.
+// Small motions built on the Web Animations API: content settling in, and list reflow.
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
-/** Run a DOM change as a transition. `kind` selects the CSS choreography (html[data-vt]). If the change returns a promise
- *  the old picture is held until the new page has its data (at most a quarter second), so nothing pops in afterwards. */
-let running = 0;
-export function transition(kind, change) {
-  if (!document.startViewTransition || still() || document.hidden) return change();
-  const me = ++running;
-  document.documentElement.dataset.vt = kind;
-  const t = document.startViewTransition(() => Promise.race([Promise.resolve(change()), new Promise(r => setTimeout(r, 250))]));
-  t.finished.finally(() => { if (me === running) delete document.documentElement.dataset.vt; });
-  t.ready.catch(() => {});
+/** Swap the content at once, then let the new content settle in. Old and new are never on screen together: cross-fading
+ *  snapshots of two different layouts is what produced overlapping text and stretched "ghost" cards. */
+export function enter(el, change) {
+  const done = change();
+  if (el && !still()) el.animate([{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 140, easing: EASE });
+  return done;
 }
 
 /** FLIP: cards slide from where they were to where they are after `change`; new ones fade in. */
 export function reflow(container, change, key = 'data-id') {
-  // a first paint or a page transition already animates the whole list; fading cards in on top of that is what flickers
-  if (still() || document.documentElement.dataset.vt || !container.querySelector(`[${key}]`)) return change();
+  // a first paint already arrives with the page; fading its cards in as well is what flickers
+  if (still() || !container.querySelector(`[${key}]`)) return change();
   const seen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight ? r : null; };
   const before = new Map([...container.querySelectorAll(`[${key}]`)].map(el => [el.getAttribute(key), seen(el)]));
   change();
