@@ -5,6 +5,8 @@ simulator before it reaches the dataset* (939 algs, 0 unverified, no leading `y`
 
 - **Learn:** OLL/PLL/F2L case browser with 2D and 2-sided diagrams, colour-coded triggers, lookalike comparator, 3-part recognition cues,
   recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, tier filter for your own plan.
+- **Coach:** a check-up, a skill profile, Today sessions aimed at what costs you most, and seven F2L lessons grouped by what you see.
+- **Solver:** the shortest cross, and the shortest cross plus a first pair, for your own scramble.
 - **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits.
 - **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill.
 - **Scrambles:** case-targeted (OLL/PLL/F2L/last layer) and random-state 3x3 (Kociemba two-phase).
