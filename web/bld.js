@@ -7,6 +7,7 @@ import { $, esc, api, put, post, S, startTimer, cancelTimers, onViewKey, head, t
 import { label } from './browse.js';
 import { switchTab } from './app.js';
 import { bldTrain } from './bld-trace.js';
+import { bldWords } from './bld-words.js';
 
 // ---------- BLD scramble conditions (csTimer-style: constrain parity, targets, cycle breaks, flips, twists) ----------
 const CONDITIONS = [['edge_targets', 'Edge letters', 14], ['corner_targets', 'Corner letters', 10], ['edge_breaks', 'Edge cycle breaks', 6], ['corner_breaks', 'Corner cycle breaks', 3], ['flips', 'Flipped edges', 6], ['twists', 'Twisted corners', 4]];
@@ -32,6 +33,7 @@ export function mountConditions(root, apply) {
 const fmtPairs = (cycles, kind) => cycles.map(c => c.length ? c.join('').replace(/(..)/g, '$1 ').trim() : '').filter(Boolean).join('  |  ') || '— (all solved)';
 // a twist or flip away from the buffer is solved by two more letters: shoot into the piece, then where that sticker belongs
 const fixText = (pieces, fixes) => !pieces.length ? 'none' : fixes.length ? 'shoot ' + fixes.map(f => f.join('')).join(', ') : 'only the buffer';
+const pairChip = (p, words) => `<span class="p">${p}${words[p] ? `<small>${esc(words[p])}</small>` : ''}</span>`;
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWX', COLS = { W: 'White', Y: 'Yellow', G: 'Green', B: 'Blue', R: 'Red', O: 'Orange' };
 export async function renderBld(sub = S.bldSub || 'memo') {
   S.bldSub = sub; cancelTimers(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
@@ -59,7 +61,14 @@ export async function renderBld(sub = S.bldSub || 'memo') {
     const ci = cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer), ei = cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer);   // keep the same physical buffers
     save({ bld_corner_scheme: c, bld_edge_scheme: ed, bld_corner_buffer: c[ci], bld_edge_buffer: ed[ei] }); };
   $('#breset').onclick = () => save({ bld_corner_scheme: ALPHA, bld_edge_scheme: ALPHA, bld_corner_buffer: ALPHA[cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer)], bld_edge_buffer: ALPHA[cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer)] });
-  if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairs();
+  if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
+}
+// letter pairs: drill the ones that are due, or write and import words for any pair
+function bldPairTabs(view = store.getItem('bldPairs') || 'drill') {
+  const body = $('#bldbody');
+  body.innerHTML = `<div class="seg" id="pv">${[['drill', 'Drill'], ['words', 'My words']].map(([k, l]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}">${l}</button>`).join('')}</div><div id="pairsbody"></div>`;
+  $('#pv').onclick = e => { const v = e.target.dataset.v; if (v) { store.setItem('bldPairs', v); cancelTimers(); renderBld('pairs'); } };
+  if (view === 'words') bldWords(); else bldPairs();
 }
 async function bldMemo() {
   const body = $('#bldbody'), gen = S.gen; body.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
@@ -82,8 +91,8 @@ async function bldMemo() {
   onViewKey(key);
   $('#mdone').onclick = e => { e.target.blur(); advance(); };
   $('#mnew').onclick = () => { cancelTimers(); bldMemo(); };
-  const show = (m) => `<div class="memo"><div>Corners: ${m.corner_pairs.map(p => `<span class="p">${p}</span>`).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div>
-    <div>Edges: ${m.edge_pairs.map(p => `<span class="p">${p}</span>`).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div></div>
+  const show = (m, words = {}) => `<div class="memo"><div>Corners: ${m.corner_pairs.map(p => pairChip(p, words)).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div>
+    <div>Edges: ${m.edge_pairs.map(p => pairChip(p, words)).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div></div>
     <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${fixText(m.corner_twists, m.corner_fixes)} · flipped edges: ${fixText(m.edge_flips, m.edge_fixes)}</div>`;
   $('#mmoves').onclick = async () => {
     try {
@@ -92,7 +101,7 @@ async function bldMemo() {
       appear($('#msol'));
     } catch (e) { $('#msol').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
   };
-  $('#mrev').onclick = async () => { $('#mres').innerHTML += await api('/api/bld/memo?scramble=' + encodeURIComponent(sc.scramble)).then(show); };
+  $('#mrev').onclick = async () => { const [m, words] = await Promise.all([api('/api/bld/memo?scramble=' + encodeURIComponent(sc.scramble)), api('/api/bld/words')]); $('#mres').innerHTML += show(m, words); };
   $('#mchk').onclick = async () => {
     const r = await post('/api/bld/check', { scramble: sc.scramble, corners: $('#mc').value, edges: $('#me').value });
     const part = (n, x) => `<div class="${x.correct ? 'good' : 'bad'}">${n}: ${x.correct ? '✓ correct' : `✗ first error at letter ${x.first_error + 1}`} <span class="muted memo" style="font-size:14px">${x.correct ? '' : 'expected ' + esc(x.expected.join(' '))}</span></div>`;
@@ -107,7 +116,7 @@ const MOVE_NOTES = {
 async function bldMoves(method = store.getItem('bldMoves') || 'm2') {
   const body = $('#bldbody'), gen = S.gen;
   const t = await api('/api/bld/table?method=' + method); if (gen !== S.gen) return;
-  const rows = kind => t[kind].map(r => `<tr data-row><th>${esc(r.letter)}</th><td class="muted">${esc(r.piece)}</td><td class="alg">${r.setup ? `<span class="muted">setup</span> ${esc(r.setup)}` : ''}</td><td class="alg">${esc(r.alg)}</td></tr>`).join('');
+  const rows = kind => t[kind].map(r => `<tr data-row data-kind="${kind}" data-letter="${esc(r.letter)}" data-setup="${esc(r.setup)}"><th>${esc(r.letter)}</th><td class="muted">${esc(r.piece)}</td><td class="alg setup">${r.setup ? `<span class="muted">${r.mine ? 'your setup' : 'setup'}</span> ${esc(r.setup)}` : ''}</td><td class="alg">${esc(r.alg)}</td><td>${r.editable ? `<button class="ghost" data-edit>Change</button>${r.mine ? '<button class="ghost" data-default>Use default</button>' : ''}` : ''}</td></tr>`).join('');
   const all = [...t.edge.map(r => ({ ...r, kind: 'Edge' })), ...(method === 'op' ? t.corner.map(r => ({ ...r, kind: 'Corner' })) : [])];
   body.innerHTML = `<div class="row" style="justify-content:space-between"><div class="seg" id="mm">${[['m2', 'M2 edges'], ['op', 'Old Pochmann']].map(([k, l]) => `<button data-v="${k}" class="${k === method ? 'on' : ''}">${l}</button>`).join('')}</div><button class="primary" id="mquiz">Practise setups</button></div>
     <p class="muted">${MOVE_NOTES[method]} Buffers: corners ${esc(t.buffers.corner)}, edges ${esc(t.buffers.edge)}. White top, green front. Every sequence here has been run on a simulated cube.</p>
@@ -116,6 +125,24 @@ async function bldMoves(method = store.getItem('bldMoves') || 'm2') {
     <h3>Corners (Old Pochmann)</h3><table class="table moves">${rows('corner')}</table>
     <h3>Parity (odd number of letters)</h3><p class="alg">${esc(t.parity)}</p>`;
   $('#mm').onclick = e => { const v = e.target.dataset.v; if (v) { store.setItem('bldMoves', v); bldMoves(v); } };
+  const saveSetup = async (row, setup) => {
+    try { await api('/api/bld/setup', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: row.dataset.kind, letter: row.dataset.letter, setup }) });
+      const at = scrollY; await bldMoves(method); scrollTo(0, at); }
+    catch (e) { row.querySelector('.setuperr').textContent = e.message; }
+  };
+  body.onclick = e => {
+    const row = e.target.closest('tr[data-row]');
+    if (!row) return;
+    if (e.target.matches('[data-default]')) saveSetup(row, null);
+    if (e.target.matches('[data-edit]')) {
+      const cell = row.querySelector('.setup');
+      cell.innerHTML = `<input class="alg" value="${esc(row.dataset.setup)}" aria-label="Your setup for ${esc(row.dataset.letter)}" placeholder="e.g. L2 D' L2"><button>Save</button><div class="bad setuperr" role="alert"></div>`;
+      const input = cell.querySelector('input');
+      cell.querySelector('button').onclick = () => saveSetup(row, input.value);
+      input.onkeydown = k => { if (k.key === 'Enter') saveSetup(row, input.value); else if (k.key === 'Escape') bldMoves(method); };
+      input.focus();
+    }
+  };
   $('#mquiz').onclick = () => {
     const ask = () => {
       const r = all[Math.floor(Math.random() * all.length)];
@@ -175,7 +202,7 @@ function bldComm(cfg, names) {
   draw();
 }
 async function bldPairs() {
-  const body = $('#bldbody'), gen = S.gen; const list = await api('/api/bld/pairs/due?new=8');
+  const body = $('#pairsbody'), gen = S.gen; const list = await api('/api/bld/pairs/due?new=8');
   if (gen !== S.gen) return;
   let i = 0, revealed = false;
   const step = () => {

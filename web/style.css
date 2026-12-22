@@ -245,3 +245,10 @@ button.tchip{font:13px var(--mono);padding:2px 9px;background:var(--surface)}
 .step .state{font-size:12px;color:var(--muted)}
 .step .state.done,.step .state.fast{color:var(--ok)}.step .state.missed{color:var(--bad)}
 .pairrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}.pairrow .alg{flex-basis:100%;text-align:left}
+/* letter pairs */
+.memo .p small{display:block;font-size:11px;font-family:inherit;letter-spacing:0;color:var(--muted)}
+.wedit{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}.wedit input{flex:1;min-width:220px}.wedit .pairc{font-size:32px;margin:0;min-width:2.4em}
+.wgrid{overflow:auto}.wgrid table{border-collapse:collapse;width:100%}.wgrid th{color:var(--muted);font-weight:500;font-size:11px;padding:2px}
+.wgrid td{padding:1px}.wgrid button{width:100%;min-width:24px;padding:4px 0;font:11px var(--mono);border:0;border-radius:3px;background:var(--raised);color:var(--muted)}
+.wgrid button.has{background:color-mix(in srgb,var(--ok) 35%,var(--raised));color:inherit}.wgrid button.on{outline:2px solid var(--solid)}
+a.button{display:inline-block;background:var(--raised);border-radius:6px;padding:6px 12px;color:inherit;text-decoration:none}a.button:hover{background:var(--hover)}

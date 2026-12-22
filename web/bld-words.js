@@ -1,0 +1,58 @@
+// Your letter-pair images: every pair from AA to ZZ, typed by you or imported from a CSV file.
+import { appear } from './motion.js';
+import { $, esc, api, put, post, S } from './core.js';
+
+const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+export async function bldWords() {
+  const body = $('#pairsbody'), gen = S.gen;
+  const words = await api('/api/bld/words');
+  if (gen !== S.gen || !body.isConnected) return;
+  let pick = 'AA';
+  const count = () => `${Object.keys(words).length} of ${AZ.length ** 2} pairs have a word`;
+  body.innerHTML = `<div class="row" style="justify-content:space-between"><span class="muted" id="wcount">${count()}</span>
+      <div class="row"><label><input type="checkbox" id="wreplace"> Replace my words on import</label><button id="wimport">Import CSV</button><a class="button" href="/api/bld/words.csv" download>Export CSV</a></div></div>
+    <input type="file" id="wfile" accept=".csv,.txt,text/csv" hidden><div id="wmsg" class="muted" aria-live="polite"></div>
+    <div class="panel wedit"><b class="pairc" id="wpair"></b><input id="wword" maxlength="120" placeholder="your word or image" autocomplete="off" aria-label="Word for this pair">
+      <span class="muted">Enter saves and moves to the next pair.</span><a class="muted" id="wlook" target="_blank" rel="noopener">See ideas on CoLPI ↗</a></div>
+    <div class="wgrid"><table><tr><th></th>${[...AZ].map(c => `<th>${c}</th>`).join('')}</tr>${[...AZ].map(a => `<tr><th>${a}</th>${[...AZ].map(b => `<td><button data-p="${a + b}" title="${a + b}">${a + b}</button></td>`).join('')}</tr>`).join('')}</table></div>`;
+  const cell = p => body.querySelector(`[data-p="${p}"]`);
+  const paint = p => { const b = cell(p); b.classList.toggle('has', !!words[p]); b.title = words[p] ? `${p}: ${words[p]}` : p; };
+  const open = (p, focus) => {
+    cell(pick)?.classList.remove('on'); pick = p; cell(p).classList.add('on');
+    $('#wpair').textContent = p; $('#wword').value = words[p] || '';
+    $('#wlook').href = 'https://bestsiteever.net/colpi/?lp=' + p;
+    if (focus) { $('#wword').focus(); $('#wword').select(); }
+  };
+  const save = async () => {
+    const p = pick, word = $('#wword').value.trim();
+    if (word === (words[p] || '')) return;
+    await put('/api/bld/word/' + p, { word });
+    if (word) words[p] = word; else delete words[p];
+    if (body.isConnected) { paint(p); $('#wcount').textContent = count(); }
+  };
+  AZ.split('').forEach(a => AZ.split('').forEach(b => paint(a + b)));
+  open('AA');
+  body.querySelector('.wgrid').onclick = e => { const p = e.target.dataset.p; if (p) open(p, true); };
+  $('#wword').onchange = save;
+  $('#wword').onkeydown = async e => {
+    if (e.key !== 'Enter') return;
+    await save();
+    const i = AZ.indexOf(pick[0]) * 26 + AZ.indexOf(pick[1]) + 1;
+    if (i < 676) open(AZ[Math.floor(i / 26)] + AZ[i % 26], true);
+  };
+  $('#wimport').onclick = () => $('#wfile').click();
+  $('#wfile').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const r = await post('/api/bld/words/import', { text: await file.text(), replace: $('#wreplace').checked });
+      Object.assign(words, await api('/api/bld/words'));
+      AZ.split('').forEach(a => AZ.split('').forEach(b => paint(a + b)));
+      $('#wcount').textContent = count(); open(pick);
+      $('#wmsg').textContent = `Added ${r.added}, kept ${r.kept} you already had, skipped ${r.skipped} rows that were not a pair and a word.`;
+    } catch (err) { $('#wmsg').textContent = '✗ ' + err.message; }
+    e.target.value = '';
+  };
+  appear(body);
+}

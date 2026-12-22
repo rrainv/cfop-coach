@@ -73,15 +73,36 @@ def _swap_table(kind: str, buffer_letter: str, swap: str) -> dict:
     own = [*_cubie(buffer, table)]
     side_effects = [loc for loc in moved if loc[0] not in (buffer[0], partner[0])]
     keep = own + side_effects
-    allowed = [m for m in _turns("RULDFBrludfbMES") if all(_move_loc(s, m) == s for s in keep)]
+    usable = lambda faces: [m for m in _turns(faces) if all(_move_loc(s, m) == s for s in keep)]
+    plain, wide = usable("RULDFBMES"), usable("RULDFBMESrludfb")
     out = {}
     for letter, loc in table.items():
         if loc[0] == buffer[0]:
             continue
-        setup = _search(loc, partner, [buffer], allowed)
+        setup = _search(loc, partner, [buffer], plain)           # wide turns only if nothing else reaches it
+        if setup is None:
+            setup = _search(loc, partner, [buffer], wide)
         if setup is not None:
             out[letter] = {"setup": " ".join(setup), "alg": " ".join([*setup, *parse_moves(swap), *invert(setup)])}
     return out
+
+
+def check_setup(kind: str, letter: str, setup: str) -> str:
+    """Whether your own setup works with the swap algorithm for this target (Speffz letter). Returns the whole sequence,
+    or says what goes wrong."""
+    table, swap = (CORNER_LOC, Y_PERM) if kind == "corner" else (EDGE_LOC, T_PERM)
+    name = "Y perm" if kind == "corner" else "T perm"
+    moved, buffer = _moved(swap), table[BUFFERS["op"][kind]]
+    partner, target, toks = moved[buffer], table[letter], parse_moves(setup)
+    if target[0] == buffer[0]:
+        raise ValueError("That letter is on your buffer piece, which is never a target.")
+    if any(_through(s, toks) != s for s in _cubie(buffer, table)):
+        raise ValueError("This setup moves your buffer piece.")
+    if _through(target, toks) != partner:
+        raise ValueError(f"This setup does not bring the target to the swap spot of the {name}, the right way round.")
+    if any(_through(s, toks) != s for s in moved if s[0] not in (buffer[0], partner[0])):
+        raise ValueError(f"This setup disturbs pieces that the {name} needs left where they are.")
+    return " ".join([*toks, *parse_moves(swap), *invert(toks)])
 
 
 def _m2_table() -> dict:

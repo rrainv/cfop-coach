@@ -1,6 +1,8 @@
 """FastAPI app: serves the verified dataset, per-case state, FSRS reviews and the daily session."""
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import re
@@ -9,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fsrs import Card, Rating, Scheduler
 
@@ -843,12 +845,49 @@ def _moves_method() -> str | None:
     return next((m for m, b in bld_moves.BUFFERS.items() if b == cfg["buffers"]), None)
 
 
+def _my_setups(method: str) -> dict:
+    """{(kind, speffz): {setup, alg}} for the targets where you use your own setup. M2 edges are not set up and swapped,
+    so only its corners take yours."""
+    out = {}
+    for key, setup in _settings()["bld_setups"].items():
+        kind, letter = key.split(":")
+        if kind == "corner" or method == "op":
+            out[(kind, letter)] = {"setup": setup, "alg": bld_moves.check_setup(kind, letter, setup)}
+    return out
+
+
+@app.put("/api/bld/setup")
+def bld_setup(body: dict = Body(...)):
+    """Save your setup for one target (your lettering), or ``setup`` null to go back to the default."""
+    kind, cfg = body.get("kind"), _bld_cfg()
+    if kind not in ("corner", "edge"):
+        raise HTTPException(422, "kind is corner or edge")
+    try:
+        letter = cfg["scheme"].to_speffz(kind, str(body.get("letter", "")).upper())
+    except KeyError:
+        raise HTTPException(422, "that letter is not in your letter scheme")
+    saved = dict(_settings()["bld_setups"])
+    if body.get("setup") is None:
+        saved.pop(f"{kind}:{letter}", None)
+    else:
+        setup = _moves_only(str(body["setup"]).strip())
+        try:
+            bld_moves.check_setup(kind, letter, setup)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        saved[f"{kind}:{letter}"] = " ".join(parse_moves(setup))
+    put_settings({"bld_setups": saved})
+    return {"ok": True}
+
+
 @app.get("/api/bld/table")
 def bld_table(method: str = "m2"):
     if method not in bld_moves.BUFFERS:
         raise HTTPException(422, "method op|m2")
     cfg, t, names = _bld_cfg(), bld_moves.tables(method), bld_mod.piece_names()
-    rows = {kind: [{"letter": cfg["scheme"].to_user(kind, [x])[0], "piece": names[kind][x], **t[kind][x]} for x in sorted(t[kind])]
+    mine = _my_setups(method)
+    rows = {kind: [{"letter": cfg["scheme"].to_user(kind, [x])[0], "piece": names[kind][x], **t[kind][x], **mine.get((kind, x), {}),
+                    "mine": (kind, x) in mine, "editable": kind == "corner" or method == "op"} for x in sorted(t[kind])]
             for kind in ("corner", "edge")}
     return {"method": method, "parity": t["parity"], **rows,
             "buffers": {k: cfg["scheme"].to_user(k, [v])[0] for k, v in t["buffers"].items()}}
@@ -861,9 +900,10 @@ def bld_solution(scramble: str):
         raise HTTPException(409, "Move tables cover white top, green front with the Old Pochmann or M2 preset buffers.")
     cfg = _bld_cfg()
     m = bld_mod.memo_for(bld_mod.bld_cube(_moves_only(scramble)), buffers=cfg["buffers"])
-    out = bld_moves.steps(m, method)
+    out, mine = bld_moves.steps(m, method), _my_setups(method)
     for step in out:
         if step["kind"] != "parity":
+            step.update(mine.get((step["kind"], step["as"]), {}))
             for key in ("letter", "as"):
                 step[key] = cfg["scheme"].to_user(step["kind"], [step[key]])[0]
     return {"method": method, "steps": out, "flips": len(m.edge_flips), "twists": len(m.corner_twists)}
@@ -1020,10 +1060,55 @@ def bld_due(new: int = 8, kind: str = "edges"):
     return [{"pair": i, "word": words.get(i, ""), "due": i in due} for i in ids]
 
 
+_PAIR = re.compile(r"[A-Z]{2}")
+
+
+def _save_word(pair: str, word: str) -> None:
+    con.execute("INSERT INTO bld_words(pair,word) VALUES(?,?) ON CONFLICT(pair) DO UPDATE SET word=excluded.word", (pair, word.strip()[:120]))
+
+
+@app.get("/api/bld/words.csv")
+def bld_words_csv():
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(["pair", "word"])
+    w.writerows((r["pair"], r["word"]) for r in con.execute("SELECT * FROM bld_words WHERE word!='' ORDER BY pair"))
+    return Response(out.getvalue(), media_type="text/csv", headers={"content-disposition": "attachment; filename=letter-pairs.csv"})
+
+
+@app.post("/api/bld/words/import")
+def bld_words_import(body: dict = Body(...)):
+    """CSV text, either rows of pair,word or a grid with the second letter across the top and the first down the side.
+    Words you already have are kept unless ``replace``."""
+    text = str(body.get("text", ""))
+    if len(text) > 2_000_000:
+        raise HTTPException(422, "that file is too large for a letter-pair list")
+    rows = [[c.strip() for c in r] for r in csv.reader(io.StringIO(text.lstrip("\ufeff"))) if any(c.strip() for c in r)]
+    if rows and len(rows[0]) > 2 and all(re.fullmatch(r"[A-Za-z]?", c) for c in rows[0]):
+        found = [((r[0] + col).upper(), word) for r in rows[1:] for col, word in zip(rows[0][1:], r[1:]) if word]
+    else:
+        if rows and rows[0][0].lower() in ("pair", "letter pair", "lp", "letters"):
+            rows = rows[1:]
+        found = [(r[0].upper(), ", ".join(x for x in r[1:] if x)) for r in rows]
+    have = {r["pair"] for r in con.execute("SELECT pair FROM bld_words WHERE word!=''")}
+    added = kept = skipped = 0
+    with con:
+        for pair, word in found:
+            if not _PAIR.fullmatch(pair) or not word:
+                skipped += 1
+            elif pair in have and not body.get("replace"):
+                kept += 1
+            else:
+                _save_word(pair, word)
+                added += 1
+    return {"added": added, "kept": kept, "skipped": skipped}
+
+
 @app.put("/api/bld/word/{pair}")
 def bld_word(pair: str, body: dict = Body(...)):
-    _key("bld", pair)
-    con.execute("INSERT INTO bld_words(pair,word) VALUES(?,?) ON CONFLICT(pair) DO UPDATE SET word=excluded.word", (pair, str(body.get("word", ""))[:80]))
+    if not _PAIR.fullmatch(pair):
+        raise HTTPException(422, "a letter pair is two capital letters")
+    _save_word(pair, str(body.get("word", "")))
     con.commit()
     return {"pair": pair, "word": body.get("word", "")}
 

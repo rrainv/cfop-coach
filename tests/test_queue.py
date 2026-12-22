@@ -128,7 +128,7 @@ def test_bld_memo_check_and_pair_srs():
     assert c.put(f"/api/bld/word/{pair}", json={"word": "banana"}).json()["word"] == "banana"
     r = c.post("/api/review", json={"stage": "bld", "case_id": pair, "rating": 3, "total_ms": 1500}).json()
     assert r["fsrs"] and pair not in [d["pair"] for d in c.get("/api/bld/pairs/due?new=30").json() if not d["due"]]
-    assert c.put("/api/bld/word/AA", json={"word": "x"}).status_code == 404
+    assert c.put("/api/bld/word/A1", json={"word": "x"}).status_code == 422
 
 
 def test_settings_validate_and_affect_scheduling():
