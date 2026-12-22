@@ -76,8 +76,7 @@ def start_background() -> None:
     import sys
     import time
     if ready():
-        threading.Thread(target=warm, daemon=True).start()      # tables on disk: loading is quick
-        return
+        return          # load on first use: the tables take about 80 MB, and a study session may never need a scramble
     if _BUILDING.exists() and time.time() - _BUILDING.stat().st_mtime < 120:
         return                                                    # a live build touches its lock every 30 s
     _TABLES.mkdir(parents=True, exist_ok=True)

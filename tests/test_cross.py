@@ -5,7 +5,8 @@ from pipeline.cross import cross_length, cross_solutions, easy_cross, _table
 
 def test_table_size_and_depth():
     t = _table()
-    assert len(t) == 190080 and max(t.values()) == 8
+    reachable = [d for d in t if d != 255]
+    assert len(reachable) == 190080 and max(reachable) == 8
 
 
 def test_known_lengths():

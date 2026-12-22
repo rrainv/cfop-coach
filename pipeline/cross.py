@@ -42,36 +42,48 @@ def _step(state: tuple, m: str) -> tuple:
     return (t[state[0]], t[state[1]], t[state[2]], t[state[3]])
 
 
+# One byte per way four stickers can be placed (24**4), holding the distance, 255 where impossible. As a dict of tuples
+# the same 190,080 entries cost the running app about 26 MB; this is a third of a megabyte and loads instantly.
+_SIZE, _UNSEEN = 24 ** 4, 255
+
+
+def _index(s: tuple) -> int:
+    return s[0] * 13824 + s[1] * 576 + s[2] * 24 + s[3]
+
+
 @lru_cache(maxsize=1)
-def _table() -> dict:
+def _table() -> bytes:
     """The BFS takes a few seconds in pure Python, so keep the result on disk after the first run."""
-    cache = user_dir() / "cross_table.bin"
+    cache = user_dir() / "cross_distances.bin"
     try:
         raw = cache.read_bytes()
-        if len(raw) == 190080 * 5:
-            return {tuple(raw[i:i + 4]): raw[i + 4] for i in range(0, len(raw), 5)}
+        if len(raw) == _SIZE:
+            return raw
     except OSError:
         pass
     dist = _bfs()
     try:
-        cache.write_bytes(b"".join(bytes((*k, d)) for k, d in dist.items()))
+        cache.write_bytes(dist)
+        (user_dir() / "cross_table.bin").unlink(missing_ok=True)     # the larger file older versions wrote
     except OSError:
         pass
     return dist
 
 
-def _bfs() -> dict:
-    dist = {_SOLVED: 0}
+def _bfs() -> bytes:
+    dist = bytearray([_UNSEEN]) * _SIZE
+    dist[_index(_SOLVED)] = 0
     q = deque([_SOLVED])
     while q:
         s = q.popleft()
-        d = dist[s]
+        d = dist[_index(s)]
         for m in MOVES:
             n = _step(s, m)
-            if n not in dist:
-                dist[n] = d + 1
+            i = _index(n)
+            if dist[i] == _UNSEEN:
+                dist[i] = d + 1
                 q.append(n)
-    return dist
+    return bytes(dist)
 
 
 # rotation conjugation x2 (yellow cross): swap U/D and F/B, turn directions unchanged
@@ -92,7 +104,7 @@ def _to_state(scramble: str, face: str) -> tuple:
 
 def cross_length(scramble: str, face: str = "D") -> int:
     """Optimal move count to solve the cross on D (or U with face='U')."""
-    return _table()[_to_state(scramble, face)]
+    return _table()[_index(_to_state(scramble, face))]
 
 
 def _inv_tok(t: str) -> str:
@@ -110,7 +122,7 @@ def cross_solutions(scramble: str, face: str = "D", limit: int = 5) -> list[str]
     def dfs(state, path):
         if len(out) >= limit:
             return
-        d = dist[state]
+        d = dist[_index(state)]
         if d == 0:
             out.append(path[:])
             return
@@ -118,7 +130,7 @@ def cross_solutions(scramble: str, face: str = "D", limit: int = 5) -> list[str]
             if path and path[-1][0] == m[0]:
                 continue
             nxt = _step(state, m)
-            if dist.get(nxt, 99) == d - 1:
+            if dist[_index(nxt)] == d - 1:
                 path.append(m)
                 dfs(nxt, path)
                 path.pop()

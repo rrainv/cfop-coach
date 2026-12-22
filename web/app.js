@@ -206,7 +206,7 @@ function renderBrowse() {
     </div>
     <div id="strip" class="strip"></div>
     <div id="grid"></div>`;
-  $('#q').oninput = e => { S.q = e.target.value; renderGrid(); };
+  $('#q').oninput = e => { S.q = e.target.value; clearTimeout(renderBrowse.typing); renderBrowse.typing = setTimeout(() => { if ($('#grid')) renderGrid(); }, 90); };
   $('#slots')?.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; store.setItem('f2lSlot', v); $('#slots').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); });
   document.querySelectorAll('[data-pref]').forEach(box => box.onchange = () => store.setItem(box.dataset.pref, box.checked ? '1' : '0'));
   $('#fg').onchange = e => { S.group = e.target.value; renderGrid(); };
@@ -798,15 +798,22 @@ async function installUpdate(version) {
   const { ready } = await updateCall('install');
   updateBar(`Version ${ready} is installed.`, 'Restart now', restartApp);
 }
-/** Runs once at start-up and stays quiet unless there is something to say (or the check button asked). */
+/** Stays quiet unless there is something to say. Runs at start-up, every few hours, and when you come back to the window:
+ *  the app is often left open for days, and a release published meanwhile has to be noticed. */
+let lastCheck = 0, offered = '';
 async function autoUpdate() {
+  if (!S.settings || Date.now() - lastCheck < 30 * 60e3) return;   // GitHub allows 60 anonymous requests an hour
+  lastCheck = Date.now();
   let info;
   try { info = await api('/api/update/check'); } catch { return; }
-  if (!info.newer || info.ready) return;
-  if (!info.installable) return;
-  if (S.settings.auto_update) installUpdate(info.latest).catch(e => updateBar(e.message, '', null));
-  else updateBar(`Version ${info.latest} is available.`, 'Update', () => installUpdate(info.latest).catch(e => updateBar(e.message, '', null)));
+  if (!info.newer || info.ready || !info.installable || info.latest === offered) return;
+  offered = info.latest;                                   // one offer per version: "Later" means later
+  const go = () => installUpdate(info.latest).catch(e => updateBar(e.message, '', null));
+  if (S.settings.auto_update) go();
+  else updateBar(`Version ${info.latest} is available.`, 'Update', go);
 }
+setInterval(autoUpdate, 3 * 3600e3);
+window.addEventListener('focus', autoUpdate);
 function wireUpdates() {
   const msg = $('#upmsg'), go = $('#upgo');
   const waiting = v => { msg.textContent = `Version ${v} is installed and starts next time.`; go.textContent = 'Restart now'; go.hidden = false; go.disabled = false; go.onclick = restartApp; };

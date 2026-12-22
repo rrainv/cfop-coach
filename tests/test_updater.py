@@ -64,3 +64,17 @@ def test_install_needs_our_own_page_and_a_packaged_copy():
     r = c.post("/api/update/install", headers={"x-cfop": "1"})
     assert r.status_code == 409 and "can't update itself" in r.json()["detail"]
     assert c.post("/api/update/restart", headers={"x-cfop": "1"}).status_code == 409
+
+
+def test_an_app_moved_while_open_says_so_and_leaves_nothing_behind(tmp_path, monkeypatch):
+    gone, new = tmp_path / "CFOPCoach.exe", tmp_path / "download"
+    new.write_bytes(b"new")
+    with pytest.raises(OSError):
+        updater.swap(new, gone)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["download"]
+    monkeypatch.setattr(updater, "installable", lambda: True)
+    monkeypatch.setattr(updater, "_latest_release", lambda: release("v99.0.0"))
+    monkeypatch.setattr(updater.sys, "executable", str(gone))
+    for action in (updater.install, updater.relaunch):
+        with pytest.raises(updater.UpdateError, match="moved or renamed"):
+            action()

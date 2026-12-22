@@ -30,6 +30,9 @@ class UpdateError(Exception):
     pass
 
 
+MOVED = "CFOP Coach was moved or renamed while it was open. Close it, open it from where it is now, then update."
+
+
 def parse_version(tag: str) -> tuple[int, ...]:
     parts = tag.lstrip("vV").split(".")
     if not parts or not all(p.isdigit() for p in parts):
@@ -108,11 +111,15 @@ def swap(new: Path, current: Path) -> None:
     old.unlink(missing_ok=True)
     staged = current.with_suffix(".new.exe")
     shutil.copyfile(new, staged)               # same drive as the target, so the renames below are atomic
-    os.replace(current, old)
     try:
-        os.replace(staged, current)
+        os.replace(current, old)
+        try:
+            os.replace(staged, current)
+        except OSError:
+            os.replace(old, current)
+            raise
     except OSError:
-        os.replace(old, current)
+        staged.unlink(missing_ok=True)         # never leave a stray copy next to the program
         raise
 
 
@@ -126,6 +133,8 @@ def install() -> dict:
         asset = next((a for a in rel.get("assets", []) if a.get("name") == ASSET), None)
         if not asset or parse_version(rel["tag_name"]) <= parse_version(VERSION):
             raise UpdateError("You already have the newest version.")
+        if not Path(sys.executable).exists():
+            raise UpdateError(MOVED)
         with tempfile.TemporaryDirectory() as tmp:
             new = _download(rel, asset, Path(tmp))
             verify(new, asset)
@@ -146,6 +155,8 @@ def fresh_env() -> dict:
 
 
 def relaunch() -> None:
+    if not Path(sys.executable).exists():
+        raise UpdateError(MOVED)
     subprocess.Popen([sys.executable], env=fresh_env(), close_fds=True)
 
 

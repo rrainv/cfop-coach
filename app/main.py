@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -581,6 +582,8 @@ def update_restart(request: Request):
     restart = getattr(app.state, "restart", None)
     if not restart or not updater.state["ready"]:
         raise HTTPException(409, "No installed update is waiting.")
+    if not Path(sys.executable).exists():
+        raise HTTPException(409, updater.MOVED)
     import threading
     threading.Timer(0.4, restart).start()           # let this response reach the page first
     return {"restarting": True}
