@@ -37,9 +37,8 @@ PRESETS = {
 }
 BUFFER = {"corner": "C", "edge": "C"}          # default buffers (3-style); override per call with ``method``
 
-_ROT_SEQS = [[], ["x"], ["x2"], ["x'"], ["y"], ["y", "x"], ["y", "x2"], ["y", "x'"], ["y2"], ["y2", "x"], ["y2", "x2"], ["y2", "x'"],
-             ["y'"], ["y'", "x"], ["y'", "x2"], ["y'", "x'"], ["z"], ["z", "y"], ["z", "y2"], ["z", "y'"], ["z'"], ["z'", "y"],
-             ["z'", "y2"], ["z'", "y'"]]
+# every way of holding a cube: each of the six faces brought to the top, then turned about that axis
+_ROT_SEQS = [up + [spin] if spin else up for up in ([], ["x"], ["x2"], ["x'"], ["z"], ["z'"]) for spin in ("", "y", "y2", "y'")]
 
 
 def _centre(c: Cube, n: Vec) -> str:

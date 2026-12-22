@@ -89,3 +89,13 @@ def test_scheme_validation_and_translation():
         Scheme("AAAAAAAAAAAAAAAAAAAAAAAA")
     s = Scheme("BADCEFGHIJKLMNOPQRSTUVWX")
     assert s.to_user("corner", ["A", "B", "Z"][:2]) == ["B", "A"] and s.to_speffz("corner", "B") == "A"
+
+
+def test_every_way_of_holding_the_cube_works():
+    from pipeline.bld import oriented
+    opposite = dict(zip("WYGBRO", "YWBGOR"))
+    holds = [(t, f) for t in "WYGBRO" for f in "WYGBRO" if f not in (t, opposite[t])]
+    assert len(holds) == 24
+    for top, front in holds:
+        c = oriented(Cube.solved(), top, front)
+        assert {p: col for p, n, col in c.stickers if p == n}[(0, 1, 0)] == top
