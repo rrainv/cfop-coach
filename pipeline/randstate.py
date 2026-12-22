@@ -84,7 +84,8 @@ def start_background() -> None:
     _BUILDING.write_text(str(time.time()))
     cmd = [sys.executable, "--build-tables"] if getattr(sys, "frozen", False) else [sys.executable, "-m", "pipeline.randstate"]
     flags = 0x00004000 | 0x08000000 if os.name == "nt" else 0       # BELOW_NORMAL priority, no console window
-    subprocess.Popen(cmd, creationflags=flags, cwd=None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent))
+    env = {**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}      # a one-file child needs its own unpack folder
+    subprocess.Popen(cmd, env=env, creationflags=flags, cwd=None if getattr(sys, "frozen", False) else str(Path(__file__).resolve().parent.parent))
 
 
 def build_with_heartbeat() -> None:

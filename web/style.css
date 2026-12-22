@@ -220,3 +220,4 @@ html[data-vt=case] .modal,html[data-vt=case] .modal-box{animation:none}
 .rate button:nth-child(4),.session-item:nth-child(4){animation-delay:.09s}.session-item:nth-child(n+5){animation-delay:.12s}
 details[open]>:not(summary){animation:enter .2s var(--ease)}
 .clues{margin:6px 0 0;padding-left:18px}.clues li{margin:3px 0}
+#updbar{position:fixed;right:20px;bottom:20px;z-index:65;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px #0007;animation:enter .24s var(--ease)}

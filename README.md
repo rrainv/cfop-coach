@@ -25,3 +25,6 @@ low-priority process (30+ min); until then scrambles are random-move and labelle
 GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3). The PLL/F2L algorithms come from SpeedCubeDB pages fetched for personal
 use (robots.txt: `ai-train=no, use=reference`); this repo is private for that reason. Check their terms before making it public.
 csTimer (GPLv3) was only a source of ideas; no code was copied.
+
+## Updates
+Bump `version.py`, build with `build_desktop.ps1 -OneFile`, publish a release `v<version>` with `CFOPCoach.exe`.

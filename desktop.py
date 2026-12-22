@@ -33,6 +33,7 @@ if "--build-tables" in sys.argv:           # child process used by the frozen ex
 import uvicorn
 import webview
 
+from app import updater
 from app.main import app
 from winchrome import Chrome
 
@@ -61,11 +62,30 @@ def main() -> None:
     chrome.attach(win)
     win.events.shown += chrome.install
 
+    def restart():                              # start the freshly installed exe, then close this one
+        updater.relaunch()
+        win.destroy()
+
+    app.state.restart = restart
+    updater.cleanup_old()
+
     def smoke_test():
         time.sleep(3)
         out = f"title={win.evaluate_js('document.title')} cards={win.evaluate_js(chr(100)+'ocument.querySelectorAll(\'.case-card\').length')}"
         titlebar = win.evaluate_js("!document.getElementById('titlebar').hidden")
-        out += f" titlebar={titlebar} chrome={bool(chrome._old)}"
+        out += f" titlebar={titlebar} chrome={bool(chrome._old)} version={updater.VERSION}"
+        if os.environ.get("CFOP_SMOKE_UPDATE"):          # exercises a real check + install, without restarting
+            try:
+                info = updater.check()
+                out += f" latest={info['latest']} newer={info['newer']}"
+                if info["newer"]:
+                    out += f" installed={updater.install()['ready']}"
+            except updater.UpdateError as e:
+                out += f" update_error={e}"
+        if os.environ.get("CFOP_SMOKE_RESTART") and updater.state["ready"]:
+            open(os.environ["CFOP_SMOKE_OUT"], "w").write(out + " restarting")
+            app.state.restart()
+            return
         print("SMOKE", out)
         if os.environ.get("CFOP_SMOKE_OUT"):          # windowed exe has no console
             open(os.environ["CFOP_SMOKE_OUT"], "w").write(out)

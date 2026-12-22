@@ -20,7 +20,7 @@ from pipeline.triggers import default_triggers
 from pipeline.oll import verify_alg
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
-from . import cstimer, queue, stats as st_mod
+from . import cstimer, queue, stats as st_mod, updater
 from .db import connect, row_to_state
 
 from pipeline.paths import bundle_root, user_dir
@@ -521,6 +521,46 @@ def audit():
                 bad.append({"case": key, "alg": a["alg"], "reason": r.reason})
     return {"algs_checked": total, "failures": bad, "seconds": round(time.time() - t0, 2), "cases": len(CASES),
             "leading_rotations_in_oll_pll": sum(1 for k, c in CASES.items() if not k.startswith("f2l") for a in c["algs"] if a["alg"].split()[0][0] == "y")}
+
+
+# ---------------- updates ----------------
+def _own_page(request: Request) -> None:
+    """A custom header forces a CORS preflight, so another website cannot trigger an install from a browser."""
+    if request.headers.get("x-cfop") != "1":
+        raise HTTPException(403, "not allowed")
+
+
+@app.get("/api/version")
+def version():
+    return {"version": updater.VERSION}
+
+
+@app.get("/api/update/check")
+def update_check():
+    try:
+        return updater.check()
+    except updater.UpdateError as e:
+        raise HTTPException(502, str(e))
+
+
+@app.post("/api/update/install")
+def update_install(request: Request):
+    _own_page(request)
+    try:
+        return updater.install()
+    except updater.UpdateError as e:
+        raise HTTPException(409, str(e))
+
+
+@app.post("/api/update/restart")
+def update_restart(request: Request):
+    _own_page(request)
+    restart = getattr(app.state, "restart", None)
+    if not restart or not updater.state["ready"]:
+        raise HTTPException(409, "No installed update is waiting.")
+    import threading
+    threading.Timer(0.4, restart).start()           # let this response reach the page first
+    return {"restarting": True}
 
 
 # ---------------- interface preferences ----------------

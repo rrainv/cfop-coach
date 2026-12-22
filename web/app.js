@@ -645,6 +645,7 @@ const SETTING_SECTIONS = [
   ['Practice', 'What the daily queue asks of you.', [['new_per_day', 'New cases per day', 'int'], ['daily_goal', 'Daily review goal', 'int']]],
   ['Times', 'Used to rank which case saves you the most time.', [['target_oll', 'OLL target', 'number'], ['target_pll', 'PLL target', 'number'], ['target_f2l', 'F2L pair target', 'number'], ['two_look_oll', 'Two-look OLL time', 'number'], ['two_look_pll', 'Two-look PLL time', 'number'], ['two_look_f2l', 'Unlearned F2L pair time', 'number']]],
   ['Behaviour', 'How the app and the timer act.', [['hold_to_start', 'Hold Space briefly before the timer arms', 'bool'], ['simple_mode', 'Simple mode (hides the Learn section and status line)', 'bool']]]];
+const UPDATE_FIELD = ['auto_update', 'Install new versions automatically', 'bool'];
 const fieldHtml = (cfg, [k, l, t]) => `<div class="field"><label for="set-${k}">${l}</label>${t === 'bool' ? `<input id="set-${k}" type="checkbox" data-k="${k}" ${cfg[k] ? 'checked' : ''}>` : `<input id="set-${k}" data-k="${k}" data-t="${t}" type="number" min="0" step="${t === 'int' ? 1 : 0.1}" value="${cfg[k]}">`}</div>`;
 const section = (title, note, body, id = '') => `<section class="set" ${id ? `id="${id}"` : ''}><header><h2>${title}</h2><p>${note}</p></header><div>${body}</div></section>`;
 const triggerRow = t => `<div class="trow" data-id="${esc(t.id || '')}"><input type="color" class="co" value="${t.color}" aria-label="Colour"><input class="nm" value="${esc(t.name)}" placeholder="Name" maxlength="30" aria-label="Name"><input class="mv" value="${esc(t.moves)}" placeholder="R U R' U" aria-label="Moves"><button class="ghost sm" data-remove>Remove</button></div>`;
@@ -659,6 +660,8 @@ async function renderSettings(jump) {
     ${section('Triggers', 'Move groups that are highlighted in every alg, including your own. The longest match wins.', `<div id="trows">${triggers().map(triggerRow).join('')}</div>
       <div class="row" style="margin-top:10px"><button id="tadd">Add trigger</button><button class="primary" id="tsave">Save triggers</button><div class="grow"></div><button class="ghost" id="treset">Restore built-in triggers</button></div><p class="bad" id="terr"></p>
       <h3>Or paint one from an alg</h3><input id="pfrom" class="mv" style="width:100%" placeholder="Paste or type an alg, for example R U R' U R U2 R'"><div id="spainter"></div>`, 'triggers')}
+    ${section('Updates', 'New versions come from your GitHub releases.', `<div class="field"><span id="upstate">Version <b id="upver"></b><small id="upmsg"></small></span>
+      <span class="row"><button id="upcheck">Check for updates</button><button class="primary" id="upgo" hidden></button></span></div>${fieldHtml(cfg, UPDATE_FIELD)}`, 'updates')}
     ${section('Your data', 'Everything is stored on this computer.', `<div class="field"><span>Backup<small>Progress, solves and triggers in one file</small></span><button id="export">Download</button></div>
       <div class="field"><span>Import<small>A backup from this app, or from the v4 trainer</small></span><button id="import">Choose file</button><input type="file" id="importFile" accept=".json" hidden></div>`)}
   </div>`;
@@ -678,6 +681,7 @@ async function renderSettings(jump) {
     try { saved(await put('/api/triggers', list), 'Triggers saved'); } catch (err) { $('#terr').textContent = err.message; }
   };
   $('#treset').onclick = async () => { if (confirm('Replace your triggers with the built-in ones?')) saved(await api('/api/triggers', { method: 'DELETE' }), 'Built-in triggers restored'); };
+  wireUpdates();
   $('#export').onclick = exportBackup;
   $('#import').onclick = () => $('#importFile').click();
   $('#importFile').onchange = importBackup;
@@ -696,6 +700,49 @@ async function importBackup(e) {
     } else { const r = await post('/api/import/v4', j); toast(`Imported ${r.imported} cases${r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`); }
     [S.user, S.settings] = await Promise.all([api('/api/state'), api('/api/settings')]); setTriggers(await api('/api/triggers')); applySimple(); switchTab('oll');
   } catch (err) { toast('Import failed: ' + err.message); }
+}
+
+// ---------- updates ----------
+const updateCall = path => api('/api/update/' + path, { method: 'POST', headers: { 'x-cfop': '1' } });
+const restartApp = () => updateCall('restart').catch(e => toast(e.message));
+function updateBar(text, action, run) {
+  let bar = $('#updbar');
+  if (!bar) { document.body.insertAdjacentHTML('beforeend', '<div id="updbar" role="status"><span></span><button class="primary sm" data-run></button><button class="ghost sm" data-x>Later</button></div>'); bar = $('#updbar'); }
+  bar.querySelector('span').textContent = text;
+  const go = bar.querySelector('[data-run]'); go.textContent = action; go.hidden = !action; go.onclick = run || null;
+  bar.querySelector('[data-x]').onclick = () => bar.remove();
+}
+async function installUpdate(version) {
+  updateBar(`Downloading version ${version}…`, '', null);
+  const { ready } = await updateCall('install');
+  updateBar(`Version ${ready} is installed.`, 'Restart now', restartApp);
+}
+/** Runs once at start-up and stays quiet unless there is something to say (or the check button asked). */
+async function autoUpdate() {
+  let info;
+  try { info = await api('/api/update/check'); } catch { return; }
+  if (!info.newer || info.ready) return;
+  if (!info.installable) return;
+  if (S.settings.auto_update) installUpdate(info.latest).catch(e => updateBar(e.message, '', null));
+  else updateBar(`Version ${info.latest} is available.`, 'Update', () => installUpdate(info.latest).catch(e => updateBar(e.message, '', null)));
+}
+function wireUpdates() {
+  const msg = $('#upmsg'), go = $('#upgo');
+  const waiting = v => { msg.textContent = `Version ${v} is installed and starts next time.`; go.textContent = 'Restart now'; go.hidden = false; go.disabled = false; go.onclick = restartApp; };
+  const check = async () => {
+    msg.textContent = 'Checking…'; go.hidden = true;
+    try {
+      const i = await api('/api/update/check'); $('#upver').textContent = i.current;
+      if (i.ready) return waiting(i.ready);
+      if (!i.newer) { msg.textContent = 'You have the newest version.'; return; }
+      msg.textContent = i.installable ? `Version ${i.latest} is available.` : `Version ${i.latest} is available. This copy can't update itself.`;
+      if (!i.installable) return;
+      go.textContent = 'Install'; go.hidden = false; go.disabled = false;
+      go.onclick = async () => { go.disabled = true; msg.textContent = 'Downloading…'; try { waiting((await updateCall('install')).ready); } catch (e) { msg.textContent = e.message; go.disabled = false; } };
+    } catch (e) { msg.textContent = e.message; }
+  };
+  api('/api/version').then(v => { $('#upver').textContent = v.version; });
+  $('#upcheck').onclick = check;
 }
 
 // ---------- keyboard help ----------
@@ -747,5 +794,5 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
   const [data, user, settings, trig] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers')]);
   Object.assign(S, { data, user, settings }); setTriggers(trig);
-  window.__S = S; applySimple(); switchTab('oll'); initWindowChrome();
+  window.__S = S; applySimple(); switchTab('oll'); initWindowChrome(); autoUpdate();
 })();
