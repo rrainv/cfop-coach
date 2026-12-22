@@ -82,7 +82,7 @@ const HIST_EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 
 async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSession || 'main') {
   S.histEvent = ev; S.histSession = session;
   const gen = S.gen;
-  const sess = (await api('/api/sessions?event=' + ev)).sessions; if (!sess.find(x => x.name === session)) session = sess[0]?.name || 'main';
+  const sess = (await api('/api/sessions?event=' + ev)).sessions; if (!sess.find(x => x.name === session && x.count)) session = sess.find(x => x.count)?.name || 'main';
   const s = await api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), st = s.stats;
   if (gen !== S.gen) return;
   el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>

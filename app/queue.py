@@ -1,7 +1,8 @@
 """Adaptive scheduling: composite priority and the daily session (pure functions)."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import zlib
+from datetime import datetime, timedelta, timezone
 from fractions import Fraction
 
 TWO_LOOK = {"oll": 4.0, "pll": 4.5, "f2l": 3.0}      # configurable 2-look fallback (s)
@@ -81,6 +82,19 @@ def lineup(states: dict[str, dict]) -> tuple[list[str], list[str]]:
             [k for k in planned if states[k]["status"] == "unseen"])
 
 
+GRADUATE_DAYS, GRADUATE_REPS = 7, 3
+
+
+def graduates(rating: int, stability: float, reps: int) -> bool:
+    """A case being learned becomes known once reviews have gone well enough, often enough, to last a week."""
+    return rating >= 3 and stability >= GRADUATE_DAYS and reps >= GRADUATE_REPS
+
+
+def first_review(key: str, now: datetime) -> datetime:
+    """When to first check a case you only marked as known: one to four weeks out, so they do not all land together."""
+    return now + timedelta(days=7 + zlib.crc32(key.encode()) % 21)
+
+
 def is_due(st: dict, now: datetime) -> bool:
     if not st.get("due"):
         return False
@@ -103,11 +117,12 @@ def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusi
 
     live = {k: s for k, s in states.items() if s["status"] != "suspended"}
     for k, s in sorted(live.items(), key=lambda kv: kv[1]["due"] or ""):
-        if is_due(s, now) and s["status"] not in SHAKY:
+        if is_due(s, now) and s["status"] in KNOWN and s["comfort"] > 2:          # a flagged one is practice, below
             add("overdue", k, "due for review")
     known = {st: known_triggers({k: c for k, c in stage_cases.items() if k.startswith(st + ":")}, states)
              for st in TOTAL}
-    repair = [k for k, s in live.items() if s["status"] in SHAKY or (s["comfort"] <= 2 and s["status"] != "unseen")]
+    repair = [k for k, s in live.items() if (s["status"] in SHAKY or (s["comfort"] <= 2 and s["status"] != "unseen"))
+              and (not s.get("due") or is_due(s, now))]
     repair.sort(key=lambda k: -priority(k.split(":")[0], stage_cases[k], states[k], known[k.split(":")[0]]))
     for k in repair:
         s = states[k]

@@ -22,7 +22,12 @@ export function startTimer(el) {
 }
 // Leaving a view stops its timers, removes its key handlers and marks in-flight loads as stale.
 export const cancelTimers = () => { S.gen++; S.scope.abort(); S.scope = new AbortController(); [...S.timers].forEach(h => h.stop()); S.mounted?.destroy(); S.mounted = null; };
-export const onViewKey = fn => document.addEventListener('keydown', e => { if (!blocked()) fn(e); }, { signal: S.scope.signal });     // quiet behind dialogs
+// quiet behind dialogs; the returned function removes the handler, for a screen that redraws itself
+export const onViewKey = fn => {
+  const handler = e => { if (!blocked()) fn(e); };
+  document.addEventListener('keydown', handler, { signal: S.scope.signal });
+  return () => document.removeEventListener('keydown', handler);
+};
 export const head = (title, right = '') => `<div class="head"><h1>${title}</h1><div class="grow"></div>${right}</div>`;
 
 export function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }

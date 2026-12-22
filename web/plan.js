@@ -21,7 +21,7 @@ function row(key, stageNo) {
     <b>${esc(name)}</b>${S.plan.learning.includes(key) ? '<i class="tag">learning</i>' : S.plan.next.includes(key) ? '<i class="tag next">next</i>' : '<i></i>'}<div class="body">${chunksHtml(a)}</div>
     <span class="status"><span class="dot st-${st.status}"></span>${esc(st.status)}</span>
     <span class="acts">
-      <button class="ghost sm" data-next title="Learn this before every other new case">Next up</button>
+      ${st.status === 'unseen' ? '<button class="ghost sm" data-next title="Learn this before every other new case">Next up</button>' : ''}
       <button class="ghost sm" data-by="-1" aria-label="Move ${esc(name)} up">↑</button>
       <button class="ghost sm" data-by="1" aria-label="Move ${esc(name)} down">↓</button>
       <select data-to aria-label="Move ${esc(name)} to another stage">${S.plan.stages.map((s, i) => `<option value="${i}" ${i === stageNo ? 'selected' : ''}>Stage ${i + 1}</option>`).join('')}</select>

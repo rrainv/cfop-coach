@@ -36,13 +36,13 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null) {
     const timer = startTimer($('#qclock')); let answered = false;
     const AUFS = [['', 'none'], ['U', 'U'], ["U'", "U'"], ['U2', 'U2']];
     const needed = ['', "U'", 'U2', 'U'][rot];        // diagram shows k clockwise U turns, so undo them
-    let stage2 = false, caseOk = false, recogMs = 0, caseChoice = null;
+    let off, stage2 = false, caseOk = false, recogMs = 0, caseChoice = null;
     const finalize = async (aufOk) => {
       const ok = caseOk && aufOk; done++; ok ? (right++, streak++) : (streak = 0);
       S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating: !caseOk ? 1 : !aufOk ? 2 : (recogMs < 1500 ? 4 : 3), recog_ms: recogMs, auf_ok: aufOk ? 1 : 0, confused_with: caseOk ? null : caseChoice });
       $('#qres').hidden = false;
       $('#qres').innerHTML = `${caseOk ? '✓ Case correct' : '✗ It was ' + esc(caseLabel(stage, c))} in ${(recogMs / 1000).toFixed(2)} s${withAuf && caseOk ? (aufOk ? ' · ✓ AUF correct' : ` · ✗ AUF was ${needed || 'none'}`) : ''}<div>${chunksHtml(a)}</div><div class="muted">${esc(recognition(stage, c, a).spot)} ${esc(recognition(stage, c, a).apart)}</div><button class="primary" id="qnext">Next (Space)</button>`;
-      applyFocus($('#qres')); $('#qnext').onclick = () => { document.removeEventListener('keydown', onKey); next(); };
+      applyFocus($('#qres')); $('#qnext').onclick = () => { off(); next(); };
       answered = true;
     };
     const answer = async id => {
@@ -59,15 +59,15 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null) {
       await finalize(true);
     };
     const onKey = e => {
-      if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); cancelTimers(); return switchTab(S.tab); }
-      if (answered && !stage2) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); document.removeEventListener('keydown', onKey); next(); } return; }
+      if (e.key === 'Escape') { off(); cancelTimers(); return switchTab(S.tab); }
+      if (answered && !stage2) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); off(); next(); } return; }
       const i = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'asdf'.indexOf(e.key.toLowerCase());
       if (stage2) { if (i >= 0 && AUFS[i]) { $('#qauf')?.remove(); $('#qa')?.remove(); answer(AUFS[i][0]); } return; }
       if (i >= 0 && choices[i]) answer(choices[i].id);
     };
-    onViewKey(onKey);
+    off = onViewKey(onKey);
     $('#qch').onclick = e => e.target.dataset.id && answer(e.target.dataset.id);
-    $('#qquit').onclick = () => { document.removeEventListener('keydown', onKey); cancelTimers(); switchTab(S.tab); };
+    $('#qquit').onclick = () => { off(); cancelTimers(); switchTab(S.tab); };
   };
   next();
 }
@@ -103,8 +103,10 @@ export function startDrill(items) {
     if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('#hint'); if (h) h.insertAdjacentHTML('afterend', `<details class="muted"><summary>Physical cube scramble</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
     const reveal = () => { $('#reveal').hidden = false; $('#reveal').innerHTML = `<b>${stage.toUpperCase()} ${esc(c.id)}</b> ${esc(c.group)}<div>${chunksHtml(a)}</div><div class="muted">${(stage === 'oll' || stage === 'pll') && !physical ? `Top turn to reach the diagram angle: ${['none', "U'", 'U2', 'U'][rot]}` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}</div>`; applyFocus($('#reveal')); appear($('#reveal')); };
     if (study) reveal();
+    let off, rated = false;
     const finish = async rating => {
-      document.removeEventListener('keydown', onKey);
+      if (rated) return;                 // a second key or click while saving
+      rated = true; off();
       S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: recog, exec_ms: exec, total_ms: recog + exec });
       if (gen !== S.gen) return;
       idx++; done++; step();
@@ -116,12 +118,12 @@ export function startDrill(items) {
         else if (phase === 0) { recog = timer.stop(); phase = 1; startClock(); $('#hint').textContent = 'Execute… Space when finished'; reveal(); }
         else if (phase === 1) { exec = timer.stop(); phase = 2; $('#rate').hidden = false; $('#hint').textContent = `Recog ${(recog / 1000).toFixed(2)}s · Exec ${(exec / 1000).toFixed(2)}s — rate 1–4`; } }
       else if (phase === 2 && '1234'.includes(e.key) && e.key) finish(+e.key);
-      else if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); cancelTimers(); switchTab(S.tab); }
+      else if (e.key === 'Escape') { off(); cancelTimers(); switchTab(S.tab); }
     };
-    onViewKey(onKey);
+    off = onViewKey(onKey);
     $('#rate').onclick = e => e.target.dataset.r && finish(+e.target.dataset.r);
-    $('#skip').onclick = () => { document.removeEventListener('keydown', onKey); [...S.timers].forEach(h => h.stop()); idx++; step(); };
-    $('#quit').onclick = () => { document.removeEventListener('keydown', onKey); cancelTimers(); switchTab(S.tab); };
+    $('#skip').onclick = () => { off(); [...S.timers].forEach(h => h.stop()); idx++; step(); };
+    $('#quit').onclick = () => { off(); cancelTimers(); switchTab(S.tab); };
   };
   step();
 }

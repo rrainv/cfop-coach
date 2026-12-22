@@ -82,13 +82,13 @@ async function bldMemo() {
       <div class="row"><button class="primary" id="mchk">Check</button><button id="mrev">Reveal memo</button><button class="ghost" id="mmoves">Show the moves</button></div><div id="mres"></div><div id="msol"></div></div><div id="mtools" class="tools"></div></div>`;
   mountConditions($('#mcond'), () => { cancelTimers(); bldMemo(); });
   const tools = mountTools($('#mtools'), 'bld-memo', ['picture']); tools.update(sc.scramble, 'BLD');
-  const clock = $('#mclock'); let t = null, ms = 0;
+  const clock = $('#mclock'); let t = null, ms = 0, off;
   const key = e => { if (e.code === 'Space' && !e.repeat && !e.target.matches?.('input,select,textarea')) { e.preventDefault(); advance(); } };
   const advance = () => {
     if (!t) { t = startTimer(clock); $('#mdone').textContent = 'Done memorising (Space)'; return; }
-    ms = t.stop(); $('#mphase').hidden = true; $('#mcheck').hidden = false; clock.textContent = (ms / 1000).toFixed(2); $('#mc').focus(); document.removeEventListener('keydown', key);
+    ms = t.stop(); $('#mphase').hidden = true; $('#mcheck').hidden = false; clock.textContent = (ms / 1000).toFixed(2); $('#mc').focus(); off();
   };
-  onViewKey(key);
+  off = onViewKey(key);
   $('#mdone').onclick = e => { e.target.blur(); advance(); };
   $('#mnew').onclick = () => { cancelTimers(); bldMemo(); };
   const show = (m, words = {}) => `<div class="memo"><div>Corners: ${m.corner_pairs.map(p => pairChip(p, words)).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div>
@@ -213,12 +213,13 @@ async function bldPairs() {
       <div class="muted" id="phint">Think of your image, then press Space</div><div class="rate" id="prate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}">${k} ${l}</button>`).join('')}</div>
       <p><button id="pquit">End</button></p></div>`;
     const t0 = performance.now();
-    const rate = async r => { document.removeEventListener('keydown', onKey); const w = $('#pw').value; if (w !== p.word) await put('/api/bld/word/' + p.pair, { word: w }); await post('/api/review', { stage: 'bld', case_id: p.pair, rating: r, total_ms: performance.now() - t0 }); i++; step(); };
+    let off, rated = false;
+    const rate = async r => { if (rated) return; rated = true; off(); const w = $('#pw').value; if (w !== p.word) await put('/api/bld/word/' + p.pair, { word: w }); await post('/api/review', { stage: 'bld', case_id: p.pair, rating: r, total_ms: performance.now() - t0 }); i++; step(); };
     const onKey = e => { if (e.target.matches?.('input')) { if (e.key === 'Escape') e.target.blur(); return; }
       if (e.key === ' ' && !revealed) { e.preventDefault(); revealed = true; $('#prev').hidden = false; $('#prate').hidden = false; $('#phint').textContent = 'Rate 1–4'; }
-      else if (revealed && '1234'.includes(e.key) && e.key) rate(+e.key); else if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); renderBld('pairs'); } };
-    onViewKey(onKey);
-    $('#prate').onclick = e => e.target.dataset.r && rate(+e.target.dataset.r); $('#pquit').onclick = () => { document.removeEventListener('keydown', onKey); renderBld('memo'); };
+      else if (revealed && '1234'.includes(e.key) && e.key) rate(+e.key); else if (e.key === 'Escape') { off(); renderBld('pairs'); } };
+    off = onViewKey(onKey);
+    $('#prate').onclick = e => e.target.dataset.r && rate(+e.target.dataset.r); $('#pquit').onclick = () => { off(); renderBld('memo'); };
   };
   step();
 }

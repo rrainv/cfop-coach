@@ -70,10 +70,13 @@ def _ensure(key: str) -> None:
 def _states() -> dict[str, dict]:
     for k in CASES:
         _ensure(k)
+    for r in con.execute("SELECT stage,case_id FROM case_state WHERE due IS NULL AND status IN ('comfortable','mastered')").fetchall():
+        due = queue.first_review(f"{r['stage']}:{r['case_id']}", _now()).isoformat()
+        con.execute("UPDATE case_state SET due=? WHERE stage=? AND case_id=?", (due, r["stage"], r["case_id"]))
     con.commit()
     states = {f"{r['stage']}:{r['case_id']}": _with_slots(row_to_state(r)) for r in con.execute("SELECT * FROM case_state")
               if f"{r['stage']}:{r['case_id']}" in CASES}
-    plan_mod.place(_plan(), states)
+    plan_mod.place(_plan(states), states)
     return states
 
 
@@ -104,9 +107,12 @@ def _state_of(stage: str, case_id: str) -> dict:
     return _with_slots(row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()))
 
 
-def _plan() -> list[dict]:
+def _plan(states: dict | None = None) -> list[dict]:
+    """The plan as you see it: the saved or default order, plus any case outside it that you do not know."""
     r = con.execute("SELECT value FROM settings WHERE key='study_plan'").fetchone()
-    return plan_mod.current(json.loads(r["value"]) if r else None)
+    states = _states() if states is None else states
+    unknown = [k for k in CASES if k in states and states[k]["status"] not in queue.KNOWN | {"suspended"}]
+    return plan_mod.current(json.loads(r["value"]) if r else None, unknown)
 
 
 def _key(stage: str, case_id: str) -> str:
@@ -137,14 +143,20 @@ def set_state(stage: str, case_id: str, body: dict = Body(...)):
         if body["status"] not in STATUSES:
             raise HTTPException(422, "bad status")
         sets.append("status=?"); vals.append(body["status"])
-        # demotion / re-entry: make sure the case has an FSRS card so it is scheduled right away
-        if body["status"] in queue.SHAKY | {"unseen"}:
+        due = con.execute("SELECT due FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()["due"]
+        if body["status"] in queue.SHAKY:                               # practise it now
             sets.append("due=?"); vals.append(_now().isoformat())
+        elif body["status"] == "unseen":                                # not learned: nothing to schedule
+            sets.append("due=?"); vals.append(None); sets.append("fsrs_json=?"); vals.append(None)
+        elif body["status"] in queue.KNOWN and not (due and datetime.fromisoformat(due) > _now()):
+            sets.append("due=?"); vals.append(queue.first_review(key, _now()).isoformat())
     if "comfort" in body:
         c = int(body["comfort"])
         if not 1 <= c <= 5:
             raise HTTPException(422, "comfort 1..5")
         sets.append("comfort=?"); vals.append(c)
+        if c <= 2 and "status" not in body:                             # flagged: practise it now
+            sets.append("due=?"); vals.append(_now().isoformat())
     if "active_alg" in body:
         sets.append("active_alg=?"); vals.append(int(body["active_alg"]))
     if sets:
@@ -172,8 +184,11 @@ def review(body: dict = Body(...)):
     status = row["status"]
     if rating == Rating.Again and status in queue.KNOWN:
         status = "shaky"
-    elif status in ("unseen",):
-        status = "learning"
+    else:
+        if status == "unseen":
+            status = "learning"
+        if status in queue.SHAKY and queue.graduates(int(rating), card.stability or 0, row["reps"] + 1):
+            status = "comfortable"
     con.execute("UPDATE case_state SET fsrs_json=?, due=?, reps=reps+1, lapses=?, telemetry=?, status=?, updated=? "
                 "WHERE stage=? AND case_id=?",
                 (json.dumps(card.to_dict(), default=str), card.due.isoformat(), lapses, json.dumps(tel), status,
@@ -221,7 +236,8 @@ def session(new_n: int | None = None):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas")
+ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written these; later ones may be missing
 
 
 # ---------------- coach ----------------
@@ -352,15 +368,22 @@ def export_all():
 def import_backup(body: dict = Body(...)):
     if body.get("format") != "cfop-coach-backup":
         raise HTTPException(422, "not a CFOP Coach backup")
+    if not all(isinstance(body.get(t), list) for t in ALWAYS_IN_A_BACKUP):
+        raise HTTPException(422, "this backup is incomplete; nothing was changed")
+    tables = [t for t in BACKUP_TABLES if isinstance(body.get(t), list)]        # one an older file lacks is left alone
+    for t in tables:
+        known = {r["name"] for r in con.execute(f"PRAGMA table_info({t})")}
+        if not all(isinstance(r, dict) and r and set(r) <= known for r in body[t]):
+            raise HTTPException(422, f"this backup has rows that do not fit the {t} table; nothing was changed")
     counts = {}
     with con:
-        for t in BACKUP_TABLES:
-            rows = body.get(t, [])
+        for t in tables:
             con.execute(f"DELETE FROM {t}")
-            for r in rows:
+            for r in body[t]:
                 cols = ",".join(r)
                 con.execute(f"INSERT INTO {t}({cols}) VALUES({','.join('?' * len(r))})", list(r.values()))
-            counts[t] = len(rows)
+            counts[t] = len(body[t])
+    queue.configure(_settings())
     return counts
 
 
@@ -768,7 +791,7 @@ def get_plan():
 @app.put("/api/plan")
 def put_plan(body: dict = Body(...)):
     try:
-        stages = plan_mod.check(body.get("stages") or [])
+        stages = plan_mod.check(body.get("stages") or [], CASES)
     except ValueError as e:
         raise HTTPException(422, str(e))
     with con:
@@ -1054,19 +1077,21 @@ def bld_check(body: dict = Body(...)):
     m = bld_mod.memo_for(bld_mod.bld_cube(body["scramble"], cfg["top"], cfg["front"]), cfg["top"], cfg["front"], buffers=cfg["buffers"])
     u = cfg["scheme"].memo_to_user(m)
     out = {}
+    cube = bld_mod.bld_cube(body["scramble"], cfg["top"], cfg["front"])
     for kind, want in (("corners", u["corners"]), ("edges", u["edges"])):
-        got = _letters(body.get(kind, ""))
-        fixes = u[kind[:-1] + "_fixes"]
-        if len(got) > len(want) and got[:len(want)] == want and fixes:          # twists and flips written as letters
-            done = bld_mod.trace(bld_mod.bld_cube(body["scramble"], cfg["top"], cfg["front"]), kind[:-1],
-                                 [cfg["scheme"].to_speffz(kind[:-1], x) for x in got if x in (cfg["scheme"].corners if kind == "corners" else cfg["scheme"].edges)],
-                                 cfg["buffers"], cfg["top"], cfg["front"])
-            if done["wrong"] is None and done["state"] == "done" and len(got) == len(want) + 2 * len(fixes):
-                want = got
-        bad = next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), None)
-        if bad is None and len(got) != len(want):
-            bad = min(len(got), len(want))
-        out[kind] = {"correct": got == want, "first_error": bad, "expected": want, "given": got}
+        got, one = _letters(body.get(kind, "")), kind[:-1]
+        letters = cfg["scheme"].corners if one == "corner" else cfg["scheme"].edges
+        def follow(memo):                  # where this memo leaves the pieces; a letter that does not exist is just wrong
+            usable = next((i for i, x in enumerate(memo) if x not in letters), len(memo))
+            done = bld_mod.trace(cube, one, [cfg["scheme"].to_speffz(one, x) for x in memo[:usable]], cfg["buffers"], cfg["top"], cfg["front"])
+            if done["wrong"] is None and usable < len(memo):
+                done["wrong"] = usable
+            return done
+        mine, ref = follow(got), follow(want)
+        # any cycle break is fine: all solved, or only what the memo lists apart (twists, flips) is left
+        ok = got == want or (mine["wrong"] is None and (mine["state"] == "done" or (mine["state"], mine["next"]) == (ref["state"], ref["next"])))
+        bad = None if ok else (mine["wrong"] if mine["wrong"] is not None else len(got))
+        out[kind] = {"correct": ok, "first_error": bad, "expected": want, "given": got}
     out["twists_flips"] = {"corner_twists": u["corner_twists"], "edge_flips": u["edge_flips"], "parity": m.parity}
     out["all_correct"] = out["corners"]["correct"] and out["edges"]["correct"]
     return out

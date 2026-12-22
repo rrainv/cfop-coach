@@ -247,11 +247,11 @@ def test_the_default_plan_starts_with_pll_then_easy_wide_sunes():
     assert states["oll:7"]["tier"] == 2 and states["pll:Gc"]["tier"] == 1
 
 
-def test_a_case_you_do_not_know_outside_the_plan_joins_the_first_oll_stage():
+def test_a_case_you_do_not_know_outside_the_plan_joins_the_end_of_the_first_oll_stage():
     before = _tiers()
     assert c.get("/api/state").json()["oll:45"]["tier"] == 0
     r = c.put("/api/state/oll/45", json={"status": "unseen"}).json()
-    assert r["tier"] == 2 and r["rank"] < c.get("/api/state").json()["oll:7"]["rank"]
+    assert r["tier"] == 2 and r["rank"] > c.get("/api/state").json()["oll:35"]["rank"]
     assert _tiers()[0]["cases"] == before[0]["cases"] - 1 and _tiers()[2]["cases"] == before[2]["cases"] + 1
     assert c.put("/api/state/oll/45", json={"status": "comfortable"}).json()["tier"] == 0
 

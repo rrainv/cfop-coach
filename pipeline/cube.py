@@ -157,13 +157,16 @@ class Cube:
         face = {(0, -1, 0): "W", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "O", (-1, 0, 0): "R"}
         return all(c == face[n] for p, n, c in s.stickers if p[1] <= 0)
 
+    def held(self) -> "Cube":
+        """The same cube turned as you hold it: yellow up, green front."""
+        s = self.normalised()
+        table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
+        return s.apply(table[s._centre_normal("G")])
+
     def view27(self) -> str:
         """U, F, R faces (9 colours each) with yellow up / green front. Faces read as seen from outside:
         U rows back->front, F and R rows top->bottom; F cols left->right, R cols front->back."""
-        s = self.normalised()
-        table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
-        s = s.apply(table[s._centre_normal("G")])
-        m = {(p, n): c for p, n, c in s.stickers}
+        m = {(p, n): c for p, n, c in self.held().stickers}
         out = ""
         for z in (-1, 0, 1):
             out += "".join(m[((x, 1, z), (0, 1, 0))] for x in (-1, 0, 1))
@@ -192,10 +195,7 @@ class Cube:
 
     def back_left(self) -> str:
         """U-layer side stickers the 27-view cannot see: Back (x=-1..1) then Left (z=-1..1)."""
-        s = self.normalised()
-        table = {(0, 0, 1): [], (-1, 0, 0): ["y'"], (1, 0, 0): ["y"], (0, 0, -1): ["y2"]}
-        s = s.apply(table[s._centre_normal("G")])
-        m = {(p, n): c for p, n, c in s.stickers}
+        m = {(p, n): c for p, n, c in self.held().stickers}
         return ("".join(m[((x, 1, -1), (0, 0, -1))] for x in (-1, 0, 1))
                 + "".join(m[((-1, 1, z), (-1, 0, 0))] for z in (-1, 0, 1)))
 

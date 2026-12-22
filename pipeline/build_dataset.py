@@ -69,6 +69,40 @@ def add_recognition(oll: list[dict], pll: list[dict], f2l: list[dict]) -> None:
         c["slots"] = build_slots(c["setup"], c["algs"])
 
 
+_TURNS = ("", "U", "U2", "U'")
+
+
+def _turned(cube: Cube, move: str) -> Cube:
+    return cube.apply(move) if move else cube
+
+
+def _turns_that_solve(picture: Cube, alg: str) -> list[tuple[str, str]]:
+    """(turn before, turn after) with which ``alg`` solves the cube exactly as it is held in the picture."""
+    return [(pre, post) for pre in _TURNS for post in _TURNS
+            if _turned(_turned(picture, pre).apply(alg).held(), post).is_solved()]   # held(): an alg may end rotated
+
+
+def _pll_picture(setup: str, angle: int, pre_auf: str, alg: str) -> Cube:
+    """The case drawn so that its default alg starts at once, green front."""
+    tries = [(angle, pre_auf)] + [(k, t) for k in range(4) for t in _TURNS]
+    for k, t in tries:
+        picture = _turned(_conj(setup, k), t).held()
+        if any(pre == "" for pre, _ in _turns_that_solve(picture, alg)):
+            return picture
+    raise SystemExit(f"no picture for {setup}: {alg}")
+
+
+def _setup_for(setup: str, picture: Cube) -> str:
+    """The case's setup with whatever turns make it produce the picture."""
+    tries = [(y, before, after) for y in ("", "y", "y2", "y'") for before in _TURNS for after in _TURNS]
+    for y, before, after in sorted(tries, key=lambda t: sum(map(bool, t))):
+        moves = " ".join(m for m in (before, setup, after, y) if m)
+        p = Cube.solved().apply(moves).held()
+        if (p.view27(), p.back_left()) == (picture.view27(), picture.back_left()):
+            return moves
+    raise SystemExit(f"no setup for the picture of {setup}")
+
+
 def build_pll(text: str) -> list[dict]:
     out = []
     for rc in parse_page(text):
@@ -84,8 +118,10 @@ def build_pll(text: str) -> list[dict]:
                          "chunks": chunks, "triggers": trig, **_metrics(r.alg)})
         w = pll_orbit_weight(rc.setup)
         d = algs[0]
-        state = _conj(rc.setup, d["angle"]).apply(d["pre_auf"] or [])
-        out.append({"id": rc.name, "view": state.view27(), "bl": state.back_left(), "name": rc.name, "stage": "pll", "group": rc.subgroup, "setup": rc.setup,
+        state = _pll_picture(rc.setup, d["angle"], d["pre_auf"], d["alg"])
+        for a in algs:                              # turns are told from the picture, not from the solver's own angle
+            a["pre_auf"], a["post_auf"] = min(_turns_that_solve(state, a["alg"]), key=lambda t: (bool(t[0]), bool(t[1])))
+        out.append({"id": rc.name, "fixed_setup": _setup_for(rc.setup, state), "view": state.view27(), "bl": state.back_left(), "name": rc.name, "stage": "pll", "group": rc.subgroup, "setup": rc.setup,
                     "fingerprint": pll_fingerprint(Cube.solved().apply(rc.setup)), "prob": str(w),
                     "weight": int(w * 288 / 4), "scdb_url": f"https://speedcubedb.com/a/3x3/PLL/{rc.name}",
                     "algs": algs})
