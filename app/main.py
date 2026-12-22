@@ -14,7 +14,9 @@ from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
+from pipeline import bld_moves
 from pipeline.bld_scramble import RANGES, conditioned
+from pipeline.slots import slot_of_turn
 from pipeline.cube import Cube, parse_moves
 from pipeline.triggers import default_triggers
 from pipeline.oll import verify_alg
@@ -62,12 +64,24 @@ def _states() -> dict[str, dict]:
     for k in CASES:
         _ensure(k)
     con.commit()
-    return {f"{r['stage']}:{r['case_id']}": row_to_state(r) for r in con.execute("SELECT * FROM case_state")
+    return {f"{r['stage']}:{r['case_id']}": _with_slots(row_to_state(r)) for r in con.execute("SELECT * FROM case_state")
             if f"{r['stage']}:{r['case_id']}" in CASES}
 
 
+def _with_slots(st: dict) -> dict:
+    """Add which slot each of your own F2L algs solves."""
+    if st["stage"] == "f2l" and st["custom_algs"]:
+        case = CASES.get(f"f2l:{st['case_id']}")
+        if case:
+            st["custom_slots"] = []
+            for alg in st["custom_algs"]:
+                r = verify_f2l_alg(case["setup"], alg)
+                st["custom_slots"].append(slot_of_turn(r.angle) if r.ok else None)
+    return st
+
+
 def _state_of(stage: str, case_id: str) -> dict:
-    return row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone())
+    return _with_slots(row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()))
 
 
 def _key(stage: str, case_id: str) -> str:
@@ -286,7 +300,7 @@ def cross_solve(scramble: str, face: str = "D"):
 
 
 @app.get("/api/scramble")
-def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None, pll: str | None = None):
+def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None, pll: str | None = None, turn: int | None = None):
     """3x3/3bld: random-state when the two-phase tables are ready, else random-move (flagged).
     oll/pll/f2l/ll: case-targeted scrambles from the verified catalogue (random weighted case if none given)."""
     import random
@@ -298,7 +312,7 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
         elif event == "pll":
             r = sc.pll_scramble(case or sc.weighted_case("pll", rng), rng)
         elif event == "f2l":
-            r = sc.f2l_scramble(case or sc.weighted_case("f2l", rng), rng)
+            r = sc.f2l_scramble(case or sc.weighted_case("f2l", rng), rng, turn)
         elif event == "ll":
             r = sc.ll_scramble(oll or sc.weighted_case("oll", rng), pll or sc.weighted_case("pll", rng), rng)
         else:
@@ -676,6 +690,41 @@ def bld_scramble(request: Request):
     except ValueError as e:
         raise HTTPException(422, str(e))
     return {"event": "3bld", **r}
+
+
+# ---------------- BLD execution moves ----------------
+def _moves_method() -> str | None:
+    """The tables are for white top / green front with the standard Old Pochmann or M2 buffers."""
+    cfg = _bld_cfg()
+    if (cfg["top"], cfg["front"]) != ("W", "G"):
+        return None
+    return next((m for m, b in bld_moves.BUFFERS.items() if b == cfg["buffers"]), None)
+
+
+@app.get("/api/bld/table")
+def bld_table(method: str = "m2"):
+    if method not in bld_moves.BUFFERS:
+        raise HTTPException(422, "method op|m2")
+    cfg, t, names = _bld_cfg(), bld_moves.tables(method), bld_mod.piece_names()
+    rows = {kind: [{"letter": cfg["scheme"].to_user(kind, [x])[0], "piece": names[kind][x], **t[kind][x]} for x in sorted(t[kind])]
+            for kind in ("corner", "edge")}
+    return {"method": method, "parity": t["parity"], **rows,
+            "buffers": {k: cfg["scheme"].to_user(k, [v])[0] for k, v in t["buffers"].items()}}
+
+
+@app.get("/api/bld/solution")
+def bld_solution(scramble: str):
+    method = _moves_method()
+    if not method:
+        raise HTTPException(409, "Move tables cover white top, green front with the Old Pochmann or M2 preset buffers.")
+    cfg = _bld_cfg()
+    m = bld_mod.memo_for(bld_mod.bld_cube(_moves_only(scramble)), buffers=cfg["buffers"])
+    out = bld_moves.steps(m, method)
+    for step in out:
+        if step["kind"] != "parity":
+            for key in ("letter", "as"):
+                step[key] = cfg["scheme"].to_user(step["kind"], [step[key]])[0]
+    return {"method": method, "steps": out, "flips": len(m.edge_flips), "twists": len(m.corner_twists)}
 
 
 # ---------------- timer tools ----------------

@@ -61,22 +61,26 @@ export function viewSvg(view, size = 96, topOnly = false) {
 
 // ---- PLL / F2L top-down: U face with its side strips. `view` = U,F,R (27), `bl` = Back(3) + Left(3) of the U layer.
 // `layers` = how many rows of the Front / Right faces to unfold (1 for PLL, 3 for F2L so slot pieces stay visible).
-export function topSvg(view, bl, size = 84, layers = 1) {
-  return memo(`t|${view}|${bl}|${size}|${layers}`, () => {
+export function topSvg(view, bl, size = 84, layers = 1, sides = '') {
+  return memo(`t|${view}|${bl}|${size}|${layers}|${sides}`, () => {
     const pad = 12, cell = 24, gap = 2, sh = 7, grid = 3 * cell + 2 * gap, els = [];
-    const extra = (layers - 1) * (sh + 1.5), total = pad * 2 + grid + extra;
+    const extra = (layers - 1) * (sh + 1.5), lead = sides ? extra : 0, total = pad * 2 + grid + extra + lead;
+    // `sides` = Back(9) + Left(9), rows top->bottom: unfold them upwards and leftwards too, so back slots are visible
     const R = (x, y, w, h, c, r = 2.5) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${COL(c)}" stroke="var(--tile-stroke)"/>`;
     const U = view.slice(0, 9), F = view.slice(9, 18), Rt = view.slice(18, 27), edge = pad + grid + 2;
     for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) els.push(R(pad + x * (cell + gap), pad + z * (cell + gap), cell, cell, U[z * 3 + x]));
     for (let i = 0; i < 3; i++) {
       const o = pad + i * (cell + gap) + 1;
-      els.push(R(o, pad - sh - 2, cell - 2, sh, bl[i], 1.5));
-      els.push(R(pad - sh - 2, o, sh, cell - 2, bl[3 + i], 1.5));
+      if (!sides) { els.push(R(o, pad - sh - 2, cell - 2, sh, bl[i], 1.5)); els.push(R(pad - sh - 2, o, sh, cell - 2, bl[3 + i], 1.5)); }
+      else for (let row = 0; row < layers; row++) {
+        els.push(R(o, pad - sh - 2 - row * (sh + 1.5), cell - 2, sh, sides[row * 3 + i], 1.5));
+        els.push(R(pad - sh - 2 - row * (sh + 1.5), o, sh, cell - 2, sides[9 + row * 3 + i], 1.5));
+      }
       for (let row = 0; row < layers; row++) {
         els.push(R(o, edge + row * (sh + 1.5), cell - 2, sh, F[row * 3 + i], 1.5));
         els.push(R(edge + row * (sh + 1.5), o, sh, cell - 2, Rt[row * 3 + (2 - i)], 1.5));   // view's R columns run front -> back
       }
     }
-    return `<svg width="${size}" height="${size}" viewBox="0 0 ${total} ${total}">${els.join('')}</svg>`;
+    return `<svg width="${size}" height="${size}" viewBox="${-lead} ${-lead} ${total} ${total}">${els.join('')}</svg>`;
   });
 }

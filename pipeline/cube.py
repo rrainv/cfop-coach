@@ -223,3 +223,9 @@ class Cube:
                  + [((x, y, 1), (0, 0, 1)) for y in d for x in r] + [((x, -1, z), (0, -1, 0)) for z in d for x in r]
                  + [((-1, y, z), (-1, 0, 0)) for y in d for z in r] + [((x, y, -1), (0, 0, -1)) for y in d for x in d])
         return cls([(p, n, colours[ch]) for (p, n), ch in zip(order, facelets)])
+
+    def back_left_full(self) -> str:
+        """All three layers of Back (rows top->bottom, x=-1..1) then Left (z=-1..1), for unfolded F2L diagrams."""
+        net = self.net()
+        back, left = net["B"], net["L"]                      # net reads each face as seen from outside
+        return "".join(back[r * 3:r * 3 + 3][::-1] for r in range(3)) + left

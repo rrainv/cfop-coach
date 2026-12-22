@@ -1,0 +1,368 @@
+{
+ "op": {
+  "corner": {
+   "B": {
+    "setup": "R D' F'",
+    "alg": "R D' F' F R U' R' U' R U R' F' R U R' U' R' F R F' F D R'"
+   },
+   "C": {
+    "setup": "",
+    "alg": "F R U' R' U' R U R' F' R U R' U' R' F R F'"
+   },
+   "D": {
+    "setup": "F R' F'",
+    "alg": "F R' F' F R U' R' U' R U R' F' R U R' U' R' F R F' F R F'"
+   },
+   "F": {
+    "setup": "F",
+    "alg": "F F R U' R' U' R U R' F' R U R' U' R' F R F' F'"
+   },
+   "G": {
+    "setup": "D R",
+    "alg": "D R F R U' R' U' R U R' F' R U R' U' R' F R F' R' D'"
+   },
+   "H": {
+    "setup": "D2 F'",
+    "alg": "D2 F' F R U' R' U' R U R' F' R U R' U' R' F R F' F D2"
+   },
+   "I": {
+    "setup": "F2 R",
+    "alg": "F2 R F R U' R' U' R U R' F' R U R' U' R' F R F' R' F2"
+   },
+   "J": {
+    "setup": "F R",
+    "alg": "F R F R U' R' U' R U R' F' R U R' U' R' F R F' R' F'"
+   },
+   "K": {
+    "setup": "R",
+    "alg": "R F R U' R' U' R U R' F' R U R' U' R' F R F' R'"
+   },
+   "L": {
+    "setup": "D F'",
+    "alg": "D F' F R U' R' U' R U R' F' R U R' U' R' F R F' F D'"
+   },
+   "M": {
+    "setup": "R' F'",
+    "alg": "R' F' F R U' R' U' R U R' F' R U R' U' R' F R F' F R"
+   },
+   "N": {
+    "setup": "R2 F'",
+    "alg": "R2 F' F R U' R' U' R U R' F' R U R' U' R' F R F' F R2"
+   },
+   "O": {
+    "setup": "R F'",
+    "alg": "R F' F R U' R' U' R U R' F' R U R' U' R' F R F' F R'"
+   },
+   "P": {
+    "setup": "F'",
+    "alg": "F' F R U' R' U' R U R' F' R U R' U' R' F R F' F"
+   },
+   "Q": {
+    "setup": "R'",
+    "alg": "R' F R U' R' U' R U R' F' R U R' U' R' F R F' R"
+   },
+   "S": {
+    "setup": "D2 R",
+    "alg": "D2 R F R U' R' U' R U R' F' R U R' U' R' F R F' R' D2"
+   },
+   "T": {
+    "setup": "D' F'",
+    "alg": "D' F' F R U' R' U' R U R' F' R U R' U' R' F R F' F D"
+   },
+   "U": {
+    "setup": "F2",
+    "alg": "F2 F R U' R' U' R U R' F' R U R' U' R' F R F' F2"
+   },
+   "V": {
+    "setup": "D R2",
+    "alg": "D R2 F R U' R' U' R U R' F' R U R' U' R' F R F' R2 D'"
+   },
+   "W": {
+    "setup": "R2",
+    "alg": "R2 F R U' R' U' R U R' F' R U R' U' R' F R F' R2"
+   },
+   "X": {
+    "setup": "D F2",
+    "alg": "D F2 F R U' R' U' R U R' F' R U R' U' R' F R F' F2 D'"
+   }
+  },
+  "edge": {
+   "A": {
+    "setup": "l2 D' L2",
+    "alg": "l2 D' L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D l2"
+   },
+   "C": {
+    "setup": "l2 D L2",
+    "alg": "l2 D L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D' l2"
+   },
+   "D": {
+    "setup": "",
+    "alg": "R U R' U' R' F R2 U' R' U' R U R' F'"
+   },
+   "E": {
+    "setup": "L d' L",
+    "alg": "L d' L R U R' U' R' F R2 U' R' U' R U R' F' L' d L'"
+   },
+   "F": {
+    "setup": "d' L",
+    "alg": "d' L R U R' U' R' F R2 U' R' U' R U R' F' L' d"
+   },
+   "G": {
+    "setup": "L d L'",
+    "alg": "L d L' R U R' U' R' F R2 U' R' U' R U R' F' L d' L'"
+   },
+   "H": {
+    "setup": "d L'",
+    "alg": "d L' R U R' U' R' F R2 U' R' U' R U R' F' L d'"
+   },
+   "I": {
+    "setup": "l D' L2",
+    "alg": "l D' L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D l'"
+   },
+   "J": {
+    "setup": "d2 L",
+    "alg": "d2 L R U R' U' R' F R2 U' R' U' R U R' F' L' d2"
+   },
+   "K": {
+    "setup": "l D L2",
+    "alg": "l D L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D' l'"
+   },
+   "L": {
+    "setup": "L'",
+    "alg": "L' R U R' U' R' F R2 U' R' U' R U R' F' L"
+   },
+   "N": {
+    "setup": "d L",
+    "alg": "d L R U R' U' R' F R2 U' R' U' R U R' F' L' d'"
+   },
+   "O": {
+    "setup": "D l' D' L2",
+    "alg": "D l' D' L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D l D'"
+   },
+   "P": {
+    "setup": "d' L'",
+    "alg": "d' L' R U R' U' R' F R2 U' R' U' R U R' F' L d"
+   },
+   "Q": {
+    "setup": "l' D L2",
+    "alg": "l' D L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D' l"
+   },
+   "R": {
+    "setup": "L",
+    "alg": "L R U R' U' R' F R2 U' R' U' R U R' F' L'"
+   },
+   "S": {
+    "setup": "l' D' L2",
+    "alg": "l' D' L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D l"
+   },
+   "T": {
+    "setup": "d2 L'",
+    "alg": "d2 L' R U R' U' R' F R2 U' R' U' R U R' F' L d2"
+   },
+   "U": {
+    "setup": "D' L2",
+    "alg": "D' L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D"
+   },
+   "V": {
+    "setup": "D2 L2",
+    "alg": "D2 L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D2"
+   },
+   "W": {
+    "setup": "D L2",
+    "alg": "D L2 R U R' U' R' F R2 U' R' U' R U R' F' L2 D'"
+   },
+   "X": {
+    "setup": "L2",
+    "alg": "L2 R U R' U' R' F R2 U' R' U' R U R' F' L2"
+   }
+  },
+  "parity": "R U' R' U' R U R D R' U' R D' R' U2 R' U'",
+  "buffers": {
+   "corner": "A",
+   "edge": "B"
+  }
+ },
+ "m2": {
+  "corner": {
+   "B": {
+    "setup": "R D' F'",
+    "alg": "R D' F' F R U' R' U' R U R' F' R U R' U' R' F R F' F D R'"
+   },
+   "C": {
+    "setup": "",
+    "alg": "F R U' R' U' R U R' F' R U R' U' R' F R F'"
+   },
+   "D": {
+    "setup": "F R' F'",
+    "alg": "F R' F' F R U' R' U' R U R' F' R U R' U' R' F R F' F R F'"
+   },
+   "F": {
+    "setup": "F",
+    "alg": "F F R U' R' U' R U R' F' R U R' U' R' F R F' F'"
+   },
+   "G": {
+    "setup": "D R",
+    "alg": "D R F R U' R' U' R U R' F' R U R' U' R' F R F' R' D'"
+   },
+   "H": {
+    "setup": "D2 F'",
+    "alg": "D2 F' F R U' R' U' R U R' F' R U R' U' R' F R F' F D2"
+   },
+   "I": {
+    "setup": "F2 R",
+    "alg": "F2 R F R U' R' U' R U R' F' R U R' U' R' F R F' R' F2"
+   },
+   "J": {
+    "setup": "F R",
+    "alg": "F R F R U' R' U' R U R' F' R U R' U' R' F R F' R' F'"
+   },
+   "K": {
+    "setup": "R",
+    "alg": "R F R U' R' U' R U R' F' R U R' U' R' F R F' R'"
+   },
+   "L": {
+    "setup": "D F'",
+    "alg": "D F' F R U' R' U' R U R' F' R U R' U' R' F R F' F D'"
+   },
+   "M": {
+    "setup": "R' F'",
+    "alg": "R' F' F R U' R' U' R U R' F' R U R' U' R' F R F' F R"
+   },
+   "N": {
+    "setup": "R2 F'",
+    "alg": "R2 F' F R U' R' U' R U R' F' R U R' U' R' F R F' F R2"
+   },
+   "O": {
+    "setup": "R F'",
+    "alg": "R F' F R U' R' U' R U R' F' R U R' U' R' F R F' F R'"
+   },
+   "P": {
+    "setup": "F'",
+    "alg": "F' F R U' R' U' R U R' F' R U R' U' R' F R F' F"
+   },
+   "Q": {
+    "setup": "R'",
+    "alg": "R' F R U' R' U' R U R' F' R U R' U' R' F R F' R"
+   },
+   "S": {
+    "setup": "D2 R",
+    "alg": "D2 R F R U' R' U' R U R' F' R U R' U' R' F R F' R' D2"
+   },
+   "T": {
+    "setup": "D' F'",
+    "alg": "D' F' F R U' R' U' R U R' F' R U R' U' R' F R F' F D"
+   },
+   "U": {
+    "setup": "F2",
+    "alg": "F2 F R U' R' U' R U R' F' R U R' U' R' F R F' F2"
+   },
+   "V": {
+    "setup": "D R2",
+    "alg": "D R2 F R U' R' U' R U R' F' R U R' U' R' F R F' R2 D'"
+   },
+   "W": {
+    "setup": "R2",
+    "alg": "R2 F R U' R' U' R U R' F' R U R' U' R' F R F' R2"
+   },
+   "X": {
+    "setup": "D F2",
+    "alg": "D F2 F R U' R' U' R U R' F' R U R' U' R' F R F' F2 D'"
+   }
+  },
+  "edge": {
+   "B": {
+    "setup": "F U' F'",
+    "alg": "F U' F' M2 F U F'"
+   },
+   "D": {
+    "setup": "F U F'",
+    "alg": "F U F' M2 F U' F'"
+   },
+   "E": {
+    "setup": "B L' B'",
+    "alg": "B L' B' M2 B L B'"
+   },
+   "F": {
+    "setup": "F U2 F'",
+    "alg": "F U2 F' M2 F U2 F'"
+   },
+   "G": {
+    "setup": "B L B'",
+    "alg": "B L B' M2 B L' B'"
+   },
+   "H": {
+    "setup": "D B' D'",
+    "alg": "D B' D' M2 D B D'"
+   },
+   "J": {
+    "setup": "U R U'",
+    "alg": "U R U' M2 U R' U'"
+   },
+   "L": {
+    "setup": "U' L' U",
+    "alg": "U' L' U M2 U' L U"
+   },
+   "M": {
+    "setup": "B' R B",
+    "alg": "B' R B M2 B' R' B"
+   },
+   "N": {
+    "setup": "D B D'",
+    "alg": "D B D' M2 D B' D'"
+   },
+   "O": {
+    "setup": "B' R' B",
+    "alg": "B' R' B M2 B' R B"
+   },
+   "P": {
+    "setup": "F' U2 F",
+    "alg": "F' U2 F M2 F' U2 F"
+   },
+   "R": {
+    "setup": "U' L U",
+    "alg": "U' L U M2 U' L' U"
+   },
+   "T": {
+    "setup": "U R' U'",
+    "alg": "U R' U' M2 U R U'"
+   },
+   "V": {
+    "setup": "U R2 U'",
+    "alg": "U R2 U' M2 U R2 U'"
+   },
+   "X": {
+    "setup": "U' L2 U",
+    "alg": "U' L2 U M2 U' L2 U"
+   },
+   "A": {
+    "setup": "",
+    "alg": "M2"
+   },
+   "W": {
+    "setup": "",
+    "alg": "M U2 M U2"
+   },
+   "C": {
+    "setup": "",
+    "alg": "U2 M' U2 M'"
+   },
+   "I": {
+    "setup": "",
+    "alg": "U M U M' U M U2 M U M U' M' U'"
+   },
+   "S": {
+    "setup": "",
+    "alg": "U M U M' U' M' U2 M' U' M U' M' U'"
+   },
+   "Q": {
+    "setup": "",
+    "alg": "U M U' M' U2 M' U M U M U2 M U2"
+   }
+  },
+  "parity": "D' L2 D M2 D' L2 D",
+  "buffers": {
+   "corner": "A",
+   "edge": "U"
+  }
+ }
+}

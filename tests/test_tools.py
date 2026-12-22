@@ -72,3 +72,32 @@ def test_preferences_persist_and_merge():
     c.put("/api/prefs", json={"bpm": None})
     assert "bpm" not in c.get("/api/prefs").json()
     assert c.put("/api/prefs", json={"x": 5}).status_code == 422
+
+
+def test_bld_table_and_solution_follow_the_saved_buffers():
+    for method in ("op", "m2"):
+        t = c.get("/api/bld/table", params={"method": method}).json()
+        assert len(t["corner"]) == 21 and len(t["edge"]) == 22 and t["parity"]
+    scr = random_scramble(random.Random(9), 25)
+    r = c.get("/api/bld/solution", params={"scramble": scr})
+    assert r.status_code == 200 and r.json()["method"] == "op" and r.json()["steps"]
+    c.put("/api/settings", json={"bld_edge_buffer": "C"})
+    assert c.get("/api/bld/solution", params={"scramble": scr}).status_code == 409
+    c.put("/api/settings", json={"bld_edge_buffer": "B"})
+
+
+def test_f2l_slots_cover_all_four_and_their_algs_solve_them():
+    import json
+    from pathlib import Path
+    cases = json.loads((Path(__file__).parent.parent / "data/cfop_dataset.json").read_text("utf-8"))["stages"]["f2l"]
+    turns = ["", "U", "U2", "U'"]
+    from pipeline.pll import _conj
+    for case in cases:
+        assert set(case["slots"]) == {"FR", "FL", "BL", "BR"}, case["id"]
+        for name, slot in case["slots"].items():
+            base = turns.index(case["algs"][slot["algs"][0]]["pre_auf"])
+            state = _conj(case["setup"], slot["k"]).apply(turns[base] or [])
+            assert state.without_last_layer().view27() == slot["view"]
+            for i in slot["algs"]:
+                done = state.apply(slot["turn"][str(i)] or []).apply(case["algs"][i]["alg"])
+                assert done.f2l_solved(), (case["id"], name, case["algs"][i]["alg"])

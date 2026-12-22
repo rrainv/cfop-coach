@@ -117,10 +117,10 @@ def _relabelings(alg: str):
                 yield _relabel(alg, m, mr, sr)
 
 
-def f2l_scramble(case_id, rng: random.Random | None = None) -> dict:
+def f2l_scramble(case_id, rng: random.Random | None = None, turn: int | None = None) -> dict:
     rng = rng or random.Random()
     case = case_of("f2l", case_id)
-    k = rng.randrange(4)
+    k = rng.randrange(4) if turn is None else turn % 4
     target = _conj(case["setup"], k)
     scr = next(c for c in _relabelings(case["setup"])
                if sorted(Cube.solved().apply(c).stickers) == sorted(target.stickers))

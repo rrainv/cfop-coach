@@ -3,6 +3,7 @@ import { ollSvg, viewSvg, topSvg, rotateMask } from './svg.js';
 import { chunkAlg, setTriggers, triggers, triggerById } from './triggers.js';
 import { transition, reflow, appear } from './motion.js';
 import { mountPainter } from './painter.js';
+import { turnFace } from './practice.js';
 import { mountTools } from './tools.js';
 import { mountTimer, fmt } from './timer.js';
 import { trendChart, histogram, spark } from './charts.js';
@@ -33,12 +34,24 @@ const onViewKey = fn => document.addEventListener('keydown', fn, { signal: S.sco
 const head = (title, right = '') => `<div class="head"><h1>${title}</h1><div class="grow"></div>${right}</div>`;
 
 // ---------- algs / chunks ----------
-function algsOf(stage, c) {
+function algsOf(stage, c, slot) {
   const st = stateOf(stage, c.id);
-  return [...c.algs, ...st.custom_algs.map(a => ({ alg: a, chunks: [{ text: a, kind: 'plain' }], custom: true, stm: a.split(/\s+/).filter(t => !/^[xyz]/.test(t)).length }))];
+  const own = st.custom_algs.map((alg, i) => ({ alg, custom: true, at: st.custom_slots?.[i], stm: alg.split(/\s+/).filter(t => !/^[xyz]/.test(t)).length }));
+  if (stage !== 'f2l') return [...c.algs, ...own];
+  const name = slotOf(c, slot), info = c.slots[name];
+  return [...info.algs.map(i => ({ ...c.algs[i], pre_auf: info.turn[i], index: i })), ...own.filter(a => a.at === name)];
 }
-function activeAlg(stage, c) { const a = algsOf(stage, c); return a[Math.min(stateOf(stage, c.id).active_alg, a.length - 1)] || a[0]; }
+// F2L remembers your choice per slot; OLL and PLL have one choice per case
+function activeIndex(stage, c, list, slot) {
+  if (stage !== 'f2l') return Math.min(stateOf(stage, c.id).active_alg, list.length - 1);
+  return Math.max(0, list.findIndex(a => a.alg === store.getItem(`f2lAlg:${c.id}:${slotOf(c, slot)}`)));
+}
+function activeAlg(stage, c, slot) { const list = algsOf(stage, c, slot); return list[activeIndex(stage, c, list, slot)] || list[0]; }
 const setView = (stage, v) => { S.views[stage] = v; store.setItem('views', JSON.stringify(S.views)); };
+// ---------- F2L slots ----------
+const SLOTS = [['FR', 'Front right'], ['FL', 'Front left'], ['BL', 'Back left'], ['BR', 'Back right']];
+const slotNow = () => store.getItem('f2lSlot') || 'FR';
+const slotOf = (c, slot = S.slot || slotNow()) => c.slots[slot] ? slot : 'FR';
 function chunksHtml(a) {
   return `<span class="alg">${chunkAlg(a.alg).map(c => c.trigger
     ? `<span class="chunk hit" data-k="${c.trigger.id}" title="${esc(c.trigger.name)}" style="--kc:${c.trigger.color}">${esc(c.text)}</span>`
@@ -90,15 +103,23 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => { for (const m of document.querySelectorAll('details.menu[open]')) if (!m.contains(e.target)) m.open = false; });
 
 // ---------- diagrams ----------
-function diagram(stage, c, alg, size = 84, mode = S.views[stage], rot = 0) {
+function diagram(stage, c, alg, size = 84, mode = S.views[stage], rot = 0, slot) {
   if (stage === 'oll') { const m = alg.exec_mask || c.canonical_mask; return ollSvg(rot ? rotateMask(m, rot) : m, size, mode === '3d' ? '2sided' : '2d'); }
-  return mode === '3d' ? viewSvg(c.view, size) : topSvg(c.view, c.bl, size, stage === 'f2l' ? 3 : 1);
+  if (stage === 'pll') return mode === '3d' ? viewSvg(c.view, size) : topSvg(c.view, c.bl, size, 1);
+  const name = slotOf(c, slot), info = c.slots[name];             // the 3D picture only shows the front, so other slots unfold
+  return mode === '3d' && name === 'FR' ? viewSvg(info.view, size) : topSvg(info.view, '      ', size, 3, info.sides);
+}
+// what you are shown in a quiz or drill: PLL gets a random top-layer turn and colour, like a real solve
+function practiceDiagram(stage, c, alg, size, rot, spin, slot) {
+  if (stage !== 'pll') return diagram(stage, c, alg, size, S.views[stage], stage === 'oll' ? rot : 0, slot);
+  const face = turnFace(c.view, c.bl, rot, spin);
+  return store.getItem('pllTwo') !== '0' || S.views.pll === '3d' ? viewSvg(face.view, size) : topSvg(face.view, face.bl, size, 1);
 }
 
 // ---------- recognition: plain-language text computed from the stickers (see pipeline/recognition.py) ----------
 function recognition(stage, c, alg) {
   if (stage === 'oll') return { ...(alg.recog || c.algs[0].recog), note: c.note };
-  const own = c.recog, pre = stage === 'pll' && alg.pre_auf ? ` This alg needs ${alg.pre_auf} first.` : '';
+  const own = stage === 'f2l' ? c.slots[slotOf(c)].recog : c.recog, pre = stage === 'pll' && alg.pre_auf ? ` This alg needs ${alg.pre_auf} first.` : '';
   return { ...own, hold: own.hold + pre, note: '' };
 }
 
@@ -163,8 +184,11 @@ function renderBrowse() {
       <div class="seg" id="vm"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>
       <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
         ${stage !== 'f2l' ? '<button id="quizBtn">Recognition quiz</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Case and pre-AUF quiz</button>' : ''}
-        <button id="drillShown"></button></div></details></div>
+        <button id="drillShown"></button>
+        ${stage === 'pll' ? `<label class="opt"><input type="checkbox" data-pref="pllTwo" ${store.getItem('pllTwo') !== '0' ? 'checked' : ''}>Show two sides only</label>` : ''}
+        ${stage === 'f2l' ? `<label class="opt"><input type="checkbox" data-pref="f2lAny" ${store.getItem('f2lAny') === '1' ? 'checked' : ''}>Drill random slots</label>` : ''}</div></details></div>
     <div id="strip" class="strip"></div>
+    ${stage === 'f2l' ? `<div class="filters"><span class="muted">Slot</span><div class="seg" id="slots">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotNow() ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}
     <div class="filters">
       <input type="search" id="q" placeholder="Search number, name or moves  ( / )" value="${esc(S.q)}">
       <select id="fg" aria-label="Group"><option value="">All shapes</option>${groups.map(g => `<option ${g === S.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
@@ -175,6 +199,8 @@ function renderBrowse() {
     </div>
     <div id="grid"></div>`;
   $('#q').oninput = e => { S.q = e.target.value; renderGrid(); };
+  $('#slots')?.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; transition('fade', () => { store.setItem('f2lSlot', v); $('#slots').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); renderGrid(); }); });
+  document.querySelectorAll('[data-pref]').forEach(box => box.onchange = () => store.setItem(box.dataset.pref, box.checked ? '1' : '0'));
   $('#fg').onchange = e => { S.group = e.target.value; renderGrid(); };
   $('#fs').onchange = e => { S.status = e.target.value; renderGrid(); };
   $('#hk').onchange = e => { S.hideKnown = e.target.checked; renderGrid(); };
@@ -220,7 +246,7 @@ function openCase(stage, id, push = false) {
 }
 function renderModal() {
   const [stage, id] = S.modalKey, c = caseOf(stage, id); if (!c) return;
-  const st = stateOf(stage, id), algs = algsOf(stage, c), act = activeAlg(stage, c), rec = recognition(stage, c, act);
+  const st = stateOf(stage, id), algs = algsOf(stage, c), act = activeAlg(stage, c), rec = recognition(stage, c, act), use = activeIndex(stage, c, algs);
   const prev = S.stack[S.stack.length - 1];
   box.innerHTML = `${prev ? `<span class="crumb" id="back">← Back to ${prev[0].toUpperCase()} ${esc(prev[1])}</span>` : ''}
     <h2>${stage.toUpperCase()} ${esc(c.id)} <span class="muted" style="font-size:13px">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span> <span class="st st-${st.status}">${st.status}</span></h2>
@@ -232,9 +258,9 @@ function renderModal() {
         <label>Comfort <select id="mcf">${[1, 2, 3, 4, 5].map(n => `<option ${n === st.comfort ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <button id="mdrill">Drill</button><a class="muted" href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB ↗</a></div></div></div>
     <div class="muted" style="margin-top:12px">Your times (last ${(st.telemetry.total_ms || []).length}): ${spark(st.telemetry.total_ms)} · recog ${spark(st.telemetry.recog_ms)}</div>
-    <h3>Algorithms (${algs.length})</h3>
-    ${algs.map((a, i) => `<div class="algrow ${i === Math.min(st.active_alg, algs.length - 1) ? 'active' : ''}">
-      <button data-use="${i}">${i === Math.min(st.active_alg, algs.length - 1) ? '✓ Active' : 'Use'}</button><div style="flex:1">${chunksHtml(a)}</div>
+    <h3>Algorithms (${algs.length})${stage === 'f2l' ? ` <span class="muted">for the ${SLOTS.find(x => x[0] === slotOf(c))[1].toLowerCase()} slot</span>` : ''}</h3>
+    ${algs.map((a, i) => `<div class="algrow ${i === use ? 'active' : ''}">
+      <button data-use="${i}">${i === use ? '✓ Active' : 'Use'}</button><div style="flex:1">${chunksHtml(a)}</div>
       <span class="meta">${a.stm} STM${a.pre_auf ? ' · pre ' + a.pre_auf : ''}${a.custom ? ' · custom' : ''}${(a.slice_equivalents || []).length ? ' · ≡ ' + esc(a.slice_equivalents[0]) : ''}</span>
       <button class="ghost" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button data-copy="${i}">Copy</button></div>`).join('')}
     <div id="painter"></div>
@@ -245,7 +271,11 @@ function renderModal() {
   $('#mst').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status: e.target.value }); renderModal(); refresh(); };
   $('#mcf').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { comfort: +e.target.value }); refresh(); };
   $('#mdrill').onclick = () => { closeModal(); startDrill([{ kind: 'new', stage, case_id: String(id), reason: 'manual drill' }]); };
-  box.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { active_alg: +b.dataset.use }); renderModal(); refresh(); });
+  box.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
+    if (stage === 'f2l') store.setItem(`f2lAlg:${id}:${slotOf(c)}`, algs[+b.dataset.use].alg);
+    else S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { active_alg: +b.dataset.use });
+    renderModal(); refresh();
+  });
   box.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => {
     const host = $('#painter'); b.closest('.algrow').after(host);
     mountPainter(host, algs[+b.dataset.paint].alg, () => { renderModal(); if ($('#grid')) renderGrid(); toast('Trigger saved'); }); appear(host);
@@ -300,7 +330,7 @@ function startQuiz(stage, forcedPair, withAuf = false, ids = null) {
     const distract = [...pool, ...sameGroup.sort(() => Math.random() - .5), ...others].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
     const choices = [c, ...distract].sort(() => Math.random() - .5);
     const a = activeAlg(stage, c), rot = Math.floor(Math.random() * 4);
-    const svg = diagram(stage, c, a, 190, S.views[stage], stage === 'oll' ? rot : 0);
+    const svg = practiceDiagram(stage, c, a, 190, rot, Math.floor(Math.random() * 4));
     $('#view').innerHTML = `<div class="drill"><div class="muted">${stage.toUpperCase()} recognition · ${right}/${done} correct · streak ${streak} · keys A S D F or 1–4 · Esc to exit</div>${svg}
       <div class="clock" style="font-size:34px;padding:6px" id="qclock">0.00</div>
       <div class="rate" id="qch" style="flex-wrap:wrap">${choices.map((x, i) => `<button data-id="${esc(x.id)}" style="min-width:180px">${i + 1} ${esc(caseLabel(stage, x))}</button>`).join('')}</div>
@@ -354,13 +384,16 @@ function startDrill(items) {
       $('#view').innerHTML = `<div class="drill"><h3>Session complete 🎉</h3><p class="muted">${done} cases reviewed.</p>${warm ? '<p><button class="primary" id="wu">Start the 5-minute Cross warm-up</button></p>' : ''}<p><button id="home">Back</button></p></div>`;
       $('#wu')?.addEventListener('click', () => switchTab('cross')); $('#home').onclick = () => switchTab(S.tab === 'session' ? 'session' : S.tab); return;
     }
-    const it = queue[idx], stage = it.stage, c = caseOf(stage, it.case_id), a = activeAlg(stage, c), st = stateOf(stage, c.id);
+    const it = queue[idx], stage = it.stage, c = caseOf(stage, it.case_id), st = stateOf(stage, c.id);
+    const slot = stage !== 'f2l' ? undefined : slotOf(c, store.getItem('f2lAny') === '1' ? SLOTS[Math.floor(Math.random() * 4)][0] : slotNow());
+    const a = activeAlg(stage, c, slot), spin = Math.floor(Math.random() * 4);
+    const scrambleUrl = `/api/scramble?event=${stage}&case=${encodeURIComponent(c.id)}${slot ? '&turn=' + c.slots[slot].k : ''}`;
     const rot = Math.floor(Math.random() * 4);
     const physical = !!S.physical && ['oll', 'pll', 'f2l'].includes(stage), study = it.kind === 'new' && !st.reps;
     const gen = S.gen;
-    const scr = physical ? await api(`/api/scramble?event=${stage}&case=${encodeURIComponent(c.id)}`).catch(() => null) : null;
+    const scr = physical ? await api(scrambleUrl).catch(() => null) : null;
     if (gen !== S.gen) return;
-    const svg = physical && scr ? `<div class="scr alg" style="font-size:22px;margin:14px 0">${esc(scr.scramble)}</div>` : diagram(stage, c, a, 170, S.views[stage], stage === 'oll' ? rot : 0);
+    const svg = physical && scr ? `<div class="scr alg" style="font-size:22px;margin:14px 0">${esc(scr.scramble)}</div>` : practiceDiagram(stage, c, a, 170, rot, spin, slot);
     let phase = (physical && scr) || study ? -1 : 0, recog = 0, exec = 0, timer = null;
     const idle = study ? 'NEW CASE — study the alg below, practise it slowly on your cube, then press Space to be timed' : 'Apply the scramble on your cube, then press Space to start recognising';
     $('#view').innerHTML = `<div class="drill"><div class="muted">${idx + 1}/${queue.length} · <span class="kind kind-${it.kind}">${it.kind}</span> ${esc(it.reason)}${physical ? ' · physical cube' : ''}</div>
@@ -369,8 +402,8 @@ function startDrill(items) {
       <p><button id="skip">Skip</button> <button id="quit">End session</button></p></div>`;
     const startClock = () => { timer = startTimer($('#clock')); };
     if (phase === 0) startClock();
-    if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(`/api/scramble?event=${stage}&case=${encodeURIComponent(c.id)}`).then(r => { const h = $('#hint'); if (h) h.insertAdjacentHTML('afterend', `<details class="muted"><summary>Physical cube scramble</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
-    const reveal = () => { $('#reveal').hidden = false; $('#reveal').innerHTML = `<b>${stage.toUpperCase()} ${esc(c.id)}</b> ${esc(c.group)}<div>${chunksHtml(a)}</div><div class="muted">${stage === 'oll' && !physical ? `Pre-AUF for this view: ${['', "U'", 'U2', 'U'][rot]}` : ''}</div>`; applyFocus($('#reveal')); appear($('#reveal')); };
+    if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('#hint'); if (h) h.insertAdjacentHTML('afterend', `<details class="muted"><summary>Physical cube scramble</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
+    const reveal = () => { $('#reveal').hidden = false; $('#reveal').innerHTML = `<b>${stage.toUpperCase()} ${esc(c.id)}</b> ${esc(c.group)}<div>${chunksHtml(a)}</div><div class="muted">${(stage === 'oll' || stage === 'pll') && !physical ? `Top turn to reach the diagram angle: ${['none', "U'", 'U2', 'U'][rot]}` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}</div>`; applyFocus($('#reveal')); appear($('#reveal')); };
     if (study) reveal();
     const finish = async rating => {
       document.removeEventListener('keydown', onKey);
@@ -516,7 +549,7 @@ async function renderBld(sub = S.bldSub || 'memo') {
   const L = (kind, k) => k === 'corner' ? cfg.bld_corner_scheme : cfg.bld_edge_scheme;
   const user = (kind, speffz) => L(null, kind)[ALPHA.indexOf(speffz)];
   const opts = kind => [...L(null, kind)].map((u, i) => `<option value="${u}" ${u === cfg[kind === 'corner' ? 'bld_corner_buffer' : 'bld_edge_buffer']}>${u} — ${esc(ms.names[kind][ALPHA[i]])}</option>`).join('');
-  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['memo', 'Memo'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
+  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['memo', 'Memo'], ['moves', 'Moves'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
     <details class="panel" id="bsetup" style="margin-bottom:16px"><summary><b>Setup</b> <span class="muted">corners buffer ${esc(cfg.bld_corner_buffer)} · edges buffer ${esc(cfg.bld_edge_buffer)} · ${COLS[cfg.bld_top]} top / ${COLS[cfg.bld_front]} front</span></summary>
       <div class="row" style="margin-top:8px"><span class="muted">Presets:</span>${Object.entries(ms.methods).map(([k, v]) => `<button data-preset="${k}">${esc(v.name)}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><label>Corner buffer <select id="bcb">${opts('corner')}</select></label><label>Edge buffer <select id="beb">${opts('edge')}</select></label>
@@ -535,7 +568,7 @@ async function renderBld(sub = S.bldSub || 'memo') {
     const ci = cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer), ei = cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer);   // keep the same physical buffers
     save({ bld_corner_scheme: c, bld_edge_scheme: ed, bld_corner_buffer: c[ci], bld_edge_buffer: ed[ei] }); };
   $('#breset').onclick = () => save({ bld_corner_scheme: ALPHA, bld_edge_scheme: ALPHA, bld_corner_buffer: ALPHA[cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer)], bld_edge_buffer: ALPHA[cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer)] });
-  if (sub === 'memo') bldMemo(); else bldPairs();
+  if (sub === 'memo') bldMemo(); else if (sub === 'moves') bldMoves(); else bldPairs();
 }
 async function bldMemo() {
   const body = $('#bldbody'), gen = S.gen; body.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
@@ -546,7 +579,7 @@ async function bldMemo() {
     <div class="clock" id="mclock" style="font-size:56px">0.00</div>
     <div class="row center" id="mphase"><button class="primary" id="mdone">Start memorising (Space)</button><button class="ghost" id="mnew">New scramble</button></div>
     <div id="mcheck" hidden class="panel" style="text-align:left"><div class="field">Corners <input id="mc" style="width:70%" autocomplete="off"></div><div class="field">Edges <input id="me" style="width:70%" autocomplete="off"></div>
-      <div class="row"><button class="primary" id="mchk">Check</button><button id="mrev">Reveal memo</button></div><div id="mres"></div></div><div id="mtools" class="tools"></div></div>`;
+      <div class="row"><button class="primary" id="mchk">Check</button><button id="mrev">Reveal memo</button><button class="ghost" id="mmoves">Show the moves</button></div><div id="mres"></div><div id="msol"></div></div><div id="mtools" class="tools"></div></div>`;
   mountConditions($('#mcond'), () => { cancelTimers(); bldMemo(); });
   const tools = mountTools($('#mtools'), 'bld-memo', ['picture']); tools.update(sc.scramble, 'W');
   const clock = $('#mclock'); let t = null, ms = 0;
@@ -561,6 +594,14 @@ async function bldMemo() {
   const show = (m) => `<div class="memo"><div>Corners: ${m.corner_pairs.map(p => `<span class="p">${p}</span>`).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div>
     <div>Edges: ${m.edge_pairs.map(p => `<span class="p">${p}</span>`).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div></div>
     <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${m.corner_twists.map(x => x.cubie).join(', ') || 'none'} · flipped edges: ${m.edge_flips.map(x => x.cubie).join(', ') || 'none'}</div>`;
+  $('#mmoves').onclick = async () => {
+    try {
+      const r = await api('/api/bld/solution?scramble=' + encodeURIComponent(sc.scramble));
+      $('#msol').innerHTML = `<table class="table moves">${r.steps.map(s => `<tr><th>${s.kind === 'parity' ? 'Parity' : esc(s.letter) + (s.as !== s.letter ? ` as ${esc(s.as)}` : '')}</th><td class="alg">${esc(s.alg)}</td></tr>`).join('')}</table>
+        ${r.flips || r.twists ? `<p class="muted">Then fix the ${r.flips} flipped edge(s) and ${r.twists} twisted corner(s) listed in the memo.</p>` : ''}`;
+      appear($('#msol'));
+    } catch (e) { $('#msol').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
+  };
   $('#mrev').onclick = async () => { $('#mres').innerHTML += await api('/api/bld/memo?scramble=' + encodeURIComponent(sc.scramble)).then(show); };
   $('#mchk').onclick = async () => {
     const r = await post('/api/bld/check', { scramble: sc.scramble, corners: $('#mc').value, edges: $('#me').value });
@@ -568,6 +609,31 @@ async function bldMemo() {
     $('#mres').innerHTML = part('Corners', r.corners) + part('Edges', r.edges) + `<div class="muted">${r.twists_flips.parity ? 'Parity ' : ''}${r.twists_flips.corner_twists.length ? 'twists: ' + r.twists_flips.corner_twists.map(x => x.cubie).join(',') + ' ' : ''}${r.twists_flips.edge_flips.length ? 'flips: ' + r.twists_flips.edge_flips.map(x => x.cubie).join(',') : ''}</div>`;
     await post('/api/solves', { event: 'bld-memo', time_ms: Math.round(ms), scramble: sc.scramble, penalty: r.all_correct ? '' : 'DNF', extra: { corners_ok: r.corners.correct, edges_ok: r.edges.correct } });
     toast(r.all_correct ? 'Memo correct!' : 'Memo had errors (logged as DNF in "BLD memo checks")');
+  };
+}
+const MOVE_NOTES = {
+  m2: 'M2 edges: set the target up to UB, do M2, undo the setup. The four middle-slice targets have their own sequences. When a UF or DB sticker is the second letter of a pair, use the other one of those two (they have just traded places).',
+  op: 'Old Pochmann: set the target up to the swap spot, do the T permutation (edges) or Y permutation (corners), undo the setup.' };
+async function bldMoves(method = store.getItem('bldMoves') || 'm2') {
+  const body = $('#bldbody'), gen = S.gen;
+  const t = await api('/api/bld/table?method=' + method); if (gen !== S.gen) return;
+  const rows = kind => t[kind].map(r => `<tr data-row><th>${esc(r.letter)}</th><td class="muted">${esc(r.piece)}</td><td class="alg">${r.setup ? `<span class="muted">setup</span> ${esc(r.setup)}` : ''}</td><td class="alg">${esc(r.alg)}</td></tr>`).join('');
+  const all = [...t.edge.map(r => ({ ...r, kind: 'Edge' })), ...(method === 'op' ? t.corner.map(r => ({ ...r, kind: 'Corner' })) : [])];
+  body.innerHTML = `<div class="row" style="justify-content:space-between"><div class="seg" id="mm">${[['m2', 'M2 edges'], ['op', 'Old Pochmann']].map(([k, l]) => `<button data-v="${k}" class="${k === method ? 'on' : ''}">${l}</button>`).join('')}</div><button class="primary" id="mquiz">Practise setups</button></div>
+    <p class="muted">${MOVE_NOTES[method]} Buffers: corners ${esc(t.buffers.corner)}, edges ${esc(t.buffers.edge)}. White top, green front. Every sequence here has been run on a simulated cube.</p>
+    <div id="mq"></div>
+    <h3>Edges</h3><table class="table moves">${rows('edge')}</table>
+    <h3>Corners (Old Pochmann)</h3><table class="table moves">${rows('corner')}</table>
+    <h3>Parity (odd number of letters)</h3><p class="alg">${esc(t.parity)}</p>`;
+  $('#mm').onclick = e => { const v = e.target.dataset.v; if (v) { store.setItem('bldMoves', v); bldMoves(v); } };
+  $('#mquiz').onclick = () => {
+    const ask = () => {
+      const r = all[Math.floor(Math.random() * all.length)];
+      $('#mq').innerHTML = `<div class="panel center"><div class="muted">${r.kind}</div><div class="pairc">${esc(r.letter)}</div><div class="alg" id="ans" hidden>${esc(r.alg)}</div><div class="row center"><button id="show">Show moves</button><button class="primary" id="nxt">Next letter</button></div></div>`;
+      $('#show').onclick = () => { $('#ans').hidden = false; appear($('#ans')); };
+      $('#nxt').onclick = ask; appear($('#mq'));
+    };
+    ask();
   };
 }
 async function bldPairs() {
@@ -770,7 +836,7 @@ function switchTab(tab, arg) {
   (PAGES[tab] || renderBrowse)(arg);
   $('#main').scrollTop = 0;
 }
-$('#tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b) return; if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) transition('page', () => switchTab(b.dataset.tab)); else switchTab(b.dataset.tab); };
+$('#tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) transition('page', () => switchTab(b.dataset.tab)); else switchTab(b.dataset.tab); };
 $('#help').onclick = e => { if (e.detail) e.currentTarget.blur(); showHelp(); };
 // window buttons exist only in the desktop shell
 function initWindowChrome() {
@@ -789,6 +855,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => document.hidden && [...S.timers].forEach(h => h.stop()));
 
 (async function init() {
+  $('#view').innerHTML = '<div class="empty">Loading…</div>';
   await loadStore();
   document.documentElement.dataset.theme = store.getItem('theme') || 'dark';
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');

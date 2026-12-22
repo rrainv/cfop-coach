@@ -11,6 +11,7 @@ from .cube import Cube
 from .ingest import parse_page
 from .oll import canonical_mask, case_weight, verify_alg
 from .recognition import f2l_text, oll_text, pll_text
+from .slots import build_slots
 from .pll import _conj, pll_fingerprint, pll_orbit_weight, verify_f2l_alg, verify_pll_alg
 from .triggers import chunk_alg
 
@@ -63,6 +64,7 @@ def add_recognition(oll: list[dict], pll: list[dict], f2l: list[dict]) -> None:
         c["recog"] = pll_text(c["view"], c["bl"])
     for c in f2l:
         c["recog"] = f2l_text(c["view"], c["bl"])
+        c["slots"] = build_slots(c["setup"], c["algs"])
 
 
 def build_pll(text: str) -> list[dict]:

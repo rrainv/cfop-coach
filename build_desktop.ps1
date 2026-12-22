@@ -3,6 +3,6 @@ param([switch]$OneFile)
 Set-Location $PSScriptRoot
 $mode = if ($OneFile) { '--onefile' } else { '--onedir' }
 & .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed $mode --name CFOPCoach `
-  --add-data "data\cfop_dataset.json;data" --add-data "web;web" `
+  --add-data "data\cfop_dataset.json;data" --add-data "data\bld_moves.json;data" --add-data "web;web" `
   --collect-submodules uvicorn --collect-submodules webview --hidden-import twophase.defs `
   desktop.py
