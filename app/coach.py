@@ -137,7 +137,7 @@ def plan(attempts: list[dict], states: dict, cases: dict, solves_ms: list[float]
             unseen = [(i, c) for i, c in _cases(cases, skill).items()
                       if states[f"{skill}:{i}"]["status"] == "unseen" and (skill, i) not in taken]
             if unseen:
-                i = max(unseen, key=lambda t: _weight(t[1]))[0]
+                i = min(unseen, key=lambda t: states[f"{skill}:{t[0]}"].get("rank", 0))[0]
                 new = [_item(skill, i, "new: a case you have not learned")]
                 taken.add((skill, i))
         groups.append(new + _pick(skill, n - len(new), attempts, states, cases, s["target"], rng, taken))

@@ -1,4 +1,5 @@
 // Start-up, navigation and global keys.
+import { renderPlan } from './plan.js';
 import { store, loadStore } from './store.js';
 import { setTriggers, triggers } from './triggers.js';
 import { enter } from './motion.js';
@@ -26,7 +27,7 @@ function markTab(name) {
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const hit = b.dataset.tab === name; b.classList.toggle('on', hit); if (hit) on = b; });
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { session: () => renderCoach(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const PAGES = { session: () => renderCoach(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), plan: () => renderPlan(), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;
@@ -75,7 +76,7 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
   await loadStore();
   document.documentElement.dataset.theme = store.getItem('theme') || 'dark';
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
-  const [data, user, settings, trig] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers')]);
-  Object.assign(S, { data, user, settings }); setTriggers(trig);
+  const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
+  Object.assign(S, { data, user, settings, plan }); setTriggers(trig);
   window.__S = S; applySimple(); switchTab('oll'); initWindowChrome(); autoUpdate();
 })();

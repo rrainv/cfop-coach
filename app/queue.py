@@ -7,7 +7,7 @@ from fractions import Fraction
 TWO_LOOK = {"oll": 4.0, "pll": 4.5, "f2l": 3.0}      # configurable 2-look fallback (s)
 TARGET = {"oll": 1.2, "pll": 1.3, "f2l": 1.0}        # target recog+exec time (s)
 DEFAULT_SETTINGS = {"two_look_oll": 4.0, "two_look_pll": 4.5, "two_look_f2l": 3.0, "target_oll": 1.2, "target_pll": 1.3,
-                    "target_f2l": 1.0, "new_per_day": 3, "daily_goal": 20, "hold_to_start": False, "auto_update": True, "bld_method": "op", "simple_mode": True,
+                    "target_f2l": 1.0, "new_per_day": 2, "daily_goal": 20, "hold_to_start": False, "auto_update": True, "bld_method": "op", "simple_mode": True,
                     "bld_setups": {}, "bld_corner_buffer": "E", "bld_edge_buffer": "B", "bld_corner_scheme": "ABCDEFGHIJKLMNOPQRSTUVWX",
                     "bld_edge_scheme": "ABCDEFGHIJKLMNOPQRSTUVWX", "bld_top": "W", "bld_front": "G"}
 KNOWN = {"comfortable", "mastered"}
@@ -24,13 +24,6 @@ def configure(cfg: dict) -> None:
 
 def initial_status(stage: str, case: dict) -> str:
     return "comfortable" if stage == "oll" and case.get("suggested_tier") == 0 else "unseen"
-
-
-def study_tier(case: dict, status: str) -> int:
-    """The stage a case sits in now. Stage 0 (baseline) holds only cases you still know; one you do not know joins the
-    first study stage. Cases without stages (PLL, F2L) are all in stage 1."""
-    tier = case.get("suggested_tier", 1)
-    return 1 if tier == 0 and status not in KNOWN else tier
 
 
 def est_time(stage: str, st: dict) -> float:
@@ -76,6 +69,11 @@ def priority(stage: str, case: dict, st: dict, known: set[str]) -> float:
     return roi * boost
 
 
+def holds(st: dict) -> bool:
+    """A case being learned holds once its review interval has grown to days."""
+    return ((st.get("fsrs") or {}).get("stability") or 0) >= 3
+
+
 def is_due(st: dict, now: datetime) -> bool:
     if not st.get("due"):
         return False
@@ -83,7 +81,7 @@ def is_due(st: dict, now: datetime) -> bool:
 
 
 def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusions: list[dict],
-                  now: datetime | None = None, new_n: int = 3, new_stage: str = "oll") -> list[dict]:
+                  now: datetime | None = None, new_n: int = 2) -> list[dict]:
     """stage_cases/states keyed by 'stage:case_id'."""
     now = now or datetime.now(timezone.utc)
     items: list[dict] = []
@@ -113,9 +111,10 @@ def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusi
             if a in live and b in live:
                 add("isolation", a, f"confused with {c['b']} ×{c['count']}")
                 add("isolation", b, f"confused with {c['a']} ×{c['count']}")
-    unseen = [k for k, s in live.items() if k.startswith(new_stage + ":") and s["status"] == "unseen"]
-    unseen.sort(key=lambda k: (study_tier(stage_cases[k], states[k]["status"]),       # finish a stage before the next
-                               -priority(new_stage, stage_cases[k], states[k], known[new_stage])))
-    for k in unseen[:new_n]:
-        add("new", k, "highest ROI + trigger-ready")
+    # new cases in the order of the study plan; only new_n are learned at once, so the next wait until these hold
+    unseen = sorted((k for k, s in live.items() if s["status"] == "unseen" and s.get("rank") is not None and s.get("tier")),
+                    key=lambda k: live[k]["rank"])
+    settling = sum(1 for s in live.values() if s.get("tier") and s["status"] in SHAKY and not holds(s))
+    for k in unseen[:max(0, new_n - settling)]:
+        add("new", k, "next in your plan")
     return items

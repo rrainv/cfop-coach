@@ -69,7 +69,7 @@ export function renderBrowse() {
       <input type="search" id="q" placeholder="Search number, name or moves  ( / )" value="${esc(S.q)}">
       <select id="fg" aria-label="Group"><option value="">All shapes</option>${groups.map(g => `<option ${g === S.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <select id="fs" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}" ${s === S.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
-      ${stage === 'oll' ? `<select id="ft" aria-label="Tier" title="Suggested learning order"><option value="">All tiers</option>${[0, 1, 2, 3, 4].map(t => `<option value="${t}" ${String(S.tier) === String(t) ? 'selected' : ''}>${t === 0 ? 'Baseline' : 'Tier ' + t}</option>`).join('')}</select>` : ''}
+      ${stage === 'oll' ? `<select id="ft" aria-label="Stage" title="Stage in your study plan"><option value="">All stages</option>${[{ name: 'Known from the start', t: 0 }, ...S.plan.stages.map((s, i) => ({ name: `${i + 1}. ${s.name}`, t: i + 1, oll: s.cases.some(k => k.startsWith('oll:')) })).filter(s => s.oll)].map(s => `<option value="${s.t}" ${String(S.tier) === String(s.t) ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
       <label><input type="checkbox" id="hk" ${S.hideKnown ? 'checked' : ''}>Hide known</label>
       <div class="grow"></div>${legendHtml()}
     </div>

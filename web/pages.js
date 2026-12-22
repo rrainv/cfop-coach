@@ -117,12 +117,12 @@ export async function renderLearn() {
     <div class="panel"><b>1-look OLL coverage</b> <span class="muted">(cases you rate comfortable/mastered, incl. the 1/216 skip)</span>
       <div class="progress"><i style="width:${f.known_pct}%"></i><i class="next" style="left:${f.known_pct}%;width:${(f.after_pct - f.known_pct).toFixed(1)}%"></i></div>
       <b>${f.known_pct}%</b> now → <b>${f.after_pct}%</b> after the 4 cases below · today ${today.reviews_today}/${today.goal} reviews · ${today.streak}-day streak</div>
-    <h3>Learn next <span class="muted" style="font-size:12px">highest time gain first, boosted when you already know their triggers</span></h3>
+    <h3>Learn next <span class="muted" style="font-size:12px">in the order of your study plan</span></h3>
     <div class="grid">${f.cases.map(c => `<article class="case-card" style="cursor:default"><div class="hd"><b>OLL ${c.id}</b><span class="nm">${esc(c.name)}</span><span class="pill">${esc(c.group)}</span></div>
       <div class="mid">${mini('oll', c.id, 84)}<div>${chunksHtml(activeAlg('oll', caseOf('oll', c.id)))}<div class="muted">p ${c.weight}/216 · triggers known ${Math.round(c.readiness * 100)}%</div></div></div>
       <div class="ctl"><button class="primary" data-learn="${c.id}">Start learning</button><button data-open="${c.id}">Details</button></div></article>`).join('') || '<p class="muted">Every OLL case is already in your learning pipeline — nice.</p>'}</div>
-    <h3>Progress by tier <span class="muted" style="font-size:12px">tiers are only a suggested order, never a gate</span></h3>
-    <table class="table">${f.tiers.map(t => `<tr><td>${t.tier === 0 ? 'Baseline' : 'Tier ' + t.tier}</td><td>${t.known}/${t.cases}</td><td style="width:60%"><div class="progress"><i style="width:${(100 * t.known / t.cases).toFixed(0)}%"></i></div></td></tr>`).join('')}</table>
+    <h3>Progress by stage <span class="muted" style="font-size:12px">change the order under Study plan</span></h3>
+    <table class="table">${f.tiers.map(t => `<tr><td>${esc(t.name)}</td><td>${t.known}/${t.cases}</td><td style="width:60%"><div class="progress"><i style="width:${(100 * t.known / t.cases).toFixed(0)}%"></i></div></td></tr>`).join('')}</table>
     <h3>Zero-scramble inverse loops <span class="muted" style="font-size:12px">found by the simulator: doing A then B returns to where you started</span></h3>
     <div class="cmp">${pairs.map(p => `<div class="panel"><div class="row" style="flex-wrap:nowrap">${mini('oll', p.a, 48)}${chip(p.a)} ↔ ${mini('oll', p.b, 48)}${chip(p.b)}</div>
       <div class="alg" style="font-size:11.5px">${esc(caseOf('oll', p.a).algs[p.a_alg].alg)}</div><div class="alg" style="font-size:11.5px">${esc(caseOf('oll', p.b).algs[p.b_alg].alg)}</div></div>`).join('')}</div>

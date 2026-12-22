@@ -1,0 +1,99 @@
+// The study plan: stages of cases, learned top to bottom. Drag a case, or use its buttons.
+import { $, esc, api, put, S, caseOf, stateOf, head, toast, cancelTimers } from './core.js';
+import { activeAlg, diagram, chunksHtml, applyFocus } from './cases.js';
+import { openCase } from './modal.js';
+
+const KNOWN = ['comfortable', 'mastered'];
+const split = key => key.split(':');
+
+function row(key, stageNo) {
+  const [puzzle, id] = split(key), c = caseOf(puzzle, id), a = activeAlg(puzzle, c), st = stateOf(puzzle, id);
+  const name = `${puzzle.toUpperCase()} ${id}`;
+  return `<li class="planrow ${KNOWN.includes(st.status) ? 'done' : ''}" draggable="true" data-key="${esc(key)}">
+    <button class="ghost fig" data-open title="Open ${esc(name)}">${diagram(puzzle, c, a, 40, 'top')}</button>
+    <b>${esc(name)}</b><div class="body">${chunksHtml(a)}</div>
+    <span class="status"><span class="dot st-${st.status}"></span>${esc(st.status)}</span>
+    <span class="acts">
+      <button class="ghost sm" data-next title="Learn this before every other new case">Next up</button>
+      <button class="ghost sm" data-by="-1" aria-label="Move ${esc(name)} up">↑</button>
+      <button class="ghost sm" data-by="1" aria-label="Move ${esc(name)} down">↓</button>
+      <select data-to aria-label="Move ${esc(name)} to another stage">${S.plan.stages.map((s, i) => `<option value="${i}" ${i === stageNo ? 'selected' : ''}>Stage ${i + 1}</option>`).join('')}</select>
+    </span></li>`;
+}
+
+function draw() {
+  $('#planbody').innerHTML = S.plan.stages.map((s, n) => {
+    const known = s.cases.filter(k => KNOWN.includes(stateOf(...split(k)).status)).length;
+    return `<section data-stage="${n}"><div class="group-head"><h2>${n + 1}. ${esc(s.name)}</h2><span>${known} of ${s.cases.length} known</span>
+      <button class="ghost sm" data-stageby="-1" aria-label="Move stage ${n + 1} earlier">↑ Stage</button><button class="ghost sm" data-stageby="1" aria-label="Move stage ${n + 1} later">↓ Stage</button></div>
+      <ol class="planlist">${s.cases.map(k => row(k, n)).join('')}</ol></section>`;
+  }).join('');
+  $('#planreset').hidden = !S.plan.custom;
+  applyFocus($('#planbody'));
+}
+
+async function save(stages) {
+  try { S.plan = await put('/api/plan', { stages }); S.user = await api('/api/state'); }
+  catch (e) { toast(e.message); }
+  if (S.tab === 'plan') draw();
+}
+// the plan with one case taken out and put back before index `at` of stage `n`
+function moved(key, n, at) {
+  const stages = S.plan.stages.map(s => ({ name: s.name, cases: [...s.cases] }));
+  for (const s of stages) { const i = s.cases.indexOf(key); if (i >= 0) { s.cases.splice(i, 1); if (s === stages[n] && i < at) at--; } }
+  stages[n].cases.splice(Math.max(0, Math.min(at, stages[n].cases.length)), 0, key);
+  return stages;
+}
+const where = key => { const n = S.plan.stages.findIndex(s => s.cases.includes(key)); return [n, S.plan.stages[n].cases.indexOf(key)]; };
+
+function step(key, by) {
+  const [n, i] = where(key), cases = S.plan.stages[n].cases;
+  if (by < 0) return i ? save(moved(key, n, i - 1)) : n && save(moved(key, n - 1, S.plan.stages[n - 1].cases.length));
+  return i < cases.length - 1 ? save(moved(key, n, i + 2)) : n < S.plan.stages.length - 1 && save(moved(key, n + 1, 0));
+}
+function nextUp(key) {
+  for (const [n, s] of S.plan.stages.entries()) {
+    const i = s.cases.findIndex(k => k !== key && stateOf(...split(k)).status === 'unseen');
+    if (i >= 0) return save(moved(key, n, i)).then(() => toast('It is the next new case'));
+  }
+}
+
+export async function renderPlan() {
+  cancelTimers(); const gen = S.gen;
+  $('#view').innerHTML = `${head('Study plan', '<button class="sm" id="planreset" hidden>Back to the default order</button>')}
+    <p class="muted">New cases are taken from the top. You learn a few at a time (Settings, Practice); the next ones wait until those hold.</p><div id="planbody"></div>`;
+  const [plan, user] = await Promise.all([api('/api/plan'), api('/api/state')]);
+  if (gen !== S.gen) return;
+  S.plan = plan; S.user = user; draw();
+  const body = $('#planbody');
+  $('#planreset').onclick = async () => { S.plan = await api('/api/plan', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Default order restored'); };
+  body.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.stageby) {
+      const n = +b.closest('section').dataset.stage, to = n + +b.dataset.stageby;
+      if (to < 0 || to >= S.plan.stages.length) return;
+      const stages = [...S.plan.stages]; [stages[n], stages[to]] = [stages[to], stages[n]];
+      return save(stages);
+    }
+    const key = b.closest('.planrow')?.dataset.key; if (!key) return;
+    if (b.dataset.by) step(key, +b.dataset.by);
+    else if ('next' in b.dataset) nextUp(key);
+    else if ('open' in b.dataset) openCase(...split(key));
+  };
+  body.onchange = e => {
+    if (!('to' in e.target.dataset)) return;
+    const n = +e.target.value;
+    save(moved(e.target.closest('.planrow').dataset.key, n, S.plan.stages[n].cases.length));
+  };
+  let dragged = null;
+  body.ondragstart = e => { dragged = e.target.closest('.planrow')?.dataset.key; e.dataTransfer.setData('text/plain', dragged); };
+  body.ondragover = e => { if (dragged && e.target.closest('.planrow, section')) e.preventDefault(); };
+  body.ondrop = e => {
+    e.preventDefault();
+    const over = e.target.closest('.planrow'), section = e.target.closest('section');
+    if (!dragged || !section) return;
+    const n = +section.dataset.stage, at = over ? S.plan.stages[n].cases.indexOf(over.dataset.key) : S.plan.stages[n].cases.length;
+    if (over?.dataset.key !== dragged) save(moved(dragged, n, at));
+    dragged = null;
+  };
+}

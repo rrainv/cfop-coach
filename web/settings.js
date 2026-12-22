@@ -10,7 +10,7 @@ import { applySimple, switchTab } from './app.js';
 
 // ---------- Settings ----------
 const SETTING_SECTIONS = [
-  ['Practice', 'What the daily queue asks of you.', [['new_per_day', 'New cases per day', 'int'], ['daily_goal', 'Daily review goal', 'int']]],
+  ['Practice', 'What the daily queue asks of you.', [['new_per_day', 'New cases learned at once', 'int'], ['daily_goal', 'Daily review goal', 'int']]],
   ['Times', 'Used to rank which case saves you the most time.', [['target_oll', 'OLL target', 'number'], ['target_pll', 'PLL target', 'number'], ['target_f2l', 'F2L pair target', 'number'], ['two_look_oll', 'Two-look OLL time', 'number'], ['two_look_pll', 'Two-look PLL time', 'number'], ['two_look_f2l', 'Unlearned F2L pair time', 'number']]],
   ['Behaviour', 'How the app and the timer act.', [['hold_to_start', 'Hold Space briefly before the timer arms', 'bool'], ['simple_mode', 'Simple mode (hides the Learn section and status line)', 'bool']]]];
 const UPDATE_FIELD = ['auto_update', 'Install new versions automatically', 'bool'];

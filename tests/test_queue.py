@@ -35,9 +35,16 @@ def test_confused_pair_isolation_block():
     assert k[("oll", "33")] in ("isolation", "repair", "overdue") and ("oll", "32") in k
 
 
-def test_new_cases_prefer_roi():
-    new = [i for i in c.get("/api/session").json() if i["kind"] == "new"]
-    assert 1 <= len(new) <= 3
+def _settle():
+    """Forget the cases earlier tests left half-learned."""
+    import app.main as main
+    main.con.execute("UPDATE case_state SET status='comfortable' WHERE status IN ('learning','shaky')")
+    main.con.commit()
+
+
+def test_two_new_cases_by_default():
+    _settle()
+    assert len([i for i in c.get("/api/session").json() if i["kind"] == "new"]) == 2
 
 
 def test_custom_alg_rejected_if_wrong():
@@ -136,8 +143,9 @@ def test_settings_validate_and_affect_scheduling():
     assert c.put("/api/settings", json={"new_per_day": 5, "target_oll": 1}).json()["new_per_day"] == 5
     assert c.put("/api/settings", json={"nope": 1}).status_code == 422
     assert c.put("/api/settings", json={"new_per_day": "x"}).status_code == 422
+    _settle()
     assert len([i for i in c.get("/api/session").json() if i["kind"] == "new"]) == 5
-    c.put("/api/settings", json={"new_per_day": 3})
+    c.put("/api/settings", json={"new_per_day": 2})
 
 
 def test_today_focus_loops_audit():
@@ -228,23 +236,51 @@ def _tiers():
     return {t["tier"]: t for t in c.get("/api/focus").json()["tiers"]}
 
 
-def test_a_baseline_case_you_do_not_know_leaves_baseline_and_joins_the_first_stage():
-    before = _tiers()
-    assert c.get("/api/state").json()["oll:38"]["tier"] == 0
-    r = c.put("/api/state/oll/38", json={"status": "unseen"}).json()
-    assert r["tier"] == 1 and c.get("/api/state").json()["oll:38"]["tier"] == 1
-    after = _tiers()
-    assert after[0]["cases"] == before[0]["cases"] - 1 and after[1]["cases"] == before[1]["cases"] + 1
-    r = c.put("/api/state/oll/38", json={"status": "comfortable"}).json()
-    assert r["tier"] == 0 and _tiers()[0]["cases"] == before[0]["cases"]
+def _plan():
+    return c.get("/api/plan").json()["stages"]
 
 
-def test_new_cases_are_taken_stage_by_stage():
-    c.put("/api/state/oll/46", json={"status": "unseen"})
+def test_the_default_plan_starts_with_pll_then_easy_wide_sunes():
+    stages = _plan()
+    assert [s["name"] for s in stages][:2] == ["Finish PLL", "Sunes and wide moves"] and stages[1]["cases"][0] == "oll:7"
     states = c.get("/api/state").json()
-    picks = [i["id"] for i in c.get("/api/focus?n=57").json()["cases"]]
-    tiers = [states[f"oll:{i}"]["tier"] for i in picks]
-    assert 46 in [int(i) for i in picks] and tiers == sorted(tiers) and tiers[0] == 1
-    new = [i["case_id"] for i in c.get("/api/session").json() if i["kind"] == "new"]
-    assert new and all(states[f"oll:{i}"]["tier"] == 1 for i in new)
-    c.put("/api/state/oll/46", json={"status": "comfortable"})
+    assert states["oll:7"]["tier"] == 2 and states["pll:Gc"]["tier"] == 1
+
+
+def test_a_case_you_do_not_know_outside_the_plan_joins_the_first_oll_stage():
+    before = _tiers()
+    assert c.get("/api/state").json()["oll:45"]["tier"] == 0
+    r = c.put("/api/state/oll/45", json={"status": "unseen"}).json()
+    assert r["tier"] == 2 and r["rank"] < c.get("/api/state").json()["oll:7"]["rank"]
+    assert _tiers()[0]["cases"] == before[0]["cases"] - 1 and _tiers()[2]["cases"] == before[2]["cases"] + 1
+    assert c.put("/api/state/oll/45", json={"status": "comfortable"}).json()["tier"] == 0
+
+
+def test_new_cases_follow_the_plan_two_at_a_time_and_wait_until_they_hold():
+    import app.main as main
+    _settle()
+    main.con.execute("UPDATE case_state SET status='comfortable', fsrs_json=NULL WHERE stage='pll'")
+    main.con.execute("UPDATE case_state SET status='unseen' WHERE stage='pll' AND case_id IN ('Gc','Nb','Gd','Ga','Gb')")
+    main.con.commit()
+    new = lambda: [f"{i['stage']}:{i['case_id']}" for i in c.get("/api/session?new_n=2").json() if i["kind"] == "new"]
+    assert new() == ["pll:Gc", "pll:Nb"]
+    c.put("/api/state/pll/Gc", json={"status": "learning"})
+    assert new() == ["pll:Nb"]
+    c.put("/api/state/pll/Nb", json={"status": "learning"})
+    assert new() == []
+    main.con.execute("""UPDATE case_state SET fsrs_json='{"stability": 6}' WHERE stage='pll' AND case_id='Gc'""")
+    main.con.commit()
+    assert new() == ["pll:Gd"]
+
+
+def test_moving_cases_changes_what_comes_next_and_can_be_undone():
+    stages = _plan()
+    stages[2]["cases"].remove("oll:40")
+    stages[0]["cases"].insert(0, "oll:40")
+    r = c.put("/api/plan", json={"stages": stages}).json()
+    assert r["custom"] and r["stages"][0]["cases"][0] == "oll:40" and c.get("/api/state").json()["oll:40"]["tier"] == 1
+    assert c.get("/api/focus?n=1").json()["cases"][0]["id"] in (40, "40")
+    stages[0]["cases"].pop(0)
+    assert c.put("/api/plan", json={"stages": stages}).status_code == 422          # a case may not disappear
+    r = c.delete("/api/plan").json()
+    assert not r["custom"] and r["stages"][0]["cases"][0] == "pll:Gc"

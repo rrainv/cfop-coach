@@ -29,6 +29,7 @@ from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
 from . import coach, cstimer, queue, stats as st_mod, updater
+from . import plan as plan_mod
 from .db import connect, row_to_state
 
 from pipeline.paths import bundle_root, user_dir
@@ -70,14 +71,14 @@ def _states() -> dict[str, dict]:
     for k in CASES:
         _ensure(k)
     con.commit()
-    return {f"{r['stage']}:{r['case_id']}": _with_slots(row_to_state(r)) for r in con.execute("SELECT * FROM case_state")
-            if f"{r['stage']}:{r['case_id']}" in CASES}
+    states = {f"{r['stage']}:{r['case_id']}": _with_slots(row_to_state(r)) for r in con.execute("SELECT * FROM case_state")
+              if f"{r['stage']}:{r['case_id']}" in CASES}
+    plan_mod.place(_plan(), states)
+    return states
 
 
 def _with_slots(st: dict) -> dict:
-    """Adds what the page needs: the stage the case is in now, and for your own algs the F2L slot each solves or the
-    OLL angle it is executed from."""
-    st["tier"] = queue.study_tier(CASES.get(f"{st['stage']}:{st['case_id']}", {}), st["status"])
+    """What the page needs to draw your own algs: the F2L slot each solves, or the OLL angle it is executed from."""
     if not st["custom_algs"]:
         return st
     case = CASES.get(f"{st['stage']}:{st['case_id']}")
@@ -97,7 +98,15 @@ def _with_slots(st: dict) -> dict:
 
 
 def _state_of(stage: str, case_id: str) -> dict:
+    key = f"{stage}:{case_id}"
+    if key in CASES:
+        return _states()[key]                       # its stage depends on the rest of the plan
     return _with_slots(row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()))
+
+
+def _plan() -> list[dict]:
+    r = con.execute("SELECT value FROM settings WHERE key='study_plan'").fetchone()
+    return plan_mod.current(json.loads(r["value"]) if r else None)
 
 
 def _key(stage: str, case_id: str) -> str:
@@ -203,11 +212,11 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
 
 
 @app.get("/api/session")
-def session(new_n: int | None = None, new_stage: str = "oll"):
+def session(new_n: int | None = None):
     new_n = _settings()["new_per_day"] if new_n is None else new_n
     sts = _states()
     conf = [dict(r) for r in con.execute("SELECT * FROM confusion")]
-    items = queue.daily_session(CASES, sts, conf, _now(), new_n, new_stage)
+    items = queue.daily_session(CASES, sts, conf, _now(), new_n)
     items.append({"kind": "warmup", "stage": "cross", "case_id": "easy-cross", "reason": "5-min Easy Cross burst"})
     return items
 
@@ -642,15 +651,18 @@ def focus(n: int = 4):
     known = queue.known_triggers({k: c for k, c in CASES.items() if k.startswith("oll:")}, sts)
     cand = [(queue.priority("oll", c, sts[k], known), k, c) for k, c in CASES.items()
             if k.startswith("oll:") and sts[k]["status"] == "unseen"]
-    cand.sort(key=lambda t: (sts[t[1]]["tier"], -t[0]))
+    cand.sort(key=lambda t: sts[t[1]]["rank"])
     pick = cand[:n]
+    plan, oll = _plan(), [k for k in CASES if k.startswith("oll:")]
     base = _known_mass(sts)
     return {"known_216": base, "known_pct": round(base / 2.16, 1),
             "after_pct": round((base + sum(c["weight"] for _, _, c in pick)) / 2.16, 1),
             "cases": [{"id": c["id"], "name": c["name"], "group": c["group"], "weight": c["weight"],
                        "readiness": round(queue.readiness(c, known), 2), "priority": round(p, 2)} for p, _, c in pick],
-            "tiers": [{"tier": t, "cases": sum(1 for k, c in CASES.items() if k.startswith("oll:") and sts[k]["tier"] == t),
-                       "known": sum(1 for k, c in CASES.items() if k.startswith("oll:") and sts[k]["tier"] == t and sts[k]["status"] in queue.KNOWN)} for t in range(5)]}
+            "tiers": [{"tier": t, "name": "Known from the start" if not t else plan[t - 1]["name"],
+                       "cases": sum(1 for k in oll if sts[k]["tier"] == t),
+                       "known": sum(1 for k in oll if sts[k]["tier"] == t and sts[k]["status"] in queue.KNOWN)}
+                      for t in range(len(plan) + 1) if any(sts[k]["tier"] == t for k in oll)]}
 
 
 _loops_cache: dict = {}
@@ -742,6 +754,31 @@ def put_prefs(body: dict = Body(...)):
         prefs = {k: v for k, v in prefs.items() if v is not None}
         con.execute("INSERT INTO settings(key,value) VALUES('prefs',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(prefs),))
     return prefs
+
+
+# ---------------- study plan ----------------
+@app.get("/api/plan")
+def get_plan():
+    custom = con.execute("SELECT 1 FROM settings WHERE key='study_plan'").fetchone() is not None
+    return {"stages": _plan(), "custom": custom}
+
+
+@app.put("/api/plan")
+def put_plan(body: dict = Body(...)):
+    try:
+        stages = plan_mod.check(body.get("stages") or [])
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    with con:
+        con.execute("INSERT INTO settings(key,value) VALUES('study_plan',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(stages),))
+    return get_plan()
+
+
+@app.delete("/api/plan")
+def reset_plan():
+    with con:
+        con.execute("DELETE FROM settings WHERE key='study_plan'")
+    return get_plan()
 
 
 # ---------------- user-editable triggers ----------------
