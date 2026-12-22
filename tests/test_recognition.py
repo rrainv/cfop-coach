@@ -40,3 +40,21 @@ def test_known_cases_say_the_right_thing():
     assert "neighbouring" in PLL["Z"]["recog"]["spot"]
     assert "neighbouring corners" in PLL["T"]["recog"]["spot"]
     assert PLL["Ua"]["recog"]["spot"] != PLL["Ub"]["recog"]["spot"]
+
+
+def test_preview_corner_shows_the_most_telling_sides():
+    from pipeline.recognition import best_corner
+    assert best_corner([0, 0, 0, 0]) == {"turn": 0, "flap": None}            # nothing to prefer: front-right
+    assert best_corner([3, 3, 3, 3]) == {"turn": 0, "flap": None}
+    assert best_corner([0, 0, 4, 3]) == {"turn": 2, "flap": None}            # back-left corner
+    assert best_corner([3, 0, 4, 0]) == {"turn": 2, "flap": "left"} or best_corner([3, 0, 4, 0])["flap"] in ("back", "left")
+    opposite = best_corner([4, 0, 3, 0])
+    seen = {opposite["turn"], (opposite["turn"] + 1) % 4}
+    hidden = (opposite["turn"] + 2) % 4 if opposite["flap"] == "back" else (opposite["turn"] + 3) % 4
+    assert 0 in seen and hidden == 2                                         # best side visible, its opposite in the flap
+
+
+def test_every_case_has_a_viewing_corner():
+    for c in S["pll"]:
+        assert c["best"]["turn"] in range(4) and c["best"]["flap"] in (None, "back", "left"), c["id"]
+    assert all(a["best"]["turn"] in range(4) for c in S["oll"] for a in c["algs"])

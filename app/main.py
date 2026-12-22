@@ -20,7 +20,7 @@ from pipeline.slots import slot_of_turn
 from pipeline.cube import Cube, parse_moves
 from pipeline.triggers import default_triggers
 from pipeline.oll import verify_alg
-from pipeline.recognition import oll_text
+from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
 from . import cstimer, queue, stats as st_mod, updater
@@ -85,7 +85,7 @@ def _with_slots(st: dict) -> dict:
         for alg in st["custom_algs"]:
             r = verify_alg(case["fixed_setup"], alg)
             st["custom_info"].append({"exec_mask": r.exec_mask, "pre_auf": r.pre_auf,
-                                      "recog": oll_text(case["id"], r.exec_mask, masks)} if r.ok else {})
+                                      "recog": oll_text(case["id"], r.exec_mask, masks), "best": oll_corner(r.exec_mask)} if r.ok else {})
     return st
 
 

@@ -1,5 +1,5 @@
 import { store, loadStore } from './store.js';
-import { ollSvg, viewSvg, topSvg, rotateMask } from './svg.js';
+import { ollSvg, viewSvg, topSvg, rotateMask, ollCorner, pllCorner } from './svg.js';
 import { chunkAlg, setTriggers, triggers, triggerById } from './triggers.js';
 import { enter, reflow, appear } from './motion.js';
 import { mountPainter } from './painter.js';
@@ -105,13 +105,18 @@ document.addEventListener('click', e => { for (const m of document.querySelector
 
 // ---------- diagrams ----------
 function diagram(stage, c, alg, size = 84, mode = S.views[stage], rot = 0, slot) {
-  if (stage === 'oll') { const m = alg.exec_mask || c.canonical_mask; return ollSvg(rot ? rotateMask(m, rot) : m, size, mode === '3d' ? '2sided' : '2d'); }
-  if (stage === 'pll') return mode === '3d' ? viewSvg(c.view, size) : topSvg(c.view, c.bl, size, 1);
+  if (stage === 'oll') {
+    const m = alg.exec_mask || c.canonical_mask;
+    if (mode === '3d' && !rot) return ollCorner(m, alg.best, size);
+    return ollSvg(rot ? rotateMask(m, rot) : m, size, mode === '3d' ? '2sided' : '2d');
+  }
+  if (stage === 'pll') return mode === '3d' ? pllCorner(c.view, c.bl, c.best, size) : topSvg(c.view, c.bl, size, 1);
   const name = slotOf(c, slot), info = c.slots[name];             // the 3D picture only shows the front, so other slots unfold
   return mode === '3d' && name === 'FR' ? viewSvg(info.view, size) : topSvg(info.view, '      ', size, 3, info.sides);
 }
 // what you are shown in a quiz or drill: PLL gets a random top-layer turn and colour, like a real solve
 function practiceDiagram(stage, c, alg, size, rot, spin, slot) {
+  if (stage === 'oll' && S.views.oll === '3d') { const m = alg.exec_mask || c.canonical_mask; return ollSvg(rotateMask(m, rot), size, '2sided'); }
   if (stage !== 'pll') return diagram(stage, c, alg, size, S.views[stage], stage === 'oll' ? rot : 0, slot);
   const face = turnFace(c.view, c.bl, rot, spin);
   return store.getItem('pllTwo') !== '0' || S.views.pll === '3d' ? viewSvg(face.view, size) : topSvg(face.view, face.bl, size, 1);
@@ -181,6 +186,7 @@ function renderBrowse() {
   const stage = S.tab, cases = S.data.stages[stage];
   const groups = [...new Set(cases.map(c => c.group))];
   $('#view').innerHTML = `
+    <div class="bar">
     <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>
       <div class="seg" id="vm"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>
       <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
@@ -188,7 +194,6 @@ function renderBrowse() {
         <button id="drillShown"></button>
         ${stage === 'pll' ? `<label class="opt"><input type="checkbox" data-pref="pllTwo" ${store.getItem('pllTwo') !== '0' ? 'checked' : ''}>Show two sides only</label>` : ''}
         ${stage === 'f2l' ? `<label class="opt"><input type="checkbox" data-pref="f2lAny" ${store.getItem('f2lAny') === '1' ? 'checked' : ''}>Drill random slots</label>` : ''}</div></details></div>
-    <div id="strip" class="strip"></div>
     ${stage === 'f2l' ? `<div class="filters"><span class="muted">Slot</span><div class="seg" id="slots">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotNow() ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}
     <div class="filters">
       <input type="search" id="q" placeholder="Search number, name or moves  ( / )" value="${esc(S.q)}">
@@ -198,6 +203,8 @@ function renderBrowse() {
       <label><input type="checkbox" id="hk" ${S.hideKnown ? 'checked' : ''}>Hide known</label>
       <div class="grow"></div>${legendHtml()}
     </div>
+    </div>
+    <div id="strip" class="strip"></div>
     <div id="grid"></div>`;
   $('#q').oninput = e => { S.q = e.target.value; renderGrid(); };
   $('#slots')?.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; store.setItem('f2lSlot', v); $('#slots').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); });
@@ -238,6 +245,7 @@ function copyText(t, btn) { navigator.clipboard?.writeText(t).catch(() => {}); i
 
 // ---------- modal ----------
 const modal = $('#modal'), box = $('.modal-box', modal);
+const CLOSE = '<button class="sm" data-close title="Close (Esc)">✕ Close</button>';
 function openCase(stage, id, push = false) {
   if (!modal.hidden && push) S.stack.push(S.modalKey); else if (modal.hidden) S.stack = [];
   S.modalKey = [stage, String(id)]; renderModal(); showModal(); modal.scrollTop = 0;
@@ -246,11 +254,11 @@ function renderModal() {
   const [stage, id] = S.modalKey, c = caseOf(stage, id); if (!c) return;
   const st = stateOf(stage, id), algs = algsOf(stage, c), act = activeAlg(stage, c), rec = recognition(stage, c, act), use = activeIndex(stage, c, algs);
   const prev = S.stack[S.stack.length - 1];
-  box.innerHTML = `<div class="nav-arrows"><button class="ghost sm" id="mprev" title="Previous case (left arrow)">‹ Previous</button><button class="ghost sm" id="mnext" title="Next case (right arrow)">Next ›</button></div>
+  box.innerHTML = `<div class="nav-arrows"><button class="ghost sm" id="mprev" title="Previous case (left arrow)">‹ Previous</button><button class="ghost sm" id="mnext" title="Next case (right arrow)">Next ›</button>${CLOSE}</div>
     ${prev ? `<span class="crumb" id="back">← Back to ${prev[0].toUpperCase()} ${esc(prev[1])}</span>` : ''}
     <h2>${stage.toUpperCase()} ${esc(c.id)} <span class="muted" style="font-size:13px">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span> <span class="st st-${st.status}">${st.status}</span></h2>
     <div class="row">
-      <div class="panel center"><div class="row center">${diagram(stage, c, act, 150, 'top')}${diagram(stage, c, act, 150, '3d')}</div><div class="muted" style="font-size:12px">Top and 3D, at your active alg's angle</div></div>
+      <div class="panel center"><div class="row center">${diagram(stage, c, act, 150, 'top')}${diagram(stage, c, act, 150, '3d')}</div><div class="muted" style="font-size:12px">At your active alg's angle${stage === 'f2l' ? '' : '. 3D looks from the most telling corner'}</div></div>
       <div style="flex:1;min-width:280px"><dl class="recog panel">
         <dt>What to look for</dt><dd>${clues(rec.spot)}</dd><dt>Tell it apart</dt><dd>${tokenize(rec.apart)}</dd><dt>How to hold it</dt><dd>${tokenize(rec.hold)}</dd>${rec.note ? `<dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd>` : ''}</dl>
         <div class="row" style="margin-top:6px"><label>Status <select id="mst">${STATUSES.map(s => `<option ${s === st.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
@@ -298,7 +306,7 @@ function stepCase(by) {
 }
 function openCompare(stage, group) {
   const cs = S.data.stages[stage].filter(c => c.group === group);
-  box.innerHTML = `<h2>Lookalikes: ${esc(group)} <span class="muted" style="font-size:13px">${cs.length} cases, active algs, at their own angles</span></h2>
+  box.innerHTML = `<div class="nav-arrows">${CLOSE}</div><h2>Lookalikes: ${esc(group)} <span class="muted" style="font-size:13px">${cs.length} cases, active algs, at their own angles</span></h2>
     <div class="cmp">${cs.map(c => { const a = activeAlg(stage, c), r = recognition(stage, c, a); return `<div class="panel cmpc" tabindex="0" data-open="${esc(c.id)}">
       <b>${stage.toUpperCase()} ${esc(c.id)}</b> <span class="muted">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span>
       <div class="row" style="flex-wrap:nowrap">${diagram(stage, c, a, 92, 'top')}${diagram(stage, c, a, 92, '3d')}</div>
@@ -311,7 +319,7 @@ function closeModal() {
   S.stack = []; pop.hidden = true; modal.classList.add('closing');
   showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); if ($('#grid')) refresh(); }, 120);
 }
-modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
 function caseLabel(stage, c) { return `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ' · ' + c.name : ''}`; }

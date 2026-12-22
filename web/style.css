@@ -72,6 +72,7 @@ h1{font:600 26px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif
 h2{font-size:16px;font-weight:600;margin:28px 0 10px}
 h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 .head .grow{min-width:8px}
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);margin:-24px -28px 8px;padding:14px 28px 2px;border-bottom:1px solid var(--line)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .filters input[type=search]{width:250px}
 .filters label{color:var(--muted);padding:0 6px}
@@ -181,7 +182,7 @@ h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 .progress.sm{display:inline-block;width:70px;height:6px;vertical-align:middle;margin:0 0 0 6px}
 .empty{padding:48px 0;text-align:center;color:var(--muted)}
 svg text{user-select:none}
-@media (max-width:760px){#app{grid-template-columns:132px minmax(0,1fr)}#view{padding:16px}.set{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.clock{font-size:64px}}
+@media (max-width:760px){#app{grid-template-columns:132px minmax(0,1fr)}#view{padding:16px}.bar{margin:-16px -16px 8px;padding:10px 16px 2px}.set{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.clock{font-size:64px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
 
 /* ---------- painter ---------- */
@@ -222,4 +223,4 @@ dialog.ask h3{margin:0 0 8px;font-size:17px}
 dialog.ask .answer{width:100%;margin-top:12px}
 dialog.ask .row{justify-content:flex-end;margin-top:18px}
 button.tchip{font:13px var(--mono);padding:2px 9px;background:var(--surface)}
-.nav-arrows{float:right;display:flex;gap:2px}
+.nav-arrows{float:right;display:flex;gap:4px;position:sticky;top:-28px;z-index:5;background:var(--bg);padding:4px;border-radius:8px}

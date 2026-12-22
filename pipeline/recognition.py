@@ -15,6 +15,46 @@ def _cap(s: str) -> str:
     return s[:1].upper() + s[1:]
 
 
+# ------------------------------------------------------------------ which corner to look from
+FACES = ("front", "right", "back", "left")          # clockwise from above; corner i shows FACES[i] and FACES[i + 1]
+_PREFER = (0, 3, 1, 2)                               # on a tie: the usual front-right corner, then front-left
+
+
+def best_corner(scores: list[int]) -> dict:
+    """``scores`` = how telling each side is, in FACES order. Returns the viewing corner, plus a ``flap`` for the hidden
+    side when the two most telling sides are opposite each other and no corner can show both."""
+    pair = [scores[i] + scores[(i + 1) % 4] for i in range(4)]
+    turn = max(_PREFER, key=lambda i: pair[i])
+    first, second = sorted(range(4), key=lambda i: -scores[i])[:2]
+    if (first - second) % 4 == 2 and scores[second] >= 2 and scores[first] + scores[second] > pair[turn]:
+        # look at the best side plus its better neighbour; the opposite side becomes the flap
+        options = [t for t in _PREFER if first in (t, (t + 1) % 4)]
+        turn = max(options, key=lambda i: pair[i])
+        return {"turn": turn, "flap": "back" if turn == first else "left"}    # which hidden face of that view it is
+    return {"turn": turn, "flap": None}
+
+
+def _pll_score(side: str) -> int:
+    if len(set(side)) == 1:
+        return 4                                     # solved bar
+    if side[0] == side[2]:
+        return 3                                     # headlights
+    return 2 if side[0] == side[1] or side[1] == side[2] else 0
+
+
+_OLL_SCORE = {"111": 4, "101": 3, "110": 2, "011": 2, "010": 1, "100": 1, "001": 1, "000": 0}
+
+
+def oll_corner(mask: str) -> dict:
+    # facing order: right and back are stored front->back and left->right as seen from the front, so mirror them
+    sides = [mask[15:18], mask[12:15][::-1], mask[9:12][::-1], mask[18:21]]
+    return best_corner([_OLL_SCORE[s] for s in sides])
+
+
+def pll_corner(view: str, bl: str) -> dict:
+    return best_corner([_pll_score(s) for s in _sides(view, bl)])
+
+
 # ------------------------------------------------------------------ OLL
 _SIDES = {"front": slice(15, 18), "right": slice(12, 15), "back": slice(9, 12), "left": slice(18, 21)}
 _ENDS = {"front": ("left", "right"), "back": ("left", "right"), "right": ("back", "front"), "left": ("back", "front")}
@@ -89,7 +129,7 @@ def _pattern(s: str) -> str:
         return "a solved bar"
     if s[0] == s[2]:
         kind = "opposite" if (s[0], s[1]) in OPPOSITE else "neighbouring"
-        return f"headlights around a {kind} colour"
+        return f"headlights around {'an' if kind == 'opposite' else 'a'} {kind} colour"
     if s[0] == s[1]:
         return "a matching pair on the left"
     if s[1] == s[2]:
@@ -164,9 +204,16 @@ def _spot_pll(sides: list[str]) -> str:
 
 def pll_text(view: str, bl: str) -> dict:
     sides = _sides(view, bl)
-    return {"spot": _spot_pll(sides),
-            "apart": f"From the drawn angle the front shows {_pattern(sides[0])} and the right shows {_pattern(sides[1])}.",
-            "hold": f"Match those two sides, then start the alg. Behind you: {_pattern(sides[2])}. Left: {_pattern(sides[3])}."}
+    best = pll_corner(view, bl)
+    i = best["turn"]
+    left, right = i, (i + 1) % 4
+    apart = (f"Read it from the {FACES[left]}-{FACES[right]} corner: the {FACES[left]} shows {_pattern(sides[left])} "
+             f"and the {FACES[right]} shows {_pattern(sides[right])}.")
+    if best["flap"]:
+        hidden = (left + 2) % 4 if best["flap"] == "back" else (right + 2) % 4
+        apart += f" Then check the {FACES[hidden]}: {_pattern(sides[hidden])}."
+    return {"spot": _spot_pll(sides), "apart": apart,
+            "hold": f"To run the alg, hold it so the front shows {_pattern(sides[0])} and the right shows {_pattern(sides[1])}."}
 
 
 # ------------------------------------------------------------------ F2L (target slot front-right)

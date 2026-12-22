@@ -250,6 +250,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
        "apart": "Not OLL 2: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: one sticker in the middle. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -285,6 +289,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
        "apart": "Not OLL 2: there the front shows two together on the right side; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: a full yellow bar. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -312,6 +320,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
        "apart": "Not OLL 2: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: one sticker in the middle. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -352,6 +364,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
        "apart": "Not OLL 2: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: one sticker in the middle. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -388,6 +404,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
        "apart": "Not OLL 2: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: one sticker in the middle. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      }
     ],
@@ -463,6 +483,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
        "apart": "Not OLL 1: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: two together on the right side. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -498,6 +522,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
        "apart": "Not OLL 1: there the front shows one sticker in the middle; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: two together on the back side. Back: one sticker in the middle. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -543,6 +571,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
        "apart": "Not OLL 1: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: two together on the right side. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -578,6 +610,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with no yellow corners.",
        "apart": "Not OLL 1: there the right shows a full yellow bar; here it shows two together on the front side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: a full yellow bar. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      }
     ],
@@ -651,6 +687,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-right.",
        "apart": "Not OLL 4: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: two together on the left side. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -678,6 +718,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-left.",
        "apart": "Not OLL 4: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: two together on the left side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -713,6 +757,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-left.",
        "apart": "Not OLL 4: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: two together on the left side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -748,6 +796,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at back-left.",
        "apart": "Not OLL 4: there the front shows two together on the left side; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: one sticker in the middle. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -821,6 +873,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at back-right.",
        "apart": "Not OLL 3: there the front shows two together on the right side; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -856,6 +912,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at back-right.",
        "apart": "Not OLL 3: there the front shows two together on the right side; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -888,6 +948,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-right.",
        "apart": "Not OLL 3: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: two together on the right side. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -935,6 +999,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with one yellow corner at front-left.",
        "apart": "Not OLL 3: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: two together on the right side. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      }
     ],
@@ -997,6 +1065,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at back-left.",
        "apart": "Not OLL 6: there the front shows two together on the left side; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: nothing. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -1032,6 +1104,10 @@
        "spot": "A small yellow L points right and front, with one yellow corner at front-right.",
        "apart": "Not OLL 6: there the front shows one sticker at the left end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the back end. Back: two together on the left side. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      },
      {
@@ -1059,6 +1135,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at back-left.",
        "apart": "Not OLL 6: there the front shows two together on the left side; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: nothing. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -1084,6 +1164,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at back-left.",
        "apart": "Not OLL 6: there the front shows two together on the left side; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: nothing. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -1138,6 +1222,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at back-right.",
        "apart": "Not OLL 5: there the front shows two together on the right side; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: nothing. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -1165,6 +1253,10 @@
        "spot": "A small yellow L points left and front, with one yellow corner at front-left.",
        "apart": "Not OLL 5: there the front shows one sticker at the right end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: two together on the front side. Back: two together on the right side. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -1192,6 +1284,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at back-right.",
        "apart": "Not OLL 5: there the front shows two together on the right side; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: nothing. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -1219,6 +1315,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at back-right.",
        "apart": "Not OLL 5: there the front shows two together on the right side; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: nothing. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -1273,6 +1373,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at front-left.",
        "apart": "Not OLL 12: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -1300,6 +1404,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at front-left.",
        "apart": "Not OLL 12: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -1337,6 +1445,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at front-left.",
        "apart": "Not OLL 12: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: two together on the back side. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -1374,6 +1486,10 @@
        "spot": "A small yellow L points right and front, with one yellow corner at back-right.",
        "apart": "Not OLL 12: there the front shows one sticker at the left end; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: two together on the left side. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      }
     ],
@@ -1433,6 +1549,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at front-right.",
        "apart": "Not OLL 11: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: one sticker at the right end. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -1468,6 +1588,10 @@
        "spot": "A small yellow L points left and front, with one yellow corner at back-left.",
        "apart": "Not OLL 11: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: two together on the front side. Back: two together on the right side. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -1495,6 +1619,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at front-right.",
        "apart": "Not OLL 11: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: one sticker at the right end. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -1530,6 +1658,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at front-right.",
        "apart": "Not OLL 11: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: one sticker at the right end. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -1590,6 +1722,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at front-right.",
        "apart": "Not OLL 10: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: one sticker at the right end. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -1625,6 +1761,10 @@
        "spot": "A small yellow L points left and front, with one yellow corner at back-right.",
        "apart": "Not OLL 10: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: two together on the front side. Back: one sticker in the middle. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -1664,6 +1804,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at front-left.",
        "apart": "Not OLL 10: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: one sticker at the right end. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -1691,6 +1835,10 @@
        "spot": "A small yellow L points right and front, with one yellow corner at back-left.",
        "apart": "Not OLL 10: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the front end. Back: two together on the right side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -1731,6 +1879,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at front-right.",
        "apart": "Not OLL 10: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: one sticker at the right end. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -1798,6 +1950,10 @@
        "spot": "A small yellow L points left and front, with one yellow corner at back-right.",
        "apart": "Not OLL 9: there the front shows one sticker at the left end; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: two together on the left side. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -1833,6 +1989,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at front-right.",
        "apart": "Not OLL 9: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: one sticker at the left end. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -1868,6 +2028,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at front-right.",
        "apart": "Not OLL 9: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: one sticker at the left end. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -1899,6 +2063,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at front-left.",
        "apart": "Not OLL 9: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: one sticker at the left end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -1962,6 +2130,10 @@
        "spot": "A small yellow L points right and front, with one yellow corner at front-left.",
        "apart": "Not OLL 8: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -1989,6 +2161,10 @@
        "spot": "A small yellow L points right and front, with one yellow corner at front-left.",
        "apart": "Not OLL 8: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -2026,6 +2202,10 @@
        "spot": "A small yellow L points right and front, with one yellow corner at front-left.",
        "apart": "Not OLL 8: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -2061,6 +2241,10 @@
        "spot": "A small yellow L points back and left, with one yellow corner at back-right.",
        "apart": "Not OLL 8: there the front shows two together on the left side; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the left end. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -2134,6 +2318,10 @@
        "spot": "A small yellow L points right and front, with one yellow corner at back-right.",
        "apart": "Not OLL 7: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the front end. Back: one sticker in the middle. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -2169,6 +2357,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at back-left.",
        "apart": "Not OLL 7: there the front shows two together on the right side; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: one sticker at the right end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -2205,6 +2397,10 @@
        "spot": "A small yellow L points back and right, with one yellow corner at back-left.",
        "apart": "Not OLL 7: there the front shows two together on the right side; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: one sticker at the right end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -2233,6 +2429,10 @@
        "spot": "A small yellow L points left and front, with one yellow corner at front-right.",
        "apart": "Not OLL 7: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker in the middle. Back: two together on the right side. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      }
     ],
@@ -2296,6 +2496,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
        "apart": "Not OLL 16: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -2335,6 +2539,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
        "apart": "Not OLL 16: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -2362,6 +2570,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at back-right.",
        "apart": "Not OLL 16: there the front shows two together on the left side; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: two together on the left side. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": "left"
       }
      },
      {
@@ -2394,6 +2606,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
        "apart": "Not OLL 16: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      }
     ],
@@ -2452,6 +2668,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
        "apart": "Not OLL 15: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the right side. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": "left"
       }
      },
      {
@@ -2487,6 +2707,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
        "apart": "Not OLL 15: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the right side. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": "left"
       }
      },
      {
@@ -2514,6 +2738,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
        "apart": "Not OLL 15: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the right side. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": "left"
       }
      },
      {
@@ -2551,6 +2779,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
        "apart": "Not OLL 15: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the right side. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": "left"
       }
      }
     ],
@@ -2609,6 +2841,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
        "apart": "Not OLL 14: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -2644,6 +2880,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-right.",
        "apart": "Not OLL 14: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the back end. Back: two together on the left side. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -2681,6 +2921,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at back-left.",
        "apart": "Not OLL 14: there the front shows two together on the left side; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -2716,6 +2960,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at back-left.",
        "apart": "Not OLL 14: there the front shows two together on the left side; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -2781,6 +3029,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at back-right.",
        "apart": "Not OLL 13: there the front shows two together on the right side; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: one sticker in the middle. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -2813,6 +3065,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at back-right.",
        "apart": "Not OLL 13: there the front shows two together on the right side; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the front end. Back: one sticker in the middle. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -2842,6 +3098,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
        "apart": "Not OLL 13: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: two together on the right side. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -2887,6 +3147,10 @@
        "spot": "A yellow line runs from left to right, with one yellow corner at front-left.",
        "apart": "Not OLL 13: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: two together on the right side. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      }
     ],
@@ -2958,6 +3222,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with two diagonal yellow corners (back-left and front-right).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: two together on the right side. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      },
      {
@@ -2999,6 +3267,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with two diagonal yellow corners (back-left and front-right).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -3036,6 +3308,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with two diagonal yellow corners (back-right and front-left).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker in the middle. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -3072,6 +3348,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with two diagonal yellow corners (back-left and front-right).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -3131,6 +3411,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-right and front-right.",
        "apart": "Not OLL 19: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -3167,6 +3451,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-right and front-right.",
        "apart": "Not OLL 19: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -3203,6 +3491,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-right and front-right.",
        "apart": "Not OLL 19: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -3238,6 +3530,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
        "apart": "Not OLL 19: there the front shows one sticker in the middle; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -3271,6 +3567,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
        "apart": "Not OLL 19: there the front shows one sticker in the middle; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -3339,6 +3639,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
        "apart": "Not OLL 18: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -3380,6 +3684,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-right and front-right.",
        "apart": "Not OLL 18: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: two together on the left side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -3416,6 +3724,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
        "apart": "Not OLL 18: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -3453,6 +3765,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with yellow corners at back-left and back-right.",
        "apart": "Not OLL 18: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker in the middle. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      }
     ],
@@ -3521,6 +3837,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -3548,6 +3868,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -3584,6 +3908,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -3621,6 +3949,10 @@
        "spot": "Only the centre is yellow among the top edges (a dot), with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -3684,6 +4016,10 @@
        "spot": "The top edges make a yellow cross, with no yellow corners.",
        "apart": "Not OLL 22: there the front shows one sticker at the right end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: headlights (a sticker at each end). Back: nothing. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -3720,6 +4056,10 @@
        "spot": "The top edges make a yellow cross, with no yellow corners.",
        "apart": "Not OLL 22: there the front shows one sticker at the right end; here it shows headlights (a sticker at each end).",
        "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: headlights (a sticker at each end). Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -3760,6 +4100,10 @@
        "spot": "The top edges make a yellow cross, with no yellow corners.",
        "apart": "Not OLL 22: there the front shows one sticker at the right end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: headlights (a sticker at each end). Back: nothing. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -3806,6 +4150,10 @@
        "spot": "The top edges make a yellow cross, with no yellow corners.",
        "apart": "Not OLL 22: there the front shows one sticker at the right end; here it shows headlights (a sticker at each end).",
        "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: headlights (a sticker at each end). Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      }
     ],
@@ -3864,6 +4212,10 @@
        "spot": "The top edges make a yellow cross, with no yellow corners.",
        "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -3891,6 +4243,10 @@
        "spot": "The top edges make a yellow cross, with no yellow corners.",
        "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -3922,6 +4278,10 @@
        "spot": "The top edges make a yellow cross, with no yellow corners.",
        "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -3967,6 +4327,10 @@
        "spot": "The top edges make a yellow cross, with no yellow corners.",
        "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -4015,6 +4379,10 @@
        "spot": "The top edges make a yellow cross, with no yellow corners.",
        "apart": "Not OLL 21: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -4067,6 +4435,10 @@
        "spot": "The top edges make a yellow cross, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 24: there the front shows nothing; here it shows headlights (a sticker at each end).",
        "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4092,6 +4464,10 @@
        "spot": "The top edges make a yellow cross, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 24: there the right shows one sticker at the back end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: nothing. Back: headlights (a sticker at each end). Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -4139,6 +4515,10 @@
        "spot": "The top edges make a yellow cross, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 24: there the front shows nothing; here it shows headlights (a sticker at each end).",
        "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4187,6 +4567,10 @@
        "spot": "The top edges make a yellow cross, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 24: there the front shows one sticker at the left end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: nothing. Back: nothing. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -4246,6 +4630,10 @@
        "spot": "The top edges make a yellow cross, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 23: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4271,6 +4659,10 @@
        "spot": "The top edges make a yellow cross, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 23: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the right end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4296,6 +4688,10 @@
        "spot": "The top edges make a yellow cross, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 23: there the right shows nothing; here it shows one sticker at the back end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the back end. Back: nothing. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4339,6 +4735,10 @@
        "spot": "The top edges make a yellow cross, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 23: there the front shows headlights (a sticker at each end); here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the front end. Back: nothing. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -4401,6 +4801,10 @@
        "spot": "The top edges make a yellow cross, with two diagonal yellow corners (back-right and front-left).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: nothing. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -4426,6 +4830,10 @@
        "spot": "The top edges make a yellow cross, with two diagonal yellow corners (back-left and front-right).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4451,6 +4859,10 @@
        "spot": "The top edges make a yellow cross, with two diagonal yellow corners (back-left and front-right).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4478,6 +4890,10 @@
        "spot": "The top edges make a yellow cross, with two diagonal yellow corners (back-left and front-right).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -4533,6 +4949,10 @@
        "spot": "The top edges make a yellow cross, with one yellow corner at back-right.",
        "apart": "Not OLL 27: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the front end. Back: nothing. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4568,6 +4988,10 @@
        "spot": "The top edges make a yellow cross, with one yellow corner at back-left.",
        "apart": "Not OLL 27: there the front shows one sticker at the right end; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the front end. Back: one sticker at the right end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4595,6 +5019,10 @@
        "spot": "The top edges make a yellow cross, with one yellow corner at front-right.",
        "apart": "Not OLL 27: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: one sticker at the right end. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -4620,6 +5048,10 @@
        "spot": "The top edges make a yellow cross, with one yellow corner at front-right.",
        "apart": "Not OLL 27: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: one sticker at the right end. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -4675,6 +5107,10 @@
        "spot": "The top edges make a yellow cross, with one yellow corner at front-left.",
        "apart": "Not OLL 26: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4710,6 +5146,10 @@
        "spot": "The top edges make a yellow cross, with one yellow corner at front-right.",
        "apart": "Not OLL 26: there the front shows one sticker at the left end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the back end. Back: one sticker at the left end. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -4737,6 +5177,10 @@
        "spot": "The top edges make a yellow cross, with one yellow corner at back-left.",
        "apart": "Not OLL 26: there the front shows one sticker at the left end; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker at the back end. Back: nothing. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4764,6 +5208,10 @@
        "spot": "The top edges make a yellow cross, with one yellow corner at back-right.",
        "apart": "Not OLL 26: there the front shows one sticker at the left end; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker at the left end. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -4828,6 +5276,10 @@
        "spot": "A small yellow L points back and left, with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4855,6 +5307,10 @@
        "spot": "A small yellow L points right and front, with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: nothing. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      },
      {
@@ -4882,6 +5338,10 @@
        "spot": "A small yellow L points back and left, with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -4920,6 +5380,10 @@
        "spot": "A small yellow L points back and left, with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -4990,6 +5454,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 42: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -5029,6 +5497,10 @@
        "spot": "A small yellow L points left and front, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 42: there the front shows headlights (a sticker at each end); here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: two together on the front side. Back: one sticker in the middle. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -5071,6 +5543,10 @@
        "spot": "A small yellow L points left and front, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 42: there the front shows headlights (a sticker at each end); here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: two together on the front side. Back: one sticker in the middle. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -5111,6 +5587,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 42: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker in the middle. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -5166,6 +5646,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 41: there the right shows one sticker in the middle; here it shows two together on the back side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: nothing. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -5194,6 +5678,10 @@
        "spot": "A small yellow L points left and front, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 41: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker in the middle. Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -5230,6 +5718,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 41: there the right shows one sticker in the middle; here it shows two together on the back side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the back side. Back: nothing. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -5273,6 +5765,10 @@
        "spot": "A small yellow L points back and right, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 41: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker at the right end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -5336,6 +5832,10 @@
        "spot": "A small yellow L points back and right, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 43: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: one sticker at the left end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -5373,6 +5873,10 @@
        "spot": "A small yellow L points right and front, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 43: there the right shows nothing; here it shows one sticker at the back end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker at the back end. Back: one sticker in the middle. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      },
      {
@@ -5410,6 +5914,10 @@
        "spot": "A small yellow L points left and front, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 43: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: two together on the right side. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -5451,6 +5959,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 43: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: nothing. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -5515,6 +6027,10 @@
        "spot": "A small yellow L points right and front, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 44: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: two together on the left side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      },
      {
@@ -5542,6 +6058,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 44: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the right end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -5569,6 +6089,10 @@
        "spot": "A small yellow L points right and front, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 44: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: nothing. Back: two together on the left side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      },
      {
@@ -5613,6 +6137,10 @@
        "spot": "A small yellow L points back and right, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 44: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: nothing. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -5674,6 +6202,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 45: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -5705,6 +6237,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 45: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: two together on the right side. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -5740,6 +6276,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 45: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: two together on the right side. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -5775,6 +6315,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 45: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: nothing. Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      }
     ],
@@ -5837,6 +6381,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 46: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: one sticker in the middle. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -5864,6 +6412,10 @@
        "spot": "A yellow line runs from back to front, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 46: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker in the middle. Back: one sticker at the left end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -5905,6 +6457,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 46: there the right shows nothing; here it shows one sticker at the back end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -5932,6 +6488,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 46: there the right shows nothing; here it shows one sticker at the back end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -5991,6 +6551,10 @@
        "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6018,6 +6582,10 @@
        "spot": "A small yellow L points left and front, with two diagonal yellow corners (back-right and front-left).",
        "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: one sticker in the middle. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6054,6 +6622,10 @@
        "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6089,6 +6661,10 @@
        "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6130,6 +6706,10 @@
        "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 37: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: one sticker at the back end. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -6193,6 +6773,10 @@
        "spot": "A small yellow L points left and front, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 38: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: two together on the back side. Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6220,6 +6804,10 @@
        "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-right and front-left).",
        "apart": "Not OLL 38: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: nothing. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6247,6 +6835,10 @@
        "spot": "A small yellow L points back and right, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 38: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker at the right end. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -6296,6 +6888,10 @@
        "spot": "A small yellow L points back and right, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 38: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker at the right end. Left: two together on the front side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -6368,6 +6964,10 @@
        "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 35: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6401,6 +7001,10 @@
        "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 35: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6436,6 +7040,10 @@
        "spot": "A small yellow L points back and right, with two diagonal yellow corners (back-right and front-left).",
        "apart": "Not OLL 35: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: nothing. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -6463,6 +7071,10 @@
        "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 35: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: two together on the back side. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -6531,6 +7143,10 @@
        "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-right and front-left).",
        "apart": "Not OLL 36: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6575,6 +7191,10 @@
        "spot": "A small yellow L points back and right, with two diagonal yellow corners (back-left and front-right).",
        "apart": "Not OLL 36: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the back end. Back: nothing. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6615,6 +7235,10 @@
        "spot": "A small yellow L points back and left, with two diagonal yellow corners (back-right and front-left).",
        "apart": "Not OLL 36: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6643,6 +7267,10 @@
        "spot": "A small yellow L points right and front, with two diagonal yellow corners (back-right and front-left).",
        "apart": "Not OLL 36: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: one sticker in the middle. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -6701,6 +7329,10 @@
        "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-right and front-left).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker in the middle. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -6736,6 +7368,10 @@
        "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-right and front-left).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker at the front end. Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -6773,6 +7409,10 @@
        "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-right and front-left).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker in the middle. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -6802,6 +7442,10 @@
        "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-right and front-left).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker in the middle. Left: one sticker at the back end."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -6866,6 +7510,10 @@
        "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-left and front-right).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: two together on the right side. Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      },
      {
@@ -6903,6 +7551,10 @@
        "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-left and front-right).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the back end. Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -6936,6 +7588,10 @@
        "spot": "A yellow line runs from back to front, with two diagonal yellow corners (back-right and front-left).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: nothing. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -6963,6 +7619,10 @@
        "spot": "A yellow line runs from left to right, with two diagonal yellow corners (back-left and front-right).",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: one sticker at the back end. Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -7032,6 +7692,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 30: there the right shows two together on the back side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -7060,6 +7724,10 @@
        "spot": "A small yellow L points back and right, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 30: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: nothing. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -7095,6 +7763,10 @@
        "spot": "A small yellow L points right and front, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 30: there the front shows nothing; here it shows headlights (a sticker at each end).",
        "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: nothing. Back: one sticker in the middle. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -7122,6 +7794,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 30: there the right shows two together on the back side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      }
     ],
@@ -7191,6 +7867,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 29: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -7228,6 +7908,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 29: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -7263,6 +7947,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 29: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: one sticker in the middle. Back: nothing. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -7308,6 +7996,10 @@
        "spot": "A small yellow L points left and front, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 29: there the front shows nothing; here it shows headlights (a sticker at each end).",
        "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: one sticker in the middle. Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -7362,6 +8054,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 31: there the front shows one sticker in the middle; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -7389,6 +8085,10 @@
        "spot": "A small yellow L points back and right, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 31: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: nothing. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -7424,6 +8124,10 @@
        "spot": "A small yellow L points left and front, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 31: there the front shows one sticker at the right end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -7451,6 +8155,10 @@
        "spot": "A small yellow L points left and front, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 31: there the front shows one sticker at the right end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      }
     ],
@@ -7515,6 +8223,10 @@
        "spot": "A small yellow L points right and front, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 32: there the front shows one sticker at the left end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: nothing. Back: one sticker in the middle. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      },
      {
@@ -7552,6 +8264,10 @@
        "spot": "A small yellow L points back and left, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 32: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: nothing. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -7579,6 +8295,10 @@
        "spot": "A small yellow L points left and front, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 32: there the right shows two together on the back side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker in the middle. Back: a full yellow bar. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -7604,6 +8324,10 @@
        "spot": "A small yellow L points back and right, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 32: there the front shows one sticker in the middle; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: nothing. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -7669,6 +8393,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at back-right and front-right.",
        "apart": "Not OLL 33: there the front shows two together on the left side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -7696,6 +8424,10 @@
        "spot": "A yellow line runs from back to front, with yellow corners at front-left and front-right.",
        "apart": "Not OLL 33: there the right shows two together on the back side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -7732,6 +8464,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 33: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -7767,6 +8503,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 33: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -7830,6 +8570,10 @@
        "spot": "A yellow line runs from back to front, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 34: there the front shows one sticker at the right end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -7865,6 +8609,10 @@
        "spot": "A yellow line runs from back to front, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 34: there the front shows one sticker at the right end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -7892,6 +8640,10 @@
        "spot": "A yellow line runs from back to front, with yellow corners at back-left and front-left.",
        "apart": "Not OLL 34: there the front shows one sticker at the right end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -7934,6 +8686,10 @@
        "spot": "A yellow line runs from left to right, with yellow corners at back-left and back-right.",
        "apart": "Not OLL 34: there the front shows one sticker in the middle; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -8002,6 +8758,10 @@
        "spot": "A small yellow L points back and right, with no yellow corners.",
        "apart": "Not OLL 48: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 50: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 53: there the front shows a full yellow bar; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: headlights (a sticker at each end). Back: one sticker at the left end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -8042,6 +8802,10 @@
        "spot": "A small yellow L points back and right, with no yellow corners.",
        "apart": "Not OLL 48: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 50: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 53: there the front shows a full yellow bar; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: headlights (a sticker at each end). Back: one sticker at the left end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -8069,6 +8833,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 48: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 50: there the front shows two together on the left side; here it shows one sticker in the middle. Not OLL 53: there the right shows a full yellow bar; here it shows two together on the front side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: headlights (a sticker at each end). Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -8109,6 +8877,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 48: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 50: there the front shows two together on the left side; here it shows one sticker in the middle. Not OLL 53: there the right shows a full yellow bar; here it shows two together on the front side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: two together on the front side. Back: headlights (a sticker at each end). Left: one sticker at the front end."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      }
     ],
@@ -8178,6 +8950,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -8219,6 +8995,10 @@
        "spot": "A small yellow L points right and front, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end. Not OLL 49: there the front shows nothing; here it shows one sticker at the left end. Not OLL 53: there the front shows nothing; here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: headlights (a sticker at each end). Back: two together on the left side. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -8247,6 +9027,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -8287,6 +9071,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: one sticker in the middle. Back: one sticker at the right end. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -8339,6 +9127,10 @@
        "spot": "A small yellow L points back and right, with no yellow corners.",
        "apart": "Not OLL 48: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 50: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows a full yellow bar; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker at the right end. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -8366,6 +9158,10 @@
        "spot": "A small yellow L points left and front, with no yellow corners.",
        "apart": "Not OLL 48: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end. Not OLL 50: there the front shows nothing; here it shows one sticker at the left end. Not OLL 53: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -8393,6 +9189,10 @@
        "spot": "A small yellow L points left and front, with no yellow corners.",
        "apart": "Not OLL 48: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end. Not OLL 50: there the front shows nothing; here it shows one sticker at the left end. Not OLL 53: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -8420,6 +9220,10 @@
        "spot": "A small yellow L points back and right, with no yellow corners.",
        "apart": "Not OLL 48: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 50: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 53: there the front shows a full yellow bar; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: one sticker at the right end. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      }
     ],
@@ -8489,6 +9293,10 @@
        "spot": "A small yellow L points back and right, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows two together on the left side; here it shows a full yellow bar. Not OLL 49: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 53: there the right shows nothing; here it shows one sticker at the back end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker at the back end. Back: nothing. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -8516,6 +9324,10 @@
        "spot": "A small yellow L points right and front, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows headlights (a sticker at each end); here it shows one sticker at the right end. Not OLL 49: there the front shows nothing; here it shows one sticker at the right end. Not OLL 53: there the front shows nothing; here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: nothing. Back: two together on the right side. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 2,
+       "flap": null
       }
      },
      {
@@ -8543,6 +9355,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: a full yellow bar. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -8570,6 +9386,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 49: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 53: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: a full yellow bar. Back: one sticker at the left end. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -8638,6 +9458,10 @@
        "spot": "A yellow line runs from left to right, with no yellow corners.",
        "apart": "Not OLL 52: there the front shows one sticker in the middle; here it shows two together on the right side. Not OLL 55: there the front shows a full yellow bar; here it shows two together on the right side. Not OLL 56: there the front shows one sticker in the middle; here it shows two together on the right side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the right side. Right: nothing. Back: two together on the right side. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -8680,6 +9504,10 @@
        "spot": "A yellow line runs from left to right, with no yellow corners.",
        "apart": "Not OLL 52: there the front shows one sticker in the middle; here it shows two together on the left side. Not OLL 55: there the front shows a full yellow bar; here it shows two together on the left side. Not OLL 56: there the front shows one sticker in the middle; here it shows two together on the left side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: two together on the left side. Right: headlights (a sticker at each end). Back: two together on the left side. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -8705,6 +9533,10 @@
        "spot": "A yellow line runs from back to front, with no yellow corners.",
        "apart": "Not OLL 52: there the front shows one sticker at the right end; here it shows nothing. Not OLL 55: there the right shows a full yellow bar; here it shows two together on the front side. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: two together on the front side. Back: headlights (a sticker at each end). Left: two together on the front side."
+      },
+      "best": {
+       "turn": 1,
+       "flap": null
       }
      },
      {
@@ -8745,6 +9577,10 @@
        "spot": "A yellow line runs from back to front, with no yellow corners.",
        "apart": "Not OLL 52: there the front shows one sticker at the right end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows nothing; here it shows headlights (a sticker at each end). Not OLL 56: there the right shows one sticker in the middle; here it shows two together on the back side.",
        "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: two together on the back side. Back: nothing. Left: two together on the back side."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -8807,6 +9643,10 @@
        "spot": "A yellow line runs from back to front, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows nothing; here it shows one sticker at the right end. Not OLL 55: there the front shows nothing; here it shows one sticker at the right end. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows one sticker at the right end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the right end. Right: one sticker in the middle. Back: one sticker at the right end. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": null
       }
      },
      {
@@ -8838,6 +9678,10 @@
        "spot": "A yellow line runs from back to front, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows nothing; here it shows one sticker at the left end. Not OLL 55: there the front shows nothing; here it shows one sticker at the left end. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: one sticker at the left end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -8877,6 +9721,10 @@
        "spot": "A yellow line runs from back to front, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows nothing; here it shows one sticker at the left end. Not OLL 55: there the front shows nothing; here it shows one sticker at the left end. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: one sticker at the left end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -8916,6 +9764,10 @@
        "spot": "A yellow line runs from back to front, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows nothing; here it shows one sticker at the left end. Not OLL 55: there the front shows nothing; here it shows one sticker at the left end. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows one sticker at the left end.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker at the left end. Right: a full yellow bar. Back: one sticker at the left end. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -8983,6 +9835,10 @@
        "spot": "A small yellow L points right and front, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows headlights (a sticker at each end); here it shows nothing. Not OLL 48: there the front shows one sticker at the left end; here it shows nothing. Not OLL 49: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end).",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 2,
+       "flap": "left"
       }
      },
      {
@@ -9023,6 +9879,10 @@
        "spot": "A small yellow L points left and front, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows one sticker at the right end; here it shows headlights (a sticker at each end). Not OLL 48: there the right shows two together on the back side; here it shows one sticker in the middle. Not OLL 49: there the front shows one sticker at the left end; here it shows headlights (a sticker at each end).",
        "hold": "Turn the top until the sides match, then start the alg. Front: headlights (a sticker at each end). Right: one sticker in the middle. Back: a full yellow bar. Left: nothing."
+      },
+      "best": {
+       "turn": 1,
+       "flap": "left"
       }
      },
      {
@@ -9050,6 +9910,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 47: there the right shows two together on the front side; here it shows a full yellow bar. Not OLL 48: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 49: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: a full yellow bar. Back: nothing. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -9085,6 +9949,10 @@
        "spot": "A small yellow L points back and right, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows two together on the left side; here it shows a full yellow bar. Not OLL 48: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 49: there the front shows two together on the right side; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: headlights (a sticker at each end). Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 3,
+       "flap": "left"
       }
      }
     ],
@@ -9155,6 +10023,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 48: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 49: there the right shows two together on the back side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -9190,6 +10062,10 @@
        "spot": "A small yellow L points back and right, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows two together on the left side; here it shows one sticker in the middle. Not OLL 48: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 49: there the front shows two together on the right side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: nothing. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 3,
+       "flap": "back"
       }
      },
      {
@@ -9225,6 +10101,10 @@
        "spot": "A small yellow L points back and left, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 48: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 49: there the right shows two together on the back side; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: one sticker in the middle. Back: headlights (a sticker at each end). Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -9252,6 +10132,10 @@
        "spot": "A small yellow L points left and front, with no yellow corners.",
        "apart": "Not OLL 47: there the front shows one sticker at the right end; here it shows nothing. Not OLL 48: there the front shows headlights (a sticker at each end); here it shows nothing. Not OLL 49: there the front shows one sticker at the left end; here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 1,
+       "flap": "back"
       }
      }
     ],
@@ -9311,6 +10195,10 @@
        "spot": "A yellow line runs from back to front, with no yellow corners.",
        "apart": "Not OLL 51: there the right shows two together on the front side; here it shows a full yellow bar. Not OLL 52: there the front shows one sticker at the right end; here it shows nothing. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -9350,6 +10238,10 @@
        "spot": "A yellow line runs from back to front, with no yellow corners.",
        "apart": "Not OLL 51: there the right shows two together on the front side; here it shows a full yellow bar. Not OLL 52: there the front shows one sticker at the right end; here it shows nothing. Not OLL 56: there the front shows headlights (a sticker at each end); here it shows nothing.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: a full yellow bar. Back: nothing. Left: a full yellow bar."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -9377,6 +10269,10 @@
        "spot": "A yellow line runs from left to right, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 52: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 56: there the front shows one sticker in the middle; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: a full yellow bar. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      },
      {
@@ -9408,6 +10304,10 @@
        "spot": "A yellow line runs from left to right, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows two together on the right side; here it shows a full yellow bar. Not OLL 52: there the front shows one sticker in the middle; here it shows a full yellow bar. Not OLL 56: there the front shows one sticker in the middle; here it shows a full yellow bar.",
        "hold": "Turn the top until the sides match, then start the alg. Front: a full yellow bar. Right: nothing. Back: a full yellow bar. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "back"
       }
      }
     ],
@@ -9478,6 +10378,10 @@
        "spot": "A yellow line runs from left to right, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 52: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -9515,6 +10419,10 @@
        "spot": "A yellow line runs from left to right, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 52: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -9559,6 +10467,10 @@
        "spot": "A yellow line runs from left to right, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 52: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      },
      {
@@ -9604,6 +10516,10 @@
        "spot": "A yellow line runs from left to right, with no yellow corners.",
        "apart": "Not OLL 51: there the front shows two together on the right side; here it shows one sticker in the middle. Not OLL 52: there the right shows one sticker at the front end; here it shows headlights (a sticker at each end). Not OLL 55: there the front shows a full yellow bar; here it shows one sticker in the middle.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: headlights (a sticker at each end). Back: one sticker in the middle. Left: headlights (a sticker at each end)."
+      },
+      "best": {
+       "turn": 0,
+       "flap": "left"
       }
      }
     ],
@@ -9663,6 +10579,10 @@
        "spot": "A yellow line runs from left to right, with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -9702,6 +10622,10 @@
        "spot": "A yellow line runs from back to front, with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker in the middle. Back: nothing. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -9741,6 +10665,10 @@
        "spot": "A yellow line runs from back to front, with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: nothing. Right: one sticker in the middle. Back: nothing. Left: one sticker in the middle."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      },
      {
@@ -9774,6 +10702,10 @@
        "spot": "A yellow line runs from left to right, with all four corners yellow.",
        "apart": "No other case has this top, so the top alone identifies it.",
        "hold": "Turn the top until the sides match, then start the alg. Front: one sticker in the middle. Right: nothing. Back: one sticker in the middle. Left: nothing."
+      },
+      "best": {
+       "turn": 0,
+       "flap": null
       }
      }
     ],
@@ -9905,8 +10837,12 @@
     ],
     "recog": {
      "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side right of the headlights, away from the headlights; a pair on the side opposite the headlights, toward your right as you face the headlights.",
-     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows three different colours.",
-     "hold": "Match those two sides, then start the alg. Behind you: headlights around a neighbouring colour. Left: a matching pair on the right."
+     "apart": "Read it from the back-left corner: the back shows headlights around a neighbouring colour and the left shows a matching pair on the right.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the left and the right shows three different colours."
+    },
+    "best": {
+     "turn": 2,
+     "flap": null
     }
    },
    {
@@ -10023,8 +10959,12 @@
     ],
     "recog": {
      "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side opposite the headlights, toward your left as you face the headlights; a pair on the side left of the headlights, away from the headlights.",
-     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows headlights around a neighbouring colour.",
-     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: a matching pair on the right."
+     "apart": "Read it from the front-right corner: the front shows a matching pair on the left and the right shows headlights around a neighbouring colour.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the left and the right shows headlights around a neighbouring colour."
+    },
+    "best": {
+     "turn": 0,
+     "flap": null
     }
    },
    {
@@ -10205,8 +11145,12 @@
     ],
     "recog": {
      "spot": "No headlights anywhere, so two diagonal corners swap. There are no matching pairs on any side.",
-     "apart": "From the drawn angle the front shows three different colours and the right shows three different colours.",
-     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: three different colours."
+     "apart": "Read it from the front-right corner: the front shows three different colours and the right shows three different colours.",
+     "hold": "To run the alg, hold it so the front shows three different colours and the right shows three different colours."
+    },
+    "best": {
+     "turn": 0,
+     "flap": null
     }
    },
    {
@@ -10332,8 +11276,12 @@
     ],
     "recog": {
      "spot": "One solved bar is the only headlights, so two neighbouring corners swap. Nothing else in the layer matches.",
-     "apart": "From the drawn angle the front shows three different colours and the right shows three different colours.",
-     "hold": "Match those two sides, then start the alg. Behind you: a solved bar. Left: three different colours."
+     "apart": "Read it from the right-back corner: the right shows three different colours and the back shows a solved bar.",
+     "hold": "To run the alg, hold it so the front shows three different colours and the right shows three different colours."
+    },
+    "best": {
+     "turn": 1,
+     "flap": null
     }
    },
    {
@@ -10481,8 +11429,12 @@
     ],
     "recog": {
      "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side right of the headlights, away from the headlights.",
-     "apart": "From the drawn angle the front shows a matching pair on the right and the right shows three different colours.",
-     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: headlights around a neighbouring colour."
+     "apart": "Read it from the left-front corner: the left shows headlights around a neighbouring colour and the front shows a matching pair on the right.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the right and the right shows three different colours."
+    },
+    "best": {
+     "turn": 3,
+     "flap": null
     }
    },
    {
@@ -10589,8 +11541,12 @@
     ],
     "recog": {
      "spot": "Headlights on one side only, so two neighbouring corners swap. Look for an opposite colour between the headlights; a pair on the side opposite the headlights, toward your left as you face the headlights.",
-     "apart": "From the drawn angle the front shows three different colours and the right shows a matching pair on the right.",
-     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: headlights around a opposite colour."
+     "apart": "Read it from the left-front corner: the left shows headlights around an opposite colour and the front shows three different colours. Then check the right: a matching pair on the right.",
+     "hold": "To run the alg, hold it so the front shows three different colours and the right shows a matching pair on the right."
+    },
+    "best": {
+     "turn": 3,
+     "flap": "back"
     }
    },
    {
@@ -10751,8 +11707,12 @@
     ],
     "recog": {
      "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side left of the headlights, away from the headlights.",
-     "apart": "From the drawn angle the front shows three different colours and the right shows three different colours.",
-     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the left. Left: headlights around a neighbouring colour."
+     "apart": "Read it from the back-left corner: the back shows a matching pair on the left and the left shows headlights around a neighbouring colour.",
+     "hold": "To run the alg, hold it so the front shows three different colours and the right shows three different colours."
+    },
+    "best": {
+     "turn": 2,
+     "flap": null
     }
    },
    {
@@ -10917,8 +11877,12 @@
     ],
     "recog": {
      "spot": "Headlights on one side only, so two neighbouring corners swap. Look for an opposite colour between the headlights; a pair on the side opposite the headlights, toward your right as you face the headlights.",
-     "apart": "From the drawn angle the front shows three different colours and the right shows a matching pair on the left.",
-     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: headlights around a opposite colour."
+     "apart": "Read it from the left-front corner: the left shows headlights around an opposite colour and the front shows three different colours. Then check the right: a matching pair on the left.",
+     "hold": "To run the alg, hold it so the front shows three different colours and the right shows a matching pair on the left."
+    },
+    "best": {
+     "turn": 3,
+     "flap": "back"
     }
    },
    {
@@ -11025,8 +11989,12 @@
     ],
     "recog": {
      "spot": "Headlights on all four sides, so only edges move. No side is solved, and every middle sticker is the opposite colour of its headlights.",
-     "apart": "From the drawn angle the front shows headlights around a opposite colour and the right shows headlights around a opposite colour.",
-     "hold": "Match those two sides, then start the alg. Behind you: headlights around a opposite colour. Left: headlights around a opposite colour."
+     "apart": "Read it from the front-right corner: the front shows headlights around an opposite colour and the right shows headlights around an opposite colour.",
+     "hold": "To run the alg, hold it so the front shows headlights around an opposite colour and the right shows headlights around an opposite colour."
+    },
+    "best": {
+     "turn": 0,
+     "flap": null
     }
    },
    {
@@ -11153,8 +12121,12 @@
     ],
     "recog": {
      "spot": "One solved bar is the only headlights, so two neighbouring corners swap. Look for a pair on the side right of the headlights, next to the headlights; a pair on the side opposite the headlights, toward your right as you face the headlights; a pair on the side left of the headlights, away from the headlights.",
-     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows a matching pair on the left.",
-     "hold": "Match those two sides, then start the alg. Behind you: a solved bar. Left: a matching pair on the left."
+     "apart": "Read it from the right-back corner: the right shows a matching pair on the left and the back shows a solved bar.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the left and the right shows a matching pair on the left."
+    },
+    "best": {
+     "turn": 1,
+     "flap": null
     }
    },
    {
@@ -11276,8 +12248,12 @@
     ],
     "recog": {
      "spot": "One solved bar is the only headlights, so two neighbouring corners swap. Look for a pair on the side right of the headlights, away from the headlights; a pair on the side opposite the headlights, toward your left as you face the headlights; a pair on the side left of the headlights, next to the headlights.",
-     "apart": "From the drawn angle the front shows a matching pair on the right and the right shows a matching pair on the right.",
-     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the right. Left: a solved bar."
+     "apart": "Read it from the left-front corner: the left shows a solved bar and the front shows a matching pair on the right.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the right and the right shows a matching pair on the right."
+    },
+    "best": {
+     "turn": 3,
+     "flap": null
     }
    },
    {
@@ -11431,8 +12407,12 @@
     ],
     "recog": {
      "spot": "No headlights anywhere, so two diagonal corners swap. A pair on every side, each on your right as you face it.",
-     "apart": "From the drawn angle the front shows a matching pair on the right and the right shows a matching pair on the right.",
-     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the right. Left: a matching pair on the right."
+     "apart": "Read it from the front-right corner: the front shows a matching pair on the right and the right shows a matching pair on the right.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the right and the right shows a matching pair on the right."
+    },
+    "best": {
+     "turn": 0,
+     "flap": null
     }
    },
    {
@@ -11592,8 +12572,12 @@
     ],
     "recog": {
      "spot": "No headlights anywhere, so two diagonal corners swap. A pair on every side, each on your left as you face it.",
-     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows a matching pair on the left.",
-     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the left. Left: a matching pair on the left."
+     "apart": "Read it from the front-right corner: the front shows a matching pair on the left and the right shows a matching pair on the left.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the left and the right shows a matching pair on the left."
+    },
+    "best": {
+     "turn": 0,
+     "flap": null
     }
    },
    {
@@ -11744,8 +12728,12 @@
     ],
     "recog": {
      "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side right of the headlights, next to the headlights.",
-     "apart": "From the drawn angle the front shows three different colours and the right shows three different colours.",
-     "hold": "Match those two sides, then start the alg. Behind you: headlights around a neighbouring colour. Left: a matching pair on the left."
+     "apart": "Read it from the back-left corner: the back shows headlights around a neighbouring colour and the left shows a matching pair on the left.",
+     "hold": "To run the alg, hold it so the front shows three different colours and the right shows three different colours."
+    },
+    "best": {
+     "turn": 2,
+     "flap": null
     }
    },
    {
@@ -11910,8 +12898,12 @@
     ],
     "recog": {
      "spot": "Headlights on one side only, so two neighbouring corners swap. Look for a neighbouring colour between the headlights; a pair on the side left of the headlights, next to the headlights.",
-     "apart": "From the drawn angle the front shows headlights around a neighbouring colour and the right shows three different colours.",
-     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: a matching pair on the right."
+     "apart": "Read it from the left-front corner: the left shows a matching pair on the right and the front shows headlights around a neighbouring colour.",
+     "hold": "To run the alg, hold it so the front shows headlights around a neighbouring colour and the right shows three different colours."
+    },
+    "best": {
+     "turn": 3,
+     "flap": null
     }
    },
    {
@@ -12039,8 +13031,12 @@
     ],
     "recog": {
      "spot": "Headlights on one side only, so two neighbouring corners swap. Look for an opposite colour between the headlights; a pair on the side right of the headlights, next to the headlights; a pair on the side left of the headlights, next to the headlights.",
-     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows three different colours.",
-     "hold": "Match those two sides, then start the alg. Behind you: a matching pair on the right. Left: headlights around a opposite colour."
+     "apart": "Read it from the left-front corner: the left shows headlights around an opposite colour and the front shows a matching pair on the left.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the left and the right shows three different colours."
+    },
+    "best": {
+     "turn": 3,
+     "flap": null
     }
    },
    {
@@ -12163,8 +13159,12 @@
     ],
     "recog": {
      "spot": "Headlights on all four sides, so only edges move. One side is a solved bar: put it at the back, and the front middle sticker belongs to the right side.",
-     "apart": "From the drawn angle the front shows headlights around a neighbouring colour and the right shows headlights around a opposite colour.",
-     "hold": "Match those two sides, then start the alg. Behind you: a solved bar. Left: headlights around a neighbouring colour."
+     "apart": "Read it from the right-back corner: the right shows headlights around an opposite colour and the back shows a solved bar.",
+     "hold": "To run the alg, hold it so the front shows headlights around a neighbouring colour and the right shows headlights around an opposite colour."
+    },
+    "best": {
+     "turn": 1,
+     "flap": null
     }
    },
    {
@@ -12291,8 +13291,12 @@
     ],
     "recog": {
      "spot": "Headlights on all four sides, so only edges move. One side is a solved bar: put it at the back, and the front middle sticker belongs to the left side.",
-     "apart": "From the drawn angle the front shows headlights around a neighbouring colour and the right shows headlights around a neighbouring colour.",
-     "hold": "Match those two sides, then start the alg. Behind you: a solved bar. Left: headlights around a opposite colour."
+     "apart": "Read it from the right-back corner: the right shows headlights around a neighbouring colour and the back shows a solved bar.",
+     "hold": "To run the alg, hold it so the front shows headlights around a neighbouring colour and the right shows headlights around a neighbouring colour."
+    },
+    "best": {
+     "turn": 1,
+     "flap": null
     }
    },
    {
@@ -12428,8 +13432,12 @@
     ],
     "recog": {
      "spot": "No headlights anywhere, so two diagonal corners swap. Two pairs wrap around the same corner, so the other swapped corner is diagonally across from them.",
-     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows three different colours.",
-     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: a matching pair on the right."
+     "apart": "Read it from the left-front corner: the left shows a matching pair on the right and the front shows a matching pair on the left.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the left and the right shows three different colours."
+    },
+    "best": {
+     "turn": 3,
+     "flap": null
     }
    },
    {
@@ -12589,8 +13597,12 @@
     ],
     "recog": {
      "spot": "No headlights anywhere, so two diagonal corners swap. Two pairs on neighbouring sides, both at the far ends, away from the corner those sides share.",
-     "apart": "From the drawn angle the front shows a matching pair on the left and the right shows a matching pair on the right.",
-     "hold": "Match those two sides, then start the alg. Behind you: three different colours. Left: three different colours."
+     "apart": "Read it from the front-right corner: the front shows a matching pair on the left and the right shows a matching pair on the right.",
+     "hold": "To run the alg, hold it so the front shows a matching pair on the left and the right shows a matching pair on the right."
+    },
+    "best": {
+     "turn": 0,
+     "flap": null
     }
    },
    {
@@ -12697,8 +13709,12 @@
     ],
     "recog": {
      "spot": "Headlights on all four sides, so only edges move. No side is solved, and every middle sticker is the neighbouring colour of its headlights.",
-     "apart": "From the drawn angle the front shows headlights around a neighbouring colour and the right shows headlights around a neighbouring colour.",
-     "hold": "Match those two sides, then start the alg. Behind you: headlights around a neighbouring colour. Left: headlights around a neighbouring colour."
+     "apart": "Read it from the front-right corner: the front shows headlights around a neighbouring colour and the right shows headlights around a neighbouring colour.",
+     "hold": "To run the alg, hold it so the front shows headlights around a neighbouring colour and the right shows headlights around a neighbouring colour."
+    },
+    "best": {
+     "turn": 0,
+     "flap": null
     }
    }
   ],

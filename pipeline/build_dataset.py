@@ -10,7 +10,7 @@ from .algs import etm, move_group, qtm, slice_equivalents, stm
 from .cube import Cube
 from .ingest import parse_page
 from .oll import canonical_mask, case_weight, verify_alg
-from .recognition import f2l_text, oll_text, pll_text
+from .recognition import f2l_text, oll_corner, oll_text, pll_corner, pll_text
 from .slots import build_slots
 from .pll import _conj, pll_fingerprint, pll_orbit_weight, verify_f2l_alg, verify_pll_alg
 from .triggers import chunk_alg
@@ -60,8 +60,10 @@ def add_recognition(oll: list[dict], pll: list[dict], f2l: list[dict]) -> None:
         c["note"] = parts[1] if len(parts) > 1 else ""        # the memory hook typed into the seed
         for a in c["algs"]:
             a["recog"] = oll_text(c["id"], a["exec_mask"], masks)
+            a["best"] = oll_corner(a["exec_mask"])
     for c in pll:
         c["recog"] = pll_text(c["view"], c["bl"])
+        c["best"] = pll_corner(c["view"], c["bl"])
     for c in f2l:
         c["recog"] = f2l_text(c["view"], c["bl"])
         c["slots"] = build_slots(c["setup"], c["algs"])
