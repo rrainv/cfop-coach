@@ -858,6 +858,28 @@ def bld_solution(scramble: str):
     return {"method": method, "steps": out, "flips": len(m.edge_flips), "twists": len(m.corner_twists)}
 
 
+@app.get("/api/bld/commutator")
+def bld_commutator(kind: str, first: str, second: str, buffer: str | None = None):
+    """Commutators cycling buffer -> first -> second, named in YOUR letters. The buffer defaults to your saved one.
+    A three-cycle is the same moves however the cube is held, so this works for every orientation setting."""
+    from pipeline import commutator
+    if kind not in ("corner", "edge"):
+        raise HTTPException(422, "kind is corner or edge")
+    cfg = _settings()
+    scheme = bld_mod.Scheme(cfg["bld_corner_scheme"], cfg["bld_edge_scheme"])
+    letters = [(buffer or cfg[f"bld_{kind}_buffer"]).upper(), first.upper(), second.upper()]
+    try:
+        speffz = [scheme.to_speffz(kind, x) for x in letters]
+        results = commutator.find(kind, *speffz)
+    except KeyError:
+        raise HTTPException(422, "that letter is not in your letter scheme")
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    names = bld_mod.piece_names()[kind]
+    return {"kind": kind, "buffer": letters[0], "first": letters[1], "second": letters[2],
+            "pieces": [names[x] for x in speffz], "results": results}
+
+
 # ---------------- timer tools ----------------
 def _moves_only(text: str) -> str:
     if len(text) > 600 or re.sub(r"[RLUDFBMESxyzrludfb]w?(2'|2|')?|\s", "", text):

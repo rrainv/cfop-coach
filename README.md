@@ -8,7 +8,7 @@ simulator before it reaches the dataset* (939 algs, 0 unverified, no leading `y`
 - **Coach:** a check-up, a skill profile, Today sessions aimed at what costs you most, and seven F2L lessons grouped by what you see.
 - **Solver:** the shortest cross, and the shortest cross plus a first pair, for your own scramble.
 - **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits.
-- **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill.
+- **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill, and a commutator finder for corner and edge 3-cycles.
 - **Scrambles:** case-targeted (OLL/PLL/F2L/last layer) and random-state 3x3 (Kociemba two-phase).
 
 ## Run

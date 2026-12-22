@@ -216,6 +216,7 @@ summary{cursor:pointer}
 #updbar{position:fixed;right:20px;bottom:20px;z-index:65;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px #0007;animation:enter .24s var(--ease)}
 .menu-body .opt{display:block;padding:7px 12px;color:var(--muted)}
 .moves th{width:64px;color:var(--fg);font:600 15px var(--mono)}.moves td{padding:6px 10px}
+.comm td:first-child{white-space:nowrap}.comm td:last-child,.comm th:last-child{width:64px;text-align:right}
 
 /* ---------- dialogs, time chips, case stepping ---------- */
 dialog.ask{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);padding:20px 22px;min-width:340px;max-width:460px;box-shadow:0 20px 60px #0008}

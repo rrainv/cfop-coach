@@ -37,7 +37,7 @@ export async function renderBld(sub = S.bldSub || 'memo') {
   const L = (kind, k) => k === 'corner' ? cfg.bld_corner_scheme : cfg.bld_edge_scheme;
   const user = (kind, speffz) => L(null, kind)[ALPHA.indexOf(speffz)];
   const opts = kind => [...L(null, kind)].map((u, i) => `<option value="${u}" ${u === cfg[kind === 'corner' ? 'bld_corner_buffer' : 'bld_edge_buffer']}>${u} — ${esc(ms.names[kind][ALPHA[i]])}</option>`).join('');
-  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['memo', 'Memo'], ['moves', 'Moves'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
+  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['memo', 'Memo'], ['moves', 'Moves'], ['comm', 'Commutators'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
     <details class="panel" id="bsetup" style="margin-bottom:16px"><summary><b>Setup</b> <span class="muted">corners buffer ${esc(cfg.bld_corner_buffer)} · edges buffer ${esc(cfg.bld_edge_buffer)} · ${COLS[cfg.bld_top]} top / ${COLS[cfg.bld_front]} front</span></summary>
       <div class="row" style="margin-top:8px"><span class="muted">Presets:</span>${Object.entries(ms.methods).map(([k, v]) => `<button data-preset="${k}">${esc(v.name)}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><label>Corner buffer <select id="bcb">${opts('corner')}</select></label><label>Edge buffer <select id="beb">${opts('edge')}</select></label>
@@ -56,7 +56,7 @@ export async function renderBld(sub = S.bldSub || 'memo') {
     const ci = cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer), ei = cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer);   // keep the same physical buffers
     save({ bld_corner_scheme: c, bld_edge_scheme: ed, bld_corner_buffer: c[ci], bld_edge_buffer: ed[ei] }); };
   $('#breset').onclick = () => save({ bld_corner_scheme: ALPHA, bld_edge_scheme: ALPHA, bld_corner_buffer: ALPHA[cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer)], bld_edge_buffer: ALPHA[cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer)] });
-  if (sub === 'memo') bldMemo(); else if (sub === 'moves') bldMoves(); else bldPairs();
+  if (sub === 'memo') bldMemo(); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairs();
 }
 async function bldMemo() {
   const body = $('#bldbody'), gen = S.gen; body.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
@@ -123,6 +123,54 @@ async function bldMoves(method = store.getItem('bldMoves') || 'm2') {
     };
     ask();
   };
+}
+// Commutators: pick a buffer and two targets; the server searches for three-cycles and checks each on its simulator.
+function bldComm(cfg, names) {
+  const body = $('#bldbody');
+  const saved = (() => { try { return JSON.parse(store.getItem('bldComm') || '{}'); } catch { return {}; } })();
+  let kind = saved.kind === 'edge' ? 'edge' : 'corner';
+  const piece = (scheme, u) => names[kind][ALPHA[scheme.indexOf(u)]];
+  const draw = () => {
+    const scheme = cfg[`bld_${kind}_scheme`], at = u => piece(scheme, u).split(' ')[0];
+    const cubie = u => [...at(u)].sort().join('');
+    let buffer = cfg[`bld_${kind}_buffer`], first = '', second = '';
+    const free = (...taken) => [...scheme].filter(u => !taken.some(t => cubie(t) === cubie(u)));
+    const options = (list, chosen) => list.map(u => `<option value="${u}" ${u === chosen ? 'selected' : ''}>${u} — ${esc(piece(scheme, u))}</option>`).join('');
+    body.innerHTML = `<div class="row" style="justify-content:space-between"><div class="seg" id="ck">${[['corner', 'Corners'], ['edge', 'Edges']].map(([k, l]) => `<button data-v="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div><button id="crand">Random targets</button></div>
+      <p class="muted">The piece in the buffer goes to the first target, the piece there to the second, and that one back to the buffer. [A, B] means A B A′ B′; [S: [A, B]] means do S first and undo it afterwards.</p>
+      <div class="row"><label>Buffer <select id="cbuf"></select></label><label>First target <select id="cfirst"></select></label><label>Second target <select id="csecond"></select></label></div>
+      <div id="cres" aria-live="polite" style="margin-top:14px"></div>`;
+    const fill = () => {                              // keep the three letters on three different pieces
+      if (!first || cubie(first) === cubie(buffer)) first = free(buffer)[0];
+      if (!second || [buffer, first].some(t => cubie(t) === cubie(second))) second = free(buffer, first)[0];
+      $('#cbuf').innerHTML = options([...scheme], buffer);
+      $('#cfirst').innerHTML = options(free(buffer), first);
+      $('#csecond').innerHTML = options(free(buffer, first), second);
+    };
+    let asked = 0;
+    const search = async () => {
+      const mine = ++asked, gen = S.gen, res = $('#cres');
+      store.setItem('bldComm', JSON.stringify({ kind }));
+      res.innerHTML = '<p class="muted">Searching…</p>';
+      try {
+        const r = await api('/api/bld/commutator?' + new URLSearchParams({ kind, buffer, first, second }));
+        if (mine !== asked || gen !== S.gen || !res.isConnected) return;
+        res.innerHTML = r.results.length ? `<table class="table comm"><tr><th>Commutator</th><th>Moves to do</th><th>Length</th></tr>${r.results.map(x => `<tr><td class="alg">${esc(x.notation)}</td><td class="alg muted">${esc(x.alg)}</td><td class="muted">${x.length}</td></tr>`).join('')}</table>` : '<p class="muted">No commutator found for this case.</p>';
+        appear(res);
+      } catch (e) { if (mine === asked && res.isConnected) res.innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
+    };
+    const changed = () => { fill(); search(); };
+    $('#cbuf').onchange = e => { buffer = e.target.value; changed(); };
+    $('#cfirst').onchange = e => { first = e.target.value; changed(); };
+    $('#csecond').onchange = e => { second = e.target.value; changed(); };
+    $('#crand').onclick = () => {
+      const pick = list => list[Math.floor(Math.random() * list.length)];
+      first = pick(free(buffer)); second = pick(free(buffer, first)); changed();
+    };
+    $('#ck').onclick = e => { const v = e.target.dataset.v; if (v && v !== kind) { kind = v; draw(); } };
+    changed();
+  };
+  draw();
 }
 async function bldPairs() {
   const body = $('#bldbody'), gen = S.gen; const list = await api('/api/bld/pairs/due?new=8');
