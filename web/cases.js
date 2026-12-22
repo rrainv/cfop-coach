@@ -1,5 +1,6 @@
 // A case on screen: its algs, diagrams, trigger colours and popovers.
 import { store } from './store.js';
+import { setupAt, turnFrom } from './turns.js';
 import { ollSvg, viewSvg, topSvg, rotateMask, ollCorner, pllCorner, f2lCorner } from './svg.js';
 import { chunkAlg, triggers, triggerById } from './triggers.js';
 import { turnFace } from './practice.js';
@@ -26,7 +27,11 @@ export const SLOTS = [['FR', 'Front right'], ['FL', 'Front left'], ['BL', 'Back 
 export const slotNow = () => store.getItem('f2lSlot') || 'FR';
 export const slotOf = (c, slot = S.slot || slotNow()) => c.slots[slot] ? slot : 'FR';
 // the scramble that puts this case on your cube, for the slot you are looking at
-export const setupOf = (stage, c) => stage === 'f2l' ? c.slots[slotOf(c)].setup : c.fixed_setup || c.setup;
+// (the OLL picture follows the active alg, so its setup does too)
+export const setupOf = (stage, c) => stage === 'f2l' ? c.slots[slotOf(c)].setup
+  : stage === 'oll' ? setupAt(c.fixed_setup, activeAlg(stage, c).pre_auf) : c.fixed_setup || c.setup;
+// the turn an alg needs from the picture on screen
+export const turnOf = (stage, c, alg) => stage === 'oll' ? turnFrom(activeAlg(stage, c).pre_auf, alg.pre_auf) : alg.pre_auf || '';
 export function chunksHtml(a) {
   return `<span class="alg">${chunkAlg(a.alg).map(c => c.trigger
     ? `<span class="chunk hit" data-k="${c.trigger.id}" title="${esc(c.trigger.name)}" style="--kc:${c.trigger.color}">${esc(c.text)}</span>`

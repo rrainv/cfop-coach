@@ -35,7 +35,7 @@ html.desktop{--titlebar:34px}
 #tabs button:hover{color:var(--fg);background:color-mix(in srgb,var(--raised) 55%,transparent)}
 #tabs button.on{color:var(--fg)}
 #tabs i{font-style:normal;font-size:12px;color:var(--muted)}
-#nav-mark{position:absolute;left:10px;right:10px;top:0;height:34px;border-radius:6px;background:var(--raised);transition:transform .14s var(--ease),height .14s var(--ease)}
+#nav-mark{position:absolute;left:10px;right:10px;top:0;height:0;border-radius:6px;background:var(--raised);transition:transform .14s var(--ease),height .14s var(--ease)}
 .grow{flex:1}
 #main{overflow-y:auto;scrollbar-gutter:stable}
 #view{padding:24px 28px 56px;max-width:1500px;margin:0 auto}

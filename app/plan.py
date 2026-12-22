@@ -2,8 +2,6 @@
 wide moves, triggers inside wraps, openings of known PLLs); every stage and case can be moved."""
 from __future__ import annotations
 
-from .queue import KNOWN
-
 _OLL = [
     ("Sunes and wide moves", [7, 6, 8, 5, 11, 35]),
     ("Sexy inside wraps", [40, 31, 3, 4, 12, 43]),

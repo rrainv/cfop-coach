@@ -1,5 +1,5 @@
 """Bugs found by an outside review of v0.7.0; each test failed before its fix."""
-import os, shutil, subprocess, tempfile
+import json, os, shutil, subprocess, tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -137,7 +137,15 @@ def test_marking_a_case_unseen_does_not_make_it_due():
     assert st["due"] is None and st["fsrs"] is None and today().get("oll:7") in (None, "new")
 
 
+def know(*ids):
+    for i in ids:
+        c.put(f"/api/state/oll/{i}", json={"status": "comfortable"})
+
+
 def test_cases_marked_known_are_reviewed_later_and_not_all_at_once():
+    know(21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 37, 45, 51, 57)
+    main.con.execute("UPDATE case_state SET due=NULL")          # as an older version left them
+    main.con.commit()
     dues = [s["due"] for k, s in c.get("/api/state").json().items() if s["status"] == "comfortable"]
     assert dues and all(d and later(d, 3) for d in dues) and len({d[:10] for d in dues}) > 5
     c.put("/api/state/pll/T", json={"status": "comfortable"})
@@ -145,7 +153,7 @@ def test_cases_marked_known_are_reviewed_later_and_not_all_at_once():
 
 
 def test_a_known_case_comes_up_when_its_date_arrives():
-    c.get("/api/state")
+    know(33)
     main.con.execute("UPDATE case_state SET due=? WHERE case_id='33' AND stage='oll'", ((datetime.now(timezone.utc) - timedelta(days=1)).isoformat(),))
     assert today()["oll:33"] == "overdue"
 
@@ -206,3 +214,59 @@ def test_a_screen_can_remove_its_key_handler():
 def test_screens_do_not_try_to_remove_a_handler_they_never_added():
     for f in ("practice-screens.js", "bld.js"):
         assert "removeEventListener('keydown'" not in (ROOT / "web" / f).read_text("utf-8"), f
+
+
+# ---- the reviewer's smaller points ----
+def test_every_setup_leaves_the_cube_held_as_you_started():
+    for stage, cases in main.DATA["stages"].items():
+        for case in cases:
+            cube = Cube.solved().apply(case.get("fixed_setup") or case["setup"])
+            assert sorted(cube.stickers) == sorted(cube.held().stickers), (stage, case["id"])
+
+
+def test_no_case_lists_the_same_alg_twice_or_carries_an_offensive_nickname():
+    for stage, cases in main.DATA["stages"].items():
+        for case in cases:
+            algs = [a["alg"] for a in case["algs"]]
+            assert len(algs) == len(set(algs)), (stage, case["id"])
+            assert "nazi" not in str(case.get("name", "")).lower(), case["id"]
+
+
+def test_your_own_pll_alg_says_which_turn_it_needs_from_the_picture():
+    case = next(x for x in main.DATA["stages"]["pll"] if x["id"] == "T")
+    own = "U " + case["algs"][0]["alg"]                       # the same alg with a turn built in: from the picture it needs U'
+    r = c.post("/api/custom_alg/pll/T", json={"alg": own}).json()
+    info = state("pll:T")["custom_info"][0]
+    done = turned(pictured(case), info["pre_auf"]).apply(r["alg"]).held()
+    assert any(turned(done, t).is_solved() for t in TURNS)
+
+
+def test_a_new_profile_assumes_you_know_nothing():
+    assert {s["status"] for s in c.get("/api/state").json().values()} == {"unseen"}
+
+
+def js(module, expr):
+    script = f"const m = await import(process.argv[1]); console.log(JSON.stringify({expr}));"
+    r = subprocess.run([shutil.which("node"), "--input-type=module", "-e", script, (ROOT / "web" / module).as_uri()], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_the_setup_and_turn_labels_match_the_picture_of_the_alg_shown():
+    case = next(x for x in main.DATA["stages"]["oll"] if len({a["pre_auf"] for a in x["algs"]}) > 1)
+    shown = next(a for a in case["algs"] if a["pre_auf"])
+    setup = js("turns.js", f"m.setupAt({case['fixed_setup']!r}, {shown['pre_auf']!r})")
+    cube = Cube.solved().apply(setup)
+    assert cube.u_layer_mask() == shown["exec_mask"]                    # the setup produces the picture
+    for a in case["algs"]:                                              # and each label is the turn from that picture
+        turn = js("turns.js", f"m.turnFrom({shown['pre_auf']!r}, {a['pre_auf']!r})")
+        assert turned(cube, turn).apply(a["alg"]).u_layer_solved_below()
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_dropping_a_case_on_the_row_below_moves_it_there():
+    stages = "[{cases:['a','b','c']},{cases:['d']}]"
+    order = lambda key, n, over: js("turns.js", f"m.dropCase({stages}, {key!r}, {n}, {json.dumps(over)}).map(s => s.cases.join(''))")
+    assert order("a", 0, "b") == ["bac", "d"] and order("c", 0, "a") == ["cab", "d"]
+    assert order("a", 1, "d") == ["bc", "ad"] and order("a", 1, None) == ["bc", "da"]

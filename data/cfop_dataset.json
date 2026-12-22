@@ -621,7 +621,7 @@
    },
    {
     "id": 3,
-    "name": "Anti-Nazi / Mouse",
+    "name": "Mouse",
     "group": "Dot",
     "cue": "Dot \u00b7 1 corner (Sune corners: FR corner, 0 yellow on F). OLL 44 + U' + OLL 45.",
     "scdb_url": "https://speedcubedb.com/a/3x3/OLL/OLL_3",
@@ -10971,7 +10971,7 @@
    },
    {
     "id": "E",
-    "fixed_setup": "x' D R U R' D' R U' R' D R U' R' D' R U R' x y'",
+    "fixed_setup": "x' D R U R' D' R U' R' D R U' R' D' R U R' x y' y",
     "view": "YYYYYYYYYRGOGGGGGGBOGOOOOOO",
     "bl": "RBOGRB",
     "name": "E",
@@ -11158,7 +11158,7 @@
    },
    {
     "id": "F",
-    "fixed_setup": "R' U' R U' R' U R U R2' F' R U R U' R' F U R y'",
+    "fixed_setup": "R' U' R U' R' U R U R2' F' R U R U' R' F U R y' y",
     "view": "YYYYYYYYYGBOGGGGGGBOGOOOOOO",
     "bl": "BGORRR",
     "name": "F",
@@ -12008,7 +12008,7 @@
    },
    {
     "id": "Ja",
-    "fixed_setup": "L' R' U2' R U R' U2' L U' R y' U",
+    "fixed_setup": "L' R' U2' R U R' U2' L U' R y' U y",
     "view": "YYYYYYYYYGGOGGGGGGBBGOOOOOO",
     "bl": "BOORRR",
     "name": "Ja",
@@ -12595,7 +12595,7 @@
    },
    {
     "id": "Ra",
-    "fixed_setup": "R U2' R D R' U R D' R' U' R' U R U R' y'",
+    "fixed_setup": "R U2' R D R' U R D' R' U' R' U R U R' y' y",
     "view": "YYYYYYYYYRRGGGGGGGOGROOOOOO",
     "bl": "OBGBOB",
     "name": "Ra",
@@ -13245,38 +13245,6 @@
      {
       "alg": "R2 U R U R' U' R' U' R' U R'",
       "source_alg": "R2' U R U R' U' R3 U' R' U R'",
-      "angle": 0,
-      "pre_auf": "",
-      "post_auf": "U2",
-      "verified": true,
-      "is_default": false,
-      "has_mid_rotation": false,
-      "chunks": [
-       {
-        "text": "R2 U",
-        "kind": "plain"
-       },
-       {
-        "text": "R U R' U'",
-        "kind": "sexy"
-       },
-       {
-        "text": "R' U' R' U R'",
-        "kind": "plain"
-       }
-      ],
-      "triggers": [
-       "Sexy"
-      ],
-      "stm": 11,
-      "qtm": 12,
-      "etm": 11,
-      "move_group": "2-gen RU",
-      "slice_equivalents": []
-     },
-     {
-      "alg": "R2 U R U R' U' R' U' R' U R'",
-      "source_alg": "y2 R2 U R U R' U' R' U' R' U R'",
       "angle": 0,
       "pre_auf": "",
       "post_auf": "U2",

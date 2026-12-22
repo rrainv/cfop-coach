@@ -1,7 +1,7 @@
 # CFOP Coach
 
 An offline desktop trainer for **OLL, PLL, F2L, Cross** and **3BLD**, built around one rule: *every algorithm is checked by an exact 3D cube
-simulator before it reaches the dataset* (939 algs, 0 unverified, no leading `y` rotations).
+simulator before it reaches the dataset* (938 algs, 0 unverified, no leading `y` rotations).
 
 - **Learn:** OLL/PLL/F2L case browser with 2D and 2-sided diagrams, colour-coded triggers, lookalike comparator, 3-part recognition cues,
   recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, and a staged study plan you can rearrange. Case lists by shape or by number.

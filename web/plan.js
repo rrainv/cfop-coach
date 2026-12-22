@@ -2,6 +2,7 @@
 import { $, esc, api, put, S, caseOf, stateOf, head, toast, cancelTimers } from './core.js';
 import { activeAlg, diagram, chunksHtml, applyFocus } from './cases.js';
 import { openCase } from './modal.js';
+import { dropCase } from './turns.js';
 
 const KNOWN = ['comfortable', 'mastered'];
 const split = key => key.split(':');
@@ -29,6 +30,7 @@ function row(key, stageNo) {
 }
 
 function draw() {
+  const again = focused();
   $('#planbody').innerHTML = S.plan.stages.map((s, n) => {
     const known = s.cases.filter(k => KNOWN.includes(stateOf(...split(k)).status)).length;
     return `<section data-stage="${n}"><div class="group-head"><h2>${n + 1}. ${esc(s.name)}</h2><span>${known} of ${s.cases.length} known</span>
@@ -38,6 +40,14 @@ function draw() {
   $('#planreset').hidden = !S.plan.custom;
   $('#planstate').textContent = waitText(S.plan);
   applyFocus($('#planbody'));
+  if (again) $('#planbody').querySelector(again)?.focus();
+}
+// a selector for the control that has the keyboard, so it can be found again in the new list
+function focused() {
+  const el = document.activeElement, row = el?.closest?.('#planbody .planrow');
+  if (!row) return null;
+  const what = el.dataset.by ? `[data-by="${el.dataset.by}"]` : 'open' in el.dataset ? '[data-open]' : 'to' in el.dataset ? '[data-to]' : '[data-by="1"]';
+  return `.planrow[data-key="${row.dataset.key}"] ${what}`;
 }
 
 async function save(stages) {
@@ -100,8 +110,8 @@ export async function renderPlan() {
     e.preventDefault();
     const over = e.target.closest('.planrow'), section = e.target.closest('section');
     if (!dragged || !section) return;
-    const n = +section.dataset.stage, at = over ? S.plan.stages[n].cases.indexOf(over.dataset.key) : S.plan.stages[n].cases.length;
-    if (over?.dataset.key !== dragged) save(moved(dragged, n, at));
+    const n = +section.dataset.stage;
+    if (over?.dataset.key !== dragged) save(dropCase(S.plan.stages, dragged, n, over?.dataset.key));
     dragged = null;
   };
 }

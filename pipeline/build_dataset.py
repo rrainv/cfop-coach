@@ -46,6 +46,7 @@ def build_oll(seed: dict) -> list[dict]:
                          **_metrics(a["alg"]), "chunks": a["chunks"] or chunks,
                          "triggers": a["triggers"] or trig})
         w = case_weight(c["canonical_mask"])
+        c = {**c, "name": c["name"].replace("Anti-Nazi / ", "")}          # a nickname nobody needs to see
         cases.append({**{k: c[k] for k in ("id", "name", "group", "cue", "scdb_url", "fixed_setup",
                                            "canonical_mask", "scrambles")},
                       "stage": "oll", "suggested_tier": tier_of[c["id"]], "weight": c["weight"],
@@ -97,8 +98,7 @@ def _setup_for(setup: str, picture: Cube) -> str:
     tries = [(y, before, after) for y in ("", "y", "y2", "y'") for before in _TURNS for after in _TURNS]
     for y, before, after in sorted(tries, key=lambda t: sum(map(bool, t))):
         moves = " ".join(m for m in (before, setup, after, y) if m)
-        p = Cube.solved().apply(moves).held()
-        if (p.view27(), p.back_left()) == (picture.view27(), picture.back_left()):
+        if sorted(Cube.solved().apply(moves).stickers) == sorted(picture.stickers):   # not held(): green stays in front
             return moves
     raise SystemExit(f"no setup for the picture of {setup}")
 
@@ -111,6 +111,8 @@ def build_pll(text: str) -> list[dict]:
             r = verify_pll_alg(rc.setup, a)
             if not r.ok:
                 raise SystemExit(f"PLL {rc.name} alg failed verification: {a} ({r.reason})")
+            if any(x["alg"] == r.alg for x in algs):              # two source spellings can clean up to the same moves
+                continue
             chunks, trig = chunk_alg(r.alg)
             algs.append({"alg": r.alg, "source_alg": a, "angle": r.angle, "pre_auf": r.pre_auf,
                          "post_auf": r.post_auf, "verified": True, "is_default": i == 0,

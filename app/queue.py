@@ -24,7 +24,7 @@ def configure(cfg: dict) -> None:
 
 
 def initial_status(stage: str, case: dict) -> str:
-    return "comfortable" if stage == "oll" and case.get("suggested_tier") == 0 else "unseen"
+    return "unseen"                                   # nobody's known cases are assumed for anyone else
 
 
 def est_time(stage: str, st: dict) -> float:

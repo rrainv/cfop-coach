@@ -5,6 +5,11 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 c = TestClient(app)
+# the cases these tests treat as already known (a new profile knows none)
+from app.main import CASES
+for key, case in CASES.items():
+    if case.get("suggested_tier") == 0:
+        c.put(f"/api/state/oll/{case['id']}", json={"status": "comfortable"})
 
 
 def kinds():
@@ -156,7 +161,7 @@ def test_today_focus_loops_audit():
     lp = c.get("/api/loops").json()
     assert any(p["a"] == 6 and p["b"] == 7 for p in lp["inverse_pairs"]) and lp["fidget"]
     a = c.get("/api/audit").json()
-    assert a["failures"] == [] and a["algs_checked"] == 939 and a["leading_rotations_in_oll_pll"] == 0
+    assert a["failures"] == [] and a["algs_checked"] == 938 and a["leading_rotations_in_oll_pll"] == 0
 
 
 def test_bld_methods_change_the_memo_buffers():

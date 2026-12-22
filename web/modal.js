@@ -4,7 +4,7 @@ import { appear } from './motion.js';
 import { mountPainter } from './painter.js';
 import { spark } from './charts.js';
 import { $, esc, api, put, post, STATUSES, S, caseOf, stateOf, toast } from './core.js';
-import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, setupOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, clues } from './cases.js';
+import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, setupOf, turnOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, clues } from './cases.js';
 import { label, renderGrid, copyText, refresh } from './browse.js';
 import { startDrill } from './practice-screens.js';
 
@@ -34,12 +34,13 @@ function renderModal() {
     <h3>Algorithms (${algs.length})${stage === 'f2l' ? ` <span class="muted">for the ${SLOTS.find(x => x[0] === slotOf(c))[1].toLowerCase()} slot</span>` : ''}</h3>
     ${algs.map((a, i) => `<div class="algrow ${i === use ? 'active' : ''}">
       <button data-use="${i}">${i === use ? '✓ Active' : 'Use'}</button><div style="flex:1">${chunksHtml(a)}</div>
-      <span class="meta">${a.stm} STM${a.pre_auf ? ' · pre ' + a.pre_auf : ''}${a.custom ? ' · custom' : ''}${(a.slice_equivalents || []).length ? ' · ≡ ' + esc(a.slice_equivalents[0]) : ''}</span>
+      <span class="meta">${a.stm} STM${turnOf(stage, c, a) ? ' · pre ' + turnOf(stage, c, a) : ''}${a.custom ? ' · custom' : ''}${(a.slice_equivalents || []).length ? ' · ≡ ' + esc(a.slice_equivalents[0]) : ''}</span>
       <button class="ghost" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button data-copy="${i}">Copy</button></div>`).join('')}
     <div id="painter"></div>
     <div class="row" style="margin-top:8px"><input id="newalg" placeholder="Add your own alg, for example R U R' U R U2 R'" style="flex:1;min-width:220px"><button id="addalg">Add</button></div>
     <div class="preview" id="algprev"></div><div class="bad" id="algmsg"></div>
 `;
+  if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); });
   $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
   $('#mprev').onclick = () => stepCase(-1); $('#mnext').onclick = () => stepCase(1);
@@ -81,9 +82,20 @@ export function openCompare(stage, group) {
   box.querySelectorAll('.cmpc').forEach(el => el.onclick = e => { if (!e.target.closest('.ref')) { S.stack = []; S.modalKey = [stage, el.dataset.open]; renderModal(); } });
   showModal(); applyFocus(box);
 }
-export function showModal() { clearTimeout(showModal.t); modal.classList.remove('closing'); modal.hidden = false; }
+export function showModal() {
+  clearTimeout(showModal.t); modal.classList.remove('closing');
+  if (modal.hidden) opener = document.activeElement;
+  modal.hidden = false; $('#app').inert = true;                 // Tab stays in the panel
+  if (!box.contains(document.activeElement)) box.focus({ preventScroll: true });
+}
+let opener = null;
+// the list may have redrawn behind the panel: find the same card again
+function returnFocus() {
+  const back = opener?.isConnected ? opener : opener?.dataset?.id && $(`#grid .case-card[data-id="${CSS.escape(opener.dataset.id)}"]`);
+  back?.focus?.({ preventScroll: true });
+}
 export function closeModal() {
-  S.stack = []; pop.hidden = true; modal.classList.add('closing');
-  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); if ($('#grid')) refresh(); }, 120);
+  S.stack = []; pop.hidden = true; modal.classList.add('closing'); $('#app').inert = false;
+  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); Promise.resolve($('#grid') && refresh()).then(returnFocus); }, 120);   // the list redraws first
 }
 modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });

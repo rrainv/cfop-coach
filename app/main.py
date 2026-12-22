@@ -90,6 +90,12 @@ def _with_slots(st: dict) -> dict:
         for alg in st["custom_algs"]:
             r = verify_f2l_alg(case["setup"], alg)
             st["custom_slots"].append(slot_of_turn(r.angle) if r.ok else None)
+    elif case and st["stage"] == "pll":                       # the turn each needs, counted from the picture
+        picture, st["custom_info"] = Cube.solved().apply(case["fixed_setup"]), []
+        for alg in st["custom_algs"]:
+            turns = [t for t in ("", "U", "U2", "U'")
+                     if any((picture.apply(t) if t else picture).apply(alg).held().apply(p or []).is_solved() for p in ("", "U", "U2", "U'"))]
+            st["custom_info"].append({"pre_auf": turns[0]} if turns else {})
     elif case and st["stage"] == "oll":
         masks = {c["id"]: c["algs"][0]["exec_mask"] for k, c in CASES.items() if k.startswith("oll:")}
         st["custom_info"] = []
@@ -682,7 +688,7 @@ def focus(n: int = 4):
             "after_pct": round((base + sum(c["weight"] for _, _, c in pick)) / 2.16, 1),
             "cases": [{"id": c["id"], "name": c["name"], "group": c["group"], "weight": c["weight"],
                        "readiness": round(queue.readiness(c, known), 2), "priority": round(p, 2)} for p, _, c in pick],
-            "tiers": [{"tier": t, "name": "Known from the start" if not t else plan[t - 1]["name"],
+            "tiers": [{"tier": t, "name": "Not in the plan" if not t else plan[t - 1]["name"],
                        "cases": sum(1 for k in oll if sts[k]["tier"] == t),
                        "known": sum(1 for k in oll if sts[k]["tier"] == t and sts[k]["status"] in queue.KNOWN)}
                       for t in range(len(plan) + 1) if any(sts[k]["tier"] == t for k in oll)]}
