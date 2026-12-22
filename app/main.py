@@ -16,6 +16,7 @@ from fsrs import Card, Rating, Scheduler
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_moves
+from pipeline import lessons as lessons_mod
 from pipeline.bld_scramble import RANGES, conditioned
 from pipeline.slots import slot_of_turn
 from pipeline.cube import Cube, parse_moves
@@ -229,11 +230,15 @@ def _with_scramble(item: dict) -> dict:
         r = easy_cross(int(cid), "D")
         extra = {"scramble": r["scramble"], "solutions": r["solutions"], "title": f"Cross in {cid} moves"}
     else:
-        r = {"oll": sc.oll_scramble, "pll": sc.pll_scramble, "f2l": sc.f2l_scramble}[skill](cid, rng)
+        r = (sc.f2l_scramble(cid, rng, 0) if skill == "f2l"            # front-right only, so the alg shown is the right one
+             else {"oll": sc.oll_scramble, "pll": sc.pll_scramble}[skill](cid, rng))
         case = CASES[f"{skill}:{cid}"]
         state = _state_of(skill, cid) if con.execute("SELECT 1 FROM case_state WHERE stage=? AND case_id=?", (skill, cid)).fetchone() else {}
         algs = [a["alg"] for a in case["algs"]] + list(state.get("custom_algs") or [])
-        extra = {"scramble": r["scramble"], "alg": algs[min(state.get("active_alg") or 0, len(algs) - 1)],
+        chosen = min(state.get("active_alg") or 0, len(algs) - 1)
+        if skill == "f2l" and (chosen >= len(case["algs"]) or case["algs"][chosen]["slot_rot"] != 0):
+            chosen = next(i for i, a in enumerate(case["algs"]) if a["slot_rot"] == 0)
+        extra = {"scramble": r["scramble"], "alg": algs[chosen],
                  "title": f"{coach.NAMES[skill]} {cid}"}
     return {**item, **extra, "hold": "Yellow on top, green in front"}
 
@@ -254,6 +259,57 @@ def coach_plan():
     conf = [dict(r) for r in con.execute("SELECT * FROM confusion")]
     queued = queue.daily_session(CASES, states, conf, _now(), 0)
     return [_with_scramble(i) for i in coach.plan(_attempts(), states, CASES, _solve_times(), queued)]
+
+
+def _lesson_progress(lesson_id: str, attempts: list[dict], target: float) -> dict:
+    """Per case, from its latest attempt on the cube: new, missed, done, or fast (within the pair target)."""
+    latest = {str(a["case_id"]): a for a in attempts if a["skill"] == "f2l"}
+    cases = {}
+    for cid in lessons_mod.cases_of(lesson_id):
+        a = latest.get(cid)
+        cases[cid] = "new" if not a else "missed" if not a["ok"] else "fast" if a["time_ms"] <= target * 1000 else "done"
+    return {"cases": cases, "done": sum(v in ("done", "fast") for v in cases.values()), "total": len(cases)}
+
+
+def _lessons() -> list[dict]:
+    attempts, goal = _attempts(), coach.goal_seconds(_solve_times())
+    target = round(goal * coach.SHARE["f2l"], 2)
+    return [{**{k: l[k] for k in ("id", "title", "idea", "look")}, "target": target, **_lesson_progress(l["id"], attempts, target)}
+            for l in lessons_mod.LESSONS]
+
+
+@app.get("/api/lessons")
+def lesson_list():
+    ls = _lessons()
+    return {"lessons": ls, "next": next((l["id"] for l in ls if l["done"] < l["total"]), None)}
+
+
+@app.get("/api/lessons/{lesson_id}")
+def lesson(lesson_id: str):
+    found = next((l for l in _lessons() if l["id"] == lesson_id), None)
+    if not found:
+        raise HTTPException(404, "unknown lesson")
+    states, steps = _states(), []
+    for cid in found["cases"]:
+        case, st = CASES[f"f2l:{cid}"], states[f"f2l:{cid}"]
+        front = [a for a in case["algs"] if a["slot_rot"] == 0]
+        chosen = case["algs"][min(st["active_alg"], len(case["algs"]) - 1)] if st["active_alg"] < len(case["algs"]) else None
+        alg = chosen if chosen and chosen["slot_rot"] == 0 else front[0]      # lessons are taught in the front-right slot
+        parts = lessons_mod.split(case["setup"], alg["alg"], alg.get("pre_auf", ""))
+        steps.append({"case_id": cid, "alg": alg["alg"], "pre_auf": alg.get("pre_auf", ""), **parts, "state": found["cases"][cid]})
+    return {**found, "steps": steps}
+
+
+@app.get("/api/lessons/{lesson_id}/practice")
+def lesson_practice(lesson_id: str):
+    """Attempts for this lesson: what is new or missed first, then what is still slow."""
+    if lesson_id not in {l["id"] for l in lessons_mod.LESSONS}:
+        raise HTTPException(404, "unknown lesson")
+    found = next(l for l in _lessons() if l["id"] == lesson_id)
+    order = {"missed": 0, "new": 1, "done": 2, "fast": 3}
+    why = {"missed": "missed last time", "new": "not tried yet", "done": "solved, now faster", "fast": "keeping it sharp"}
+    todo = sorted(found["cases"].items(), key=lambda kv: order[kv[1]])
+    return [_with_scramble({"skill": "f2l", "case_id": cid, "reason": why[state]}) for cid, state in todo]
 
 
 @app.post("/api/coach/attempt")

@@ -1,0 +1,45 @@
+// F2L lessons: one situation at a time, shown, quizzed, then timed on the cube.
+import { $, esc, api, S, caseOf, cancelTimers, head, toast } from './core.js';
+import { chunksHtml, applyFocus, diagram } from './cases.js';
+import { openCase } from './modal.js';
+import { startQuiz } from './practice-screens.js';
+import { run } from './coach.js';
+
+const STATE = { new: 'not tried', missed: 'missed', done: 'solved', fast: 'on target' };
+
+export async function renderLessons(open) {
+  const gen = S.gen;
+  if (open) return renderLesson(open);
+  $('#view').innerHTML = `<div class="page">${head('Lessons')}</div>`;
+  const { lessons, next } = await api('/api/lessons');
+  if (gen !== S.gen) return;
+  $('#view').innerHTML = `<div class="page">${head('Lessons')}
+    <p class="muted">The first two layers, one situation at a time. A case counts once you have solved it on your cube; it is on target at ${lessons[0].target} s or less.</p>
+    ${lessons.map((l, i) => `<button class="lesson-row${l.id === next ? ' next' : ''}" data-lesson="${l.id}">
+      <span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.look)}</span></span>
+      <span class="p"><span class="progress"><i style="width:${Math.round(100 * l.done / l.total)}%"></i></span><span class="muted">${l.done} of ${l.total}${l.id === next ? ', up next' : ''}</span></span></button>`).join('')}</div>`;
+  $('#view').onclick = e => { const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
+}
+
+async function renderLesson(id) {
+  const gen = S.gen; $('#view').onclick = null;
+  const l = await api(`/api/lessons/${id}`);
+  if (gen !== S.gen) return;
+  $('#view').innerHTML = `<div class="page">${head(esc(l.title), '<button id="lback">All lessons</button><button id="lquiz">Recognition quiz</button><button class="primary" id="lgo">Practise on my cube</button>')}
+    <p>${esc(l.idea)}</p><p class="muted">How to spot it: ${esc(l.look)} Hold the cube yellow on top with the slot at front-right.</p>
+    ${l.steps.map(s => `<div class="step" data-case="${esc(s.case_id)}">
+      <button class="pic" title="Open the case">${diagram('f2l', caseOf('f2l', s.case_id), null, 92, S.views.f2l, 0, 'FR')}</button>
+      <div class="how"><b>F2L ${esc(s.case_id)}</b>
+        <div><span class="muted">Make the pair</span>${s.pair ? chunksHtml({ alg: s.pair }) : '<span>already paired</span>'}</div>
+        <div><span class="muted">Insert it</span>${chunksHtml({ alg: s.insert })}</div></div>
+      <span class="state ${s.state}">${STATE[s.state]}</span></div>`).join('')}</div>`;
+  applyFocus($('#view'));
+  $('#lback').onclick = () => { cancelTimers(); renderLessons(); };
+  $('#lquiz').onclick = () => startQuiz('f2l', null, false, l.steps.map(s => String(s.case_id)));
+  $('#lgo').onclick = async () => {
+    const items = await api(`/api/lessons/${id}/practice`);
+    if (gen !== S.gen) return;
+    items.length ? run(items, 'lesson', ['lessons', id]) : toast('Nothing to practise.');
+  };
+  $('#view').onclick = e => { const c = e.target.closest('.pic')?.closest('[data-case]')?.dataset.case; if (c) openCase('f2l', c); };
+}

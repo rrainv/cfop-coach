@@ -7,7 +7,7 @@ import { switchTab } from './app.js';
 import { startDrill } from './practice-screens.js';
 
 const CONFIDENCE = { none: 'not measured', rough: 'rough, under 5 tries', measured: '' };
-const WHAT = { cross: 'Solve only the cross.', f2l: 'Solve the one unsolved pair.', oll: 'Orient the last layer.', pll: 'Permute the last layer and line it up.' };
+const WHAT = { cross: 'Solve only the cross.', f2l: 'Solve the front-right pair.', oll: 'Orient the last layer.', pll: 'Permute the last layer and line it up.' };
 const secs = v => v == null ? '—' : `${v.toFixed(v < 10 ? 1 : 0)} s`;
 
 function skillRows(p) {
@@ -21,7 +21,8 @@ function skillRows(p) {
 
 export async function renderCoach() {
   const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;
-  const [p, plan, review, today] = await Promise.all([api('/api/coach/profile'), api('/api/coach/plan'), api('/api/session'), api('/api/today')]);
+  const [p, plan, review, today, learn] = await Promise.all([api('/api/coach/profile'), api('/api/coach/plan'), api('/api/session'), api('/api/today'), api('/api/lessons')]);
+  const lesson = learn.lessons.find(l => l.id === learn.next);
   if (gen !== S.gen) return;
   const measured = p.skills.some(s => s.confidence !== 'none'), worst = [...p.skills].filter(s => s.cost).sort((a, b) => b.cost - a.cost)[0];
   const cases = review.filter(i => i.stage !== 'cross');
@@ -29,6 +30,7 @@ export async function renderCoach() {
     <p>${p.current ? `Your recent solves are around <b>${p.current} s</b>. Next goal: <b>sub-${p.goal}</b>.` : `No solve times yet, so targets assume a ${p.goal} s goal.`}
     ${measured ? (worst ? `Most time to gain: <b>${worst.name}</b>.` : 'Every measured skill is on target.') : ''}</p>
     ${measured ? skillRows(p) : `<div class="panel"><p>The check-up measures your cross, pairs, OLL and PLL separately, so practice can go where the time is. It takes about 15 minutes with your cube, and you can stop at any point; what you have done is kept.</p></div>`}
+    ${lesson ? `<h3>Next lesson</h3><div class="session-item"><b>${esc(lesson.title)}</b><span class="muted">${lesson.done} of ${lesson.total} cases solved</span><div class="grow"></div><button id="lesson">Open lesson</button></div>` : ''}
     ${plan.length ? `<h3>In your next session</h3>${plan.map(i => `<div class="session-item"><span class="kind">${label(i.skill === 'cross' ? 'cross' : i.skill.toUpperCase())}</span><b>${esc(i.title)}</b><span class="muted">${esc(i.reason)}</span></div>`).join('')}` : ''}
     <h3>Case reviews without a cube</h3>
     <p class="muted">${today.reviews_today} of ${today.goal} reviews done today. ${today.streak}-day streak. ${cases.length ? `${cases.length} cases are waiting.` : 'Nothing is waiting.'}</p>
@@ -36,26 +38,27 @@ export async function renderCoach() {
     <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label></p></div>`;
   $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
   $('#screen').onclick = () => startDrill(cases);
+  if (lesson) $('#lesson').onclick = () => switchTab('lessons', lesson.id);
   $('#check').onclick = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
   if ($('#train')) $('#train').onclick = () => plan.length ? run(plan, 'today') : toast('Nothing to train yet.');
 }
 
 /** One attempt at a time: apply the scramble, Space, solve that part, Space, say whether it worked. */
-function run(items, source) {
+export function run(items, source, back = ['session']) {
   cancelTimers();
   const queue = [...items], repeated = new Set();
   let at = 0, done = 0, missed = 0;
-  const leave = () => { cancelTimers(); switchTab('session'); };
+  const leave = () => { cancelTimers(); switchTab(...back); };
   const step = () => {
     cancelTimers();
     if (at >= queue.length) {
-      $('#view').innerHTML = `<div class="drill"><h3>${source === 'checkup' ? 'Check-up done' : 'Session done'}</h3><p class="muted">${done} attempts, ${missed} missed.</p><button class="primary" id="back">See your profile</button></div>`;
+      $('#view').innerHTML = `<div class="drill"><h3>${{ checkup: 'Check-up done', lesson: 'Practice done' }[source] || 'Session done'}</h3><p class="muted">${done} attempts, ${missed} missed.</p><button class="primary" id="back">${source === 'lesson' ? 'Back to the lesson' : 'See your profile'}</button></div>`;
       $('#back').onclick = leave; return;
     }
     const it = queue[at];
     let phase = 0, timer = null, ms = 0;
     const name = { cross: 'Cross', f2l: 'F2L pair', oll: 'OLL', pll: 'PLL' }[it.skill];      // the case number would give it away
-    $('#view').innerHTML = `<div class="drill"><div class="muted">${at + 1} of ${queue.length}. ${name}${source === 'today' ? ': ' + esc(it.reason) : ''}</div>
+    $('#view').innerHTML = `<div class="drill"><div class="muted">${at + 1} of ${queue.length}. ${name}${source === 'checkup' ? '' : ': ' + esc(it.reason)}</div>
       <div class="scr alg coach-scr">${esc(it.scramble)}</div><div class="muted">${it.hold}. ${WHAT[it.skill]}</div>
       <div class="big" id="clock">0.00</div><div id="hint" class="muted">Apply the scramble, then press Space to start</div>
       <div id="after" class="panel" hidden></div><div class="rate" id="verdict" hidden><button class="primary" data-ok="1">Space: it worked</button><button data-ok="0">N: missed</button><button data-ok="">R: time it again</button></div>
