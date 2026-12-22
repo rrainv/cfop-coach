@@ -16,9 +16,9 @@ from .paths import bundle_root
 
 # swap algorithms (the verified T and Y permutations) and the M2 parity algorithm (checked by solve())
 T_PERM = "R U R' U' R' F R2 U' R' U' R U R' F'"
-Y_PERM = "F R U' R' U' R U R' F' R U R' U' R' F R F'"
+Y_PERM = "R U' R' U' R U R' F' R U R' U' R' F R"          # the Y perm without its opening F and closing F'
 M2_PARITY = "D' L2 D M2 D' L2 D"
-BUFFERS = {"op": {"corner": "A", "edge": "B"}, "m2": {"corner": "A", "edge": "U"}}
+BUFFERS = {"op": {"corner": "E", "edge": "B"}, "m2": {"corner": "E", "edge": "U"}}
 
 
 def invert(moves: list[str]) -> list[str]:
@@ -180,7 +180,7 @@ def _op_parity() -> str:
         keep = {buffer[0], moved[buffer][0]}
         return {l: d for l, d in moved.items() if l[0] not in keep}
 
-    want = {**side(T_PERM, "edge", "B"), **side(Y_PERM, "corner", "A")}
+    want = {**side(T_PERM, "edge", "B"), **side(Y_PERM, "corner", "E")}
     for case in dataset()["stages"]["pll"]:
         for a in case["algs"]:
             # a catalogue alg solves its case up to a final U turn, and may need the case turned (y) first
@@ -198,12 +198,14 @@ def steps(m: Memo, method: str) -> list[dict]:
     t = tables(method)
     out = []
     swap_slice = {"C": "W", "W": "C", "I": "S", "S": "I"}           # M2: UF and DB trade places on every second letter
-    for i, letter in enumerate(m.edges):
+    flat = lambda fixes: [x for f in fixes for x in f]
+    edges, corners = m.edges + flat(m.edge_fixes), m.corners + flat(m.corner_fixes)
+    for i, letter in enumerate(edges):
         use = swap_slice.get(letter, letter) if method == "m2" and i % 2 else letter
-        out.append({"kind": "edge", "letter": letter, "as": use, **t["edge"][use]})
+        out.append({"kind": "edge", "letter": letter, "as": use, "fix": i >= len(m.edges), **t["edge"][use]})
     if m.parity:
-        out.append({"kind": "parity", "letter": "", "as": "", "setup": "", "alg": t["parity"]})
-    out += [{"kind": "corner", "letter": x, "as": x, **t["corner"][x]} for x in m.corners]
+        out.append({"kind": "parity", "letter": "", "as": "", "fix": False, "setup": "", "alg": t["parity"]})
+    out += [{"kind": "corner", "letter": x, "as": x, "fix": i >= len(m.corners), **t["corner"][x]} for i, x in enumerate(corners)]
     return out
 
 

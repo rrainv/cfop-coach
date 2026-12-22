@@ -6,6 +6,7 @@ import { mountTools } from './tools.js';
 import { $, esc, api, put, post, S, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
 import { label } from './browse.js';
 import { switchTab } from './app.js';
+import { bldTrain } from './bld-trace.js';
 
 // ---------- BLD scramble conditions (csTimer-style: constrain parity, targets, cycle breaks, flips, twists) ----------
 const CONDITIONS = [['edge_targets', 'Edge letters', 14], ['corner_targets', 'Corner letters', 10], ['edge_breaks', 'Edge cycle breaks', 6], ['corner_breaks', 'Corner cycle breaks', 3], ['flips', 'Flipped edges', 6], ['twists', 'Twisted corners', 4]];
@@ -29,6 +30,8 @@ export function mountConditions(root, apply) {
 
 // ---------- BLD (3BLD memo trainer, letter-pair drill) ----------
 const fmtPairs = (cycles, kind) => cycles.map(c => c.length ? c.join('').replace(/(..)/g, '$1 ').trim() : '').filter(Boolean).join('  |  ') || '— (all solved)';
+// a twist or flip away from the buffer is solved by two more letters: shoot into the piece, then where that sticker belongs
+const fixText = (pieces, fixes) => !pieces.length ? 'none' : fixes.length ? 'shoot ' + fixes.map(f => f.join('')).join(', ') : 'only the buffer';
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWX', COLS = { W: 'White', Y: 'Yellow', G: 'Green', B: 'Blue', R: 'Red', O: 'Orange' };
 export async function renderBld(sub = S.bldSub || 'memo') {
   S.bldSub = sub; cancelTimers(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
@@ -36,8 +39,8 @@ export async function renderBld(sub = S.bldSub || 'memo') {
   if (gen !== S.gen) return;
   const L = (kind, k) => k === 'corner' ? cfg.bld_corner_scheme : cfg.bld_edge_scheme;
   const user = (kind, speffz) => L(null, kind)[ALPHA.indexOf(speffz)];
-  const opts = kind => [...L(null, kind)].map((u, i) => `<option value="${u}" ${u === cfg[kind === 'corner' ? 'bld_corner_buffer' : 'bld_edge_buffer']}>${u} — ${esc(ms.names[kind][ALPHA[i]])}</option>`).join('');
-  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['memo', 'Memo'], ['moves', 'Moves'], ['comm', 'Commutators'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
+  const opts = kind => [...L(null, kind)].map((u, i) => `<option value="${u}" ${u === cfg[kind === 'corner' ? 'bld_corner_buffer' : 'bld_edge_buffer'] ? 'selected' : ''}>${u} — ${esc(ms.names[kind][ALPHA[i]])}</option>`).join('');
+  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['memo', 'Memo'], ['train', 'Practice'], ['moves', 'Moves'], ['comm', 'Commutators'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
     <details class="panel" id="bsetup" style="margin-bottom:16px"><summary><b>Setup</b> <span class="muted">corners buffer ${esc(cfg.bld_corner_buffer)} · edges buffer ${esc(cfg.bld_edge_buffer)} · ${COLS[cfg.bld_top]} top / ${COLS[cfg.bld_front]} front</span></summary>
       <div class="row" style="margin-top:8px"><span class="muted">Presets:</span>${Object.entries(ms.methods).map(([k, v]) => `<button data-preset="${k}">${esc(v.name)}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><label>Corner buffer <select id="bcb">${opts('corner')}</select></label><label>Edge buffer <select id="beb">${opts('edge')}</select></label>
@@ -56,7 +59,7 @@ export async function renderBld(sub = S.bldSub || 'memo') {
     const ci = cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer), ei = cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer);   // keep the same physical buffers
     save({ bld_corner_scheme: c, bld_edge_scheme: ed, bld_corner_buffer: c[ci], bld_edge_buffer: ed[ei] }); };
   $('#breset').onclick = () => save({ bld_corner_scheme: ALPHA, bld_edge_scheme: ALPHA, bld_corner_buffer: ALPHA[cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer)], bld_edge_buffer: ALPHA[cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer)] });
-  if (sub === 'memo') bldMemo(); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairs();
+  if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairs();
 }
 async function bldMemo() {
   const body = $('#bldbody'), gen = S.gen; body.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
@@ -69,7 +72,7 @@ async function bldMemo() {
     <div id="mcheck" hidden class="panel" style="text-align:left"><div class="field">Corners <input id="mc" style="width:70%" autocomplete="off"></div><div class="field">Edges <input id="me" style="width:70%" autocomplete="off"></div>
       <div class="row"><button class="primary" id="mchk">Check</button><button id="mrev">Reveal memo</button><button class="ghost" id="mmoves">Show the moves</button></div><div id="mres"></div><div id="msol"></div></div><div id="mtools" class="tools"></div></div>`;
   mountConditions($('#mcond'), () => { cancelTimers(); bldMemo(); });
-  const tools = mountTools($('#mtools'), 'bld-memo', ['picture']); tools.update(sc.scramble, 'W');
+  const tools = mountTools($('#mtools'), 'bld-memo', ['picture']); tools.update(sc.scramble, 'BLD');
   const clock = $('#mclock'); let t = null, ms = 0;
   const key = e => { if (e.code === 'Space' && !e.repeat && !e.target.matches?.('input,select,textarea')) { e.preventDefault(); advance(); } };
   const advance = () => {
@@ -81,12 +84,11 @@ async function bldMemo() {
   $('#mnew').onclick = () => { cancelTimers(); bldMemo(); };
   const show = (m) => `<div class="memo"><div>Corners: ${m.corner_pairs.map(p => `<span class="p">${p}</span>`).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div>
     <div>Edges: ${m.edge_pairs.map(p => `<span class="p">${p}</span>`).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div></div>
-    <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${m.corner_twists.map(x => x.cubie).join(', ') || 'none'} · flipped edges: ${m.edge_flips.map(x => x.cubie).join(', ') || 'none'}</div>`;
+    <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${fixText(m.corner_twists, m.corner_fixes)} · flipped edges: ${fixText(m.edge_flips, m.edge_fixes)}</div>`;
   $('#mmoves').onclick = async () => {
     try {
       const r = await api('/api/bld/solution?scramble=' + encodeURIComponent(sc.scramble));
-      $('#msol').innerHTML = `<table class="table moves">${r.steps.map(s => `<tr><th>${s.kind === 'parity' ? 'Parity' : esc(s.letter) + (s.as !== s.letter ? ` as ${esc(s.as)}` : '')}</th><td class="alg">${esc(s.alg)}</td></tr>`).join('')}</table>
-        ${r.flips || r.twists ? `<p class="muted">Then fix the ${r.flips} flipped edge(s) and ${r.twists} twisted corner(s) listed in the memo.</p>` : ''}`;
+      $('#msol').innerHTML = `<table class="table moves">${r.steps.map(s => `<tr><th>${s.kind === 'parity' ? 'Parity' : esc(s.letter) + (s.as !== s.letter ? ` as ${esc(s.as)}` : '') + (s.fix ? ' <span class="muted">twist or flip</span>' : '')}</th><td class="alg">${esc(s.alg)}</td></tr>`).join('')}</table>`;
       appear($('#msol'));
     } catch (e) { $('#msol').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
   };
@@ -101,7 +103,7 @@ async function bldMemo() {
 }
 const MOVE_NOTES = {
   m2: 'M2 edges: set the target up to UB, do M2, undo the setup. The four middle-slice targets have their own sequences. When a UF or DB sticker is the second letter of a pair, use the other one of those two (they have just traded places).',
-  op: 'Old Pochmann: set the target up to the swap spot, do the T permutation (edges) or Y permutation (corners), undo the setup.' };
+  op: 'Old Pochmann: set the target up to the swap spot, do the T permutation (edges, target D) or the Y permutation without its first and last F move (corners, target V), then undo the setup.' };
 async function bldMoves(method = store.getItem('bldMoves') || 'm2') {
   const body = $('#bldbody'), gen = S.gen;
   const t = await api('/api/bld/table?method=' + method); if (gen !== S.gen) return;

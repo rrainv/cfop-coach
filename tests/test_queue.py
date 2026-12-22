@@ -179,7 +179,7 @@ def test_custom_buffers_scheme_and_orientation_are_saved_and_used():
     assert c.put("/api/settings", json={"bld_top": "Q"}).status_code == 422
     assert c.put("/api/settings", json={"bld_edge_buffer": "Z"}).status_code == 200      # saved, but unusable until in scheme
     assert c.get("/api/bld/memo", params={"scramble": scr}).status_code == 422
-    c.put("/api/settings", json={"bld_edge_scheme": "ABCDEFGHIJKLMNOPQRSTUVWX", "bld_edge_buffer": "B", "bld_corner_buffer": "A"})
+    c.put("/api/settings", json={"bld_edge_scheme": "ABCDEFGHIJKLMNOPQRSTUVWX", "bld_edge_buffer": "B", "bld_corner_buffer": "E"})
     c.put("/api/settings", json={"bld_top": "Y", "bld_front": "R"})
     assert c.get("/api/bld/memo", params={"scramble": scr}).json()["scheme"]["top"] == "Y"
     c.put("/api/settings", json={"bld_top": "W", "bld_front": "G"})

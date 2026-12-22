@@ -577,6 +577,17 @@ def _settings() -> dict:
     return cfg
 
 
+def _move_to_classic_corner_buffer() -> None:
+    """Before 0.5 the Old Pochmann and M2 presets saved corner buffer A; they now mean the classic LUB (E).
+    A buffer chosen by hand is saved as 'custom' and is left alone."""
+    cfg = _settings()
+    scheme = cfg["bld_corner_scheme"]
+    if cfg["bld_method"] in ("op", "m2") and cfg["bld_corner_buffer"] == scheme[0]:
+        with con:
+            con.execute("UPDATE settings SET value=? WHERE key='bld_corner_buffer'", (json.dumps(scheme[4]),))
+
+
+_move_to_classic_corner_buffer()
 queue.configure(_settings())
 
 
@@ -889,7 +900,11 @@ def _moves_only(text: str) -> str:
 
 @app.get("/api/tools/draw")
 def draw(scramble: str, top: str = "W"):
-    """The scrambled cube as a net. ``top`` W = WCA hold (white up, green front); Y = yellow up (cross and case drills)."""
+    """The scrambled cube as a net. ``top`` W = WCA hold (white up, green front); Y = yellow up (cross and case drills);
+    BLD = turned back to your memo orientation, since 3BLD scrambles end up rotating the cube."""
+    if top == "BLD":
+        cfg = _bld_cfg()
+        return bld_mod.bld_cube(_moves_only(scramble), cfg["top"], cfg["front"]).net()
     base = Cube.solved().apply("z2") if top == "W" else Cube.solved()
     return base.apply(_moves_only(scramble)).net()
 
@@ -959,6 +974,13 @@ def bld_check(body: dict = Body(...)):
     out = {}
     for kind, want in (("corners", u["corners"]), ("edges", u["edges"])):
         got = _letters(body.get(kind, ""))
+        fixes = u[kind[:-1] + "_fixes"]
+        if len(got) > len(want) and got[:len(want)] == want and fixes:          # twists and flips written as letters
+            done = bld_mod.trace(bld_mod.bld_cube(body["scramble"], cfg["top"], cfg["front"]), kind[:-1],
+                                 [cfg["scheme"].to_speffz(kind[:-1], x) for x in got if x in (cfg["scheme"].corners if kind == "corners" else cfg["scheme"].edges)],
+                                 cfg["buffers"], cfg["top"], cfg["front"])
+            if done["wrong"] is None and done["state"] == "done" and len(got) == len(want) + 2 * len(fixes):
+                want = got
         bad = next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), None)
         if bad is None and len(got) != len(want):
             bad = min(len(got), len(want))
@@ -966,6 +988,21 @@ def bld_check(body: dict = Body(...)):
     out["twists_flips"] = {"corner_twists": u["corner_twists"], "edge_flips": u["edge_flips"], "parity": m.parity}
     out["all_correct"] = out["corners"]["correct"] and out["edges"]["correct"]
     return out
+
+
+@app.post("/api/bld/trace")
+def bld_trace(body: dict = Body(...)):
+    """Is each letter typed so far right, and what may come next? Any piece may start a new cycle."""
+    kind = body.get("kind")
+    if kind not in ("corner", "edge"):
+        raise HTTPException(422, "kind is corner or edge")
+    cfg = _bld_cfg(body.get("method"))
+    scheme = cfg["scheme"]
+    mine = scheme.corners if kind == "corner" else scheme.edges
+    given = [x for x in _letters(str(body.get("letters", ""))) if x in mine]
+    cube = bld_mod.bld_cube(_moves_only(str(body.get("scramble", ""))), cfg["top"], cfg["front"])
+    r = bld_mod.trace(cube, kind, [scheme.to_speffz(kind, x) for x in given], cfg["buffers"], cfg["top"], cfg["front"])
+    return {**r, "next": sorted(scheme.to_user(kind, r["next"])), "given": given}
 
 
 @app.get("/api/bld/pairs/due")

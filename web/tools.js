@@ -29,7 +29,7 @@ export const pairRows = (r, color) => r.slots.map(s => `<div class="pairrow"><b>
 
 export const TOOLS = {
   picture: { label: 'Picture', async render(el, cur) {
-    el.innerHTML = `${netSvg(await get(`/api/tools/draw?scramble=${q(cur.scramble)}&top=${cur.top}`))}<div class="muted">${cur.top === 'W' ? 'White top, green front' : 'Yellow top, green front'}</div>`; } },
+    el.innerHTML = `${netSvg(await get(`/api/tools/draw?scramble=${q(cur.scramble)}&top=${cur.top}`))}<div class="muted">${{ W: 'White top, green front', BLD: 'Held the way you memorise' }[cur.top] || 'Yellow top, green front'}</div>`; } },
   cross: { label: 'Cross', async render(el, cur) {
     const color = store.getItem('crossColor') || 'white', r = await get(`/api/tools/cross?scramble=${q(cur.scramble)}&color=${color}`);
     el.innerHTML = `<div class="seg">${['white', 'yellow'].map(c => `<button data-c="${c}" class="${c === color ? 'on' : ''}">${c === 'white' ? 'White' : 'Yellow'} cross</button>`).join('')}</div>

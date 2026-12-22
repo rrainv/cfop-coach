@@ -18,7 +18,7 @@ def test_every_letter_has_an_algorithm(method):
 @pytest.mark.parametrize("method", ["op", "m2"])
 @pytest.mark.parametrize("seed", range(60))
 def test_executing_the_memo_really_solves_the_cube(method, seed):
-    """Apply the actual face turns. Only pieces the memo reports as twisted or flipped in place may remain."""
+    """Apply the actual face turns. Twisted and flipped pieces are part of the moves, so nothing may remain."""
     scr = random_scramble(random.Random(seed), 25)
     cube = solve(scr, method)
     m = memo_for(bld_cube(scr), buffers=BUFFERS[method])
@@ -27,5 +27,4 @@ def test_executing_the_memo_really_solves_the_cube(method, seed):
     want = {(0, 1, 0): "W", (0, -1, 0): "Y", (0, 0, 1): "G", (0, 0, -1): "B", (1, 0, 0): "R", (-1, 0, 0): "O"}
     assert centres == want, f"centres moved: {centres}"
     left = mismatches(state)
-    reported = len(m.corner_twists) + len(m.edge_flips)
-    assert len(left) == reported, (scr, method, sorted(left), m.corner_twists, m.edge_flips, [s["letter"] for s in steps(m, method)])
+    assert not left, (scr, method, sorted(left), m.corner_twists, m.edge_flips, [s["letter"] for s in steps(m, method)])

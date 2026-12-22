@@ -5,7 +5,7 @@ cubie of sticker location T' (swap). ``execute`` replays a memo on a sticker mod
 after the corner and edge memos are executed the cube is solved except for the in-place twisted/flipped pieces we report."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .cube import Cube
 
@@ -31,8 +31,8 @@ for _f, (_n, _letters, _cs, _es) in _FACES.items():
 LETTER = {"corner": {v: k for k, v in CORNER_LOC.items()}, "edge": {v: k for k, v in EDGE_LOC.items()}}
 LOCS = {"corner": CORNER_LOC, "edge": EDGE_LOC}
 PRESETS = {
-    "op": {"name": "Old Pochmann (corners UBL, edges UR)", "corner": "A", "edge": "B"},
-    "m2": {"name": "M2 edges (buffer DF) + Old Pochmann corners (UBL)", "corner": "A", "edge": "U"},
+    "op": {"name": "Old Pochmann (corners LUB, edges UR)", "corner": "E", "edge": "B"},
+    "m2": {"name": "M2 edges (buffer DF) + Old Pochmann corners (LUB)", "corner": "E", "edge": "U"},
     "3style": {"name": "3-style (corners UFR, edges UF)", "corner": "C", "edge": "C"},
 }
 BUFFER = {"corner": "C", "edge": "C"}          # default buffers (3-style); override per call with ``method``
@@ -83,6 +83,9 @@ class Memo:
     parity: bool
     corner_cycles: list[list[str]]
     edge_cycles: list[list[str]]
+    # a twisted or flipped piece away from the buffer: two more letters, shot like any other
+    corner_fixes: list[list[str]] = field(default_factory=list)
+    edge_fixes: list[list[str]] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return self.__dict__.copy()
@@ -164,7 +167,70 @@ def memo_for(cube: Cube, top: str = "W", front: str = "G", method: str = "3style
         names = "".join(sorted(LETTER["corner"][l] for l in locs_here))
         ref = next((l for l in locs_here if final[l] in "WY"), locs_here[0])
         memo.corner_twists.append({"cubie": names, "sticker_at": LETTER["corner"][ref]})
+    for kind, fixes in (("corner", memo.corner_fixes), ("edge", memo.edge_fixes)):
+        locs = LOCS[kind]
+        home = _home_fn(final, kind, _solved_maps(top, front)[1])
+        buffer_at = locs[buf[kind]][0]
+        for p in sorted(mismatches(final, top, front), key=lambda q: min((x for x, l in locs.items() if l[0] == q), default="")):
+            here = sorted(x for x, l in locs.items() if l[0] == p)
+            if here and p != buffer_at:
+                fixes.append([here[0], LETTER[kind][home(locs[here[0]])]])
     return memo
+
+
+def _home_fn(state: dict, kind: str, solved_home: dict):
+    """Where the sticker now at a location belongs."""
+    cubie: dict[Vec, list[Loc]] = {}
+    for loc in LOCS[kind].values():
+        cubie.setdefault(loc[0], []).append(loc)
+    return lambda loc: solved_home[(frozenset(state[x] for x in cubie[loc[0]]), state[loc])]
+
+
+def trace(cube: Cube, kind: str, letters: list[str], buffers: dict, top: str = "W", front: str = "G") -> dict:
+    """Follow a memo letter by letter. While the buffer holds another piece there is one right letter; once the buffer's
+    own piece is back the cycle is closed and any unsolved piece starts the next one. Returns the index of the first
+    wrong letter (or None), the situation after the right ones ("follow", "new cycle" or "done") and the letters that
+    are right next."""
+    state = {(p, n): col for p, n, col in oriented(cube, top, front).stickers}
+    solved_col, solved_home = _solved_maps(top, front)
+    locs, home = LOCS[kind], _home_fn(state, kind, solved_home)
+    bloc = locs[buffers[kind]]
+
+    def step() -> tuple[str, list[str]]:
+        target = home(bloc)
+        if target[0] != bloc[0]:
+            return "follow", [LETTER[kind][target]]
+        unsolved = {p for p, n in locs.values() if state[(p, n)] != solved_col[(p, n)] and p != bloc[0]}
+        nexts = sorted(x for x, l in locs.items() if l[0] in unsolved)
+        return ("new cycle" if nexts else "done"), nexts
+
+    wrong = None
+    for i, letter in enumerate(letters):
+        if letter not in step()[1]:
+            wrong = i
+            break
+        _shoot(state, kind, buffers[kind], letter)
+    situation, nexts = step()
+    return {"wrong": wrong, "state": situation, "next": nexts}
+
+
+def _shoot(state: dict, kind: str, buffer: str, target: str) -> None:
+    b = LOCS[kind][buffer]
+    t = LOCS[kind][target]
+    bn = [n for n in {nn for (pp, nn) in LOCS[kind].values() if pp == b[0]}]
+    tn = [n for n in {nn for (pp, nn) in LOCS[kind].values() if pp == t[0]}]
+    bn.remove(b[1]); tn.remove(t[1])
+    pairs = [(b, t)]
+    if kind == "edge":
+        pairs.append(((b[0], bn[0]), (t[0], tn[0])))
+    else:
+        def det(a, b2, c2):
+            return (a[0] * (b2[1] * c2[2] - b2[2] * c2[1]) - a[1] * (b2[0] * c2[2] - b2[2] * c2[0]) + a[2] * (b2[0] * c2[1] - b2[1] * c2[0]))
+        want = det(b[1], bn[0], bn[1])
+        m1, m2 = tn if det(t[1], tn[0], tn[1]) == want else tn[::-1]
+        pairs += [((b[0], bn[0]), (t[0], m1)), ((b[0], bn[1]), (t[0], m2))]
+    for x, y in pairs:
+        state[x], state[y] = state[y], state[x]
 
 
 def execute(cube: Cube, memo: Memo, top: str = "W", front: str = "G", method: str = "3style", buffers: dict | None = None) -> dict:
@@ -172,28 +238,10 @@ def execute(cube: Cube, memo: Memo, top: str = "W", front: str = "G", method: st
     c = oriented(cube, top, front)
     state = {(p, n): col for p, n, col in c.stickers}
 
-    def shoot(kind: str, target: str):
-        b = LOCS[kind][_buf(method, buffers)[kind]]
-        t = LOCS[kind][target]
-        bn = [n for n in {nn for (pp, nn) in LOCS[kind].values() if pp == b[0]}]
-        tn = [n for n in {nn for (pp, nn) in LOCS[kind].values() if pp == t[0]}]
-        bn.remove(b[1]); tn.remove(t[1])
-        pairs = [(b, t)]
-        if kind == "edge":
-            pairs.append(((b[0], bn[0]), (t[0], tn[0])))
-        else:
-            def det(a, b2, c2):
-                return (a[0] * (b2[1] * c2[2] - b2[2] * c2[1]) - a[1] * (b2[0] * c2[2] - b2[2] * c2[0]) + a[2] * (b2[0] * c2[1] - b2[1] * c2[0]))
-            want = det(b[1], bn[0], bn[1])
-            m1, m2 = tn if det(t[1], tn[0], tn[1]) == want else tn[::-1]
-            pairs += [((b[0], bn[0]), (t[0], m1)), ((b[0], bn[1]), (t[0], m2))]
-        for x, y in pairs:
-            state[x], state[y] = state[y], state[x]
-
     for l in memo.corners:
-        shoot("corner", l)
+        _shoot(state, "corner", _buf(method, buffers)["corner"], l)
     for l in memo.edges:
-        shoot("edge", l)
+        _shoot(state, "edge", _buf(method, buffers)["edge"], l)
     return state
 
 
@@ -236,6 +284,8 @@ class Scheme:
             t["cubie"] = "".join(sorted(self.to_user("corner", list(t["cubie"])))); t["sticker_at"] = self.to_user("corner", [t["sticker_at"]])[0]
         for t in d["edge_flips"]:
             t["cubie"] = "".join(sorted(self.to_user("edge", list(t["cubie"])))); t["sticker_at"] = self.to_user("edge", [t["sticker_at"]])[0]
+        d["corner_fixes"] = [self.to_user("corner", f) for f in m.corner_fixes]
+        d["edge_fixes"] = [self.to_user("edge", f) for f in m.edge_fixes]
         return d
 
 
