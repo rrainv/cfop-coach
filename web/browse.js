@@ -1,0 +1,128 @@
+// The case lists: filters, cards, the learning row.
+import { store } from './store.js';
+import { triggers } from './triggers.js';
+import { enter, reflow } from './motion.js';
+import { $, esc, api, put, STATUSES, S, caseOf, stateOf, head, toast } from './core.js';
+import { activeAlg, setView, SLOTS, slotNow, chunksHtml, applyFocus, diagram, legendHtml, toggleFocus } from './cases.js';
+import { box, openCase, openCompare } from './modal.js';
+import { startQuiz, startDrill } from './practice-screens.js';
+import { switchTab } from './app.js';
+
+// ---------- browse ----------
+function matches(stage, c) {
+  const st = stateOf(stage, c.id);
+  if (stage === 'oll' && S.tier !== '' && S.tier !== undefined && String(c.suggested_tier) !== String(S.tier)) return false;
+  if (S.group && c.group !== S.group) return false;
+  if (S.status && st.status !== S.status) return false;
+  if (!S.q) return true;
+  const q = S.q.toLowerCase();
+  return [c.id, c.name, c.group, ...c.algs.map(a => a.alg)].some(x => String(x).toLowerCase().includes(q));
+}
+export const label = s => s[0].toUpperCase() + s.slice(1);
+function cardHtml(stage, c) {
+  const st = stateOf(stage, c.id), a = activeAlg(stage, c), flagged = st.comfort <= 2;
+  return `<article class="case-card" role="button" tabindex="0" data-id="${esc(c.id)}">
+    <div class="fig">${diagram(stage, c, a, 92)}</div>
+    <div class="hd"><b>${stage.toUpperCase()} ${esc(c.id)}</b><span class="nm">${esc(String(c.name) !== String(c.id) && stage !== 'f2l' ? c.name : '')}</span></div>
+    <div class="body">${chunksHtml(a)}</div>
+    <div class="ctl"><span class="dot st-${st.status}"></span>
+      <select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
+      <span class="acts ${flagged ? 'keep' : ''}">
+        <button class="ghost ${flagged ? 'flagged' : ''}" data-act="flag" title="Comfort ${st.comfort}/5">${flagged ? 'Flagged' : 'Flag'}</button>
+        <button class="ghost" data-act="copy">Copy</button><button class="ghost" data-act="copysetup">Setup</button><button data-act="drill">Drill</button>
+      </span></div></article>`;
+}
+const shown = stage => S.data.stages[stage].filter(c => matches(stage, c) && !(S.hideKnown && ['comfortable', 'mastered'].includes(stateOf(stage, c.id).status)));
+// what you are working on right now, one click away; hidden while you are searching or filtering
+function learningRow(stage) {
+  if (S.q || S.group || S.status || (S.tier ?? '') !== '') return '';
+  const now = S.data.stages[stage].filter(c => { const st = stateOf(stage, c.id); return ['learning', 'shaky'].includes(st.status) || (st.status !== 'suspended' && st.comfort <= 2); });
+  if (!now.length) return '';
+  return `<div class="group-head"><h2>Learning now</h2><span>${now.length}</span></div><div class="pinned">${now.map(c =>
+    `<button data-pin="${esc(c.id)}">${diagram(stage, c, activeAlg(stage, c), 44)}<span>${stage.toUpperCase()} ${esc(c.id)}</span></button>`).join('')}</div>`;
+}
+export function renderGrid() {
+  const stage = S.tab, list = shown(stage);
+  const groups = [...new Set(list.map(c => c.group))];
+  reflow($('#grid'), () => { $('#grid').innerHTML = learningRow(stage) + (groups.map(g => { const cs = list.filter(c => c.group === g); return `
+    <div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span><button class="ghost sm" data-compare="${esc(g)}">Compare</button></div>
+    <div class="grid">${cs.map(c => cardHtml(stage, c)).join('')}</div>`; }).join('') || '<div class="empty">No cases match these filters.</div>'); });
+  $('#count').textContent = `${list.length} of ${S.data.stages[stage].length}`;
+  const d = $('#drillShown'); d.textContent = `Drill the ${list.length} shown`; d.disabled = !list.length;
+  applyFocus(); updateCounts();
+}
+export function renderBrowse() {
+  const stage = S.tab, cases = S.data.stages[stage];
+  const groups = [...new Set(cases.map(c => c.group))];
+  $('#view').innerHTML = `
+    <div class="bar">
+    <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>
+      <div class="seg" id="vm"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>
+      <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
+        ${stage !== 'f2l' ? '<button id="quizBtn">Recognition quiz</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Case and pre-AUF quiz</button>' : ''}
+        <button id="drillShown"></button>
+        ${stage === 'pll' ? `<label class="opt"><input type="checkbox" data-pref="pllTwo" ${store.getItem('pllTwo') !== '0' ? 'checked' : ''}>Show two sides only</label>` : ''}
+        ${stage === 'f2l' ? `<label class="opt"><input type="checkbox" data-pref="f2lAny" ${store.getItem('f2lAny') === '1' ? 'checked' : ''}>Drill random slots</label>` : ''}</div></details></div>
+    ${stage === 'f2l' ? `<div class="filters"><span class="muted">Slot</span><div class="seg" id="slots">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotNow() ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search number, name or moves  ( / )" value="${esc(S.q)}">
+      <select id="fg" aria-label="Group"><option value="">All shapes</option>${groups.map(g => `<option ${g === S.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+      <select id="fs" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}" ${s === S.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
+      ${stage === 'oll' ? `<select id="ft" aria-label="Tier" title="Suggested learning order"><option value="">All tiers</option>${[0, 1, 2, 3, 4].map(t => `<option value="${t}" ${String(S.tier) === String(t) ? 'selected' : ''}>${t === 0 ? 'Baseline' : 'Tier ' + t}</option>`).join('')}</select>` : ''}
+      <label><input type="checkbox" id="hk" ${S.hideKnown ? 'checked' : ''}>Hide known</label>
+      <div class="grow"></div>${legendHtml()}
+    </div>
+    </div>
+    <div id="strip" class="strip"></div>
+    <div id="grid"></div>`;
+  $('#q').oninput = e => { S.q = e.target.value; clearTimeout(renderBrowse.typing); renderBrowse.typing = setTimeout(() => { if ($('#grid')) renderGrid(); }, 90); };
+  $('#slots')?.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; store.setItem('f2lSlot', v); $('#slots').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); });
+  document.querySelectorAll('[data-pref]').forEach(box => box.onchange = () => store.setItem(box.dataset.pref, box.checked ? '1' : '0'));
+  $('#fg').onchange = e => { S.group = e.target.value; renderGrid(); };
+  $('#fs').onchange = e => { S.status = e.target.value; renderGrid(); };
+  $('#hk').onchange = e => { S.hideKnown = e.target.checked; renderGrid(); };
+  $('#ft')?.addEventListener('change', e => { S.tier = e.target.value; renderGrid(); });
+  $('#vm').onclick = e => { const v = e.target.dataset.v; if (!v) return; setView(stage, v); $('#vm').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); };
+  $('#trigmenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) toggleFocus(b.dataset.k); else switchTab('settings', 'triggers'); };
+  const ids = () => shown(stage).map(c => String(c.id));
+  $('#drillShown').onclick = () => startDrill(ids().sort(() => Math.random() - .5).slice(0, 40).map(id => ({ kind: stateOf(stage, id).reps ? 'review' : 'new', stage, case_id: id, reason: 'from your filter' })));
+  $('#quizBtn')?.addEventListener('click', () => startQuiz(stage, null, false, ids()));
+  $('#quizAuf')?.addEventListener('click', () => startQuiz(stage, null, true, ids()));
+  const grid = $('#grid');
+  grid.onclick = onGridClick;
+  grid.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('case-card')) { e.preventDefault(); openCase(stage, e.target.dataset.id); } };
+  grid.onchange = e => { if (e.target.dataset.act === 'status') setStatus(stage, e.target.closest('.case-card').dataset.id, e.target.value); };
+  renderGrid(); fillStrip();
+}
+export async function setStatus(stage, id, status) {
+  S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status });
+  toast(`${stage.toUpperCase()} ${id} → ${status}${['shaky', 'learning', 'unseen'].includes(status) ? ' (queued for today)' : ''}`);
+  if (S.tab === stage && $('#grid')) renderGrid();
+}
+function onGridClick(e) {
+  const cmp = e.target.dataset.compare; if (cmp) return openCompare(S.tab, cmp);
+  const pin = e.target.closest('[data-pin]'); if (pin) return openCase(S.tab, pin.dataset.pin);
+  const card = e.target.closest('.case-card'); if (!card) return;
+  const act = e.target.closest('[data-act]')?.dataset.act, stage = S.tab, c = caseOf(stage, card.dataset.id);
+  if (!act) return openCase(stage, c.id);
+  e.stopPropagation();
+  if (act === 'copy') copyText(activeAlg(stage, c).alg, e.target);
+  else if (act === 'copysetup') copyText(c.fixed_setup || c.setup, e.target);
+  else if (act === 'flag') { const st = stateOf(stage, c.id); put(`/api/state/${stage}/${c.id}`, { comfort: st.comfort <= 2 ? 3 : 1 }).then(r => { S.user[`${stage}:${c.id}`] = r; if ($('#grid')) renderGrid(); toast(r.comfort <= 2 ? 'Flagged and added to the repair queue' : 'Flag cleared'); }); }
+  else if (act === 'drill') startDrill([{ kind: 'new', stage, case_id: String(c.id), reason: 'manual drill' }]);
+}
+export function copyText(t, btn) { navigator.clipboard?.writeText(t).catch(() => {}); if (btn) { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = o, 800); } }
+
+// ---------- header strip on the case lists ----------
+async function fillStrip() {
+  const el = $('#strip'); if (!el || S.settings?.simple_mode) return;
+  const gen = S.gen, [t, f] = await Promise.all([api('/api/today'), api('/api/focus?n=1')]);
+  if (gen !== S.gen) return;
+  const pct = Math.min(100, Math.round(100 * t.reviews_today / t.goal));
+  el.innerHTML = `<span><b>Today</b> ${t.reviews_today}/${t.goal} <span class="progress sm"><i style="width:${pct}%"></i></span></span><span>${t.streak}-day streak</span><span>queued ${t.queued}</span><span>1-look OLL <b>${f.known_pct}%</b></span>
+    <button data-go="session" class="sm">Review</button><button data-go="learn" class="sm">Learn next</button>`;
+  el.onclick = e => e.target.dataset.go && switchTab(e.target.dataset.go);
+}
+
+function updateCounts() { for (const st of ['oll', 'pll', 'f2l']) $('#n-' + st).textContent = S.data.stages[st].filter(c => ['learning', 'shaky'].includes(stateOf(st, c.id).status)).length || ''; }
+export async function refresh() { S.user = await api('/api/state'); if ($('#grid')) renderGrid(); }

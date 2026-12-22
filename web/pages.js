@@ -1,0 +1,131 @@
+// Statistics, timer, cross trainer and solve history.
+import { store } from './store.js';
+import { triggers } from './triggers.js';
+import { ask } from './dialog.js';
+import { mountTimer, fmt } from './timer.js';
+import { trendChart, histogram } from './charts.js';
+import { $, esc, api, post, S, caseOf, stateOf, cancelTimers, head, toast } from './core.js';
+import { activeAlg, SLOTS, chunksHtml, tokenize, diagram, recognition } from './cases.js';
+import { label, setStatus } from './browse.js';
+import { openCase, openCompare } from './modal.js';
+import { startQuiz, startDrill } from './practice-screens.js';
+import { bldScrambleUrl, mountConditions } from './bld.js';
+
+export async function renderStats() {
+  const gen = S.gen; $('#view').innerHTML = head('Statistics');
+  const s = await api('/api/stats');
+  if (gen !== S.gen) return;
+  $('#view').innerHTML = `${head('Statistics')}<h3>Solve history</h3><div id="hist"></div><h3>Expected time per solve</h3><table class="table"><tr><th>E[T] OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>E[T] PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
+    <p class="muted">Computed from exact case probabilities (216 / 72 states), your logged times, and the 4.0 s / 4.5 s two-look fallback for unlearned cases.</p>
+    <h3>Confusion pairs</h3><div id="conf" class="muted">loading…</div>
+    <h3>Highest-ROI actions</h3><table class="table"><tr><th>Case</th><th>Gain / solve</th><th>Priority</th></tr>
+    ${s.top_roi.map(r => `<tr><td><span class="ref" tabindex="0" data-ref="${r.stage.toUpperCase()}:${esc(r.case_id)}">${r.stage.toUpperCase()} ${esc(r.case_id)}</span></td><td>−${r.gain_ms} ms</td><td>${r.priority}</td></tr>`).join('')}</table>`;
+  renderHistory($('#hist'));
+  api('/api/confusions').then(rows => { if (gen !== S.gen) return; $('#conf').innerHTML = rows.length ? `<table class="table"><tr><th>Pair</th><th>Mix-ups</th><th></th></tr>${rows.map(r => `<tr><td>${r.stage.toUpperCase()} ${esc(r.a)} ↔ ${esc(r.b)}</td><td>${r.count}</td><td><button data-pair="${r.stage}|${esc(r.a)}|${esc(r.b)}">Isolate</button></td></tr>`).join('')}</table>` : 'No mix-ups logged yet — take a recognition quiz.';
+    $('#conf').onclick = e => { const p = e.target.dataset.pair?.split('|'); if (p) startQuiz(p[0], [p[1], p[2]]); }; });
+}
+
+// ---------- Timer (3x3 / OLL / PLL / F2L / 3BLD with memo+exec split) ----------
+const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pll: 'PLL (case scrambles)', ll: 'OLL → PLL (full last layer)', f2l: 'F2L (single pair)', '3bld': '3BLD (memo + exec)' };
+export function renderTimer(ev = S.timerEvent || '3x3') {
+  S.timerEvent = ev; cancelTimers();
+  $('#view').innerHTML = `${head('Timer')}<div class="filters center"><label>Event <select id="tev">${Object.entries(EVENT_LABEL).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost">New session</button>${ev === '3bld' ? '<div id="tcond" style="width:100%"></div>' : ''} <span class="muted">${ev === '3bld' ? 'Space starts memo, Space again starts execution, Space again stops. Mark DNF if the solve failed.' : 'Hold Space, release to start.'}</span></div><div id="tmount"></div>`;
+  $('#tev').onchange = e => renderTimer(e.target.value);
+  if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
+  S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main';
+  const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
+  $('#tsess').onchange = e => { S.timerSession[ev] = e.target.value; renderTimer(ev); };
+  $('#tnew').onclick = async () => { const n = await ask({ title: 'New session', input: '' }); if (n) { S.timerSession[ev] = n.slice(0, 40); renderTimer(ev); } };
+  S.mounted = mountTimer($('#tmount'), { hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, phases: ev === '3bld' ? 2 : 1, inspection: ev === '3x3',
+    top: ['3x3', '3bld'].includes(ev) ? 'W' : 'Y', tools: ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ev === '3x3' ? ['picture', 'cross', 'metronome'] : ['picture'],
+    scramble: async () => { const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state ? '<span class="pill">random-state</span>' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
+      return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });
+}
+
+// ---------- Cross Lab ----------
+export function renderCross() {
+  cancelTimers();
+  const cfg = JSON.parse(store.getItem('crossCfg') || '{"n":4,"face":"D","plus1":false}');
+  $('#view').innerHTML = `${head('Cross')}<div class="filters center">
+    <label>Optimal moves <select id="cn">${[3, 4, 5, 6, 7, 8].map(n => `<option ${n === cfg.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label>Cross <select id="cf"><option value="D" ${cfg.face === 'D' ? 'selected' : ''}>White (D)</option><option value="U" ${cfg.face === 'U' ? 'selected' : ''}>Yellow (U)</option><option value="dual" ${cfg.face === 'dual' ? 'selected' : ''}>Dual (random)</option></select></label>
+    <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (track a pair)</label></div><div id="tmount"></div>`;
+  const save = () => store.setItem('crossCfg', JSON.stringify({ n: +$('#cn').value, face: $('#cf').value, plus1: $('#cp').checked }));
+  ['cn', 'cf', 'cp'].forEach(i => $('#' + i).onchange = () => { save(); renderCross(); });
+  const SLOTS = [['FR', 'green-red'], ['FL', 'green-orange'], ['BR', 'blue-red'], ['BL', 'blue-orange']];
+  S.mounted = mountTimer($('#tmount'), { hold: S.settings?.hold_to_start ? 300 : 0, event: 'cross', phases: 1, inspection: true, top: 'Y', tools: ['picture', 'metronome'],
+    scramble: async () => {
+      const face = cfg.face === 'dual' ? ['D', 'U'][Math.floor(Math.random() * 2)] : cfg.face;
+      const [r] = await api(`/api/cross/scramble?n=${cfg.n}&face=${face}`);
+      const slot = cfg.plus1 ? SLOTS[Math.floor(Math.random() * 4)] : null;
+      return { scramble: r.scramble, extra: { n: r.length, face, solutions: r.solutions, plus1: slot && slot[0] },
+        html: `<span class="pill">${face === 'D' ? 'white' : 'yellow'} cross · ${r.length} moves optimal</span>${slot ? ` <span class="pill">track the ${slot[0]} pair (${slot[1]} edge + corner)</span>` : ''}` };
+    },
+    after: async (solve, cur) => `<div class="panel"><div>Your cross move count: <input id="um" type="number" min="1" max="20" data-opt="${cur.extra.n}" style="width:60px"> <span id="umr"></span></div>
+      <div class="sols"><b>Optimal (${cur.extra.n}):</b>${cur.extra.solutions.map(s => `<div>${esc(s)}</div>`).join('')}</div></div>` });
+  $('#tmount').addEventListener('change', e => { if (e.target.id === 'um') { const o = +e.target.dataset.opt, u = +e.target.value; $('#umr').textContent = u <= o ? '✓ optimal' : `+${u - o} over optimal`; } });
+}
+
+// ---------- Solve history (graphs, sessions, csTimer import) ----------
+const HIST_EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3bld': '3BLD', 'bld-memo': 'BLD memo checks' };
+async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSession || 'main') {
+  S.histEvent = ev; S.histSession = session;
+  const gen = S.gen;
+  const sess = (await api('/api/sessions?event=' + ev)).sessions; if (!sess.find(x => x.name === session)) session = sess[0]?.name || 'main';
+  const s = await api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), st = s.stats;
+  if (gen !== S.gen) return;
+  el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Session <select id="hs">${sess.map(x => `<option value="${esc(x.name)}" ${x.name === session ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}</select></label>
+    <button id="himp">Import csTimer / times…</button><input type="file" id="hfile" accept=".json,.txt,.csv" hidden><div class="grow"></div><button id="hdel" class="danger">Delete session</button></div>
+    ${trendChart(s)}<div class="hist" ${st.count ? '' : 'hidden'}><div><div class="muted">Distribution</div>${histogram(s.times)}</div>
+    <table class="table" style="max-width:340px"><tr><th>solves</th><td>${st.count} (${st.dnf} DNF)</td></tr>${['best', 'worst', 'mean', 'mo3', 'ao5', 'ao12', 'ao50', 'ao100', 'best_ao5', 'best_ao12', 'best_ao100'].map(k => `<tr><th>${k.replace('_', ' ')}</th><td>${st[k] == null ? '—' : fmt(st[k])}</td></tr>`).join('')}</table>
+    <div><div class="muted">PB history</div>${s.pbs.slice(-8).reverse().map(p => `<div class="alg">${fmt(p.time_ms)} <span class="muted">#${p.index + 1}</span></div>`).join('') || '—'}</div></div>`;
+  $('#he').onchange = e => renderHistory(el, e.target.value, 'main'); $('#hs').onchange = e => renderHistory(el, ev, e.target.value);
+  $('#himp').onclick = () => $('#hfile').click();
+  $('#hfile').onchange = async e => {
+    try { const f = e.target.files[0], text = await f.text(); let data = text; try { data = JSON.parse(text); } catch { }
+      const r = await post('/api/import/cstimer', { data, event: typeof data === 'object' ? undefined : ev, session: typeof data === 'object' ? undefined : f.name.replace(/\.\w+$/, '') });
+      toast('Imported ' + r.imported.map(x => `${x.count} → ${x.event}/${x.session}`).join(', ')); renderHistory(el, r.imported[0].event, r.imported[0].session); }
+    catch (err) { toast('Import failed: ' + err.message); }
+    e.target.value = '';
+  };
+  $('#hdel').onclick = async () => { if (await ask({ title: `Delete "${session}"?`, body: `All ${st.count} solves in it are removed for good.`, actions: [{ label: 'Delete', value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) { await api(`/api/sessions/${ev}/${encodeURIComponent(session)}`, { method: 'DELETE' }); renderHistory(el, ev, 'main'); } };
+}
+
+// ---------- Learn: focus path, coverage, loops, recognition guides, audit ----------
+export async function renderLearn() {
+  cancelTimers(); const gen = S.gen; $('#view').innerHTML = head('Learn');
+  const [f, lp, today] = await Promise.all([api('/api/focus?n=4'), api('/api/loops'), api('/api/today')]);
+  if (gen !== S.gen) return;
+  const mini = (stage, id, size = 56) => { const c = caseOf(stage, id), a = activeAlg(stage, c); return diagram(stage, c, a, size, '2d'); };
+  const chip = id => `<span class="ref" tabindex="0" data-ref="OLL:${id}">OLL ${id}</span>`;
+  const act = id => { const c = caseOf('oll', id); return stateOf('oll', id).active_alg; };
+  const loopsFor = lp.fidget.filter(l => l.alg === Math.min(stateOf('oll', l.case).active_alg, caseOf('oll', l.case).algs.length - 1) && l.visits.some(v => v.oll && v.oll !== l.case));
+  const pairs = lp.inverse_pairs.filter((p, i, a) => a.findIndex(q => q.a === p.a && q.b === p.b) === i);
+  $('#view').innerHTML = `${head('Learn')}
+    <div class="panel"><b>1-look OLL coverage</b> <span class="muted">(cases you rate comfortable/mastered, incl. the 1/216 skip)</span>
+      <div class="progress"><i style="width:${f.known_pct}%"></i><i class="next" style="left:${f.known_pct}%;width:${(f.after_pct - f.known_pct).toFixed(1)}%"></i></div>
+      <b>${f.known_pct}%</b> now → <b>${f.after_pct}%</b> after the 4 cases below · today ${today.reviews_today}/${today.goal} reviews · ${today.streak}-day streak</div>
+    <h3>Learn next <span class="muted" style="font-size:12px">highest time gain first, boosted when you already know their triggers</span></h3>
+    <div class="grid">${f.cases.map(c => `<article class="case-card" style="cursor:default"><div class="hd"><b>OLL ${c.id}</b><span class="nm">${esc(c.name)}</span><span class="pill">${esc(c.group)}</span></div>
+      <div class="mid">${mini('oll', c.id, 84)}<div>${chunksHtml(activeAlg('oll', caseOf('oll', c.id)))}<div class="muted">p ${c.weight}/216 · triggers known ${Math.round(c.readiness * 100)}%</div></div></div>
+      <div class="ctl"><button class="primary" data-learn="${c.id}">Start learning</button><button data-open="${c.id}">Details</button></div></article>`).join('') || '<p class="muted">Every OLL case is already in your learning pipeline — nice.</p>'}</div>
+    <h3>Progress by tier <span class="muted" style="font-size:12px">tiers are only a suggested order, never a gate</span></h3>
+    <table class="table">${f.tiers.map(t => `<tr><td>${t.tier === 0 ? 'Baseline' : 'Tier ' + t.tier}</td><td>${t.known}/${t.cases}</td><td style="width:60%"><div class="progress"><i style="width:${(100 * t.known / t.cases).toFixed(0)}%"></i></div></td></tr>`).join('')}</table>
+    <h3>Zero-scramble inverse loops <span class="muted" style="font-size:12px">found by the simulator: doing A then B returns to where you started</span></h3>
+    <div class="cmp">${pairs.map(p => `<div class="panel"><div class="row" style="flex-wrap:nowrap">${mini('oll', p.a, 48)}${chip(p.a)} ↔ ${mini('oll', p.b, 48)}${chip(p.b)}</div>
+      <div class="alg" style="font-size:11.5px">${esc(caseOf('oll', p.a).algs[p.a_alg].alg)}</div><div class="alg" style="font-size:11.5px">${esc(caseOf('oll', p.b).algs[p.b_alg].alg)}</div></div>`).join('')}</div>
+    <h3>Self-resetting loops <span class="muted" style="font-size:12px">repeat your active alg from a solved cube; it walks through these cases and returns to solved</span></h3>
+    <table class="table">${loopsFor.map(l => { const c = caseOf('oll', l.case), a = c.algs[l.alg]; return `<tr><td>${mini('oll', l.case, 40)}</td><td>${chip(l.case)}</td><td>${chunksHtml(a)}</td><td><b>×${l.order}</b></td><td>${l.visits.map(v => v.oll ? chip(v.oll) : '·').join(' → ')} → solved</td></tr>`; }).join('') || '<tr><td class="muted">none for your active algs</td></tr>'}</table>
+    <h3>Recognition guide by shape group</h3>
+    <table class="table">${Object.entries(S.data.group_guides).map(([g, gd]) => `<tr><td><b>${esc(g)}</b></td><td>${esc(gd.summary)}<div class="muted" style="font-size:11.5px">${gd.rules.map(r => tokenize(r)).join(' · ')}</div></td><td><button data-cmp="${esc(g)}">Compare</button></td></tr>`).join('')}</table>
+    <h3>Verification audit</h3><p class="muted">Re-checks every alg in the catalogue with the 3D simulator right now.</p><button id="audit">Run audit</button> <span id="auditres"></span>`;
+  $('#view').onclick = async e => {
+    const t = e.target;
+    if (t.dataset.learn) { await setStatus('oll', t.dataset.learn, 'learning'); startDrill([{ kind: 'new', stage: 'oll', case_id: t.dataset.learn, reason: 'learn next' }]); }
+    else if (t.dataset.open) openCase('oll', t.dataset.open);
+    else if (t.dataset.cmp) { S.group = t.dataset.cmp; openCompare('oll', S.group); }
+    else if (t.id === 'audit') { t.disabled = true; const r = await api('/api/audit'); $('#auditres').innerHTML = r.failures.length ? `<span class="bad">${r.failures.length} FAILED</span>` : `<span class="good">✓ ${r.algs_checked} algs across ${r.cases} cases verified in ${r.seconds}s · ${r.leading_rotations_in_oll_pll} leading rotations</span>`; t.disabled = false; }
+  };
+}
