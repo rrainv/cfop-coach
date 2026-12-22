@@ -222,3 +222,29 @@ def test_triggers_can_be_edited_added_and_restored():
         assert c.put("/api/triggers", json=[bad]).status_code == 422
     assert c.get("/api/triggers").json() == saved                      # a rejected save changes nothing
     assert c.delete("/api/triggers").json() == base
+
+
+def _tiers():
+    return {t["tier"]: t for t in c.get("/api/focus").json()["tiers"]}
+
+
+def test_a_baseline_case_you_do_not_know_leaves_baseline_and_joins_the_first_stage():
+    before = _tiers()
+    assert c.get("/api/state").json()["oll:38"]["tier"] == 0
+    r = c.put("/api/state/oll/38", json={"status": "unseen"}).json()
+    assert r["tier"] == 1 and c.get("/api/state").json()["oll:38"]["tier"] == 1
+    after = _tiers()
+    assert after[0]["cases"] == before[0]["cases"] - 1 and after[1]["cases"] == before[1]["cases"] + 1
+    r = c.put("/api/state/oll/38", json={"status": "comfortable"}).json()
+    assert r["tier"] == 0 and _tiers()[0]["cases"] == before[0]["cases"]
+
+
+def test_new_cases_are_taken_stage_by_stage():
+    c.put("/api/state/oll/46", json={"status": "unseen"})
+    states = c.get("/api/state").json()
+    picks = [i["id"] for i in c.get("/api/focus?n=57").json()["cases"]]
+    tiers = [states[f"oll:{i}"]["tier"] for i in picks]
+    assert 46 in [int(i) for i in picks] and tiers == sorted(tiers) and tiers[0] == 1
+    new = [i["case_id"] for i in c.get("/api/session").json() if i["kind"] == "new"]
+    assert new and all(states[f"oll:{i}"]["tier"] == 1 for i in new)
+    c.put("/api/state/oll/46", json={"status": "comfortable"})

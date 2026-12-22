@@ -3,7 +3,7 @@ import { store } from './store.js';
 import { triggers } from './triggers.js';
 import { enter, reflow } from './motion.js';
 import { $, esc, api, put, STATUSES, S, caseOf, stateOf, head, toast } from './core.js';
-import { activeAlg, setView, SLOTS, slotNow, chunksHtml, applyFocus, diagram, legendHtml, toggleFocus } from './cases.js';
+import { activeAlg, setView, SLOTS, slotNow, setupOf, chunksHtml, applyFocus, diagram, legendHtml, toggleFocus } from './cases.js';
 import { box, openCase, openCompare } from './modal.js';
 import { startQuiz, startDrill } from './practice-screens.js';
 import { switchTab } from './app.js';
@@ -11,7 +11,7 @@ import { switchTab } from './app.js';
 // ---------- browse ----------
 function matches(stage, c) {
   const st = stateOf(stage, c.id);
-  if (stage === 'oll' && S.tier !== '' && S.tier !== undefined && String(c.suggested_tier) !== String(S.tier)) return false;
+  if (stage === 'oll' && S.tier !== '' && S.tier !== undefined && String(st.tier ?? c.suggested_tier) !== String(S.tier)) return false;
   if (S.group && c.group !== S.group) return false;
   if (S.status && st.status !== S.status) return false;
   if (!S.q) return true;
@@ -24,12 +24,13 @@ function cardHtml(stage, c) {
   return `<article class="case-card" role="button" tabindex="0" data-id="${esc(c.id)}">
     <div class="fig">${diagram(stage, c, a, 92)}</div>
     <div class="hd"><b>${stage.toUpperCase()} ${esc(c.id)}</b><span class="nm">${esc(String(c.name) !== String(c.id) && stage !== 'f2l' ? c.name : '')}</span></div>
-    <div class="body">${chunksHtml(a)}</div>
+    <div class="body">${chunksHtml(a)}
+      <button class="setupline alg" data-act="copysetup" title="Setup: do this from solved to get the case. Click to copy.">Setup ${esc(setupOf(stage, c))}</button></div>
     <div class="ctl"><span class="dot st-${st.status}"></span>
       <select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
       <span class="acts ${flagged ? 'keep' : ''}">
         <button class="ghost ${flagged ? 'flagged' : ''}" data-act="flag" title="Comfort ${st.comfort}/5">${flagged ? 'Flagged' : 'Flag'}</button>
-        <button class="ghost" data-act="copy">Copy</button><button class="ghost" data-act="copysetup">Setup</button><button data-act="drill">Drill</button>
+        <button class="ghost" data-act="copy">Copy</button><button data-act="drill">Drill</button>
       </span></div></article>`;
 }
 const shown = stage => S.data.stages[stage].filter(c => matches(stage, c) && !(S.hideKnown && ['comfortable', 'mastered'].includes(stateOf(stage, c.id).status)));
@@ -107,7 +108,7 @@ function onGridClick(e) {
   if (!act) return openCase(stage, c.id);
   e.stopPropagation();
   if (act === 'copy') copyText(activeAlg(stage, c).alg, e.target);
-  else if (act === 'copysetup') copyText(c.fixed_setup || c.setup, e.target);
+  else if (act === 'copysetup') copyText(setupOf(stage, c), e.target);
   else if (act === 'flag') { const st = stateOf(stage, c.id); put(`/api/state/${stage}/${c.id}`, { comfort: st.comfort <= 2 ? 3 : 1 }).then(r => { S.user[`${stage}:${c.id}`] = r; if ($('#grid')) renderGrid(); toast(r.comfort <= 2 ? 'Flagged and added to the repair queue' : 'Flag cleared'); }); }
   else if (act === 'drill') startDrill([{ kind: 'new', stage, case_id: String(c.id), reason: 'manual drill' }]);
 }

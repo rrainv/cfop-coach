@@ -39,3 +39,14 @@ def test_f2l_diagrams_blank_the_last_layer_but_keep_the_pair():
     for case in S["f2l"]:
         stickers = case["view"] + case["bl"]
         assert "X" in stickers and set("GO") <= set(stickers), case["id"]
+
+
+def test_every_f2l_slot_has_a_setup_that_builds_the_case_shown():
+    import json
+    from pathlib import Path
+    from pipeline.cube import Cube
+    cases = json.loads(Path("data/cfop_dataset.json").read_text(encoding="utf-8"))["stages"]["f2l"]
+    for case in cases:
+        for name, slot in case["slots"].items():
+            assert not any(t[0] in "xyz" for t in slot["setup"].split()), slot["setup"]
+            assert Cube.solved().apply(slot["setup"]).without_last_layer().view27() == slot["view"], (case["id"], name)

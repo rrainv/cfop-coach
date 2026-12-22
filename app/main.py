@@ -75,7 +75,9 @@ def _states() -> dict[str, dict]:
 
 
 def _with_slots(st: dict) -> dict:
-    """What the page needs to draw your own algs: the F2L slot each solves, or the OLL angle it is executed from."""
+    """Adds what the page needs: the stage the case is in now, and for your own algs the F2L slot each solves or the
+    OLL angle it is executed from."""
+    st["tier"] = queue.study_tier(CASES.get(f"{st['stage']}:{st['case_id']}", {}), st["status"])
     if not st["custom_algs"]:
         return st
     case = CASES.get(f"{st['stage']}:{st['case_id']}")
@@ -640,15 +642,15 @@ def focus(n: int = 4):
     known = queue.known_triggers({k: c for k, c in CASES.items() if k.startswith("oll:")}, sts)
     cand = [(queue.priority("oll", c, sts[k], known), k, c) for k, c in CASES.items()
             if k.startswith("oll:") and sts[k]["status"] == "unseen"]
-    cand.sort(key=lambda t: -t[0])
+    cand.sort(key=lambda t: (sts[t[1]]["tier"], -t[0]))
     pick = cand[:n]
     base = _known_mass(sts)
     return {"known_216": base, "known_pct": round(base / 2.16, 1),
             "after_pct": round((base + sum(c["weight"] for _, _, c in pick)) / 2.16, 1),
             "cases": [{"id": c["id"], "name": c["name"], "group": c["group"], "weight": c["weight"],
                        "readiness": round(queue.readiness(c, known), 2), "priority": round(p, 2)} for p, _, c in pick],
-            "tiers": [{"tier": t, "cases": sum(1 for k, c in CASES.items() if k.startswith("oll:") and c["suggested_tier"] == t),
-                       "known": sum(1 for k, c in CASES.items() if k.startswith("oll:") and c["suggested_tier"] == t and sts[k]["status"] in queue.KNOWN)} for t in range(5)]}
+            "tiers": [{"tier": t, "cases": sum(1 for k, c in CASES.items() if k.startswith("oll:") and sts[k]["tier"] == t),
+                       "known": sum(1 for k, c in CASES.items() if k.startswith("oll:") and sts[k]["tier"] == t and sts[k]["status"] in queue.KNOWN)} for t in range(5)]}
 
 
 _loops_cache: dict = {}

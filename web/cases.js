@@ -25,6 +25,8 @@ export const setView = (stage, v) => { S.views[stage] = v; store.setItem('views'
 export const SLOTS = [['FR', 'Front right'], ['FL', 'Front left'], ['BL', 'Back left'], ['BR', 'Back right']];
 export const slotNow = () => store.getItem('f2lSlot') || 'FR';
 export const slotOf = (c, slot = S.slot || slotNow()) => c.slots[slot] ? slot : 'FR';
+// the scramble that puts this case on your cube, for the slot you are looking at
+export const setupOf = (stage, c) => stage === 'f2l' ? c.slots[slotOf(c)].setup : c.fixed_setup || c.setup;
 export function chunksHtml(a) {
   return `<span class="alg">${chunkAlg(a.alg).map(c => c.trigger
     ? `<span class="chunk hit" data-k="${c.trigger.id}" title="${esc(c.trigger.name)}" style="--kc:${c.trigger.color}">${esc(c.text)}</span>`

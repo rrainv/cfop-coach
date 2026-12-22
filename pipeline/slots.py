@@ -19,6 +19,24 @@ def slot_of_turn(k: int) -> str:
     return next(name for pos, name in _CORNER_AT.items() if pos in wrong)
 
 
+_MOVES = [f + s for f in "RLUDFBrludfbMES" for s in ("", "'", "2")]
+
+
+def setup_for_slot(setup: str, k: int, turn: str) -> str:
+    """The setup written for another slot: each move relabelled (checked on the simulator) instead of wrapped in
+    rotations, then the U turn that shows the case at its usual angle."""
+    def relabel(token: str) -> str:
+        want = _conj(token, k).stickers
+        return next(m for m in _MOVES if Cube.solved().apply(m).stickers == want)
+
+    moves = [relabel(t) for t in setup.split()]
+    if turn and moves and moves[-1][0] == "U":                      # join it with a U turn the setup already ends on
+        total = (TURNS.index(moves.pop()) + TURNS.index(turn)) % 4
+        turn = TURNS[total]
+    out = " ".join(moves + ([turn] if turn else []))
+    return out
+
+
 # outward normal -> (face index clockwise from the front, column of a sticker as you face that side)
 _SIDES = {(0, 0, 1): (0, lambda p: p[0] + 1), (1, 0, 0): (1, lambda p: 1 - p[2]),
           (0, 0, -1): (2, lambda p: 1 - p[0]), (-1, 0, 0): (3, lambda p: p[2] + 1)}
@@ -47,7 +65,7 @@ def build_slots(setup: str, algs: list[dict]) -> dict:
         base = TURNS.index(algs[idx[0]]["pre_auf"])
         state = _conj(setup, k).apply(TURNS[base] or []).without_last_layer()
         front = Cube.solved().apply(setup).apply(TURNS[base] or []).without_last_layer()      # same case, front-right
-        out[name] = {"k": k, "view": state.view27(), "sides": state.back_left_full(), "algs": idx,
+        out[name] = {"k": k, "setup": setup_for_slot(setup, k, TURNS[base]), "view": state.view27(), "sides": state.back_left_full(), "algs": idx,
                      "turn": {str(i): TURNS[(TURNS.index(algs[i]["pre_auf"]) - base) % 4] for i in idx},
                      "recog": f2l_text(front.view27(), front.back_left(), SLOT_COLOURS[name])}
         if name == "FR":                     # the only slot drawn in 3D; the others unfold every side

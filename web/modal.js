@@ -4,7 +4,7 @@ import { appear } from './motion.js';
 import { mountPainter } from './painter.js';
 import { spark } from './charts.js';
 import { $, esc, api, put, post, STATUSES, S, caseOf, stateOf, toast } from './core.js';
-import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, clues } from './cases.js';
+import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, setupOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, clues } from './cases.js';
 import { label, renderGrid, copyText, refresh } from './browse.js';
 import { startDrill } from './practice-screens.js';
 
@@ -22,6 +22,7 @@ function renderModal() {
   box.innerHTML = `<div class="nav-arrows"><button class="ghost sm" id="mprev" title="Previous case (left arrow)">‹ Previous</button><button class="ghost sm" id="mnext" title="Next case (right arrow)">Next ›</button>${CLOSE}</div>
     ${prev ? `<span class="crumb" id="back">← Back to ${prev[0].toUpperCase()} ${esc(prev[1])}</span>` : ''}
     <h2>${stage.toUpperCase()} ${esc(c.id)} <span class="muted" style="font-size:13px">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span> <span class="st st-${st.status}">${st.status}</span></h2>
+    <div class="panel setupbar"><span class="muted">Setup</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="sm" id="msetup">Copy</button></div>
     <div class="row">
       <div class="panel center"><div class="row center">${diagram(stage, c, act, 150, 'top')}${diagram(stage, c, act, 150, '3d')}</div><div class="muted" style="font-size:12px">At your active alg's angle${stage === 'f2l' ? '' : '. 3D looks from the most telling corner'}</div></div>
       <div style="flex:1;min-width:280px"><dl class="recog panel">
@@ -38,8 +39,9 @@ function renderModal() {
     <div id="painter"></div>
     <div class="row" style="margin-top:8px"><input id="newalg" placeholder="Add your own alg, for example R U R' U R U2 R'" style="flex:1;min-width:220px"><button id="addalg">Add</button></div>
     <div class="preview" id="algprev"></div><div class="bad" id="algmsg"></div>
-    <p class="muted" style="font-size:11px">Setup: <span class="alg">${esc(c.fixed_setup || c.setup)}</span></p>`;
+`;
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); });
+  $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
   $('#mprev').onclick = () => stepCase(-1); $('#mnext').onclick = () => stepCase(1);
   $('#mst').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status: e.target.value }); renderModal(); refresh(); };
   $('#mcf').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { comfort: +e.target.value }); refresh(); };

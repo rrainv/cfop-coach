@@ -14112,6 +14112,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F R' F' R",
       "view": "XXXXYGXXGXXWGGXGGXOOXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -14138,6 +14139,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R B' R' B",
       "view": "XOOXYXXXXXXXGGGGGGXXWOOXOOX",
       "sides": "XBBBBXBBXXXXRRRRRR",
       "algs": [
@@ -14160,6 +14162,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B L' B' L",
       "view": "BXXBYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "WXXXBBXBBRRXXRRXRR",
       "algs": [
@@ -14182,6 +14185,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L F' L' F",
       "view": "XXXXYXRRXGGXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXWRRXRRX",
       "algs": [
@@ -14583,6 +14587,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R' F R F'",
       "view": "XXXXYXXOOXGGGGXGGXWXXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -14609,6 +14614,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B' R B R'",
       "view": "XXBXYBXXXXXXGGGGGGXOOOOXOOX",
       "sides": "XXWBBXBBXXXXRRRRRR",
       "algs": [
@@ -14631,6 +14637,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L' B L B'",
       "view": "RRXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "BBXXBBXBBWXXXRRXRR",
       "algs": [
@@ -14653,6 +14660,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F' L F L'",
       "view": "XXXGYXGXXWXXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXRRRRXRRX",
       "algs": [
@@ -15086,6 +15094,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F' U F",
       "view": "XXXOYXXXGXXWGGXGGXOXXXOOXOO",
       "sides": "XXXBBBBBBXGXRRRRRR",
       "algs": [
@@ -15117,6 +15126,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R' U R",
       "view": "XXOXYXXBXXOXGGGGGGXXWOOXOOX",
       "sides": "XXBBBXBBXXXXRRRRRR",
       "algs": [
@@ -15139,6 +15149,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B' U B",
       "view": "BXXXYRXXXXXXGGGGGGXBXOOOOOO",
       "sides": "WXXXBBXBBRXXXRRXRR",
       "algs": [
@@ -15161,6 +15172,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L' U L",
       "view": "XGXXYXRXXGXXXGGXGGXXXOOOOOO",
       "sides": "XRXBBBBBBXXWRRXRRX",
       "algs": [
@@ -15578,6 +15590,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R'",
       "view": "XGXXYXXXOXXGGGXGGXWXXXOOXOO",
       "sides": "XOXBBBBBBXXXRRRRRR",
       "algs": [
@@ -15609,6 +15622,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B'",
       "view": "XXBOYXXXXXXXGGGGGGXXOOOXOOX",
       "sides": "XXWBBXBBXXBXRRRRRR",
       "algs": [
@@ -15631,6 +15645,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L'",
       "view": "RXXXYXXBXXRXGGGGGGXXXOOOOOO",
       "sides": "BXXXBBXBBWXXXRRXRR",
       "algs": [
@@ -15653,6 +15668,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F'",
       "view": "XXXXYRGXXWXXXGGXGGXGXOOOOOO",
       "sides": "XXXBBBBBBXXRRRXRRX",
       "algs": [
@@ -16177,6 +16193,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' U2 R U' R' U",
       "view": "XGXXYXXXGXXWGGXGGXOXXXOOXOO",
       "sides": "XOXBBBBBBXXXRRRRRR",
       "algs": [
@@ -16208,6 +16225,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' U2 B U' B' U",
       "view": "XXOOYXXXXXXXGGGGGGXXWOOXOOX",
       "sides": "XXBBBXBBXXBXRRRRRR",
       "algs": [
@@ -16230,6 +16248,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' U2 L U' L' U",
       "view": "BXXXYXXBXXRXGGGGGGXXXOOOOOO",
       "sides": "WXXXBBXBBRXXXRRXRR",
       "algs": [
@@ -16252,6 +16271,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' U2 F U' F' U",
       "view": "XXXXYRRXXGXXXGGXGGXGXOOOOOO",
       "sides": "XXXBBBBBBXXWRRXRRX",
       "algs": [
@@ -16715,6 +16735,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F' U' F U2 F' U F U'",
       "view": "XXXOYXXXOXXGGGXGGXWXXXOOXOO",
       "sides": "XXXBBBBBBXGXRRRRRR",
       "algs": [
@@ -16746,6 +16767,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R' U' R U2 R' U R U'",
       "view": "XXBXYXXBXXOXGGGGGGXXOOOXOOX",
       "sides": "XXWBBXBBXXXXRRRRRR",
       "algs": [
@@ -16768,6 +16790,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B' U' B U2 B' U B U'",
       "view": "RXXXYRXXXXXXGGGGGGXBXOOOOOO",
       "sides": "BXXXBBXBBWXXXRRXRR",
       "algs": [
@@ -16790,6 +16813,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L' U' L U2 L' U L U'",
       "view": "XGXXYXGXXWXXXGGXGGXXXOOOOOO",
       "sides": "XRXBBBBBBXXRRRXRRX",
       "algs": [
@@ -17195,6 +17219,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' U2 R U2 R' U",
       "view": "XXXGYXXXGXXWGGXGGXOXXXOOXOO",
       "sides": "XXXBBBBBBXOXRRRRRR",
       "algs": [
@@ -17226,6 +17251,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' U2 B U2 B' U",
       "view": "XXOXYXXOXXBXGGGGGGXXWOOXOOX",
       "sides": "XXBBBXBBXXXXRRRRRR",
       "algs": [
@@ -17248,6 +17274,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' U2 L U2 L' U",
       "view": "BXXXYBXXXXXXGGGGGGXRXOOOOOO",
       "sides": "WXXXBBXBBRXXXRRXRR",
       "algs": [
@@ -17268,6 +17295,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' U2 F U2 F' U",
       "view": "XRXXYXRXXGXXXGGXGGXXXOOOOOO",
       "sides": "XGXBBBBBBXXWRRXRRX",
       "algs": [
@@ -17657,6 +17685,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "r' U' R2 U' R2 U2 r",
       "view": "XOXXYXXXOXXGGGXGGXWXXXOOXOO",
       "sides": "XGXBBBBBBXXXRRRRRR",
       "algs": [
@@ -17688,6 +17717,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "b' U' B2 U' B2 U2 b",
       "view": "XXBBYXXXXXXXGGGGGGXXOOOXOOX",
       "sides": "XXWBBXBBXXOXRRRRRR",
       "algs": [
@@ -17706,6 +17736,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "l' U' L2 U' L2 U2 l",
       "view": "RXXXYXXRXXBXGGGGGGXXXOOOOOO",
       "sides": "BXXXBBXBBWXXXRRXRR",
       "algs": [
@@ -17728,6 +17759,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "f' U' F2 U' F2 U2 f",
       "view": "XXXXYGGXXWXXXGGXGGXRXOOOOOO",
       "sides": "XXXBBBBBBXXRRRXRRX",
       "algs": [
@@ -18226,6 +18258,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F' U F U' R U R' U",
       "view": "XOXXYXXXGXXWGGXGGXOXXXOOXOO",
       "sides": "XGXBBBBBBXXXRRRRRR",
       "algs": [
@@ -18257,6 +18290,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R' U R U' B U B' U",
       "view": "XXOBYXXXXXXXGGGGGGXXWOOXOOX",
       "sides": "XXBBBXBBXXOXRRRRRR",
       "algs": [
@@ -18279,6 +18313,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B' U B U' L U L' U",
       "view": "BXXXYXXRXXBXGGGGGGXXXOOOOOO",
       "sides": "WXXXBBXBBRXXXRRXRR",
       "algs": [
@@ -18301,6 +18336,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L' U L U' F U F' U",
       "view": "XXXXYGRXXGXXXGGXGGXRXOOOOOO",
       "sides": "XXXBBBBBBXXWRRXRRX",
       "algs": [
@@ -18804,6 +18840,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U' R U' R' U",
       "view": "XXXGYXXXOXXGGGXGGXWXXXOOXOO",
       "sides": "XXXBBBBBBXOXRRRRRR",
       "algs": [
@@ -18835,6 +18872,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U' B U' B' U",
       "view": "XXBXYXXOXXBXGGGGGGXXOOOXOOX",
       "sides": "XXWBBXBBXXXXRRRRRR",
       "algs": [
@@ -18857,6 +18895,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U' L U' L' U",
       "view": "RXXXYBXXXXXXGGGGGGXRXOOOOOO",
       "sides": "BXXXBBXBBWXXXRRXRR",
       "algs": [
@@ -18879,6 +18918,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U' F U' F' U",
       "view": "XRXXYXGXXWXXXGGXGGXXXOOOOOO",
       "sides": "XGXBBBBBBXXRRRXRRX",
       "algs": [
@@ -19341,6 +19381,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F' U F U' R U2 R' U",
       "view": "XXXXYOXXGXXWGGXGGXOGXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -19367,6 +19408,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R' U R U' B U2 B' U",
       "view": "XBOXYXXXXXXXGGGGGGXXWOOXOOX",
       "sides": "XOBBBXBBXXXXRRRRRR",
       "algs": [
@@ -19389,6 +19431,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B' U B U' L U2 L' U",
       "view": "BXXRYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "WXXXBBXBBRBXXRRXRR",
       "algs": [
@@ -19411,6 +19454,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L' U L U' F U2 F' U",
       "view": "XXXXYXRGXGRXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXWRRXRRX",
       "algs": [
@@ -19847,6 +19891,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' U2 R U R' U' R U R'",
       "view": "XXXXYXXGOXOGGGXGGXWXXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -19873,6 +19918,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' U2 B U B' U' B U B'",
       "view": "XXBXYOXXXXXXGGGGGGXBOOOXOOX",
       "sides": "XXWBBXBBXXXXRRRRRR",
       "algs": [
@@ -19895,6 +19941,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' U2 L U L' U' L U L'",
       "view": "RBXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "BRXXBBXBBWXXXRRXRR",
       "algs": [
@@ -19917,6 +19964,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' U2 F U F' U' F U F'",
       "view": "XXXRYXGXXWXXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXGRRRXRRX",
       "algs": [
@@ -20368,6 +20416,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "r U2 R' U R U' R' U M",
       "view": "XXXXYXXOGXGWGGXGGXOXXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -20394,6 +20443,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "b U2 B' U B U' B' U S",
       "view": "XXOXYBXXXXXXGGGGGGXOWOOXOOX",
       "sides": "XXBBBXBBXXXXRRRRRR",
       "algs": [
@@ -20412,6 +20462,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "l U2 L' U L U' L' U M'",
       "view": "BRXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "WBXXBBXBBRXXXRRXRR",
       "algs": [
@@ -20434,6 +20485,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "f U2 F' U F U' F' U S'",
       "view": "XXXGYXRXXGXXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXRWRRXRRX",
       "algs": [
@@ -20859,6 +20911,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U' R U R' U",
       "view": "XXXXYGXXOXXGGGXGGXWOXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -20885,6 +20938,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U' B U B' U",
       "view": "XOBXYXXXXXXXGGGGGGXXOOOXOOX",
       "sides": "XBWBBXBBXXXXRRRRRR",
       "algs": [
@@ -20907,6 +20961,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U' L U L' U",
       "view": "RXXBYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "BXXXBBXBBWRXXRRXRR",
       "algs": [
@@ -20925,6 +20980,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U' F U F' U",
       "view": "XXXXYXGRXWGXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXRRRXRRX",
       "algs": [
@@ -21392,6 +21448,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' U' R U R' U2 R U' R'",
       "view": "XXXXYXXGGXOWGGXGGXOXXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -21418,6 +21475,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' U' B U B' U2 B U' B'",
       "view": "XXOXYOXXXXXXGGGGGGXBWOOXOOX",
       "sides": "XXBBBXBBXXXXRRRRRR",
       "algs": [
@@ -21440,6 +21498,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' U' L U L' U2 L U' L'",
       "view": "BBXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "WRXXBBXBBRXXXRRXRR",
       "algs": [
@@ -21462,6 +21521,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' U' F U F' U2 F U' F'",
       "view": "XXXRYXRXXGXXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXGWRRXRRX",
       "algs": [
@@ -21905,6 +21965,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F' U F U2 R U R'",
       "view": "XXXXYOXXOXXGGGXGGXWGXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -21931,6 +21992,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R' U R U2 B U B'",
       "view": "XBBXYXXXXXXXGGGGGGXXOOOXOOX",
       "sides": "XOWBBXBBXXXXRRRRRR",
       "algs": [
@@ -21953,6 +22015,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B' U B U2 L U L'",
       "view": "RXXRYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "BXXXBBXBBWBXXRRXRR",
       "algs": [
@@ -21975,6 +22038,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L' U L U2 F U F'",
       "view": "XXXXYXGGXWRXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXRRRXRRX",
       "algs": [
@@ -22413,6 +22477,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U R U2 R'",
       "view": "XXXXYGXXWXXOGGXGGXGOXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -22439,6 +22504,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U B U2 B'",
       "view": "XOWXYXXXXXXXGGGGGGXXBOOXOOX",
       "sides": "XBOBBXBBXXXXRRRRRR",
       "algs": [
@@ -22461,6 +22527,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U L U2 L'",
       "view": "WXXBYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "RXXXBBXBBBRXXRRXRR",
       "algs": [
@@ -22479,6 +22546,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U F U2 F'",
       "view": "XXXXYXWRXRGXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXGRRXRRX",
       "algs": [
@@ -22802,6 +22870,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' U' R U R' F R' F' R",
       "view": "XXXXYXXOWXGOGGXGGXGXXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -22828,6 +22897,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' U' B U B' R B' R' B",
       "view": "XXWXYBXXXXXXGGGGGGXOBOOXOOX",
       "sides": "XXOBBXBBXXXXRRRRRR",
       "algs": [
@@ -22844,6 +22914,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' U' L U L' B L' B' L",
       "view": "WRXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "RBXXBBXBBBXXXRRXRR",
       "algs": [
@@ -22866,6 +22937,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' U' F U F' L F' L' F",
       "view": "XXXGYXWXXRXXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXRGRRXRRX",
       "algs": [
@@ -23268,6 +23340,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' U' R U2 R' U'",
       "view": "XGXXYXXXWXXOGGXGGXGXXXOOXOO",
       "sides": "XOXBBBBBBXXXRRRRRR",
       "algs": [
@@ -23299,6 +23372,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' U' B U2 B' U'",
       "view": "XXWOYXXXXXXXGGGGGGXXBOOXOOX",
       "sides": "XXOBBXBBXXBXRRRRRR",
       "algs": [
@@ -23321,6 +23395,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' U' L U2 L' U'",
       "view": "WXXXYXXBXXRXGGGGGGXXXOOOOOO",
       "sides": "RXXXBBXBBBXXXRRXRR",
       "algs": [
@@ -23339,6 +23414,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' U' F U2 F' U'",
       "view": "XXXXYRWXXRXXXGGXGGXGXOOOOOO",
       "sides": "XXXBBBBBBXXGRRXRRX",
       "algs": [
@@ -23736,6 +23812,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' F R' F' R2 U R' U",
       "view": "XXXOYXXXWXXOGGXGGXGXXXOOXOO",
       "sides": "XXXBBBBBBXGXRRRRRR",
       "algs": [
@@ -23767,6 +23844,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' R B' R' B2 U B' U",
       "view": "XXWXYXXBXXOXGGGGGGXXBOOXOOX",
       "sides": "XXOBBXBBXXXXRRRRRR",
       "algs": [
@@ -23785,6 +23863,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' B L' B' L2 U L' U",
       "view": "WXXXYRXXXXXXGGGGGGXBXOOOOOO",
       "sides": "RXXXBBXBBBXXXRRXRR",
       "algs": [
@@ -23807,6 +23886,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' L F' L' F2 U F' U",
       "view": "XGXXYXWXXRXXXGGXGGXXXOOOOOO",
       "sides": "XRXBBBBBBXXGRRXRRX",
       "algs": [
@@ -24219,6 +24299,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U2 R U R'",
       "view": "XXXGYXXXWXXOGGXGGXGXXXOOXOO",
       "sides": "XXXBBBBBBXOXRRRRRR",
       "algs": [
@@ -24250,6 +24331,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U2 B U B'",
       "view": "XXWXYXXOXXBXGGGGGGXXBOOXOOX",
       "sides": "XXOBBXBBXXXXRRRRRR",
       "algs": [
@@ -24272,6 +24354,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U2 L U L'",
       "view": "WXXXYBXXXXXXGGGGGGXRXOOOOOO",
       "sides": "RXXXBBXBBBXXXRRXRR",
       "algs": [
@@ -24294,6 +24377,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U2 F U F'",
       "view": "XRXXYXWXXRXXXGGXGGXXXOOOOOO",
       "sides": "XGXBBBBBBXXGRRXRRX",
       "algs": [
@@ -24737,6 +24821,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F' L' U2 L F",
       "view": "XOXXYXXXWXXOGGXGGXGXXXOOXOO",
       "sides": "XGXBBBBBBXXXRRRRRR",
       "algs": [
@@ -24768,6 +24853,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R' F' U2 F R",
       "view": "XXWBYXXXXXXXGGGGGGXXBOOXOOX",
       "sides": "XXOBBXBBXXOXRRRRRR",
       "algs": [
@@ -24790,6 +24876,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B' R' U2 R B",
       "view": "WXXXYXXRXXBXGGGGGGXXXOOOOOO",
       "sides": "RXXXBBXBBBXXXRRXRR",
       "algs": [
@@ -24812,6 +24899,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L' B' U2 B L",
       "view": "XXXXYGWXXRXXXGGXGGXRXOOOOOO",
       "sides": "XXXBBBBBBXXGRRXRRX",
       "algs": [
@@ -25285,6 +25373,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U R U' R' U2 R U' R'",
       "view": "XXXXYXXGWXOOGGXGGXGXXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -25311,6 +25400,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U B U' B' U2 B U' B'",
       "view": "XXWXYOXXXXXXGGGGGGXBBOOXOOX",
       "sides": "XXOBBXBBXXXXRRRRRR",
       "algs": [
@@ -25333,6 +25423,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U L U' L' U2 L U' L'",
       "view": "WBXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "RRXXBBXBBBXXXRRXRR",
       "algs": [
@@ -25355,6 +25446,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U F U' F' U2 F U' F'",
       "view": "XXXRYXWXXRXXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXGGRRXRRX",
       "algs": [
@@ -25870,6 +25962,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' F R U R' U' F'",
       "view": "XXXXYOXXWXXOGGXGGXGGXXOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -25896,6 +25989,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' R B U B' U' R'",
       "view": "XBWXYXXXXXXXGGGGGGXXBOOXOOX",
       "sides": "XOOBBXBBXXXXRRRRRR",
       "algs": [
@@ -25918,6 +26012,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' B L U L' U' B'",
       "view": "WXXRYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "RXXXBBXBBBBXXRRXRR",
       "algs": [
@@ -25940,6 +26035,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' L F U F' U' L'",
       "view": "XXXXYXWGXRRXXGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXGRRXRRX",
       "algs": [
@@ -26395,6 +26491,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F' R U R' U' R' F R",
       "view": "XXXXYGXXXXXXGGXGGGXOXXOOOOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -26421,6 +26518,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R' B U B' U' B' R B",
       "view": "XOXXYXXXXXXXGGGGGGXXXOOXOOO",
       "sides": "XBXBBXBBBXXXRRRRRR",
       "algs": [
@@ -26443,6 +26541,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B' L U L' U' L' B L",
       "view": "XXXBYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XXXXBBBBBXRXXRRRRR",
       "algs": [
@@ -26465,6 +26564,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L' F U F' U' F' L F",
       "view": "XXXXYXXRXXGXXGGGGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXXRRXRRR",
       "algs": [
@@ -26928,6 +27028,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F' U' F U R U R' U'",
       "view": "XXXXYXXOXXGXGGXGGGXXXXOOOOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -26954,6 +27055,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R' U' R U B U B' U'",
       "view": "XXXXYBXXXXXXGGGGGGXOXOOXOOO",
       "sides": "XXXBBXBBBXXXRRRRRR",
       "algs": [
@@ -26976,6 +27078,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B' U' B U L U L' U'",
       "view": "XRXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XBXXBBBBBXXXXRRRRR",
       "algs": [
@@ -26998,6 +27101,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L' U' L U F U F' U'",
       "view": "XXXGYXXXXXXXXGGGGGXXXOOOOOO",
       "sides": "XXXBBBBBBXRXRRXRRR",
       "algs": [
@@ -27387,6 +27491,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' U' R U R'",
       "view": "XXXXYGXXXXXXGGXGGWXOXXOOGOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -27413,6 +27518,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' U' B U B'",
       "view": "XOXXYXXXXXXXGGGGGGXXXOOXOOW",
       "sides": "XBXBBXBBOXXXRRRRRR",
       "algs": [
@@ -27435,6 +27541,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' U' L U L'",
       "view": "XXXBYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XXXXBBWBBXRXXRRBRR",
       "algs": [
@@ -27451,6 +27558,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' U' F U F'",
       "view": "XXXXYXXRXXGXXGGRGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXXRRXRRW",
       "algs": [
@@ -27771,6 +27879,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R' F R F' U R U' R'",
       "view": "XXXXYXXOXXGXGGXGGOXXXXOOWOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -27797,6 +27906,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B' R B R' U B U' B'",
       "view": "XXXXYBXXXXXXGGGGGGXOXOOXOOB",
       "sides": "XXXBBXBBWXXXRRRRRR",
       "algs": [
@@ -27813,6 +27923,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L' B L B' U L U' L'",
       "view": "XRXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XBXXBBRBBXXXXRRWRR",
       "algs": [
@@ -27835,6 +27946,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F' L F L' U F U' F'",
       "view": "XXXGYXXXXXXXXGGWGGXXXOOOOOO",
       "sides": "XXXBBBBBBXRXRRXRRG",
       "algs": [
@@ -28261,6 +28373,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F R' F' R F R' F' R",
       "view": "XXXXYXXOXXGXGGXGGWXXXXOOGOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -28287,6 +28400,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R B' R' B R B' R' B",
       "view": "XXXXYBXXXXXXGGGGGGXOXOOXOOW",
       "sides": "XXXBBXBBOXXXRRRRRR",
       "algs": [
@@ -28307,6 +28421,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B L' B' L B L' B' L",
       "view": "XRXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XBXXBBWBBXXXXRRBRR",
       "algs": [
@@ -28329,6 +28444,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L F' L' F L F' L' F",
       "view": "XXXGYXXXXXXXXGGRGGXXXOOOOOO",
       "sides": "XXXBBBBBBXRXRRXRRW",
       "algs": [
@@ -28749,6 +28865,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U R U' R'",
       "view": "XXXXYGXXXXXXGGXGGOXOXXOOWOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -28775,6 +28892,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U B U' B'",
       "view": "XOXXYXXXXXXXGGGGGGXXXOOXOOB",
       "sides": "XBXBBXBBWXXXRRRRRR",
       "algs": [
@@ -28797,6 +28915,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U L U' L'",
       "view": "XXXBYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XXXXBBRBBXRXXRRWRR",
       "algs": [
@@ -28815,6 +28934,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U F U' F'",
       "view": "XXXXYXXRXXGXXGGWGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXXRRXRRG",
       "algs": [
@@ -29241,6 +29361,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' F R' F' R U",
       "view": "XXXXYXXXWXXOGGOGGXGXXGOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -29267,6 +29388,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' R B' R' B U",
       "view": "XXWXYXXXXXXXGGGGGGXXBOOBOOX",
       "sides": "XXOBBOBBXXXXRRRRRR",
       "algs": [
@@ -29289,6 +29411,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' B L' B' L U",
       "view": "WXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "RXXRBBXBBBXXBRRXRR",
       "algs": [
@@ -29311,6 +29434,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' L F' L' F U",
       "view": "XXXXYXWXXRXXRGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXGRRGRRX",
       "algs": [
@@ -29812,6 +29936,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U R U' R' U R U' R'",
       "view": "XXXXYXXXWXXOGGGGGXGXXOOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -29838,6 +29963,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U B U' B' U B U' B'",
       "view": "XXWXYXXXXXXXGGGGGGXXBOOOOOX",
       "sides": "XXOBBBBBXXXXRRRRRR",
       "algs": [
@@ -29860,6 +29986,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U L U' L' U L U' L'",
       "view": "WXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "RXXBBBXBBBXXRRRXRR",
       "algs": [
@@ -29882,6 +30009,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U F U' F' U F U' F'",
       "view": "XXXXYXWXXRXXGGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXGRRRRRX",
       "algs": [
@@ -30319,6 +30447,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' U2 R U R' U",
       "view": "XXXXYXXXGXXWGGGGGXOXXOOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -30345,6 +30474,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' U2 B U B' U",
       "view": "XXOXYXXXXXXXGGGGGGXXWOOOOOX",
       "sides": "XXBBBBBBXXXXRRRRRR",
       "algs": [
@@ -30367,6 +30497,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' U2 L U L' U",
       "view": "BXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "WXXBBBXBBRXXRRRXRR",
       "algs": [
@@ -30387,6 +30518,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' U2 F U F' U",
       "view": "XXXXYXRXXGXXGGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXWRRRRRX",
       "algs": [
@@ -30814,6 +30946,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U2 R U' R' U'",
       "view": "XXXXYXXXOXXGGGGGGXWXXOOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -30840,6 +30973,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U2 B U' B' U'",
       "view": "XXBXYXXXXXXXGGGGGGXXOOOOOOX",
       "sides": "XXWBBBBBXXXXRRRRRR",
       "algs": [
@@ -30862,6 +30996,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U2 L U' L' U'",
       "view": "RXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "BXXBBBXBBWXXRRRXRR",
       "algs": [
@@ -30884,6 +31019,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U2 F U' F' U'",
       "view": "XXXXYXGXXWXXGGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXRRRRRRX",
       "algs": [
@@ -31361,6 +31497,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "F' U F U' R U' R' U",
       "view": "XXXXYXXXGXXWGGOGGXOXXGOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -31387,6 +31524,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "R' U R U' B U' B' U",
       "view": "XXOXYXXXXXXXGGGGGGXXWOOBOOX",
       "sides": "XXBBBOBBXXXXRRRRRR",
       "algs": [
@@ -31409,6 +31547,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "B' U B U' L U' L' U",
       "view": "BXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "WXXRBBXBBRXXBRRXRR",
       "algs": [
@@ -31431,6 +31570,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "L' U L U' F U' F' U",
       "view": "XXXXYXRXXGXXRGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXWRRGRRX",
       "algs": [
@@ -31898,6 +32038,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U2 F R' F' R U2",
       "view": "XXXXYXXXOXXGGGOGGXWXXGOOXOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -31924,6 +32065,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U2 R B' R' B U2",
       "view": "XXBXYXXXXXXXGGGGGGXXOOOBOOX",
       "sides": "XXWBBOBBXXXXRRRRRR",
       "algs": [
@@ -31946,6 +32088,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U2 B L' B' L U2",
       "view": "RXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "BXXRBBXBBWXXBRRXRR",
       "algs": [
@@ -31968,6 +32111,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U2 L F' L' F U2",
       "view": "XXXXYXGXXWXXRGGXGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXRRRGRRX",
       "algs": [
@@ -32403,6 +32547,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R U2 F R2 F' U2 R2",
       "view": "XXXXYXXXXXXXGGOGGGXXXGOOOOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -32429,6 +32574,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B U2 R B2 R' U2 B2",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOBOOO",
       "sides": "XXXBBOBBBXXXRRRRRR",
       "algs": [
@@ -32451,6 +32597,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L U2 B L2 B' U2 L2",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XXXRBBBBBXXXBRRRRR",
       "algs": [
@@ -32473,6 +32620,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F U2 L F2 L' U2 F2",
       "view": "XXXXYXXXXXXXRGGGGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXXRRGRRR",
       "algs": [
@@ -32977,6 +33125,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U R U2 R' U R U' R'",
       "view": "XXXXYXXXXXXXGGGGGWXXXOOOGOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -33003,6 +33152,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U B U2 B' U B U' B'",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOW",
       "sides": "XXXBBBBBOXXXRRRRRR",
       "algs": [
@@ -33023,6 +33173,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U L U2 L' U L U' L'",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XXXBBBWBBXXXRRRBRR",
       "algs": [
@@ -33045,6 +33196,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U F U2 F' U F U' F'",
       "view": "XXXXYXXXXXXXGGGRGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXXRRRRRW",
       "algs": [
@@ -33552,6 +33704,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U' R' U' R U R' U2 R U' R'",
       "view": "XXXXYXXXXXXXGGGGGOXXXOOOWOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -33578,6 +33731,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U' B' U' B U B' U2 B U' B'",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOB",
       "sides": "XXXBBBBBWXXXRRRRRR",
       "algs": [
@@ -33600,6 +33754,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U' L' U' L U L' U2 L U' L'",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XXXBBBRBBXXXRRRWRR",
       "algs": [
@@ -33622,6 +33777,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U' F' U' F U F' U2 F U' F'",
       "view": "XXXXYXXXXXXXGGGWGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXXRRRRRG",
       "algs": [
@@ -34077,6 +34233,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R U R' F U R U' R' F' R U R'",
       "view": "XXXXYXXXXXXXGGOGGWXXXGOOGOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -34103,6 +34260,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B U B' R U B U' B' R' B U B'",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOBOOW",
       "sides": "XXXBBOBBOXXXRRRRRR",
       "algs": [
@@ -34125,6 +34283,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L U L' B U L U' L' B' L U L'",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XXXRBBWBBXXXBRRBRR",
       "algs": [
@@ -34147,6 +34306,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F U F' L U F U' F' L' F U F'",
       "view": "XXXXYXXXXXXXRGGRGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXXRRGRRW",
       "algs": [
@@ -34610,6 +34770,7 @@
     "slots": {
      "FR": {
       "k": 0,
+      "setup": "R F U R U' R' F' U' R'",
       "view": "XXXXYXXXXXXXGGOGGOXXXGOOWOO",
       "sides": "XXXBBBBBBXXXRRRRRR",
       "algs": [
@@ -34636,6 +34797,7 @@
      },
      "BR": {
       "k": 1,
+      "setup": "B R U B U' B' R' U' B'",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOBOOB",
       "sides": "XXXBBOBBWXXXRRRRRR",
       "algs": [
@@ -34658,6 +34820,7 @@
      },
      "BL": {
       "k": 2,
+      "setup": "L B U L U' L' B' U' L'",
       "view": "XXXXYXXXXXXXGGGGGGXXXOOOOOO",
       "sides": "XXXRBBRBBXXXBRRWRR",
       "algs": [
@@ -34680,6 +34843,7 @@
      },
      "FL": {
       "k": 3,
+      "setup": "F L U F U' F' L' U' F'",
       "view": "XXXXYXXXXXXXRGGWGGXXXOOOOOO",
       "sides": "XXXBBBBBBXXXRRGRRG",
       "algs": [

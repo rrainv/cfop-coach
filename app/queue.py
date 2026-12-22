@@ -26,6 +26,13 @@ def initial_status(stage: str, case: dict) -> str:
     return "comfortable" if stage == "oll" and case.get("suggested_tier") == 0 else "unseen"
 
 
+def study_tier(case: dict, status: str) -> int:
+    """The stage a case sits in now. Stage 0 (baseline) holds only cases you still know; one you do not know joins the
+    first study stage. Cases without stages (PLL, F2L) are all in stage 1."""
+    tier = case.get("suggested_tier", 1)
+    return 1 if tier == 0 and status not in KNOWN else tier
+
+
 def est_time(stage: str, st: dict) -> float:
     t = st.get("telemetry", {}).get("total_ms", [])
     if st["status"] in KNOWN and t:
@@ -107,7 +114,8 @@ def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusi
                 add("isolation", a, f"confused with {c['b']} ×{c['count']}")
                 add("isolation", b, f"confused with {c['a']} ×{c['count']}")
     unseen = [k for k, s in live.items() if k.startswith(new_stage + ":") and s["status"] == "unseen"]
-    unseen.sort(key=lambda k: -priority(new_stage, stage_cases[k], states[k], known[new_stage]))
+    unseen.sort(key=lambda k: (study_tier(stage_cases[k], states[k]["status"]),       # finish a stage before the next
+                               -priority(new_stage, stage_cases[k], states[k], known[new_stage])))
     for k in unseen[:new_n]:
         add("new", k, "highest ROI + trigger-ready")
     return items
