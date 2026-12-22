@@ -113,9 +113,11 @@ h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 .chunk:not(.hit){white-space:normal}
 .chunk.hit{border-bottom:2px solid var(--kc);background:color-mix(in srgb,var(--kc) 13%,transparent);border-radius:3px 3px 0 0;padding:1px 2px}
 .chunk.dim{opacity:.22}
-.ref{display:inline-block;padding:0 7px;border-radius:9px;background:var(--raised);font-size:.92em;cursor:pointer;white-space:nowrap}
+.ref{display:inline-flex;align-items:center;gap:6px;padding:0 8px;border-radius:5px;background:var(--raised);font-size:.92em;line-height:1.6;cursor:pointer;white-space:nowrap;vertical-align:baseline}
 .ref:hover{background:var(--hover)}
-.ref.trig{box-shadow:inset 0 -2px 0 var(--kc)}
+.ref.trig{background:color-mix(in srgb,var(--kc) 16%,var(--raised))}
+.ref.trig::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--kc)}
+.ref.trig:hover{background:color-mix(in srgb,var(--kc) 28%,var(--raised))}
 .lchip{display:flex;width:100%;gap:10px;align-items:center;background:none;text-align:left}
 .lchip i{width:10px;height:10px;border-radius:3px;background:var(--kc);flex:none}
 .lchip code{margin-left:auto;padding-left:24px;color:var(--muted);font:12px var(--mono);white-space:nowrap}
@@ -201,17 +203,22 @@ svg text{user-select:none}
 summary{cursor:pointer}
 
 /* ---------- motion ---------- */
-#main{view-transition-name:page}
-#tabs{view-transition-name:nav}
-::view-transition-group(*){animation-duration:.28s;animation-timing-function:var(--ease)}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
-html[data-vt=page] ::view-transition-old(page){animation:vt-out .12s ease-in both}
-html[data-vt=page] ::view-transition-new(page){animation:vt-in .26s var(--ease) .06s both}
-html[data-vt=case] ::view-transition-group(case){animation-duration:.34s}
-html[data-vt=case] ::view-transition-old(case),html[data-vt=case] ::view-transition-new(case){height:100%;object-fit:cover;object-position:top}
+/* names exist only while their own transition runs: a named layer paints above everything, including an open dialog */
+html[data-vt=page] #main{view-transition-name:page}
+/* no space before ::view-transition-*: these live on the root element itself */
+html[data-vt=page]::view-transition-old(root){display:none}
+html[data-vt=page]::view-transition-new(root){animation:none}
+html[data-vt=page]::view-transition-group(page){animation:none}
+html[data-vt=page]::view-transition-old(page){animation:vt-out .11s ease-in both}
+html[data-vt=page]::view-transition-new(page){animation:vt-in .24s var(--ease) .07s both}
+html[data-vt=fade]::view-transition-old(root),html[data-vt=fade]::view-transition-new(root),
+html[data-vt=case]::view-transition-old(root),html[data-vt=case]::view-transition-new(root){animation-duration:.2s}
+html[data-vt=case]::view-transition-group(case){animation-duration:.32s;animation-timing-function:var(--ease)}
+html[data-vt=case]::view-transition-old(case),html[data-vt=case]::view-transition-new(case){height:100%;object-fit:cover;object-position:top}
 @keyframes vt-out{to{opacity:0;transform:translateY(-6px)}}
 @keyframes vt-in{from{opacity:0;transform:translateY(12px)}}
 html[data-vt=case] .modal,html[data-vt=case] .modal-box{animation:none}
+html[data-vt=page] .session-item,html[data-vt=page] .rate button{animation:none}
 .menu-body{transform-origin:top right}
 .clock{transition:color .12s,background-color .18s}
 .progress i{transition:width .5s var(--ease)}
@@ -223,3 +230,13 @@ details[open]>:not(summary){animation:enter .2s var(--ease)}
 #updbar{position:fixed;right:20px;bottom:20px;z-index:65;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px #0007;animation:enter .24s var(--ease)}
 .menu-body .opt{display:block;padding:7px 12px;color:var(--muted)}
 .moves th{width:64px;color:var(--fg);font:600 15px var(--mono)}.moves td{padding:6px 10px}
+
+/* ---------- dialogs, time chips, case stepping ---------- */
+dialog.ask{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);padding:20px 22px;min-width:340px;max-width:460px;box-shadow:0 20px 60px #0008}
+dialog.ask[open]{animation:rise .2s var(--ease)}
+dialog.ask::backdrop{background:#0008}
+dialog.ask h3{margin:0 0 8px;font-size:17px}
+dialog.ask .answer{width:100%;margin-top:12px}
+dialog.ask .row{justify-content:flex-end;margin-top:18px}
+button.tchip{font:13px var(--mono);padding:2px 9px;background:var(--surface)}
+.nav-arrows{float:right;display:flex;gap:2px}

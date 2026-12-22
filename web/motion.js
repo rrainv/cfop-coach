@@ -2,18 +2,22 @@
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
-/** Run a synchronous DOM change as a transition. `kind` selects the CSS choreography (html[data-vt]). */
+/** Run a DOM change as a transition. `kind` selects the CSS choreography (html[data-vt]). If the change returns a promise
+ *  the old picture is held until the new page has its data (at most a quarter second), so nothing pops in afterwards. */
+let running = 0;
 export function transition(kind, change) {
   if (!document.startViewTransition || still() || document.hidden) return change();
+  const me = ++running;
   document.documentElement.dataset.vt = kind;
-  const t = document.startViewTransition(change);
-  t.finished.finally(() => { delete document.documentElement.dataset.vt; });
+  const t = document.startViewTransition(() => Promise.race([Promise.resolve(change()), new Promise(r => setTimeout(r, 250))]));
+  t.finished.finally(() => { if (me === running) delete document.documentElement.dataset.vt; });
   t.ready.catch(() => {});
 }
 
 /** FLIP: cards slide from where they were to where they are after `change`; new ones fade in. */
 export function reflow(container, change, key = 'data-id') {
-  if (still()) return change();
+  // a first paint or a page transition already animates the whole list; fading cards in on top of that is what flickers
+  if (still() || document.documentElement.dataset.vt || !container.querySelector(`[${key}]`)) return change();
   const seen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight ? r : null; };
   const before = new Map([...container.querySelectorAll(`[${key}]`)].map(el => [el.getAttribute(key), seen(el)]));
   change();

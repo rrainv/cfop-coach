@@ -20,6 +20,7 @@ from pipeline.slots import slot_of_turn
 from pipeline.cube import Cube, parse_moves
 from pipeline.triggers import default_triggers
 from pipeline.oll import verify_alg
+from pipeline.recognition import oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
 from . import cstimer, queue, stats as st_mod, updater
@@ -69,14 +70,22 @@ def _states() -> dict[str, dict]:
 
 
 def _with_slots(st: dict) -> dict:
-    """Add which slot each of your own F2L algs solves."""
-    if st["stage"] == "f2l" and st["custom_algs"]:
-        case = CASES.get(f"f2l:{st['case_id']}")
-        if case:
-            st["custom_slots"] = []
-            for alg in st["custom_algs"]:
-                r = verify_f2l_alg(case["setup"], alg)
-                st["custom_slots"].append(slot_of_turn(r.angle) if r.ok else None)
+    """What the page needs to draw your own algs: the F2L slot each solves, or the OLL angle it is executed from."""
+    if not st["custom_algs"]:
+        return st
+    case = CASES.get(f"{st['stage']}:{st['case_id']}")
+    if case and st["stage"] == "f2l":
+        st["custom_slots"] = []
+        for alg in st["custom_algs"]:
+            r = verify_f2l_alg(case["setup"], alg)
+            st["custom_slots"].append(slot_of_turn(r.angle) if r.ok else None)
+    elif case and st["stage"] == "oll":
+        masks = {c["id"]: c["algs"][0]["exec_mask"] for k, c in CASES.items() if k.startswith("oll:")}
+        st["custom_info"] = []
+        for alg in st["custom_algs"]:
+            r = verify_alg(case["fixed_setup"], alg)
+            st["custom_info"].append({"exec_mask": r.exec_mask, "pre_auf": r.pre_auf,
+                                      "recog": oll_text(case["id"], r.exec_mask, masks)} if r.ok else {})
     return st
 
 
@@ -411,7 +420,7 @@ def import_cstimer(body: dict = Body(...)):
     return {"imported": summary}
 
 
-@app.delete("/api/sessions/{event}/{name}")
+@app.delete("/api/sessions/{event}/{name:path}")
 def delete_session(event: str, name: str):
     n = con.execute("DELETE FROM solves WHERE event=? AND session=?", (event, name)).rowcount
     con.commit()

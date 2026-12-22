@@ -4,6 +4,7 @@ import { chunkAlg, setTriggers, triggers, triggerById } from './triggers.js';
 import { transition, reflow, appear } from './motion.js';
 import { mountPainter } from './painter.js';
 import { turnFace } from './practice.js';
+import { ask, blocked } from './dialog.js';
 import { mountTools } from './tools.js';
 import { mountTimer, fmt } from './timer.js';
 import { trendChart, histogram, spark } from './charts.js';
@@ -30,13 +31,13 @@ function startTimer(el) {
 }
 // Leaving a view stops its timers, removes its key handlers and marks in-flight loads as stale.
 const cancelTimers = () => { S.gen++; S.scope.abort(); S.scope = new AbortController(); [...S.timers].forEach(h => h.stop()); mounted?.destroy(); mounted = null; };
-const onViewKey = fn => document.addEventListener('keydown', fn, { signal: S.scope.signal });
+const onViewKey = fn => document.addEventListener('keydown', e => { if (!blocked()) fn(e); }, { signal: S.scope.signal });     // quiet behind dialogs
 const head = (title, right = '') => `<div class="head"><h1>${title}</h1><div class="grow"></div>${right}</div>`;
 
 // ---------- algs / chunks ----------
 function algsOf(stage, c, slot) {
   const st = stateOf(stage, c.id);
-  const own = st.custom_algs.map((alg, i) => ({ alg, custom: true, at: st.custom_slots?.[i], stm: alg.split(/\s+/).filter(t => !/^[xyz]/.test(t)).length }));
+  const own = st.custom_algs.map((alg, i) => ({ alg, custom: true, at: st.custom_slots?.[i], ...st.custom_info?.[i], stm: alg.split(/\s+/).filter(t => !/^[xyz]/.test(t)).length }));
   if (stage !== 'f2l') return [...c.algs, ...own];
   const name = slotOf(c, slot), info = c.slots[name];
   return [...info.algs.map(i => ({ ...c.algs[i], pre_auf: info.turn[i], index: i })), ...own.filter(a => a.at === name)];
@@ -242,13 +243,14 @@ function copyText(t, btn) { navigator.clipboard?.writeText(t).catch(() => {}); i
 const modal = $('#modal'), box = $('.modal-box', modal);
 function openCase(stage, id, push = false) {
   if (!modal.hidden && push) S.stack.push(S.modalKey); else if (modal.hidden) S.stack = [];
-  S.modalKey = [stage, String(id)]; renderModal(); showModal();
+  S.modalKey = [stage, String(id)]; renderModal(); showModal(); modal.scrollTop = 0;
 }
 function renderModal() {
   const [stage, id] = S.modalKey, c = caseOf(stage, id); if (!c) return;
   const st = stateOf(stage, id), algs = algsOf(stage, c), act = activeAlg(stage, c), rec = recognition(stage, c, act), use = activeIndex(stage, c, algs);
   const prev = S.stack[S.stack.length - 1];
-  box.innerHTML = `${prev ? `<span class="crumb" id="back">← Back to ${prev[0].toUpperCase()} ${esc(prev[1])}</span>` : ''}
+  box.innerHTML = `<div class="nav-arrows"><button class="ghost sm" id="mprev" title="Previous case (left arrow)">‹ Previous</button><button class="ghost sm" id="mnext" title="Next case (right arrow)">Next ›</button></div>
+    ${prev ? `<span class="crumb" id="back">← Back to ${prev[0].toUpperCase()} ${esc(prev[1])}</span>` : ''}
     <h2>${stage.toUpperCase()} ${esc(c.id)} <span class="muted" style="font-size:13px">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span> <span class="st st-${st.status}">${st.status}</span></h2>
     <div class="row">
       <div class="panel center"><div class="row center">${diagram(stage, c, act, 150, 'top')}${diagram(stage, c, act, 150, '3d')}</div><div class="muted" style="font-size:12px">Top and 3D, at your active alg's angle</div></div>
@@ -268,6 +270,7 @@ function renderModal() {
     <div class="preview" id="algprev"></div><div class="bad" id="algmsg"></div>
     <p class="muted" style="font-size:11px">Setup: <span class="alg">${esc(c.fixed_setup || c.setup)}</span></p>`;
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); });
+  $('#mprev').onclick = () => stepCase(-1); $('#mnext').onclick = () => stepCase(1);
   $('#mst').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status: e.target.value }); renderModal(); refresh(); };
   $('#mcf').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { comfort: +e.target.value }); refresh(); };
   $('#mdrill').onclick = () => { closeModal(); startDrill([{ kind: 'new', stage, case_id: String(id), reason: 'manual drill' }]); };
@@ -287,6 +290,15 @@ function renderModal() {
     catch (err) { $('#algmsg').textContent = '✗ ' + err.message; }
   };
   applyFocus(box);
+}
+// walk through the cases in the order they are listed
+function stepCase(by) {
+  const [stage, id] = S.modalKey;
+  const cards = stage === S.tab ? [...document.querySelectorAll('#grid .case-card')].map(c => c.dataset.id) : [];
+  const ids = cards.includes(id) ? cards : S.data.stages[stage].map(c => String(c.id));
+  const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length];
+  S.stack = []; S.modalKey = [stage, next]; box.style.viewTransitionName = ''; renderModal(); modal.scrollTop = 0;
+  appear(box.querySelector('.row'));
 }
 function openCompare(stage, group) {
   const cs = S.data.stages[stage].filter(c => c.group === group);
@@ -463,7 +475,7 @@ function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main';
   const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
   $('#tsess').onchange = e => { S.timerSession[ev] = e.target.value; renderTimer(ev); };
-  $('#tnew').onclick = () => { const n = prompt('New session name'); if (n) { S.timerSession[ev] = n.trim(); renderTimer(ev); } };
+  $('#tnew').onclick = async () => { const n = await ask({ title: 'New session', input: '' }); if (n) { S.timerSession[ev] = n.slice(0, 40); renderTimer(ev); } };
   mounted = mountTimer($('#tmount'), { hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, phases: ev === '3bld' ? 2 : 1, inspection: ev === '3x3',
     top: ['3x3', '3bld'].includes(ev) ? 'W' : 'Y', tools: ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ev === '3x3' ? ['picture', 'cross', 'metronome'] : ['picture'],
     scramble: async () => { const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state ? '<span class="pill">random-state</span>' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
@@ -515,8 +527,9 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
       const r = await post('/api/import/cstimer', { data, event: typeof data === 'object' ? undefined : ev, session: typeof data === 'object' ? undefined : f.name.replace(/\.\w+$/, '') });
       toast('Imported ' + r.imported.map(x => `${x.count} → ${x.event}/${x.session}`).join(', ')); renderHistory(el, r.imported[0].event, r.imported[0].session); }
     catch (err) { toast('Import failed: ' + err.message); }
+    e.target.value = '';
   };
-  $('#hdel').onclick = async () => { if (confirm(`Delete all ${st.count} solves in "${session}"?`)) { await api(`/api/sessions/${ev}/${encodeURIComponent(session)}`, { method: 'DELETE' }); renderHistory(el, ev, 'main'); } };
+  $('#hdel').onclick = async () => { if (await ask({ title: `Delete "${session}"?`, body: `All ${st.count} solves in it are removed for good.`, actions: [{ label: 'Delete', value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) { await api(`/api/sessions/${ev}/${encodeURIComponent(session)}`, { method: 'DELETE' }); renderHistory(el, ev, 'main'); } };
 }
 
 // ---------- BLD scramble conditions (csTimer-style: constrain parity, targets, cycle breaks, flips, twists) ----------
@@ -746,7 +759,7 @@ async function renderSettings(jump) {
     const list = [...document.querySelectorAll('.trow')].map(r => ({ id: r.dataset.id, name: r.querySelector('.nm').value, moves: r.querySelector('.mv').value, color: r.querySelector('.co').value }));
     try { saved(await put('/api/triggers', list), 'Triggers saved'); } catch (err) { $('#terr').textContent = err.message; }
   };
-  $('#treset').onclick = async () => { if (confirm('Replace your triggers with the built-in ones?')) saved(await api('/api/triggers', { method: 'DELETE' }), 'Built-in triggers restored'); };
+  $('#treset').onclick = async () => { if (await ask({ title: 'Restore the built-in triggers?', body: 'Your own triggers are replaced.' })) saved(await api('/api/triggers', { method: 'DELETE' }), 'Built-in triggers restored'); };
   wireUpdates();
   $('#export').onclick = exportBackup;
   $('#import').onclick = () => $('#importFile').click();
@@ -761,11 +774,12 @@ async function importBackup(e) {
   try {
     const j = JSON.parse(await e.target.files[0].text());
     if (j.format === 'cfop-coach-backup') {
-      if (!confirm('Replace ALL current progress with this backup?')) return;
+      if (!await ask({ title: 'Restore this backup?', body: 'It replaces all current progress, solves and triggers.' })) return;
       const c = await post('/api/import/backup', j); toast(`Restored ${c.case_state} cases and ${c.solves} solves`);
     } else { const r = await post('/api/import/v4', j); toast(`Imported ${r.imported} cases${r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`); }
     [S.user, S.settings] = await Promise.all([api('/api/state'), api('/api/settings')]); setTriggers(await api('/api/triggers')); applySimple(); switchTab('oll');
   } catch (err) { toast('Import failed: ' + err.message); }
+  e.target.value = '';
 }
 
 // ---------- updates ----------
@@ -813,12 +827,12 @@ function wireUpdates() {
 
 // ---------- keyboard help ----------
 function showHelp() {
-  box.innerHTML = `<h2>Keyboard & tips</h2><table class="table">${[['/', 'focus search'], ['Esc', 'close dialog / leave drill'], ['Space', 'drill: recognised → finished; timer: hold, release to start, press to stop'], ['1–4 / A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open a focused card'], ['?', 'this help']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
+  box.innerHTML = `<h2>Keyboard & tips</h2><table class="table">${[['/', 'focus search'], ['Ctrl + 1–9', 'jump to a section'], ['← →', 'previous or next case in an open case'], ['Esc', 'close dialog / leave drill'], ['Space', 'drill: recognised → finished; timer: hold, release to start, press to stop'], ['1–4 / A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open a focused card'], ['?', 'this help']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
     <p class="muted">Cards: click anywhere to open. Status, flag, copy, drill and group buttons act without opening. Hover any case or trigger chip for a preview with your active alg.</p>`;
   showModal();
 }
 
-function applySimple() { const simple = !!S.settings?.simple_mode; document.querySelector('[data-tab=learn]').hidden = simple; if (simple && S.tab === 'learn') switchTab('oll'); }
+function applySimple() { const simple = !!S.settings?.simple_mode; document.querySelector('[data-tab=learn]').hidden = simple; if (simple && S.tab === 'learn') switchTab('oll'); else markTab(S.tab); }
 
 // ---------- chrome ----------
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }
@@ -830,12 +844,19 @@ function markTab(name) {
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
 const PAGES = { session: () => renderSession(), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const remembered = {};                                        // filters and scroll position of each case list
 function switchTab(tab, arg) {
-  cancelTimers(); S.tab = tab; const view = $('#view'); view.onclick = view.onchange = null; S.group = S.status = ''; S.q = '';
+  const main = $('#main'), again = tab === S.tab;
+  if ($('#grid')) remembered[S.tab] = { q: S.q, group: S.group, status: S.status, scroll: main.scrollTop };
+  cancelTimers(); S.tab = tab; const view = $('#view'); view.onclick = view.onchange = null;
+  const keep = remembered[tab] || {};
+  S.q = keep.q || ''; S.group = keep.group || ''; S.status = keep.status || '';
   markTab(tab === 'timer' && arg === '3bld' ? 'bld' : tab);
-  (PAGES[tab] || renderBrowse)(arg);
-  $('#main').scrollTop = 0;
+  const done = (PAGES[tab] || renderBrowse)(arg);
+  main.scrollTop = again || PAGES[tab] ? 0 : keep.scroll || 0;
+  return done;
 }
+addEventListener('resize', () => markTab(S.tab));
 $('#tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) transition('page', () => switchTab(b.dataset.tab)); else switchTab(b.dataset.tab); };
 $('#help').onclick = e => { if (e.detail) e.currentTarget.blur(); showHelp(); };
 // window buttons exist only in the desktop shell
@@ -848,7 +869,14 @@ function initWindowChrome() {
 }
 window.addEventListener('pywebviewready', initWindowChrome);
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !modal.hidden) closeModal();
+  if (document.querySelector('dialog[open]')) return;
+  const typing = e.target.matches?.('input,select,textarea');
+  if (!modal.hidden && !typing && box.querySelector('#mnext') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepCase(e.key === 'ArrowLeft' ? -1 : 1); }
+  else if ((e.ctrlKey || e.metaKey) && /^[1-9]$/.test(e.key)) {
+    e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden)[+e.key - 1];
+    if (b && S.data) { if (!modal.hidden) closeModal(); transition('page', () => switchTab(b.dataset.tab)); }
+  }
+  else if (e.key === 'Escape' && !modal.hidden) closeModal();
   else if (e.key === '/' && !e.target.matches?.('input,select,textarea')) { e.preventDefault(); $('#q')?.focus(); }
   else if (e.key === '?' && !e.target.matches?.('input,select,textarea')) showHelp();
 });

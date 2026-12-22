@@ -36,6 +36,7 @@ import webview
 from app import updater
 from app.main import app
 from winchrome import Chrome
+from winmemory import load_window, save_window
 
 
 def free_port() -> int:
@@ -56,11 +57,15 @@ def main() -> None:
         except Exception:
             time.sleep(0.1)
     smoke = "--smoke" in sys.argv
+    webview.settings["ALLOW_DOWNLOADS"] = True     # otherwise "Download backup" silently does nothing
     chrome = Chrome()
-    win = webview.create_window("CFOP Coach", url, width=1280, height=860, min_size=(900, 600),
+    last = load_window()
+    win = webview.create_window("CFOP Coach", url, width=last["width"], height=last["height"], maximized=last["maximized"], min_size=(900, 600),
                                 js_api=chrome, background_color="#222224")
     chrome.attach(win)
     win.events.shown += chrome.install
+    if not smoke:
+        win.events.closing += lambda: save_window(chrome)
 
     def restart():                              # start the freshly installed exe, then close this one
         updater.relaunch()

@@ -21,10 +21,9 @@ export function mountPainter(root, alg, onSaved) {
   };
   const at = e => e.target.closest?.('.tok');
   const tokens = $('.tokens');
-  tokens.onpointerdown = e => { const t = at(e); if (!t) return; e.preventDefault(); if (e.shiftKey && a >= 0) b = +t.dataset.i; else a = b = +t.dataset.i; dragging = true; draw(); };
+  tokens.onpointerdown = e => { const t = at(e); if (!t) return; e.preventDefault(); if (e.shiftKey && a >= 0) b = +t.dataset.i; else a = b = +t.dataset.i; dragging = true; addEventListener('pointerup', () => { dragging = false; }, { once: true }); draw(); };
   tokens.onpointerover = e => { const t = at(e); if (dragging && t) { b = +t.dataset.i; draw(); } };
   tokens.onkeydown = e => { const t = at(e); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (e.shiftKey && a >= 0) b = +t.dataset.i; else a = b = +t.dataset.i; draw(); } };
-  addEventListener('pointerup', () => { dragging = false; }, { once: false });
   $('.save').onclick = async () => {
     const list = [...triggers(), { id: '', name: $('.nm').value, moves: range().join(' '), color: $('.co').value }];
     const res = await fetch('/api/triggers', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) });

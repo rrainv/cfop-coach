@@ -26,17 +26,18 @@ function oll2d(m, size) {
   }
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${total} ${total}">${els.join('')}</svg>`;
 }
-const ISO = { cx: 60, cy: 10, ux: 16.5, uy: 9.5, zx: -16.5, zy: 9.5, dy: 14 };
+const ISO = { cx: 60, cy: 10, ux: 16.5, uy: 9.5, zx: -16.5, zy: 9.5 };
+const H = Math.hypot(ISO.ux, ISO.uy);          // height of one sticker on the side faces, so the cube reads as a cube
 const pt = (x, z, drop = 0) => `${(ISO.cx + x * ISO.ux + z * ISO.zx).toFixed(1)},${(ISO.cy + x * ISO.uy + z * ISO.zy + drop).toFixed(1)}`;
 function poly(p, fill, extra = '') { return `<polygon points="${p}" fill="${fill}" stroke="var(--tile-stroke)" stroke-width="1.2" stroke-linejoin="round" ${extra}/>`; }
 function oll2sided(m, size) {
   const f = b => b === '1' ? 'var(--yellow)' : 'var(--tile-off)', P = [];
   for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++)
     P.push(poly(`${pt(x, z)} ${pt(x + 1, z)} ${pt(x + 1, z + 1)} ${pt(x, z + 1)}`, f(m[z * 3 + x])));
-  for (let x = 0; x < 3; x++) P.push(poly(`${pt(x, 3)} ${pt(x + 1, 3)} ${pt(x + 1, 3, 14)} ${pt(x, 3, 14)}`, f(m[15 + x])));
-  for (let z = 0; z < 3; z++) P.push(poly(`${pt(3, z)} ${pt(3, z + 1)} ${pt(3, z + 1, 14)} ${pt(3, z, 14)}`, f(m[12 + z])));
-  P.push(`<text x="20" y="106" font-size="9" font-family="var(--mono)" fill="var(--muted)" font-weight="700">F</text><text x="95" y="106" font-size="9" font-family="var(--mono)" fill="var(--muted)" font-weight="700">R</text>`);
-  return `<svg width="${size}" height="${Math.round(size * 114 / 120)}" viewBox="0 0 120 114">${P.join('')}</svg>`;
+  for (let x = 0; x < 3; x++) P.push(poly(`${pt(x, 3)} ${pt(x + 1, 3)} ${pt(x + 1, 3, H)} ${pt(x, 3, H)}`, f(m[15 + x])));
+  for (let z = 0; z < 3; z++) P.push(poly(`${pt(3, z)} ${pt(3, z + 1)} ${pt(3, z + 1, H)} ${pt(3, z, H)}`, f(m[12 + z])));
+  P.push(`<text x="20" y="101" font-size="9" font-family="var(--mono)" fill="var(--muted)" font-weight="700">F</text><text x="95" y="101" font-size="9" font-family="var(--mono)" fill="var(--muted)" font-weight="700">R</text>`);
+  return `<svg width="${size}" height="${Math.round(size * 100 / 108)}" viewBox="6 6 108 100">${P.join('')}</svg>`;
 }
 
 // ---- PLL / F2L (27-sticker view: U, F, R; each 9 colour letters) ----
@@ -47,7 +48,7 @@ export function viewSvg(view, size = 96, topOnly = false) {
     for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++)
       P.push(poly(`${pt(x, z)} ${pt(x + 1, z)} ${pt(x + 1, z + 1)} ${pt(x, z + 1)}`, COL(U[z * 3 + x])));
     // F face: 3 cols (x) x 3 rows, each row 14px tall below the U layer
-    const h = 14;
+    const h = H;
     for (let r = 0; r < 3; r++) for (let x = 0; x < 3; x++)
       P.push(poly(`${pt(x, 3, r * h)} ${pt(x + 1, 3, r * h)} ${pt(x + 1, 3, (r + 1) * h)} ${pt(x, 3, (r + 1) * h)}`, COL(F[r * 3 + x])));
     // R face: cols run front->back (z = 2..0)
@@ -55,7 +56,7 @@ export function viewSvg(view, size = 96, topOnly = false) {
       const z = 2 - c;
       P.push(poly(`${pt(3, z, r * h)} ${pt(3, z + 1, r * h)} ${pt(3, z + 1, (r + 1) * h)} ${pt(3, z, (r + 1) * h)}`, COL(R[r * 3 + c])));
     }
-    return `<svg width="${size}" height="${Math.round(size * 1.12)}" viewBox="0 0 120 134">${P.join('')}</svg>`;
+    return `<svg width="${size}" height="${Math.round(size * 118 / 104)}" viewBox="8 8 104 118">${P.join('')}</svg>`;
   });
 }
 
