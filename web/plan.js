@@ -3,6 +3,7 @@ import { $, esc, api, put, S, caseOf, stateOf, head, toast, cancelTimers } from 
 import { activeAlg, diagram, chunksHtml, applyFocus } from './cases.js';
 import { openCase } from './modal.js';
 import { dropCase } from './turns.js';
+import { renderBuilder } from './builder.js';
 
 const KNOWN = ['comfortable', 'mastered'];
 const split = key => key.split(':');
@@ -38,6 +39,8 @@ function draw() {
       <ol class="planlist">${s.cases.map(k => row(k, n)).join('')}</ol></section>`;
   }).join('');
   $('#planreset').hidden = !S.plan.custom;
+  $('#planreset').textContent = S.plan.built ? 'Back to the built order' : 'Back to the default order';
+  $('#planoriginal').hidden = !S.plan.built;
   $('#planstate').textContent = waitText(S.plan);
   applyFocus($('#planbody'));
   if (again) $('#planbody').querySelector(again)?.focus();
@@ -78,13 +81,15 @@ function nextUp(key) {
 
 export async function renderPlan() {
   cancelTimers(); const gen = S.gen;
-  $('#view').innerHTML = `${head('Study plan', '<button class="sm" id="planreset" hidden>Back to the default order</button>')}
+  $('#view').innerHTML = `${head('Study plan', '<button class="sm" id="planoriginal" hidden>Use the original plan</button><button class="sm" id="planreset" hidden></button><button class="sm" id="planbuild">Build a plan for me</button>')}
     <p class="muted">New cases are taken from the top. You learn a few at a time (Settings, Practice); the next ones wait until those hold.</p><p id="planstate"></p><div id="planbody"></div>`;
   const [plan, user] = await Promise.all([api('/api/plan'), api('/api/state')]);
   if (gen !== S.gen) return;
   S.plan = plan; S.user = user; draw();
   const body = $('#planbody');
-  $('#planreset').onclick = async () => { S.plan = await api('/api/plan', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Default order restored'); };
+  $('#planreset').onclick = async () => { S.plan = await api('/api/plan', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Order restored'); };
+  $('#planbuild').onclick = () => renderBuilder(renderPlan);
+  $('#planoriginal').onclick = async () => { S.plan = await api('/api/program', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Back to the original plan'); };
   body.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.stageby) {

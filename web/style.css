@@ -268,3 +268,12 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 .planrow .tag{font-style:normal;font-size:11px;color:var(--muted);text-align:center}
 .planrow .tag:not(:empty){border:1px solid var(--line);border-radius:999px;padding:1px 6px}
 .planrow .tag.next{color:var(--fg)}
+
+/* ---------- plan builder ---------- */
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.pick{display:grid;justify-items:center;gap:2px;padding:6px;background:var(--surface);color:var(--muted);font-size:12px;border:1px solid transparent}
+.pick[aria-pressed="true"]{border-color:var(--fg);background:var(--raised);color:var(--fg)}
+.pick[aria-pressed="false"] svg{opacity:.55}
+.hands{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.planrow.built{grid-template-columns:auto 64px minmax(0,1fr);cursor:default}
+.planrow .why{font-size:12px;margin-top:2px}

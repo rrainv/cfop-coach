@@ -29,7 +29,7 @@ from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
 from . import coach, cstimer, queue, stats as st_mod, updater
-from . import plan as plan_mod
+from . import builder, plan as plan_mod
 from .db import connect, row_to_state
 
 from pipeline.paths import bundle_root, user_dir
@@ -113,12 +113,30 @@ def _state_of(stage: str, case_id: str) -> dict:
     return _with_slots(row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()))
 
 
+def _setting(key: str):
+    r = con.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+    return json.loads(r["value"]) if r else None
+
+
+def _put_setting(key: str, value) -> None:
+    con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, json.dumps(value)))
+
+
+def _base():
+    """The plan a saved order is laid over: a program built for you, else the default (None)."""
+    program = _setting("study_program")
+    return program and [(s["name"], s["cases"]) for s in program]
+
+
+def _order_key() -> str:                                    # each keeps its own order, so neither destroys the other
+    return "program_plan" if _setting("study_program") is not None else "study_plan"
+
+
 def _plan(states: dict | None = None) -> list[dict]:
-    """The plan as you see it: the saved or default order, plus any case outside it that you do not know."""
-    r = con.execute("SELECT value FROM settings WHERE key='study_plan'").fetchone()
+    """The plan as you see it: the saved or built or default order, plus any case outside it that you do not know."""
     states = _states() if states is None else states
     unknown = [k for k in CASES if k in states and states[k]["status"] not in queue.KNOWN | {"suspended"}]
-    return plan_mod.current(json.loads(r["value"]) if r else None, unknown)
+    return plan_mod.current(_setting(_order_key()), unknown, _base())
 
 
 def _key(stage: str, case_id: str) -> str:
@@ -788,27 +806,70 @@ def put_prefs(body: dict = Body(...)):
 # ---------------- study plan ----------------
 @app.get("/api/plan")
 def get_plan():
-    custom = con.execute("SELECT 1 FROM settings WHERE key='study_plan'").fetchone() is not None
+    custom = _setting(_order_key()) is not None
     learning, upcoming = queue.lineup(_states())
     limit = _settings()["new_per_day"]
-    return {"stages": _plan(), "custom": custom, "limit": limit, "learning": learning, "next": upcoming[:limit]}
+    return {"stages": _plan(), "custom": custom, "built": _setting("study_program") is not None,
+            "limit": limit, "learning": learning, "next": upcoming[:limit]}
 
 
 @app.put("/api/plan")
 def put_plan(body: dict = Body(...)):
     try:
-        stages = plan_mod.check(body.get("stages") or [], CASES)
+        stages = plan_mod.check(body.get("stages") or [], CASES, _base())
     except ValueError as e:
         raise HTTPException(422, str(e))
     with con:
-        con.execute("INSERT INTO settings(key,value) VALUES('study_plan',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(stages),))
+        _put_setting(_order_key(), stages)
     return get_plan()
 
 
 @app.delete("/api/plan")
 def reset_plan():
     with con:
-        con.execute("DELETE FROM settings WHERE key='study_plan'")
+        con.execute("DELETE FROM settings WHERE key=?", (_order_key(),))
+    return get_plan()
+
+
+# ---------------- a program built from your own baseline ----------------
+def _build(body: dict) -> dict:
+    known, prefs = body.get("known"), body.get("prefs") or {}
+    cases = {k: v for k, v in CASES.items() if k.startswith(("oll:", "pll:"))}
+    if not isinstance(known, list) or not isinstance(prefs, dict) or not all(isinstance(k, str) and k in cases for k in known):
+        raise HTTPException(422, "send the cases you know and your preferences")
+    return builder.build(cases, set(known), prefs)
+
+
+@app.post("/api/program/preview")
+def preview_program(body: dict = Body(...)):
+    return _build(body)
+
+
+@app.post("/api/program")
+def apply_program(body: dict = Body(...)):
+    program, known, states = _build(body), set(body["known"]), _states()
+    for key, state in states.items():
+        puzzle, _, case_id = key.partition(":")
+        if puzzle not in ("oll", "pll"):
+            continue
+        knew = state["status"] in queue.KNOWN
+        if key in known and not knew:
+            set_state(puzzle, case_id, {"status": "comfortable"})
+        elif key not in known and knew:
+            set_state(puzzle, case_id, {"status": "unseen"})
+    with con:
+        for key, index in program["algs"].items():
+            if states[key]["status"] in ("unseen", "comfortable", "mastered") and not states[key]["custom_algs"]:
+                con.execute("UPDATE case_state SET active_alg=? WHERE stage=? AND case_id=?", (index, *key.split(":")))
+        _put_setting("study_program", program["stages"])
+        con.execute("DELETE FROM settings WHERE key='program_plan'")
+    return get_plan()
+
+
+@app.delete("/api/program")
+def remove_program():
+    with con:
+        con.execute("DELETE FROM settings WHERE key IN ('study_program','program_plan')")
     return get_plan()
 
 

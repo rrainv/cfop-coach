@@ -20,40 +20,50 @@ def _plannable(key: str) -> bool:
     return puzzle in ("oll", "pll") and bool(cid)
 
 
-def current(saved: list | None, unknown: list[str] = ()) -> list[dict]:
-    """The saved order over the default one. A case a newer version adds goes to the end of its default stage, and a
-    case outside the plan that you do not know (``unknown``) to the end of the first stage of its puzzle."""
-    default = {k for _, cases in DEFAULT for k in cases}
+def current(saved: list | None, unknown: list[str] = (), base: list | None = None) -> list[dict]:
+    """The saved order over the default one (or over ``base``, a program built for you, as [(name, keys)]). A case a
+    newer version adds goes to the end of its default stage, and a case outside the plan that you do not know
+    (``unknown``) to the end of the first stage of its puzzle."""
+    base = DEFAULT if base is None else base
+    planned = {k for _, cases in base for k in cases}
     if saved:
         out = [{"name": s["name"], "cases": [k for k in s["cases"] if _plannable(k)]} for s in saved]
     else:
-        out = [{"name": n, "cases": list(c)} for n, c in DEFAULT]
+        out = [{"name": n, "cases": list(c)} for n, c in base]
     placed = {k for s in out for k in s["cases"]}
     by_name = {s["name"]: s for s in out}
-    for name, cases in DEFAULT:
+    for name, cases in base:
         stage = by_name.get(name)
         if stage is None:
             stage = by_name[name] = {"name": name, "cases": []}
             out.append(stage)
         stage["cases"] += [k for k in cases if k not in placed]
-    placed |= default
+    placed |= planned
     for key in unknown:
         if key not in placed and _plannable(key):
-            first = next(s for s in out if any(k.startswith(key.split(":")[0] + ":") for k in s["cases"]))
-            first["cases"].append(key)
+            puzzle = key.split(":")[0] + ":"
+            home = next((s for s in out if any(k.startswith(puzzle) for k in s["cases"])), None)
+            if home is None:                                    # nothing of this puzzle was left to learn
+                home = next((s for s in out if s["name"] == "Added later"), None)
+                if home is None:
+                    home = {"name": "Added later", "cases": []}
+                    out.append(home)
+            home["cases"].append(key)
     return out
 
 
-def check(body: list, cases_that_exist) -> list[dict]:
+def check(body: list, cases_that_exist, base: list | None = None) -> list[dict]:
     """A reorder keeps the same stages and every planned case once; it may include other cases you were shown."""
-    names = {n for n, _ in DEFAULT}
-    default = {k for _, cases in DEFAULT for k in cases}
+    base = DEFAULT if base is None else base
+    names = [n for n, _ in base]
+    planned = {k for _, cases in base for k in cases}
     try:
         out = [{"name": str(s["name"]), "cases": [str(k) for k in s["cases"]]} for s in body]
     except (KeyError, TypeError):
         raise ValueError("each stage has a name and a list of cases")
     given = [k for s in out for k in s["cases"]]
-    if (sorted(s["name"] for s in out) != sorted(names) or len(given) != len(set(given)) or not default <= set(given)
+    got = [s["name"] for s in out if not (s["name"] == "Added later" and "Added later" not in names)]
+    if (sorted(got) != sorted(names) or len(given) != len(set(given)) or not planned <= set(given)
             or not all(_plannable(k) and k in cases_that_exist for k in given)):
         raise ValueError("a new order must keep every stage and case exactly once")
     return out
