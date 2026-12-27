@@ -30,6 +30,7 @@ from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
 from . import coach, cstimer, queue, stats as st_mod, updater
 from . import builder, plan as plan_mod
+from .presets import presets
 from .db import connect, row_to_state
 
 from pipeline.paths import bundle_root, user_dir
@@ -158,6 +159,11 @@ def state():
     return _states()
 
 
+def _learned(stage: str, case_id: str) -> None:
+    """The first time a case went from being learned to known. One marked as known from the start is no progress."""
+    con.execute("INSERT OR IGNORE INTO milestones(stage,case_id,ts) VALUES(?,?,?)", (stage, case_id, _now().isoformat()))
+
+
 @app.put("/api/state/{stage}/{case_id}")
 def set_state(stage: str, case_id: str, body: dict = Body(...)):
     key = _key(stage, case_id)
@@ -167,7 +173,10 @@ def set_state(stage: str, case_id: str, body: dict = Body(...)):
         if body["status"] not in STATUSES:
             raise HTTPException(422, "bad status")
         sets.append("status=?"); vals.append(body["status"])
-        due = con.execute("SELECT due FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()["due"]
+        was = con.execute("SELECT status,due FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()
+        due = was["due"]
+        if was["status"] in queue.SHAKY and body["status"] in queue.KNOWN:
+            _learned(stage, case_id)
         if body["status"] in queue.SHAKY:                               # practise it now
             sets.append("due=?"); vals.append(_now().isoformat())
         elif body["status"] == "unseen":                                # not learned: nothing to schedule
@@ -213,6 +222,7 @@ def review(body: dict = Body(...)):
             status = "learning"
         if status in queue.SHAKY and queue.graduates(int(rating), card.stability or 0, row["reps"] + 1):
             status = "comfortable"
+            _learned(body["stage"], str(body["case_id"]))
     con.execute("UPDATE case_state SET fsrs_json=?, due=?, reps=reps+1, lapses=?, telemetry=?, status=?, updated=? "
                 "WHERE stage=? AND case_id=?",
                 (json.dumps(card.to_dict(), default=str), card.due.isoformat(), lapses, json.dumps(tel), status,
@@ -260,7 +270,7 @@ def session(new_n: int | None = None):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones")
 ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written these; later ones may be missing
 
 
@@ -407,6 +417,7 @@ def import_backup(body: dict = Body(...)):
                 cols = ",".join(r)
                 con.execute(f"INSERT INTO {t}({cols}) VALUES({','.join('?' * len(r))})", list(r.values()))
             counts[t] = len(body[t])
+    keep_the_plan_you_had()                          # the backup may come from before the plan changed
     queue.configure(_settings())
     return counts
 
@@ -684,7 +695,41 @@ def today():
         streak += 1
         d -= timedelta(days=1)
     sess = queue.daily_session(CASES, _states(), [dict(r) for r in con.execute("SELECT * FROM confusion")], _now(), 0)
-    return {"reviews_today": n, "streak": streak, "goal": _settings()["daily_goal"], "queued": len(sess)}
+    return {"reviews_today": n, "days_of_7": _practice_days(_now() - timedelta(days=7)), "streak": streak, "goal": _settings()["daily_goal"], "queued": len(sess)}
+
+
+def _practice_days(since) -> int:
+    """Days on this computer's calendar with a review, a drill or a solve."""
+    return len({datetime.fromisoformat(r["ts"]).astimezone().date() for t in ("review_log", "drills", "solves")
+                for r in con.execute(f"SELECT ts FROM {t} WHERE ts>=?", (since.isoformat(),))})
+
+
+@app.get("/api/progress")
+def progress():
+    """The last seven days, and how many cases a week you have been learning. Only counts, no scores."""
+    from datetime import timedelta
+    now = _now()
+    week, before = now - timedelta(days=7), now - timedelta(days=35)
+    keys = lambda rows: [f"{r['stage']}:{r['case_id']}" for r in rows]
+
+    def mean(a, b):
+        t = [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in con.execute(
+            "SELECT time_ms,penalty FROM solves WHERE event='3x3' AND penalty!='DNF' AND ts>=? AND ts<?", (a.isoformat(), b.isoformat()))]
+        return round(sum(t) / len(t) / 1000, 2) if len(t) >= 5 else None                 # fewer say nothing
+    recent, earlier = mean(week, now), mean(before, week)
+    learned = con.execute("SELECT stage,case_id,ts FROM milestones ORDER BY ts").fetchall()
+    pace = None
+    if learned:
+        age = (now - datetime.fromisoformat(learned[0]["ts"])).days
+        weeks = min(4, max(1, -(-age // 7)))
+        since = now - timedelta(days=7 * weeks)
+        pace = {"per_week": round(sum(r["ts"] >= since.isoformat() for r in learned) / weeks, 2), "weeks": weeks}
+    return {"week": {"days": _practice_days(week), "reviews": con.execute("SELECT COUNT(*) n FROM review_log WHERE ts>=?", (week.isoformat(),)).fetchone()["n"],
+                     "learned": keys(r for r in learned if r["ts"] >= week.isoformat()),
+                     "slipped": keys(con.execute("SELECT DISTINCT l.stage,l.case_id FROM review_log l JOIN case_state s ON s.stage=l.stage AND s.case_id=l.case_id "
+                                                 "WHERE l.ts>=? AND l.rating=1 AND l.stage IN ('oll','pll','f2l') AND s.status!='mastered'", (week.isoformat(),))),
+                     "solve": {"now": recent, "before": earlier} if recent and earlier else None},
+            "pace": pace}
 
 
 def _known_mass(sts: dict, stage="oll") -> int:
@@ -809,7 +854,7 @@ def get_plan():
     custom = _setting(_order_key()) is not None
     learning, upcoming = queue.lineup(_states())
     limit = _settings()["new_per_day"]
-    return {"stages": _plan(), "custom": custom, "built": _setting("study_program") is not None,
+    return {"stages": _plan(), "custom": custom, "built": _setting("study_program") is not None, "previous": _setting("previous_plan") is not None,
             "limit": limit, "learning": learning, "next": upcoming[:limit]}
 
 
@@ -861,16 +906,98 @@ def apply_program(body: dict = Body(...)):
         for key, index in program["algs"].items():
             if states[key]["status"] in ("unseen", "comfortable", "mastered") and not states[key]["custom_algs"]:
                 con.execute("UPDATE case_state SET active_alg=? WHERE stage=? AND case_id=?", (index, *key.split(":")))
-        _put_setting("study_program", program["stages"])
-        con.execute("DELETE FROM settings WHERE key='program_plan'")
+        _switch_plan(program["stages"])
     return get_plan()
+
+
+def _switch_plan(program: list | None, order: list | None = None) -> None:
+    """Puts a plan in place and remembers the one it replaces, with the order you gave it."""
+    _put_setting("previous_plan", {"program": _setting("study_program"), "order": _setting(_order_key())})
+    for key, value in (("study_program", program), ("program_plan", order if program is not None else None),
+                       ("study_plan", order if program is None else None)):
+        if value is None:
+            con.execute("DELETE FROM settings WHERE key=?", (key,))
+        else:
+            _put_setting(key, value)
 
 
 @app.delete("/api/program")
-def remove_program():
+def previous_program():
+    """Back to the plan before this one (and back again, if asked twice)."""
+    before = _setting("previous_plan") or {"program": None, "order": None}
     with con:
-        con.execute("DELETE FROM settings WHERE key IN ('study_program','program_plan')")
+        _switch_plan(before["program"], before["order"])
     return get_plan()
+
+
+# ---------------- a plan as a file, to give to someone else ----------------
+@app.get("/api/plan/file")
+def plan_file():
+    """Stages and the alg chosen for each case. Nothing about your progress, times or name is in it."""
+    states, algs = _states(), {}
+    for stage in _plan(states):
+        for key in stage["cases"]:
+            own = [a["alg"] for a in CASES[key]["algs"]] + states[key]["custom_algs"]
+            algs[key] = own[min(states[key]["active_alg"], len(own) - 1)]
+    return {"format": "cfop-coach-plan", "version": 1, "stages": _plan(states), "algs": algs}
+
+
+@app.post("/api/plan/file")
+def use_plan_file(body: dict = Body(...)):
+    stages, algs = body.get("stages"), body.get("algs", {})
+    if body.get("format") != "cfop-coach-plan" or not isinstance(stages, list) or not stages or not isinstance(algs, dict):
+        raise HTTPException(422, "this is not a CFOP Coach plan")
+    try:
+        base = [(str(s["name"])[:60], [str(k) for k in s["cases"]]) for s in stages]
+        stages = plan_mod.check(stages, CASES, [(str(s["name"]), keys) for s, (_, keys) in zip(stages, base)])
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(422, "this plan has cases or stages the app cannot read")
+    if len({s["name"] for s in stages}) != len(stages):
+        raise HTTPException(422, "two stages of this plan have the same name")
+    states = _states()
+    with con:
+        for s in stages:
+            for key in s["cases"]:
+                known = [a["alg"] for a in CASES[key]["algs"]]
+                if states[key]["status"] == "unseen" and algs.get(key) in known:       # never your own choice for a case you use
+                    con.execute("UPDATE case_state SET active_alg=? WHERE stage=? AND case_id=?", (known.index(algs[key]), *key.split(":")))
+        _switch_plan(stages)
+    return get_plan()
+
+
+# ---------------- first start ----------------
+def _has_started() -> bool:
+    return any(con.execute(q).fetchone() for q in (
+        "SELECT 1 FROM case_state WHERE status!='unseen' LIMIT 1", "SELECT 1 FROM solves LIMIT 1", "SELECT 1 FROM drills LIMIT 1",
+        "SELECT 1 FROM review_log LIMIT 1", "SELECT 1 FROM settings WHERE key IN ('study_plan','study_program','previous_plan') LIMIT 1"))
+
+
+def keep_the_plan_you_had() -> None:
+    """Up to 0.7 the default plan was one person's. It is neutral now, so a profile that was using the old one keeps it."""
+    if _setting("plan_version") is None:
+        with con:
+            if _has_started() and _setting("study_program") is None:
+                _put_setting("study_program", [{"name": n, "cases": k} for n, k in plan_mod.FIRST_PLAN])
+                order = _setting("study_plan")
+                if order is not None:
+                    _put_setting("program_plan", order)
+                    con.execute("DELETE FROM settings WHERE key='study_plan'")
+            _put_setting("plan_version", 2)
+
+
+keep_the_plan_you_had()
+
+
+@app.get("/api/welcome")
+def welcome():
+    return {"needed": not _has_started() and _setting("welcomed") is None, "presets": presets(CASES)}
+
+
+@app.post("/api/welcome/done")
+def welcome_done():
+    with con:
+        _put_setting("welcomed", True)
+    return {"needed": False}
 
 
 # ---------------- user-editable triggers ----------------

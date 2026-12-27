@@ -6,6 +6,8 @@ from fractions import Fraction
 
 from pipeline.cube import parse_moves
 
+from .presets import CROSS_ALGS, CROSS_CASES, TWO_LOOK_PLL
+
 _AVOIDABLE = {"wide": "wide moves", "slices": "slice moves", "rotations": "rotations", "lefty": "left-hand moves"}
 
 # (stage title, the trigger labels that put an alg in it), most distinctive first
@@ -19,6 +21,10 @@ _FAMILIES = [
     ("R, U and F only", ("Pure RUF", "R U2 R2 Family")),
 ]
 _OTHER = "Longer algs"
+_PLL_FAMILIES = {"Edges only": ("H", "Ua", "Ub", "Z"), "A and E": ("Aa", "Ab", "E"), "G perms": ("Ga", "Gb", "Gc", "Gd"),
+                 "Neighbours swap (T, J, R, F)": ("T", "Ja", "Jb", "Ra", "Rb", "F"), "Diagonal swaps (Y, V, N)": ("Y", "V", "Na", "Nb")}
+# what everyone needs before single cases pay off: enough to finish any last layer in two looks per step
+_TWO_LOOK = [("2-look OLL: make the cross", CROSS_ALGS), ("2-look OLL: finish the top", CROSS_CASES), ("2-look PLL", TWO_LOOK_PLL)]
 _SMALLEST, _LARGEST = 3, 7
 
 
@@ -67,7 +73,7 @@ def _why(alg: dict, case: dict, prefs: dict, familiar: set[str]) -> str:
 
 def _family(key: str, case: dict, alg: dict) -> str:
     if key.startswith("pll:"):
-        return "Edges only" if case["group"] == "EPLL" else "PLL"
+        return next((name for name, ids in _PLL_FAMILIES.items() if key[4:] in ids), "The rest")
     labels = _techniques(alg)
     return next((title for title, marks in _FAMILIES if labels & set(marks)), _OTHER)
 
@@ -92,7 +98,7 @@ def _stages(puzzle: str, keys: list[str], cases: dict, cost: dict) -> list[dict]
     if small and len(families) > 1:
         mixed = [k for name in small for k in families.pop(name)]
         if len(mixed) >= _SMALLEST or not families:
-            families["Mixed" if puzzle == "oll" else "PLL"] = families.get("PLL", []) + mixed
+            families["Mixed" if puzzle == "oll" else "The rest"] = mixed
         else:
             nearest = max(families, key=lambda n: len(families[n]))
             families[nearest] += mixed
@@ -102,7 +108,7 @@ def _stages(puzzle: str, keys: list[str], cases: dict, cost: dict) -> list[dict]
         # lookalikes side by side; the more common case first
         order = sorted(families[name], key=lambda k: (cases[k]["group"], -Fraction(cases[k].get("prob") or 0), cost[k][0], k))
         parts = _chunks(order)
-        title = f"{puzzle.upper()}: {name.lower() if name == 'PLL' else name}" if name != "PLL" else "PLL: swaps and cycles"
+        title = f"{puzzle.upper()}: {name}"
         out += [{"name": title if len(parts) == 1 else f"{title} ({i})", "cases": part} for i, part in enumerate(parts, 1)]
     return out
 
@@ -118,9 +124,14 @@ def build(cases: dict[str, dict], known: set[str], prefs: dict) -> dict:
         i = min(range(len(algs)), key=lambda n: (_cost(algs[n], n, prefs, familiar), n))
         cost[key] = (_cost(algs[i], i, prefs, familiar), i)
     order = ["pll", "oll"] if prefs.get("first") == "pll" else ["oll", "pll"]
-    stages = []
+    stages, early = [], set()
+    for name, keys in _TWO_LOOK:
+        left = [k for k in keys if k in cost]
+        if len(left) >= _SMALLEST:                       # one or two missing are no stage; they come with their family
+            stages.append({"name": name, "cases": left})
+            early |= set(left)
     for puzzle in order:
-        keys = [k for k in todo if k.startswith(puzzle + ":")]
+        keys = [k for k in todo if k.startswith(puzzle + ":") and k not in early]
         if keys:
             stages += _stages(puzzle, keys, cases, cost)
     return {"stages": stages, "algs": {k: cost[k][1] for k in todo},

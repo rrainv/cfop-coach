@@ -159,13 +159,23 @@ def test_a_known_case_comes_up_when_its_date_arrives():
 
 
 # ---- study plan ----
-def test_every_case_offered_next_is_listed_in_the_plan_after_the_planned_ones():
+@pytest.fixture
+def first_plan():
+    """A plan that leaves some cases out."""
+    with main.con:
+        main._put_setting("study_program", [{"name": n, "cases": k} for n, k in main.plan_mod.FIRST_PLAN])
+    yield
+    with main.con:
+        main.con.execute("DELETE FROM settings WHERE key IN ('study_program','program_plan')")
+
+
+def test_every_case_offered_next_is_listed_in_the_plan_after_the_planned_ones(first_plan):
     p = c.get("/api/plan").json()
     listed = [k for s in p["stages"] for k in s["cases"]]
     assert p["next"] == ["pll:Gc", "pll:Nb"] and "pll:Aa" in listed and listed.index("pll:Aa") > listed.index("pll:E")
 
 
-def test_a_plan_with_the_extra_cases_can_be_reordered():
+def test_a_plan_with_the_extra_cases_can_be_reordered(first_plan):
     stages = c.get("/api/plan").json()["stages"]
     stages[0]["cases"].remove("pll:Aa")
     stages[0]["cases"].insert(0, "pll:Aa")

@@ -129,7 +129,7 @@ async function fillStrip() {
   const gen = S.gen, [t, f] = await Promise.all([api('/api/today'), api('/api/focus?n=1')]);
   if (gen !== S.gen) return;
   const pct = Math.min(100, Math.round(100 * t.reviews_today / t.goal));
-  el.innerHTML = `<span><b>Today</b> ${t.reviews_today}/${t.goal} <span class="progress sm"><i style="width:${pct}%"></i></span></span><span>${t.streak}-day streak</span><span>queued ${t.queued}</span><span>1-look OLL <b>${f.known_pct}%</b></span>
+  el.innerHTML = `<span><b>Today</b> ${t.reviews_today}/${t.goal} <span class="progress sm"><i style="width:${pct}%"></i></span></span><span>${t.days_of_7} of the last 7 days</span><span>queued ${t.queued}</span><span>1-look OLL <b>${f.known_pct}%</b></span>
     <button data-go="session" class="sm">Review</button><button data-go="learn" class="sm">Learn next</button>`;
   el.onclick = e => e.target.dataset.go && switchTab(e.target.dataset.go);
 }

@@ -8,6 +8,8 @@ import { renderBrowse } from './browse.js';
 import { modal, box, stepCase, showModal, closeModal } from './modal.js';
 import { renderCoach } from './coach.js';
 import { renderLessons } from './lessons.js';
+import { renderWelcome, startDots, markSeen } from './welcome.js';
+import { applyColours } from './colours.js';
 import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
 import { renderBld } from './bld.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
@@ -35,7 +37,7 @@ export function switchTab(tab, arg) {
   cancelTimers(); S.tab = tab; const view = $('#view'); view.onclick = view.onchange = null;
   const keep = remembered[tab] || {};
   S.q = keep.q || ''; S.group = keep.group || ''; S.status = keep.status || '';
-  markTab(tab === 'timer' && arg === '3bld' ? 'bld' : tab);
+  markTab(tab === 'timer' && arg === '3bld' ? 'bld' : tab); markSeen(tab);
   const done = (PAGES[tab] || renderBrowse)(arg);
   main.scrollTop = again || PAGES[tab] ? 0 : keep.scroll || 0;
   return done;
@@ -74,9 +76,11 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
 (async function init() {
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
   await loadStore();
-  document.documentElement.dataset.theme = store.getItem('theme') || 'dark';
+  document.documentElement.dataset.theme = store.getItem('theme') || 'dark'; applyColours();
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);
-  window.__S = S; applySimple(); switchTab('oll'); initWindowChrome(); autoUpdate();
+  window.__S = S; applySimple();
+  if ((await api('/api/welcome')).needed) { startDots(); renderWelcome(); } else switchTab('oll');
+  initWindowChrome(); autoUpdate();
 })();

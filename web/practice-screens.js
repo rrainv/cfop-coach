@@ -5,6 +5,7 @@ import { $, esc, api, post, S, caseOf, stateOf, startTimer, cancelTimers, onView
 import { activeAlg, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, diagram, practiceDiagram, recognition } from './cases.js';
 import { label } from './browse.js';
 import { switchTab } from './app.js';
+import { mountPlayer, playback } from './cube3d.js';
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
 function caseLabel(stage, c) { return `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ' · ' + c.name : ''}`; }
@@ -79,7 +80,7 @@ export function startDrill(items) {
   if (!queue.length) return warm ? switchTab('cross') : toast('Nothing to drill right now.');
   const step = async () => {
     if (idx >= queue.length) {
-      $('#view').innerHTML = `<div class="drill"><h3>Session complete 🎉</h3><p class="muted">${done} cases reviewed.</p>${warm ? '<p><button class="primary" id="wu">Start the 5-minute Cross warm-up</button></p>' : ''}<p><button id="home">Back</button></p></div>`;
+      $('#view').innerHTML = `<div class="drill"><h3>Session complete</h3><p class="muted">${done} cases reviewed.</p>${warm ? '<p><button class="primary" id="wu">Start the 5-minute Cross warm-up</button></p>' : ''}<p><button id="home">Back</button></p></div>`;
       $('#wu')?.addEventListener('click', () => switchTab('cross')); $('#home').onclick = () => switchTab(S.tab === 'session' ? 'session' : S.tab); return;
     }
     const it = queue[idx], stage = it.stage, c = caseOf(stage, it.case_id), st = stateOf(stage, c.id);
@@ -93,7 +94,7 @@ export function startDrill(items) {
     if (gen !== S.gen) return;
     const svg = physical && scr ? `<div class="scr alg" style="font-size:22px;margin:14px 0">${esc(scr.scramble)}</div>` : practiceDiagram(stage, c, a, 170, rot, spin, slot);
     let phase = (physical && scr) || study ? -1 : 0, recog = 0, exec = 0, timer = null;
-    const idle = study ? 'NEW CASE — study the alg below, practise it slowly on your cube, then press Space to be timed' : 'Apply the scramble on your cube, then press Space to start recognising';
+    const idle = study ? 'New case. Watch the alg and try it slowly on your cube, then press Space to be timed' : 'Apply the scramble on your cube, then press Space to start recognising';
     $('#view').innerHTML = `<div class="drill"><div class="muted">${idx + 1}/${queue.length} · <span class="kind kind-${it.kind}">${it.kind}</span> ${esc(it.reason)}${physical ? ' · physical cube' : ''}</div>
       ${svg}<div class="big" id="clock">0.00</div><div id="hint" class="muted">${phase === -1 ? idle : 'Space = recognised → Space = finished executing'}</div>
       <div id="reveal" class="panel" hidden></div><div class="rate" id="rate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}">${k} ${l}</button>`).join('')}</div>
@@ -102,7 +103,10 @@ export function startDrill(items) {
     if (phase === 0) startClock();
     if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('#hint'); if (h) h.insertAdjacentHTML('afterend', `<details class="muted"><summary>Physical cube scramble</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
     const reveal = () => { $('#reveal').hidden = false; $('#reveal').innerHTML = `<b>${stage.toUpperCase()} ${esc(c.id)}</b> ${esc(c.group)}<div>${chunksHtml(a)}</div><div class="muted">${(stage === 'oll' || stage === 'pll') && !physical ? `Top turn to reach the diagram angle: ${['none', "U'", 'U2', 'U'][rot]}` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}</div>`; applyFocus($('#reveal')); appear($('#reveal')); };
-    if (study) reveal();
+    if (study) {
+      reveal();
+      if (!physical) { $('#reveal').classList.add('study'); $('#reveal').insertAdjacentHTML('beforeend', '<div id="studycube"></div>'); mountPlayer($('#studycube'), { ...playback(slot ? c.slots[slot].setup : c.fixed_setup, a), size: 180 }); }
+    }
     let off, rated = false;
     const finish = async rating => {
       if (rated) return;                 // a second key or click while saving
@@ -114,7 +118,7 @@ export function startDrill(items) {
     const onKey = e => {
       if (e.target.matches?.('input,select,textarea')) return;
       if (e.key === ' ') { e.preventDefault();
-        if (phase === -1) { phase = 0; startClock(); $('#hint').textContent = 'Space = recognised → Space = finished executing'; }
+        if (phase === -1) { phase = 0; $('#studycube')?.remove(); if (study) $('#reveal').hidden = true; startClock(); $('#hint').textContent = 'Space = recognised → Space = finished executing'; }
         else if (phase === 0) { recog = timer.stop(); phase = 1; startClock(); $('#hint').textContent = 'Execute… Space when finished'; reveal(); }
         else if (phase === 1) { exec = timer.stop(); phase = 2; $('#rate').hidden = false; $('#hint').textContent = `Recog ${(recog / 1000).toFixed(2)}s · Exec ${(exec / 1000).toFixed(2)}s — rate 1–4`; } }
       else if (phase === 2 && '1234'.includes(e.key) && e.key) finish(+e.key);

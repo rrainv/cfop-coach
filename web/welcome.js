@@ -1,0 +1,105 @@
+// The first start: where you are, what you know, how you turn, and then a plan. Every step can be skipped.
+import { $, esc, api, post, put, S, cancelTimers, toast } from './core.js';
+import { chunksHtml, diagram, applyFocus } from './cases.js';
+import { caseOf } from './core.js';
+import { mountPicker, knownNow, handsHtml, prefsOf, keyName } from './picker.js';
+import { ask } from './dialog.js';
+import { switchTab } from './app.js';
+import { store } from './store.js';
+
+const LEVELS = [
+  ['new', 'I cannot solve it on my own yet', 'You start with a guide that takes you through a whole solve.', []],
+  ['beginner', 'I can solve it with a beginner method', 'You start with 2-look: 16 algs that finish every cube.', []],
+  ['twolook', 'I know 2-look OLL and PLL, or most of it', 'You tick what is missing and go on to the full sets.', ['oll-2look', 'pll-2look']],
+  ['some', 'I know part of full OLL or PLL', 'You tick what you know and get a plan for the rest.', ['oll-2look', 'pll-2look']],
+  ['all', 'I know all of OLL and PLL', 'No plan needed. Reviews, timing and the solver are ready.', ['oll-full', 'pll-full']],
+];
+const PACE = [[1, 'One at a time', 'Calm. A new case only once the last one holds.'], [2, 'Two at a time', 'Good for most people.'], [4, 'Four at a time', 'If you practise every day.']];
+
+export async function renderWelcome(again = false) {
+  cancelTimers(); const gen = S.gen;
+  const { presets } = await api('/api/welcome'); if (gen !== S.gen) return;
+  document.documentElement.classList.add('welcoming');
+  const known = new Set(), answer = { level: null, prefs: null, first: 'pll', pace: 2 };
+  let step = 0, program = null;
+  const leave = async (tab, arg) => {
+    await api('/api/welcome/done', { method: 'POST' }).catch(() => {});
+    S.user = await api('/api/state'); S.plan = await api('/api/plan'); S.settings = await api('/api/settings');
+    document.documentElement.classList.remove('welcoming'); switchTab(tab, arg);
+  };
+  // 1 where are you, 2 what you know, 3 how you turn, 4 the plan. People without any case go from 1 to 3.
+  const path = () => answer.level === 'new' || answer.level === 'all' ? [0] : answer.level === 'beginner' ? [0, 2, 3] : [0, 1, 2, 3];
+  const frame = (title, note, body, next, back = true) => {
+    const steps = path(), n = steps.indexOf(step);
+    $('#view').innerHTML = `<div class="welcome"><h1 tabindex="-1">${title}</h1><p class="muted">${note}</p>${body}
+      <div class="row wfoot">${back ? '<button data-w="back">Back</button>' : ''}${next ? `<button class="primary" data-w="next">${next}</button>` : ''}<div class="grow"></div>
+      ${answer.level && steps.length > 1 ? `<span class="muted">Step ${n + 1} of ${steps.length}</span>` : ''}<button class="ghost" data-w="skip">${again ? 'Cancel' : 'Skip setup'}</button></div></div>`;
+    $('#main').scrollTop = 0; $('.welcome h1').focus({ preventScroll: true });
+    $('#view').onclick = async e => {
+      const w = e.target.closest('[data-w]')?.dataset.w; if (!w) return;
+      if (w === 'skip') return leave('oll');
+      const all = path(), i = all.indexOf(step);
+      if (w === 'back') { step = all[i - 1]; return draw(); }
+      if (step === 2) { answer.prefs = prefsOf($('.welcome')); }
+      if (step === 3) return finish();
+      step = all[i + 1]; draw();
+    };
+  };
+  async function choose(id) {
+    if (answer.level !== id) { answer.level = id; known.clear(); const marked = again && ['twolook', 'some'].includes(id) ? [...knownNow()] : [];
+      (marked.length ? marked : LEVELS.find(l => l[0] === id)[3].flatMap(p => presets.find(x => x.id === p).cases)).forEach(k => known.add(k)); }
+    if (id === 'new') return await save({ first: 'pll' }) && leave('lessons', 'guide:moves');
+    if (id === 'all') return await save({}) && leave('session');
+    step = path()[1]; draw();
+  }
+  async function finish() {
+    if (!await save({ ...answer.prefs, first: answer.first })) return;
+    await put('/api/settings', { new_per_day: answer.pace }); leave('session');
+  }
+  /** Saves what you know and the plan for it. Never drops cases you already marked without asking. */
+  async function save(prefs) {
+    const lost = [...knownNow()].filter(k => !known.has(k));
+    if (lost.length && !await ask({ title: `${lost.length} known ${lost.length === 1 ? 'case becomes' : 'cases become'} unseen`, body: `You marked ${lost.length === 1 ? 'it' : 'them'} as known before, and this setup does not include ${lost.length === 1 ? 'it' : 'them'}. Times and reviews are kept.`, actions: [{ label: 'Continue', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] })) return false;
+    try { await post('/api/program', { known: [...known], prefs }); store.setItem('level', answer.level); return true; }
+    catch (e) { toast(e.message); return false; }
+  }
+  async function draw() {
+    if (step === 0) {
+      frame(again ? 'Set up again' : 'Welcome. How far are you with the cube?', again ? 'Your times and reviews are kept. What you tick here replaces which cases count as known.' : 'Your answer decides where you start. You can change everything later.',
+        `<div class="choices">${LEVELS.map(([id, title, text]) => `<button class="choice ${answer.level === id ? 'on' : ''}" data-level="${id}"><b>${title}</b><span class="muted">${text}</span></button>`).join('')}</div>
+         ${again ? '' : '<p class="muted">Used CFOP Coach before? Skip this and restore your backup under Settings, Your data.</p>'}`, '', false);
+      $('.choices').onclick = e => { const id = e.target.closest('[data-level]')?.dataset.level; if (id) choose(id); };
+    } else if (step === 1) {
+      frame('What do you know already?', 'Only what you can do without looking it up. Tap a set to tick all of it, then untick what is missing.', '<div id="wknown"></div>', 'Next');
+      const buttons = $('#view').onclick; mountPicker($('#wknown'), presets, known); $('#view').onclick = buttons;
+    } else if (step === 2) {
+      const first = answer.level !== 'beginner';
+      frame('How do you like to turn?', 'Most cases have several algs. Untick what you would rather avoid, and you get one without it wherever it exists.',
+        `<div class="panel">${handsHtml}</div>
+         ${first ? `<h2>Finish first</h2><div class="seg" data-first>${[['pll', 'PLL (21 cases, saves the most early on)'], ['oll', 'OLL (57 cases)']].map(([v, l]) => `<button data-v="${v}" class="${answer.first === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+         <h2>New cases learned at once</h2><div class="choices small" data-pace>${PACE.map(([n, l, t]) => `<button class="choice ${answer.pace === n ? 'on' : ''}" data-v="${n}"><b>${l}</b><span class="muted">${t}</span></button>`).join('')}</div>`, 'Show my plan');
+      if (answer.prefs) $('.welcome').querySelectorAll('[data-pref]').forEach(x => { x.checked = answer.prefs[x.dataset.pref]; });
+      const pick = (sel, set) => { const el = $(sel); if (el) el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; set(b.dataset.v); el.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); }; };
+      pick('[data-first]', v => { answer.first = v; }); pick('[data-pace]', v => { answer.pace = +v; });
+    } else {
+      const gen2 = S.gen; program = await post('/api/program/preview', { known: [...known], prefs: { ...answer.prefs, first: answer.first } }); if (gen2 !== S.gen) return;
+      const total = program.stages.reduce((n, s) => n + s.cases.length, 0), first = program.stages[0];
+      frame(total ? 'Your plan' : 'Nothing left to learn', total ? `${total} cases in ${program.stages.length} stages. You can move any of them later.` : 'You ticked every case, so the app will just keep them fresh.',
+        first ? `<h2>First: ${esc(first.name)}</h2><div class="firsts">${first.cases.slice(0, 3).map(key => { const [p, id] = key.split(':'), c = caseOf(p, id), a = c.algs[program.algs[key]];
+          return `<div class="panel">${diagram(p, c, a, 96, 'top')}<b>${esc(keyName(key))}</b><div>${chunksHtml(a)}</div><div class="muted why">${esc(program.why[key])}</div></div>`; }).join('')}</div>
+          <h2>Then</h2><ol class="then" start="2">${program.stages.slice(1).map(s => `<li>${esc(s.name)} <span class="muted">${s.cases.length} cases</span></li>`).join('')}</ol>` : '', 'Use this plan');
+      applyFocus($('#view'));
+    }
+  }
+  draw();
+}
+
+// ---------- quiet dots ----------
+// A dot on sections a new user has never opened. No counts and no score; people who already used the app never see them.
+export function startDots() { if (store.getItem('seen') === null) store.setItem('seen', 'oll'); }
+export function markSeen(tab) {
+  const seen = store.getItem('seen');
+  if (seen !== null && !seen.split(',').includes(tab)) store.setItem('seen', `${seen},${tab}`);
+  const now = store.getItem('seen');
+  document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.classList.toggle('new', now !== null && !now.split(',').includes(b.dataset.tab)));
+}

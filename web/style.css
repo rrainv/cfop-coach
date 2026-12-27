@@ -269,11 +269,55 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 .planrow .tag:not(:empty){border:1px solid var(--line);border-radius:999px;padding:1px 6px}
 .planrow .tag.next{color:var(--fg)}
 
-/* ---------- plan builder ---------- */
-.picks{display:flex;flex-wrap:wrap;gap:6px}
+/* ---------- saying what you know, and the plan it gives ---------- */
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pick{display:grid;justify-items:center;gap:2px;padding:6px;background:var(--surface);color:var(--muted);font-size:12px;border:1px solid transparent}
 .pick[aria-pressed="true"]{border-color:var(--fg);background:var(--raised);color:var(--fg)}
 .pick[aria-pressed="false"] svg{opacity:.55}
+.presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.preset{background:var(--surface);border:1px solid var(--line);display:inline-flex;gap:8px;align-items:baseline}
+.preset small{color:var(--muted);font-size:12px}
+.preset[aria-pressed="true"]{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}.preset[aria-pressed="true"] small{color:inherit;opacity:.7}
+.preset[aria-pressed="mixed"]{border-color:var(--fg)}
+.shapes .preset{padding:3px 9px;font-size:13px}
+.known summary{cursor:pointer;padding:4px 0}
+.quick{text-align:center;padding:12px 0}.quick svg{margin:14px 0 4px}
 .hands{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
 .planrow.built{grid-template-columns:auto 64px minmax(0,1fr);cursor:default}
-.planrow .why{font-size:12px;margin-top:2px}
+.why{font-size:12px;margin-top:2px}
+
+/* ---------- first start ---------- */
+.welcoming #app{grid-template-columns:0 minmax(0,1fr)}.welcoming #tabs{visibility:hidden}
+.welcome{max-width:760px;margin:0 auto;padding-top:clamp(8px,6vh,64px)}
+.welcome h1{outline:none}
+.choices{display:grid;gap:8px;margin:18px 0}
+.choice{display:grid;gap:2px;align-content:start;text-align:left;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.choice:hover{background:var(--raised)}.choice.on{border-color:var(--fg)}
+.choices.small{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.wfoot{position:sticky;bottom:0;background:var(--bg);padding:14px 0;margin-top:20px}
+.firsts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.firsts .panel{display:grid;gap:6px;justify-items:start;align-content:start}
+.then{margin:0;padding-left:22px;line-height:1.9}
+#tabs button.new::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted);margin-left:auto}
+
+/* ---------- words, player, guides ---------- */
+.term{border-bottom:1px dotted var(--muted);cursor:help}
+.player{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.player canvas{touch-action:none;cursor:grab;flex:none}
+.pside{display:grid;gap:10px;flex:1;min-width:240px}
+.pmoves{display:flex;flex-wrap:wrap;gap:2px}
+.pmoves button{padding:2px 6px;color:var(--fg);font:14px var(--mono);border-bottom:2px solid transparent;border-radius:4px}
+.pmoves button.done{color:var(--muted)}.pmoves button.now{background:var(--raised);border-bottom-color:var(--fg)}
+.gstep{padding:20px 0;border-top:1px solid var(--line)}.gstep h2{margin:0 0 6px}.gstep p{max-width:68ch}
+.looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.look{display:grid;gap:6px;justify-items:start;align-content:start;text-align:left;background:var(--surface);padding:14px;border-radius:8px}
+.words dt{font-weight:600;margin-top:16px}.words dd{margin:2px 0 0;max-width:68ch}
+.credit{font-size:12px}#view a,.modal a{color:inherit}
+.study .player{justify-content:center;text-align:left;margin-top:12px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px;margin-bottom:12px}
+.map button{display:grid;justify-items:center;gap:3px;padding:6px 2px 4px;background:var(--surface);font-size:11px;color:var(--muted);border-bottom:3px solid var(--tile-off)}
+.map button[data-s=learning],.map button[data-s=shaky]{border-bottom-color:var(--warn)}
+.map button[data-s=comfortable],.map button[data-s=mastered]{border-bottom-color:var(--ok)}
+.map button[data-s=unseen] svg,.map button[data-s=suspended] svg{opacity:.45}
+.legend{display:flex;gap:16px;flex-wrap:wrap}.legend .dot{margin:0 6px 0 0}
+.goal{margin-bottom:12px}.goal p{margin:6px 0}
+#stickers input{width:30px}

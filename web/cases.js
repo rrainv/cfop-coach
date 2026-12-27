@@ -6,6 +6,7 @@ import { chunkAlg, triggers, triggerById } from './triggers.js';
 import { turnFace } from './practice.js';
 import { $, esc, S, caseOf, stateOf } from './core.js';
 import { openCase } from './modal.js';
+import { wordHtml } from './glossary.js';
 
 // ---------- algs / chunks ----------
 export function algsOf(stage, c, slot) {
@@ -57,6 +58,7 @@ export function tokenize(text) {
 export const pop = $('#pop');
 function popHtml(ref) {
   const [k, v] = ref.split(':');
+  if (k === 'TERM') return wordHtml(v);
   if (k === 'TRIG') { const t = triggerById(v); return t ? `<b>${esc(t.name)}</b><div class="alg">${esc(t.moves)}</div>` : ''; }
   const stage = k.toLowerCase(), c = caseOf(stage, v); if (!c) return `<span class="muted">Unknown ${esc(ref)}</span>`;
   const a = activeAlg(stage, c), st = stateOf(stage, c.id);
@@ -69,10 +71,10 @@ function showPop(el) {
   pop.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px';
   pop.style.top = (r.bottom + 6 + pop.offsetHeight > innerHeight ? r.top - pop.offsetHeight - 6 : r.bottom + 6) + 'px';
 }
-document.addEventListener('mouseover', e => { const el = e.target.closest?.('.ref'); if (el) showPop(el); });
-document.addEventListener('mouseout', e => { if (e.target.closest?.('.ref')) pop.hidden = true; });
-document.addEventListener('focusin', e => { const el = e.target.closest?.('.ref'); if (el) showPop(el); });
-document.addEventListener('focusout', e => { if (e.target.closest?.('.ref')) pop.hidden = true; });
+document.addEventListener('mouseover', e => { const el = e.target.closest?.('.ref,.term'); if (el) showPop(el); });
+document.addEventListener('mouseout', e => { if (e.target.closest?.('.ref,.term')) pop.hidden = true; });
+document.addEventListener('focusin', e => { const el = e.target.closest?.('.ref,.term'); if (el) showPop(el); });
+document.addEventListener('focusout', e => { if (e.target.closest?.('.ref,.term')) pop.hidden = true; });
 document.addEventListener('click', e => {
   const el = e.target.closest?.('.ref'); if (!el) return;
   e.stopPropagation(); pop.hidden = true;

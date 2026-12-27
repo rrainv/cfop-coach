@@ -63,12 +63,13 @@ def test_what_an_alg_asks_of_your_hands(alg, found):
 
 def test_first_puzzle_comes_first_and_every_case_says_why():
     for first in ("oll", "pll"):
-        program = builder.build(CASES, BASE, {**ANY, "first": first})
+        program = builder.build(CASES, BASE | {"oll:44", "pll:T", "pll:Y", "pll:Ua", "pll:Ub"}, {**ANY, "first": first})
         assert placed(program)[0].startswith(first)
         assert all(program["why"][k] for k in placed(program))
 
 
 def test_applying_sets_the_baseline_and_the_plan_and_can_be_removed():
+    _wipe()
     original = c.get("/api/plan").json()["stages"]
     body = {"known": sorted(BASE), "prefs": PLAIN}
     preview = c.post("/api/program/preview", json=body).json()
@@ -114,3 +115,80 @@ def test_the_reason_names_only_what_was_actually_avoided():
     case = {"group": "g", "algs": [{"alg": "M' U M", "stm": 3, "triggers": []}, {"alg": "R U R'", "stm": 3, "triggers": []}]}
     program = builder.build({"oll:1": case}, set(), PLAIN)
     assert program["why"]["oll:1"].endswith("avoids slice moves")
+
+
+def test_someone_without_two_look_gets_it_first():
+    stages = builder.build(CASES, set(), ANY)["stages"]
+    assert [s["name"] for s in stages[:3]] == ["2-look OLL: make the cross", "2-look OLL: finish the top", "2-look PLL"]
+    assert stages[0]["cases"] == ["oll:45", "oll:44", "oll:2"]
+    knows = {k for s in stages[:3] for k in s["cases"]}
+    assert not any(s["name"].startswith("2-look") for s in builder.build(CASES, knows, ANY)["stages"])
+
+
+def test_the_default_plan_is_for_anyone_and_covers_everything():
+    from app import plan
+    given = [k for _, cases in plan.DEFAULT for k in cases]
+    assert sorted(given) == sorted(CASES) and len({n for n, _ in plan.DEFAULT}) == len(plan.DEFAULT)
+    assert plan.DEFAULT[0][1] == ["oll:45", "oll:44", "oll:2"]
+
+
+def _wipe():
+    with main.con:
+        main.con.execute("DELETE FROM settings")
+        main.con.execute("DELETE FROM case_state")
+
+
+def test_an_existing_profile_keeps_the_plan_and_order_it_had():
+    from app import plan
+    _wipe()
+    order = [{"name": n, "cases": list(k)} for n, k in plan.FIRST_PLAN][::-1]
+    c.put("/api/state/oll/33", json={"status": "comfortable"})
+    with main.con:
+        main.con.execute("DELETE FROM settings")
+        main._put_setting("study_plan", order)
+    main.keep_the_plan_you_had()
+    main.keep_the_plan_you_had()                                                   # and again on the next start
+    assert [s["name"] for s in c.get("/api/plan").json()["stages"]] == [s["name"] for s in order]
+
+
+def test_a_new_profile_gets_the_neutral_plan():
+    from app import plan
+    _wipe()
+    main.keep_the_plan_you_had()
+    p = c.get("/api/plan").json()
+    assert not p["built"] and [s["name"] for s in p["stages"]] == [n for n, _ in plan.DEFAULT]
+
+
+def test_building_again_can_be_undone_with_your_order_intact():
+    _wipe()
+    first = c.post("/api/program", json={"known": sorted(BASE), "prefs": ANY}).json()["stages"]
+    mine = c.put("/api/plan", json={"stages": first[::-1]}).json()["stages"]
+    assert c.post("/api/program", json={"known": sorted(BASE), "prefs": PLAIN}).json()["previous"]
+    assert c.delete("/api/program").json()["stages"] == mine
+
+
+def test_the_welcome_is_only_for_an_empty_profile():
+    _wipe()
+    assert c.get("/api/welcome").json()["needed"]
+    c.post("/api/program", json={"known": [], "prefs": ANY})
+    assert not c.get("/api/welcome").json()["needed"]                              # a plan was chosen, even knowing nothing
+    _wipe()
+    c.put("/api/state/pll/T", json={"status": "learning"})
+    assert not c.get("/api/welcome").json()["needed"]                              # someone who already uses the app
+
+
+def test_a_plan_can_be_given_to_a_friend_without_your_progress():
+    _wipe()
+    c.post("/api/program", json={"known": sorted(BASE), "prefs": ANY})
+    c.put("/api/state/oll/1", json={"active_alg": 1})
+    sent = c.get("/api/plan/file").json()
+    assert set(sent) == {"format", "version", "stages", "algs"} and sent["algs"]["oll:1"] == CASES["oll:1"]["algs"][1]["alg"]
+    _wipe()
+    c.put("/api/state/oll/3", json={"status": "comfortable"})
+    got = c.post("/api/plan/file", json=sent).json()
+    assert [s["name"] for s in got["stages"]] == [s["name"] for s in sent["stages"]]
+    state = c.get("/api/state").json()
+    assert state["oll:1"]["active_alg"] == 1 and state["oll:3"]["status"] == "comfortable"
+    for bad in ({}, {"format": "cfop-coach-plan", "stages": []}, {**sent, "stages": [{"name": "x", "cases": ["oll:999"]}]},
+                {**sent, "stages": sent["stages"] * 2}, {**sent, "algs": []}):
+        assert c.post("/api/plan/file", json=bad).status_code == 422, bad

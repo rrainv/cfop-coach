@@ -12,6 +12,16 @@ for key, case in CASES.items():
         c.put(f"/api/state/oll/{case['id']}", json={"status": "comfortable"})
 
 
+def use_first_plan():
+    """These tests were written against the plan of 0.7: PLL first, then named OLL stages, with some cases left out."""
+    import app.main as main
+    with main.con:
+        main._put_setting("study_program", [{"name": n, "cases": k} for n, k in main.plan_mod.FIRST_PLAN])
+
+
+use_first_plan()
+
+
 def kinds():
     return {(i["stage"], i["case_id"]): i["kind"] for i in c.get("/api/session").json()}
 
@@ -245,7 +255,7 @@ def _plan():
     return c.get("/api/plan").json()["stages"]
 
 
-def test_the_default_plan_starts_with_pll_then_easy_wide_sunes():
+def test_a_built_plan_sets_stage_and_rank():
     stages = _plan()
     assert [s["name"] for s in stages][:2] == ["Finish PLL", "Sunes and wide moves"] and stages[1]["cases"][0] == "oll:7"
     states = c.get("/api/state").json()

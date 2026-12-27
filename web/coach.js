@@ -6,6 +6,7 @@ import { chunksHtml, applyFocus } from './cases.js';
 import { label } from './browse.js';
 import { switchTab } from './app.js';
 import { startDrill } from './practice-screens.js';
+import { keyName } from './picker.js';
 
 const CONFIDENCE = { none: 'not measured', rough: 'rough, under 5 tries', measured: '' };
 const WHAT = { cross: 'Solve only the cross.', f2l: 'Solve the front-right pair.', oll: 'Orient the last layer.', pll: 'Permute the last layer and line it up.' };
@@ -26,9 +27,16 @@ export async function renderCoach() {
   const lesson = learn.lessons.find(l => l.id === learn.next);
   if (gen !== S.gen) return;
   const measured = p.skills.some(s => s.confidence !== 'none'), worst = [...p.skills].filter(s => s.cost).sort((a, b) => b.cost - a.cost)[0];
-  const cases = review.filter(i => i.stage !== 'cross');
-  $('#view').innerHTML = `<div class="page">${head('Today', measured ? '<button id="check">Run check-up</button><button class="primary" id="train">Start session</button>' : '<button class="primary" id="check">Start check-up</button>')}
-    <p>${p.current ? `Your recent solves are around <b>${p.current} s</b>. Next goal: <b>sub-${p.goal}</b>.` : `No solve times yet, so targets assume a ${p.goal} s goal.`}
+  const cases = review.filter(i => i.stage !== 'cross'), fresh = cases.filter(i => i.kind === 'new'), level = store.getItem('level');
+  // someone who just set up starts with a guide or their first cases; measuring makes sense once there is something to measure
+  const guide = { new: ['guide:first-solve', 'Your first solve', 'The whole cube, step by step.'], beginner: ['guide:two-look', '2-look last layer', 'What to look for, and the 16 algs in one place.'] }[level];
+  const starting = !measured && !Object.values(S.user).some(s => s.reps) && (guide || fresh.length);
+  const first = !starting ? '' : `<div class="panel first"><h3 style="margin-top:0">Start here</h3>
+    ${guide ? `<p><b>${guide[1]}</b><br><span class="muted">${guide[2]}</span></p>` : ''}
+    ${level !== 'new' && fresh.length ? `<p><b>Your first cases: ${fresh.map(i => esc(keyName(`${i.stage}:${i.case_id}`))).join(', ')}</b><br><span class="muted">You see the alg first and try it on your cube as often as you like. Then you are timed.</span></p>` : ''}
+    <p class="row">${level !== 'new' && fresh.length ? '<button class="primary" id="firstcases">Learn them now</button>' : ''}${guide ? `<button ${level === 'new' ? 'class="primary"' : ''} id="firstguide">Open the guide</button>` : ''}</p></div>`;
+  $('#view').innerHTML = `<div class="page">${head('Today', measured ? '<button id="check">Run check-up</button><button class="primary" id="train">Start session</button>' : `<button ${starting ? '' : 'class="primary"'} id="check">Start check-up</button>`)}
+    ${first}<p>${p.current ? `Your recent solves are around <b>${p.current} s</b>. Next goal: <b>sub-${p.goal}</b>.` : `No solve times yet, so targets assume a ${p.goal} s goal.`}
     ${measured ? (worst ? `Most time to gain: <b>${worst.name}</b>.` : 'Every measured skill is on target.') : ''}</p>
     ${measured ? skillRows(p) : `<div class="panel"><p>The check-up measures your cross, pairs, OLL and PLL separately, so practice can go where the time is. It takes about 15 minutes with your cube, and you can stop at any point; what you have done is kept.</p></div>`}
     ${lesson ? `<h3>Next lesson</h3><div class="session-item"><b>${esc(lesson.title)}</b><span class="muted">${lesson.done} of ${lesson.total} cases solved</span><div class="grow"></div><button id="lesson">Open lesson</button></div>` : ''}
@@ -36,10 +44,12 @@ export async function renderCoach() {
     <h3>Study plan</h3>
     <p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
     <h3>Case reviews without a cube</h3>
-    <p class="muted">${today.reviews_today} of ${today.goal} reviews done today. ${today.streak}-day streak. ${cases.length ? `${cases.length} cases are waiting.` : 'Nothing is waiting.'}</p>
+    <p class="muted">${today.reviews_today} of ${today.goal} reviews done today. You practised on ${today.days_of_7} of the last 7 days. ${cases.length ? `${cases.length} cases are waiting.` : 'Nothing is waiting.'}</p>
     <p><button id="screen" ${cases.length ? '' : 'disabled'}>Review on screen</button>
     <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label></p></div>`;
   $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
+  $('#firstcases')?.addEventListener('click', () => startDrill(fresh));
+  $('#firstguide')?.addEventListener('click', () => switchTab('lessons', guide[0]));
   $('#toplan').onclick = () => switchTab('plan');
   $('#screen').onclick = () => startDrill(cases);
   if (lesson) $('#lesson').onclick = () => switchTab('lessons', lesson.id);

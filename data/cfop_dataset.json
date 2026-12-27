@@ -3,8 +3,8 @@
  "verified_by": "pipeline.cube exact 3D simulator",
  "sources": {
   "oll": "oll_dataset_57_v4.json",
-  "pll": "speedcubedb.com/a/3x3/PLL (personal local use)",
-  "f2l": "speedcubedb.com/a/3x3/F2L (personal local use)"
+  "pll": "speedcubedb.com/a/3x3/PLL",
+  "f2l": "speedcubedb.com/a/3x3/F2L"
  },
  "batches": {
   "Baseline": [

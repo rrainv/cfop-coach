@@ -1,8 +1,30 @@
-"""The study order: stages of cases, learned top to bottom. The default was built around chunks that stick (sunes and
-wide moves, triggers inside wraps, openings of known PLLs); every stage and case can be moved."""
+"""The study order: stages of cases, learned top to bottom. Every stage and case can be moved."""
 from __future__ import annotations
 
-_OLL = [
+# For someone who starts from nothing: 2-look first, then families of cases that share a technique, easiest first
+# (what app/builder.py gives with nothing ticked, written out so that an update never reshuffles it).
+DEFAULT = [
+    ("2-look OLL: make the cross", ["oll:45", "oll:44", "oll:2"]),
+    ("2-look OLL: finish the top", ["oll:27", "oll:26", "oll:21", "oll:23", "oll:24", "oll:25", "oll:22"]),
+    ("2-look PLL", ["pll:T", "pll:Y", "pll:Ua", "pll:Ub", "pll:H", "pll:Z"]),
+    ("PLL: A and E", ["pll:Aa", "pll:Ab", "pll:E"]),
+    ("PLL: Neighbours swap (T, J, R, F)", ["pll:Ja", "pll:Jb", "pll:Rb", "pll:Ra", "pll:F"]),
+    ("PLL: G perms", ["pll:Ga", "pll:Gb", "pll:Gc", "pll:Gd"]),
+    ("PLL: Diagonal swaps (Y, V, N)", ["pll:V", "pll:Nb", "pll:Na"]),
+    ("OLL: R, U and F only", ["oll:39", "oll:35", "oll:52", "oll:43"]),
+    ("OLL: M slices", ["oll:57", "oll:18", "oll:15"]),
+    ("OLL: Sunes", ["oll:41", "oll:50", "oll:7", "oll:11", "oll:6"]),
+    ("OLL: Sexy move and inserts", ["oll:40", "oll:34", "oll:9", "oll:31", "oll:36"]),
+    ("OLL: Sledgehammers (1)", ["oll:29", "oll:46", "oll:19", "oll:17", "oll:1", "oll:10"]),
+    ("OLL: Sledgehammers (2)", ["oll:55", "oll:49", "oll:47", "oll:8", "oll:33", "oll:38"]),
+    ("OLL: Wide moves (1)", ["oll:28", "oll:20", "oll:16", "oll:14"]),
+    ("OLL: Wide moves (2)", ["oll:56", "oll:53", "oll:54", "oll:5"]),
+    ("OLL: Wraps with F, f or S (1)", ["oll:30", "oll:42", "oll:3", "oll:4", "oll:37"]),
+    ("OLL: Wraps with F, f or S (2)", ["oll:13", "oll:51", "oll:32", "oll:48", "oll:12"]),
+]
+
+# The plan versions up to 0.7 gave everyone. It was made for one person; profiles that had it keep it.
+FIRST_PLAN = [("Finish PLL", ["pll:Gc", "pll:Nb", "pll:Gd", "pll:Ga", "pll:Gb", "pll:E"])] + [(name, [f"oll:{i}" for i in ids]) for name, ids in [
     ("Sunes and wide moves", [7, 6, 8, 5, 11, 35]),
     ("Sexy inside wraps", [40, 31, 3, 4, 12, 43]),
     ("S and F wraps", [29, 30, 20, 10, 42, 41]),
@@ -10,9 +32,7 @@ _OLL = [
     ("Small L shapes", [48, 50, 47, 49, 53, 54]),
     ("Dots, 39 and 14", [1, 19, 39, 14, 18, 17]),
     ("Lines and r sandwiches", [52, 16, 56, 15, 55]),
-]
-DEFAULT = [("Finish PLL", [f"pll:{c}" for c in ("Gc", "Nb", "Gd", "Ga", "Gb", "E")])] + \
-          [(name, [f"oll:{i}" for i in ids]) for name, ids in _OLL]
+]]
 
 
 def _plannable(key: str) -> bool:

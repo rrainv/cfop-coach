@@ -171,8 +171,8 @@ def main() -> None:
     assert sum(Fraction(c["prob"]) for c in pll) == Fraction(71, 72)
     assert len(f2l) == 41
     data = {"schema_version": "5.0", "verified_by": "pipeline.cube exact 3D simulator",
-            "sources": {"oll": "oll_dataset_57_v4.json", "pll": "speedcubedb.com/a/3x3/PLL (personal local use)",
-                        "f2l": "speedcubedb.com/a/3x3/F2L (personal local use)"},
+            "sources": {"oll": "oll_dataset_57_v4.json", "pll": "speedcubedb.com/a/3x3/PLL",
+                        "f2l": "speedcubedb.com/a/3x3/F2L"},
             "batches": seed["batches"], "group_guides": seed["group_guides"],
             "stages": {"oll": oll, "pll": pll, "f2l": f2l}}
     Path(a.out).write_text(json.dumps(data, indent=1), "utf-8")

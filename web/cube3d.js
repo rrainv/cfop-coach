@@ -1,0 +1,135 @@
+// A cube you can watch: plays an alg move by move. The turning is a copy of the simulator that checks the algs
+// (pipeline/cube.py), and tests/test_player.py holds the two against each other for every alg in the app.
+import { esc } from './html.js';
+
+// axis, the layers that turn, and the direction (1 = the way R, U and F go)
+const ALL = [-1, 0, 1];
+const MOVES = { R: [0, [1], 1], L: [0, [-1], -1], U: [1, [1], 1], D: [1, [-1], -1], F: [2, [1], 1], B: [2, [-1], -1],
+  r: [0, [0, 1], 1], l: [0, [-1, 0], -1], u: [1, [0, 1], 1], d: [1, [-1, 0], -1], f: [2, [0, 1], 1], b: [2, [-1, 0], -1],
+  M: [0, [0], -1], E: [1, [0], -1], S: [2, [0], 1], x: [0, ALL, 1], y: [1, ALL, 1], z: [2, ALL, 1] };
+const quarter = [v => [v[0], v[2], -v[1]], v => [-v[2], v[1], v[0]], v => [v[1], -v[0], v[2]]];
+
+export function parse(alg) {
+  return [...String(alg).replace(/[()[\]]/g, ' ').matchAll(/([RLUDFBMESxyzrludfb])(w)?(2'|2|3|')?/g)]
+    .map(([, m, w, k = '']) => (w ? m.toLowerCase() : m) + (k === "2'" ? '2' : k === '3' ? "'" : k));
+}
+const FACES = [[[0, 1, 0], 'Y'], [[0, -1, 0], 'W'], [[0, 0, 1], 'G'], [[0, 0, -1], 'B'], [[1, 0, 0], 'O'], [[-1, 0, 0], 'R']];
+export function solved() {
+  const out = [];
+  for (const [n, c] of FACES) for (const x of ALL) for (const y of ALL) for (const z of ALL)
+    if (x * n[0] + y * n[1] + z * n[2] === 1) out.push([[x, y, z], n, c]);
+  return out;
+}
+export function turn(stickers, token) {
+  const [axis, layers, dir] = MOVES[token[0]], times = token[1] === '2' ? 2 : (token[1] === "'") === (dir === 1) ? 3 : 1;
+  const go = v => { for (let i = 0; i < times; i++) v = quarter[axis](v); return v; };
+  return stickers.map(s => layers.includes(s[0][axis]) ? [go(s[0]), go(s[1]), s[2]] : s);
+}
+export const apply = (stickers, alg) => parse(alg).reduce(turn, stickers);
+export const faceOf = (stickers, n) => stickers.filter(s => String(s[1]) === String(n));
+/** One colour per face: solved, however the cube is held. */
+export const isSolved = stickers => FACES.every(([n]) => new Set(faceOf(stickers, n).map(s => s[2])).size === 1);
+
+/** What a player needs to show an alg solving its case: the state it starts from, and the moves to the end. */
+export function playback(setup, alg) {
+  const begin = [setup, alg.pre_auf].filter(Boolean).join(' ');
+  if (!alg.post_auf) return { setup: begin, alg: alg.alg };
+  // the last top turn is meant with yellow up, but some algs leave the cube tilted: turn the face yellow is on
+  const top = apply(apply(solved(), begin), alg.alg).find(s => s[2] === 'Y' && String(s[0]) === String(s[1]))[1];
+  const face = { '0,1,0': 'U', '0,-1,0': 'D', '0,0,1': 'F', '0,0,-1': 'B', '1,0,0': 'R', '-1,0,0': 'L' }[top];
+  return { setup: begin, alg: `${alg.alg} ${face}${alg.post_auf.slice(1)}` };
+}
+
+// ---------- drawing ----------
+const SQUARE = { 0: [[0, -1, -1], [0, 1, -1], [0, 1, 1], [0, -1, 1]], 1: [[-1, 0, -1], [-1, 0, 1], [1, 0, 1], [1, 0, -1]], 2: [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]] };
+function spin(v, axis, angle) {
+  const c = Math.cos(angle), s = Math.sin(angle), [x, y, z] = v;
+  return axis === 0 ? [x, y * c - z * s, y * s + z * c] : axis === 1 ? [x * c + z * s, y, z * c - x * s] : [x * c - y * s, x * s + y * c, z];
+}
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+function draw(canvas, stickers, cam, moving) {
+  const css = getComputedStyle(document.documentElement), colour = c => css.getPropertyValue(`--c-${c}`).trim();
+  const size = canvas.clientWidth || 220, ratio = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(size * ratio)) canvas.width = canvas.height = Math.round(size * ratio);
+  const g = canvas.getContext('2d');
+  g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size);
+  const { yaw: a, tilt: e } = cam;
+  const right = [Math.cos(a), 0, -Math.sin(a)], eye = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+  const up = [-Math.sin(a) * Math.sin(e), Math.cos(e), -Math.cos(a) * Math.sin(e)];
+  const at = v => { const k = 14 / (14 - dot(v, eye)); return [size / 2 + dot(v, right) * k * size / 5.9, size / 2 - dot(v, up) * k * size / 5.9]; };
+  const painted = new Map(stickers.map(s => [`${s[0]}|${s[1]}`, s[2]])), quads = [];
+  for (const x of ALL) for (const y of ALL) for (const z of ALL) {
+    const p = [x, y, z], turning = moving && moving.layers.includes(p[moving.axis]);
+    const place = v => turning ? spin(v, moving.axis, moving.angle) : v;
+    for (const [n] of FACES) {
+      const axis = n.findIndex(Boolean), c = painted.get(`${p}|${n}`), normal = place(n);
+      if (!c && !moving) continue;                       // inner faces only show while a layer turns
+      const mid = place(p.map((q, i) => q + n[i] / 2));
+      if (dot(normal, eye) - dot(normal, mid) / 14 <= 0.001) continue;
+      const corner = r => SQUARE[axis].map(q => at(place(p.map((k, i) => k + n[i] / 2 + q[i] * r))));
+      quads.push([dot(mid, eye), corner(.5), c && corner(.43), c]);
+    }
+  }
+  const path = pts => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); };
+  g.lineJoin = 'round';
+  for (const [, body, face, c] of quads.sort((m, n) => m[0] - n[0])) {
+    g.fillStyle = g.strokeStyle = '#111113'; g.lineWidth = 1; path(body); g.fill(); g.stroke();
+    if (c) { g.fillStyle = colour(c); path(face); g.fill(); }
+  }
+}
+
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SPEEDS = [['900', 'Slow'], ['420', 'Normal'], ['190', 'Fast']];
+let speed = '900';                                       // kept while the app is open
+
+/** Puts a player in `host`: the cube after `setup`, then `alg` one move at a time. Drag the cube to look around it. */
+export function mountPlayer(host, { setup = '', alg, size = 220, note = '' }) {
+  const moves = parse(alg), start = apply(solved(), setup), states = moves.reduce((all, m) => [...all, turn(all[all.length - 1], m)], [start]);
+  host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="Cube"></canvas>
+    <div class="pside"><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
+      <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">‹ Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next ›</button>
+      <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
+  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: Math.PI / 5, tilt: .52 };
+  let at = 0, frame = 0, playing = false;
+  const show = moving => {
+    draw(canvas, states[at], cam, moving);
+    host.querySelectorAll('[data-at]').forEach((b, i) => { b.classList.toggle('done', i < at); b.classList.toggle('now', !!moving && i === moving.index); });
+    play.textContent = playing ? 'Pause' : at === moves.length ? 'Play again' : 'Play';
+  };
+  const stop = () => { playing = false; cancelAnimationFrame(frame); };
+  const go = (to, then) => {                              // animate one move, forwards or backwards
+    cancelAnimationFrame(frame);
+    const index = Math.min(at, to), m = moves[index];
+    if (still() || !m) { at = to; show(); if (then) frame = setTimeout(then, +speed); return; }
+    const [axis, layers, dir] = MOVES[m[0]], turns = m[1] === '2' ? 2 : 1, way = (m[1] === "'" ? 1 : -1) * dir * (to > at ? 1 : -1);
+    const time = Math.min(+speed * .75, 520) * (turns === 2 ? 1.4 : 1), t0 = performance.now();
+    const step = now => {
+      if (!canvas.isConnected) return stop();
+      const t = Math.min(1, (now - t0) / time), eased = t * t * (3 - 2 * t);
+      if (t < 1) { show({ axis, layers, angle: way * turns * Math.PI / 2 * eased, index }); frame = requestAnimationFrame(step); return; }
+      at = to; show(); then?.();
+    };
+    frame = requestAnimationFrame(step);
+  };
+  const run = () => { if (!playing || at >= moves.length) { stop(); return show(); } go(at + 1, () => setTimeout(() => playing && canvas.isConnected && run(), +speed * .25)); };
+  host.onclick = e => {
+    const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
+    if (b.dataset.at) { stop(); at = +b.dataset.at; return show(); }
+    const what = b.dataset.do, was = playing;
+    stop();
+    if (what === 'start') { at = 0; show(); }
+    else if (what === 'back') at ? go(at - 1) : show();
+    else if (what === 'next') at < moves.length ? go(at + 1) : show();
+    else if (what === 'play') { if (was) return show(); if (at === moves.length) at = 0; playing = true; run(); }
+  };
+  host.querySelector('select').onchange = e => { speed = e.target.value; };
+  canvas.onpointerdown = e => {
+    canvas.setPointerCapture(e.pointerId); let [x, y] = [e.clientX, e.clientY];
+    canvas.onpointermove = m => { cam.yaw -= (m.clientX - x) / 90; cam.tilt = Math.max(-1.3, Math.min(1.3, cam.tilt + (m.clientY - y) / 90)); [x, y] = [m.clientX, m.clientY]; if (!playing) show(); };
+    canvas.onpointerup = canvas.onpointercancel = () => { canvas.onpointermove = null; };
+  };
+  show();
+  return { play: () => { playing = true; run(); } };
+}

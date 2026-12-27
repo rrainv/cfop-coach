@@ -7,6 +7,9 @@ import { $, esc, api, put, post, STATUSES, S, caseOf, stateOf, toast } from './c
 import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, setupOf, turnOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, clues } from './cases.js';
 import { label, renderGrid, copyText, refresh } from './browse.js';
 import { startDrill } from './practice-screens.js';
+import { mountPlayer, playback } from './cube3d.js';
+import { term } from './glossary.js';
+import { mountForget, cueOf } from './forget.js';
 
 // ---------- modal ----------
 export const modal = $('#modal'), box = $('.modal-box', modal);
@@ -22,21 +25,23 @@ function renderModal() {
   box.innerHTML = `<div class="nav-arrows"><button class="ghost sm" id="mprev" title="Previous case (left arrow)">‹ Previous</button><button class="ghost sm" id="mnext" title="Next case (right arrow)">Next ›</button>${CLOSE}</div>
     ${prev ? `<span class="crumb" id="back">← Back to ${prev[0].toUpperCase()} ${esc(prev[1])}</span>` : ''}
     <h2>${stage.toUpperCase()} ${esc(c.id)} <span class="muted" style="font-size:13px">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span> <span class="st st-${st.status}">${st.status}</span></h2>
-    <div class="panel setupbar"><span class="muted">Setup</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="sm" id="msetup">Copy</button></div>
+    <div class="panel setupbar"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="sm" id="msetup">Copy</button></div>
     <div class="row">
       <div class="panel center"><div class="row center">${diagram(stage, c, act, 150, 'top')}${diagram(stage, c, act, 150, '3d')}</div><div class="muted" style="font-size:12px">At your active alg's angle${stage === 'f2l' ? '' : '. 3D looks from the most telling corner'}</div></div>
       <div style="flex:1;min-width:280px"><dl class="recog panel">
-        <dt>What to look for</dt><dd>${clues(rec.spot)}</dd><dt>Tell it apart</dt><dd>${tokenize(rec.apart)}</dd><dt>How to hold it</dt><dd>${tokenize(rec.hold)}</dd>${rec.note ? `<dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd>` : ''}</dl>
+        <dt>What to look for</dt><dd>${clues(rec.spot)}</dd><dt>Tell it apart</dt><dd>${tokenize(rec.apart)}</dd><dt>How to hold it</dt><dd>${tokenize(rec.hold)}</dd>${cueOf(stage, id) ? `<dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd>` : ''}${rec.note ? `<dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd>` : ''}</dl>
         <div class="row" style="margin-top:6px"><label>Status <select id="mst">${STATUSES.map(s => `<option ${s === st.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
         <label>Comfort <select id="mcf">${[1, 2, 3, 4, 5].map(n => `<option ${n === st.comfort ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <button id="mdrill">Drill</button><a class="muted" href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB ↗</a></div></div></div>
+        <button id="mdrill">Drill</button><button id="mforget">I keep forgetting this</button><a class="muted" href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB ↗</a></div></div></div>
+    <div id="forget"></div>
     <div class="muted" style="margin-top:12px">Your times (last ${(st.telemetry.total_ms || []).length}): ${spark(st.telemetry.total_ms)} · recog ${spark(st.telemetry.recog_ms)}</div>
     <h3>Algorithms (${algs.length})${stage === 'f2l' ? ` <span class="muted">for the ${SLOTS.find(x => x[0] === slotOf(c))[1].toLowerCase()} slot</span>` : ''}</h3>
     ${algs.map((a, i) => `<div class="algrow ${i === use ? 'active' : ''}">
       <button data-use="${i}">${i === use ? '✓ Active' : 'Use'}</button><div style="flex:1">${chunksHtml(a)}</div>
-      <span class="meta">${a.stm} STM${turnOf(stage, c, a) ? ' · pre ' + turnOf(stage, c, a) : ''}${a.custom ? ' · custom' : ''}${(a.slice_equivalents || []).length ? ' · ≡ ' + esc(a.slice_equivalents[0]) : ''}</span>
-      <button class="ghost" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button data-copy="${i}">Copy</button></div>`).join('')}
-    <div id="painter"></div>
+      <span class="meta">${a.stm} ${term('stm')}${turnOf(stage, c, a) ? ` · ${term('preauf', 'pre')} ${turnOf(stage, c, a)}` : ''}${a.custom ? ' · custom' : ''}${(a.slice_equivalents || []).length ? ' · ≡ ' + esc(a.slice_equivalents[0]) : ''}</span>
+      <button data-watch="${i}">Watch</button><button class="ghost" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button data-copy="${i}">Copy</button></div>`).join('')}
+    <div id="painter"></div><div id="watch" class="panel" hidden></div>
+    <p class="muted credit">${stage === 'oll' ? 'More algs, videos and votes for this case on' : 'Algs and their order from'} <a href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB</a>. Every alg here is checked by this app's own cube simulator.</p>
     <div class="row" style="margin-top:8px"><input id="newalg" placeholder="Add your own alg, for example R U R' U R U2 R'" style="flex:1;min-width:220px"><button id="addalg">Add</button></div>
     <div class="preview" id="algprev"></div><div class="bad" id="algmsg"></div>
 `;
@@ -56,6 +61,12 @@ function renderModal() {
     const host = $('#painter'); b.closest('.algrow').after(host);
     mountPainter(host, algs[+b.dataset.paint].alg, () => { renderModal(); if ($('#grid')) renderGrid(); toast('Trigger saved'); }); appear(host);
   });
+  box.querySelectorAll('[data-watch]').forEach(b => b.onclick = () => {
+    const host = $('#watch'), a = algs[+b.dataset.watch]; b.closest('.algrow').after(host); host.hidden = false;
+    const start = stage === 'oll' ? c.fixed_setup : stage === 'f2l' ? c.slots[slotOf(c)].setup : c.fixed_setup;
+    mountPlayer(host, { ...playback(start, a), size: 220 }).play(); appear(host);
+  });
+  $('#mforget').onclick = () => mountForget($('#forget'), stage, c, async change => { if (change) { S.user = await api('/api/state'); refresh(); } renderModal(); });
   box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(algs[+b.dataset.copy].alg, b));
   $('#newalg').oninput = e => { $('#algprev').innerHTML = chunksHtml({ alg: e.target.value }); $('#algmsg').textContent = ''; };
   $('#addalg').onclick = async () => {

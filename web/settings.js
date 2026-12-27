@@ -7,6 +7,8 @@ import { $, esc, api, put, post, S, cancelTimers, head, toast } from './core.js'
 import { setView } from './cases.js';
 import { label } from './browse.js';
 import { applySimple, switchTab } from './app.js';
+import { renderWelcome } from './welcome.js';
+import { PALETTES, FACE_NAMES, coloursNow, setColours } from './colours.js';
 
 // ---------- Settings ----------
 const SETTING_SECTIONS = [
@@ -23,23 +25,33 @@ export async function renderSettings(jump) {
   const theme = document.documentElement.dataset.theme;
   $('#view').innerHTML = `<div class="page">${head('Settings')}
     ${section('Appearance', 'Theme and how cases are drawn.', `<div class="field">Theme<div class="seg" data-seg="theme">${['dark', 'light'].map(t => `<button data-v="${t}" class="${t === theme ? 'on' : ''}">${label(t)}</button>`).join('')}</div></div>
-      ${['oll', 'pll', 'f2l'].map(st => `<div class="field">${st.toUpperCase()} diagrams<div class="seg" data-seg="${st}">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.views[st] ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')}`)}
+      ${['oll', 'pll', 'f2l'].map(st => `<div class="field">${st.toUpperCase()} diagrams<div class="seg" data-seg="${st}">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.views[st] ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')}
+      <div class="field"><span>Cube colours<small>Colour-blind friendly keeps all six apart for the common kinds of colour blindness</small></span><div class="seg" data-seg="palette">${Object.entries(PALETTES).map(([k, p]) => `<button data-v="${k}">${p.name}</button>`).join('')}</div></div>
+      <div class="field"><span>Or match your own stickers</span><span class="row" id="stickers">${FACE_NAMES.map(([k, n]) => `<input type="color" data-face="${k}" aria-label="${n}" title="${n}">`).join('')}</span></div>`)}
+    ${section('Getting started', 'What you know and how you turn.', `<div class="field"><span>Set up again<small>Answer the first questions once more and get a new plan. Times and reviews stay.</small></span><button id="setupagain">Set up again</button></div>`)}
     ${SETTING_SECTIONS.map(([t, n, fields]) => section(t, n, fields.map(f => fieldHtml(cfg, f)).join(''))).join('')}
     ${section('Triggers', 'Move groups that are highlighted in every alg, including your own. The longest match wins.', `<div id="trows">${triggers().map(triggerRow).join('')}</div>
       <div class="row" style="margin-top:10px"><button id="tadd">Add trigger</button><button class="primary" id="tsave">Save triggers</button><div class="grow"></div><button class="ghost" id="treset">Restore built-in triggers</button></div><p class="bad" id="terr"></p>
       <h3>Or paint one from an alg</h3><input id="pfrom" class="mv" style="width:100%" placeholder="Paste or type an alg, for example R U R' U R U2 R'"><div id="spainter"></div>`, 'triggers')}
-    ${section('Updates', 'New versions come from your GitHub releases.', `<div class="field"><span id="upstate">Version <b id="upver"></b><small id="upmsg"></small></span>
+    ${section('Updates', 'New versions come from the project page on GitHub.', `<div class="field"><span id="upstate">Version <b id="upver"></b><small id="upmsg"></small></span>
       <span class="row"><button id="upcheck">Check for updates</button><button class="primary" id="upgo" hidden></button></span></div>${fieldHtml(cfg, UPDATE_FIELD)}`, 'updates')}
     ${section('Your data', 'Everything is stored on this computer.', `<div class="field"><span>Backup<small>Progress, solves and triggers in one file</small></span><button id="export">Download</button></div>
       <div class="field"><span>Import<small>A backup from this app, or from the v4 trainer</small></span><button id="import">Choose file</button><input type="file" id="importFile" accept=".json" hidden></div>`)}
+    ${section('About', 'Where things come from.', `<p>The PLL and F2L algs, and the order they are listed in, come from <a href="https://speedcubedb.com" target="_blank" rel="noopener">SpeedCubeDB</a>. Every case links to its page there, where you find more algs, videos and votes. Thank you to the people who run it and to everyone who submits algs.</p>
+      <p class="muted">This app is not affiliated with SpeedCubeDB. Every alg is checked again by the app's own cube simulator, so mistakes in what is shown here are ours. Scrambles use Herbert Kociemba's two-phase method. The app is free software under GPL-3.0.</p>`, 'about')}
   </div>`;
   $('#view').onchange = async e => { const k = e.target.dataset.k; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.dataset.t === 'int' ? parseInt(e.target.value) : parseFloat(e.target.value);
     try { S.settings = await put('/api/settings', { [k]: v }); applySimple(); toast('Saved'); } catch (err) { toast(err.message); } };
   $('#view').querySelectorAll('[data-seg]').forEach(seg => seg.onclick = e => {
     const v = e.target.dataset.v; if (!v) return;
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-    if (seg.dataset.seg === 'theme') { document.documentElement.dataset.theme = v; store.setItem('theme', v); } else setView(seg.dataset.seg, v);
+    if (seg.dataset.seg === 'palette') { setColours(PALETTES[v].colours); paintColours(); } else if (seg.dataset.seg === 'theme') { document.documentElement.dataset.theme = v; store.setItem('theme', v); } else setView(seg.dataset.seg, v);
   });
+  const paintColours = () => { const now = coloursNow(); document.querySelectorAll('#stickers input').forEach(i => { i.value = now[i.dataset.face]; });
+    document.querySelectorAll('[data-seg=palette] button').forEach(b => b.classList.toggle('on', JSON.stringify(PALETTES[b.dataset.v].colours) === JSON.stringify(now))); };
+  paintColours();
+  $('#stickers').oninput = e => { setColours({ ...coloursNow(), [e.target.dataset.face]: e.target.value }); paintColours(); };
+  $('#setupagain').onclick = () => renderWelcome(true);
   $('#trows').onclick = e => { if (e.target.dataset.remove !== undefined) e.target.closest('.trow').remove(); };
   $('#tadd').onclick = () => { $('#trows').insertAdjacentHTML('beforeend', triggerRow({ id: '', name: '', moves: '', color: '#8ab4a8' })); $('#trows').lastElementChild.querySelector('.nm').focus(); };
   const saved = (list, msg) => { setTriggers(list); S.focus.clear(); $('#trows').innerHTML = list.map(triggerRow).join(''); $('#terr').textContent = ''; toast(msg); };

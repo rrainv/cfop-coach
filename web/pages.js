@@ -11,18 +11,20 @@ import { label, setStatus } from './browse.js';
 import { openCase, openCompare } from './modal.js';
 import { startQuiz, startDrill } from './practice-screens.js';
 import { bldScrambleUrl, mountConditions } from './bld.js';
+import { weekHtml, mapHtml } from './progress.js';
 
 export async function renderStats() {
   const gen = S.gen; $('#view').innerHTML = head('Statistics');
-  const s = await api('/api/stats');
+  const [s, { week }] = await Promise.all([api('/api/stats'), api('/api/progress')]);
   if (gen !== S.gen) return;
-  $('#view').innerHTML = `${head('Statistics')}<h3>Solve history</h3><div id="hist"></div><h3>Expected time per solve</h3><table class="table"><tr><th>E[T] OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>E[T] PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
-    <p class="muted">Computed from exact case probabilities (216 / 72 states), your logged times, and the 4.0 s / 4.5 s two-look fallback for unlearned cases.</p>
-    <h3>Confusion pairs</h3><div id="conf" class="muted">loading…</div>
-    <h3>Highest-ROI actions</h3><table class="table"><tr><th>Case</th><th>Gain / solve</th><th>Priority</th></tr>
+  $('#view').innerHTML = `${head('Statistics')}${weekHtml(week)}${mapHtml()}<h3>Solve history</h3><div id="hist"></div><h3>Your last layer, on average</h3><table class="table"><tr><th>OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
+    <p class="muted">An estimate: how often each case comes up, times how long it takes you. Cases you have no times for count with the targets and two-look times from Settings.</p>
+    <h3>Cases you mix up</h3><div id="conf" class="muted">loading…</div>
+    <h3>Where learning saves the most</h3><table class="table"><tr><th>Case</th><th>Saved per solve</th><th>Weight</th></tr>
     ${s.top_roi.map(r => `<tr><td><span class="ref" tabindex="0" data-ref="${r.stage.toUpperCase()}:${esc(r.case_id)}">${r.stage.toUpperCase()} ${esc(r.case_id)}</span></td><td>−${r.gain_ms} ms</td><td>${r.priority}</td></tr>`).join('')}</table>`;
   renderHistory($('#hist'));
-  api('/api/confusions').then(rows => { if (gen !== S.gen) return; $('#conf').innerHTML = rows.length ? `<table class="table"><tr><th>Pair</th><th>Mix-ups</th><th></th></tr>${rows.map(r => `<tr><td>${r.stage.toUpperCase()} ${esc(r.a)} ↔ ${esc(r.b)}</td><td>${r.count}</td><td><button data-pair="${r.stage}|${esc(r.a)}|${esc(r.b)}">Isolate</button></td></tr>`).join('')}</table>` : 'No mix-ups logged yet — take a recognition quiz.';
+  $('#view').onclick = e => { const b = e.target.closest('[data-case]'); if (b) openCase(...b.dataset.case.split(':')); };
+  api('/api/confusions').then(rows => { if (gen !== S.gen) return; $('#conf').innerHTML = rows.length ? `<table class="table"><tr><th>Pair</th><th>Mix-ups</th><th></th></tr>${rows.map(r => `<tr><td>${r.stage.toUpperCase()} ${esc(r.a)} ↔ ${esc(r.b)}</td><td>${r.count}</td><td><button data-pair="${r.stage}|${esc(r.a)}|${esc(r.b)}">Isolate</button></td></tr>`).join('')}</table>` : 'No mix-ups yet. The recognition quiz finds them.';
     $('#conf').onclick = e => { const p = e.target.dataset.pair?.split('|'); if (p) startQuiz(p[0], [p[1], p[2]]); }; });
 }
 
@@ -116,11 +118,11 @@ export async function renderLearn() {
   $('#view').innerHTML = `${head('Learn')}
     <div class="panel"><b>1-look OLL coverage</b> <span class="muted">(cases you rate comfortable/mastered, incl. the 1/216 skip)</span>
       <div class="progress"><i style="width:${f.known_pct}%"></i><i class="next" style="left:${f.known_pct}%;width:${(f.after_pct - f.known_pct).toFixed(1)}%"></i></div>
-      <b>${f.known_pct}%</b> now → <b>${f.after_pct}%</b> after the 4 cases below · today ${today.reviews_today}/${today.goal} reviews · ${today.streak}-day streak</div>
+      <b>${f.known_pct}%</b> now → <b>${f.after_pct}%</b> after the 4 cases below · today ${today.reviews_today}/${today.goal} reviews</div>
     <h3>Learn next <span class="muted" style="font-size:12px">in the order of your study plan</span></h3>
     <div class="grid">${f.cases.map(c => `<article class="case-card" style="cursor:default"><div class="hd"><b>OLL ${c.id}</b><span class="nm">${esc(c.name)}</span><span class="pill">${esc(c.group)}</span></div>
       <div class="mid">${mini('oll', c.id, 84)}<div>${chunksHtml(activeAlg('oll', caseOf('oll', c.id)))}<div class="muted">p ${c.weight}/216 · triggers known ${Math.round(c.readiness * 100)}%</div></div></div>
-      <div class="ctl"><button class="primary" data-learn="${c.id}">Start learning</button><button data-open="${c.id}">Details</button></div></article>`).join('') || '<p class="muted">Every OLL case is already in your learning pipeline — nice.</p>'}</div>
+      <div class="ctl"><button class="primary" data-learn="${c.id}">Start learning</button><button data-open="${c.id}">Details</button></div></article>`).join('') || '<p class="muted">Every OLL case is already being learned or known.</p>'}</div>
     <h3>Progress by stage <span class="muted" style="font-size:12px">change the order under Study plan</span></h3>
     <table class="table">${f.tiers.map(t => `<tr><td>${esc(t.name)}</td><td>${t.known}/${t.cases}</td><td style="width:60%"><div class="progress"><i style="width:${(100 * t.known / t.cases).toFixed(0)}%"></i></div></td></tr>`).join('')}</table>
     <h3>Zero-scramble inverse loops <span class="muted" style="font-size:12px">found by the simulator: doing A then B returns to where you started</span></h3>

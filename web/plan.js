@@ -1,9 +1,12 @@
 // The study plan: stages of cases, learned top to bottom. Drag a case, or use its buttons.
-import { $, esc, api, put, S, caseOf, stateOf, head, toast, cancelTimers } from './core.js';
+import { $, esc, api, put, post, S, caseOf, stateOf, head, toast, cancelTimers } from './core.js';
 import { activeAlg, diagram, chunksHtml, applyFocus } from './cases.js';
 import { openCase } from './modal.js';
 import { dropCase } from './turns.js';
 import { renderBuilder } from './builder.js';
+import { ask } from './dialog.js';
+import { planHtml } from './picker.js';
+import { goalHtml, wireGoal } from './goal.js';
 
 const KNOWN = ['comfortable', 'mastered'];
 const split = key => key.split(':');
@@ -40,7 +43,7 @@ function draw() {
   }).join('');
   $('#planreset').hidden = !S.plan.custom;
   $('#planreset').textContent = S.plan.built ? 'Back to the built order' : 'Back to the default order';
-  $('#planoriginal').hidden = !S.plan.built;
+  $('#planoriginal').hidden = !S.plan.previous;
   $('#planstate').textContent = waitText(S.plan);
   applyFocus($('#planbody'));
   if (again) $('#planbody').querySelector(again)?.focus();
@@ -79,17 +82,43 @@ function nextUp(key) {
   }
 }
 
+// ---------- a plan as a file ----------
+async function share() {
+  const what = await ask({ title: 'Share a plan', body: 'A plan file has the stages, their order and the alg for each case. It holds nothing about your progress or times.',
+    actions: [{ label: 'Save my plan as a file', value: 'save', kind: 'primary' }, { label: 'Open a plan someone sent me', value: 'open' }, { label: 'Cancel', value: null }] });
+  if (what === 'save') {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await api('/api/plan/file'), null, 1)], { type: 'application/json' }));
+    a.download = 'cfop-coach-plan.json'; a.click(); URL.revokeObjectURL(a.href); toast('Plan saved to your downloads');
+  } else if (what === 'open') {
+    const pick = document.createElement('input'); pick.type = 'file'; pick.accept = '.json';
+    pick.onchange = async () => { try { preview(JSON.parse(await pick.files[0].text())); } catch { toast('This file is not a CFOP Coach plan'); } };
+    pick.click();
+  }
+}
+function preview(file) {
+  const real = Array.isArray(file?.stages) && file.stages.every(s => Array.isArray(s?.cases) && s.cases.every(k => typeof k === 'string' && /^(oll|pll):/.test(k) && caseOf(...split(k))));
+  if (file?.format !== 'cfop-coach-plan' || !real) return toast('This file is not a CFOP Coach plan');
+  cancelTimers();
+  $('#view').innerHTML = `<div class="page">${head('A plan from someone else', '<button class="sm" id="pno">Do not use it</button><button class="primary" id="pyes">Use this plan</button>')}
+    <p class="muted">What you know stays as it is. Your current plan is kept, and you can switch back to it.</p>${planHtml({ stages: file.stages, algs: Object(file.algs) })}</div>`;
+  applyFocus($('#view'));
+  $('#pno').onclick = renderPlan;
+  $('#pyes').onclick = async () => { try { await post('/api/plan/file', file); toast('Plan in use'); } catch (e) { toast(e.message); } renderPlan(); };
+}
+
 export async function renderPlan() {
   cancelTimers(); const gen = S.gen;
-  $('#view').innerHTML = `${head('Study plan', '<button class="sm" id="planoriginal" hidden>Use the original plan</button><button class="sm" id="planreset" hidden></button><button class="sm" id="planbuild">Build a plan for me</button>')}
-    <p class="muted">New cases are taken from the top. You learn a few at a time (Settings, Practice); the next ones wait until those hold.</p><p id="planstate"></p><div id="planbody"></div>`;
+  $('#view').innerHTML = `${head('Study plan', '<button class="sm" id="planoriginal" hidden>Back to the plan before</button><button class="sm" id="planreset" hidden></button><button class="sm" id="planshare">Share</button><button class="sm" id="planbuild">Build a plan for me</button>')}
+    <p class="muted">New cases are taken from the top. You learn a few at a time (Settings, Practice); the next ones wait until those hold.</p><p id="planstate"></p><div id="plangoal"></div><div id="planbody"></div>`;
   const [plan, user] = await Promise.all([api('/api/plan'), api('/api/state')]);
   if (gen !== S.gen) return;
   S.plan = plan; S.user = user; draw();
   const body = $('#planbody');
   $('#planreset').onclick = async () => { S.plan = await api('/api/plan', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Order restored'); };
   $('#planbuild').onclick = () => renderBuilder(renderPlan);
-  $('#planoriginal').onclick = async () => { S.plan = await api('/api/program', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Back to the original plan'); };
+  $('#planoriginal').onclick = async () => { S.plan = await api('/api/program', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Back to the plan you had before'); };
+  $('#planshare').onclick = share;
+  goalHtml().then(html => { if (gen === S.gen) { $('#plangoal').innerHTML = html; wireGoal($('#plangoal')); } });
   body.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.stageby) {

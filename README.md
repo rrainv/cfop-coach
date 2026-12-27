@@ -3,9 +3,12 @@
 An offline desktop trainer for **OLL, PLL, F2L, Cross** and **3BLD**, built around one rule: *every algorithm is checked by an exact 3D cube
 simulator before it reaches the dataset* (938 algs, 0 unverified, no leading `y` rotations).
 
+- **Start:** a short setup asks how far you are, what you know (presets such as 2-look OLL, all cross cases or one shape; single pictures;
+  or a quick check) and how you like to turn, then builds a study plan. Guides cover notation, a first solve and 2-look, with a cube that plays every move.
 - **Learn:** OLL/PLL/F2L case browser with 2D and 2-sided diagrams, colour-coded triggers, lookalike comparator, 3-part recognition cues,
-  recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, and a staged study plan you can rearrange or build from the cases you already know. Case lists by shape or by number.
+  recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, and a staged study plan you can rearrange build from the cases you already know, or share as a file. Case lists by shape or by number.
 - **Coach:** a check-up, a skill profile, Today sessions aimed at what costs you most, and seven F2L lessons grouped by what you see.
+- **Progress:** a map of all cases, the last seven days in plain numbers, and a goal date compared with your own pace. No streaks, no scores.
 - **Solver:** the shortest cross, and the shortest cross plus a first pair, for your own scramble.
 - **Blindfolded:** memo and tracing practice, flips and twists, Old Pochmann and M2 move lists with your own setups, a letter-pair word grid and a commutator finder.
 - **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits.
@@ -18,14 +21,16 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python -m pipeline.fetch_raw      # once: fetch the PLL/F2L source pages (personal use)
 .venv\Scripts\python -m pipeline                # rebuild data/cfop_dataset.json (aborts on any unverified alg)
 .venv\Scripts\python desktop.py                 # native window   |   run_dev.py -> http://localhost:8765
-.venv\Scripts\python -m pytest                  # 600+ tests
+.venv\Scripts\python -m pytest                  # 1000+ tests
 powershell -File build_desktop.ps1              # dist\CFOPCoach\CFOPCoach.exe
 ```
 User data lives in `%APPDATA%\CFOPCoach` (the exe) or `data/` (dev). Random-state tables are built once on first run in a separate
 low-priority process (30+ min); until then scrambles are random-move and labelled so.
 
 ## Licence and data
-GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3). The PLL/F2L algorithms come from SpeedCubeDB pages fetched for personal
+GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3). 
+**Credit:** the PLL and F2L algorithms and their order come from [SpeedCubeDB](https://speedcubedb.com), and every case links to its page there.
+Thank you to the people who run it and submit algs. This project is not affiliated with SpeedCubeDB. The pages were fetched for personal
 use (robots.txt: `ai-train=no, use=reference`); the raw pages are not included in this repository.
 csTimer (GPLv3) was only a source of ideas; no code was copied.
 
