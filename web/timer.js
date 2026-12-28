@@ -75,7 +75,8 @@ export function mountTimer(root, opts) {
   async function refreshList() {
     const r = await api(`/api/solves?event=${opts.event}&session=${encodeURIComponent(st.session)}&limit=12`), s = r.stats;
     if (st.dead) return;
-    $('#tStats').innerHTML = [['best', s.best], ['ao5', s.ao5], ['ao12', s.ao12], ['ao100', s.ao100], ['mean', s.mean]].map(([k, v]) => `<span><b>${k}</b> ${fmt(v)}</span>`).join('') + `<span class="muted">n=${s.count}</span>`;
+    $('#tStats').innerHTML = [['best', s.best], ['ao5', s.ao5], ['ao12', s.ao12], ['ao100', s.ao100], ['mean', s.mean]].map(([k, v]) => `<span><b>${k}</b> ${fmt(v)}</span>`).join('') + (s.count ? `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>` : '');
+    ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = !s.count; });
     $('#tList').innerHTML = r.solves.map(x => `<button class="tchip ${x.penalty === 'DNF' ? 'bad' : ''}" data-solve="${x.id}" title="Details">${solveStr(x)}${x.splits.length > 1 ? ` <i>(${fmt(x.splits[0])}/${fmt(x.splits[1])})</i>` : ''}</button>`).join('');
     st.rows = r.solves;
   }

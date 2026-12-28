@@ -5,7 +5,7 @@ import { enter, reflow } from './motion.js';
 import { $, esc, api, put, STATUSES, S, caseOf, stateOf, head, toast } from './core.js';
 import { activeAlg, setView, SLOTS, slotNow, setupOf, chunksHtml, applyFocus, diagram, legendHtml, toggleFocus } from './cases.js';
 import { box, openCase, openCompare } from './modal.js';
-import { startQuiz, startDrill } from './practice-screens.js';
+import { startQuiz, startDrill, pick } from './practice-screens.js';
 import { switchTab } from './app.js';
 
 // ---------- browse ----------
@@ -32,7 +32,7 @@ function cardHtml(stage, c) {
     <div class="ctl"><span class="dot st-${st.status}"></span>
       <select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
       <span class="acts ${flagged ? 'keep' : ''}">
-        <button class="ghost ${flagged ? 'flagged' : ''}" data-act="flag" title="Comfort ${st.comfort}/5">${flagged ? 'Flagged' : 'Flag'}</button>
+        <button class="ghost ${flagged ? 'flagged' : ''}" data-act="flag" title="${flagged ? 'Comes back in every session until you clear the flag' : 'Practise this one more often'}">${flagged ? 'Flagged' : 'Flag'}</button>
         <button class="ghost" data-act="copy">Copy</button><button data-act="drill">Drill</button>
       </span></div></article>`;
 }
@@ -95,7 +95,7 @@ export function renderBrowse() {
   $('#vm').onclick = e => { const v = e.target.dataset.v; if (!v) return; setView(stage, v); $('#vm').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); };
   $('#trigmenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) toggleFocus(b.dataset.k); else switchTab('settings', 'triggers'); };
   const ids = () => shown(stage).map(c => String(c.id));
-  $('#drillShown').onclick = () => startDrill(ids().sort(() => Math.random() - .5).slice(0, 40).map(id => ({ kind: stateOf(stage, id).reps ? 'review' : 'new', stage, case_id: id, reason: 'from your filter' })));
+  $('#drillShown').onclick = () => startDrill(ids().sort(() => Math.random() - .5).slice(0, 40).map(id => pick(stage, id, 'from your filter')));
   $('#quizBtn')?.addEventListener('click', () => startQuiz(stage, null, false, ids()));
   $('#quizAuf')?.addEventListener('click', () => startQuiz(stage, null, true, ids()));
   const grid = $('#grid');
@@ -119,7 +119,7 @@ function onGridClick(e) {
   if (act === 'copy') copyText(activeAlg(stage, c).alg, e.target);
   else if (act === 'copysetup') copyText(setupOf(stage, c), e.target);
   else if (act === 'flag') { const st = stateOf(stage, c.id); put(`/api/state/${stage}/${c.id}`, { comfort: st.comfort <= 2 ? 3 : 1 }).then(r => { S.user[`${stage}:${c.id}`] = r; if ($('#grid')) renderGrid(); toast(r.comfort <= 2 ? 'Flagged and added to the repair queue' : 'Flag cleared'); }); }
-  else if (act === 'drill') startDrill([{ kind: 'new', stage, case_id: String(c.id), reason: 'manual drill' }]);
+  else if (act === 'drill') startDrill([pick(stage, c.id)]);
 }
 export function copyText(t, btn) { navigator.clipboard?.writeText(t).catch(() => {}); if (btn) { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = o, 800); } }
 

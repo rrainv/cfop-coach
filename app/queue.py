@@ -126,7 +126,7 @@ def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusi
     repair.sort(key=lambda k: -priority(k.split(":")[0], stage_cases[k], states[k], known[k.split(":")[0]]))
     for k in repair:
         s = states[k]
-        add("repair", k, "shaky" if s["status"] in SHAKY else f"low comfort ({s['comfort']}/5)")
+        add("repair", k, "shaky" if s["status"] in SHAKY else "you flagged it")
     for c in sorted(confusions, key=lambda c: -c["count"]):
         if c["count"] >= 2:
             a, b = f"{c['stage']}:{c['a']}", f"{c['stage']}:{c['b']}"

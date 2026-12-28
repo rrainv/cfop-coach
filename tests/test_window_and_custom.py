@@ -30,3 +30,47 @@ def test_session_names_with_awkward_characters_can_be_deleted():
     c.post("/api/solves", json={"event": "3x3", "session": name, "time_ms": 1000})
     assert c.get("/api/solves", params={"event": "3x3", "session": name}).json()["stats"]["count"] == 1
     assert c.delete("/api/sessions/3x3/a%2Fb%20%26%20c%23").json()["deleted"] == 1
+
+
+def test_an_own_alg_can_be_removed_and_the_choice_stays_on_the_same_alg():
+    from app import main
+    c = TestClient(main.app)
+    built_in = len(main.CASES["oll:45"]["algs"])
+    algs = ["F R U R' U' F' U2 U2", "F R U R' U' F' U U'"]
+    added = [c.post("/api/custom_alg/oll/45", json={"alg": a}).json()["alg"] for a in algs]
+    try:
+        c.put("/api/state/oll/45", json={"active_alg": built_in + 1})
+        s = c.request("DELETE", "/api/custom_alg/oll/45", json={"alg": added[0]}).json()
+        assert s["custom_algs"] == [added[1]] and s["active_alg"] == built_in              # still the second one
+        s = c.request("DELETE", "/api/custom_alg/oll/45", json={"alg": added[1]}).json()
+        assert s["custom_algs"] == [] and s["active_alg"] == 0                              # it was in use: back to the usual alg
+        assert c.request("DELETE", "/api/custom_alg/oll/45", json={"alg": "R U"}).status_code == 404
+    finally:
+        with main.con:
+            main.con.execute("UPDATE case_state SET custom_algs='[]', active_alg=0 WHERE stage='oll' AND case_id='45'")
+
+
+def _set(case, **state):
+    c = TestClient(app)
+    return c, c.put(f"/api/state/oll/{case}", json=state).json()
+
+
+def test_naming_a_case_in_the_quiz_does_not_start_or_finish_learning_it():
+    from app import main
+    for status in ("unseen", "learning"):
+        c, before = _set("15", status=status)
+        for rating in (4, 1, 4, 4, 4):
+            after = c.post("/api/review", json={"stage": "oll", "case_id": "15", "rating": rating, "recog_ms": 700, "quiz": True}).json()
+        assert {k: v for k, v in after.items() if k != "updated"} == {k: v for k, v in before.items() if k != "updated"}
+    n = main.con.execute("SELECT COUNT(*) FROM review_log WHERE stage='oll' AND case_id='15'").fetchone()[0]
+    assert n >= 10                                                     # still counted as practice
+    c.post("/api/review", json={"stage": "oll", "case_id": "15", "rating": 1, "quiz": True, "confused_with": "14"})
+    assert any({str(r["a"]), str(r["b"])} == {"14", "15"} for r in c.get("/api/confusions").json())
+
+
+def test_the_quiz_can_shake_a_known_case_but_only_a_drill_brings_it_back():
+    c, _ = _set("16", status="comfortable")
+    say = lambda **k: c.post("/api/review", json={"stage": "oll", "case_id": "16", **k}).json()["status"]
+    assert say(rating=1, quiz=True) == "shaky"
+    assert {say(rating=4, quiz=True) for _ in range(6)} == {"shaky"}
+    assert "comfortable" in {say(rating=4) for _ in range(6)}

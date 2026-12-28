@@ -228,7 +228,13 @@ _NAME = {"G": "green", "O": "orange", "W": "white"}
 
 
 def f2l_text(view: str, bl: str, colours: tuple[str, str] = ("green", "orange")) -> dict:
-    """Describes the front-right slot; ``colours`` names the slot's front and right colour when the cube was turned to get there."""
+    """``view`` shows the case turned so its slot is at the front right, and ``colours`` names the slot's two colours there.
+    The words are for the cube as you hold it, green in front, so every side is named by its own colour."""
+    at = {"green": "front", "orange": "right", "blue": "back", "red": "left"}
+    front, right = (at[c] for c in colours)
+    across = {"front": "back", "back": "front", "left": "right", "right": "left"}
+    side = {"front": front, "right": right, "back": across[front], "left": across[right], "up": "up", "down": "down"}
+    corner_name = lambda name: "-".join(sorted((side[s] for s in name.split("-")), key=lambda s: s in ("left", "right")))
     name_of = {"G": colours[0], "O": colours[1], "W": "white"}
     get = lambda src, i: view[i] if src == "v" else bl[i]
     corner_at = corner_white = None
@@ -242,16 +248,15 @@ def f2l_text(view: str, bl: str, colours: tuple[str, str] = ("green", "orange"))
             edge_at, edge_up = name, get(*spots[0])
     in_slot_corner, in_slot_edge = corner_at is None, edge_at is None
     if in_slot_corner:
-        front, right = view[17], view[24]
-        white = "front" if front == "W" else "right" if right == "W" else "down"
+        white = side["front" if view[17] == "W" else "right" if view[24] == "W" else "down"]
         corner = f"Corner: already in the slot, white facing {white}"
     else:
-        where = "above the slot" if corner_at == "front-right" else f"{corner_at} of the top layer"
-        corner = f"Corner: {where}, white facing {corner_white}"
+        where = "above the slot" if corner_at == "front-right" else f"{corner_name(corner_at)} of the top layer"
+        corner = f"Corner: {where}, white facing {side[corner_white]}"
     if in_slot_edge:
         edge = f"Edge: in the slot, {'the right way round' if view[14] == 'G' else 'flipped'}"
     else:
-        edge = f"Edge: {edge_at} of the top layer, {name_of[edge_up]} on top"
+        edge = f"Edge: {side[edge_at]} of the top layer, {name_of[edge_up]} on top"
     apart = "The pieces are apart, so first set up the pair."
     if not in_slot_corner and not in_slot_edge:
         touching = {"front-right": ("front", "right"), "back-right": ("back", "right"), "back-left": ("back", "left"), "front-left": ("front", "left")}
@@ -266,4 +271,4 @@ def f2l_text(view: str, bl: str, colours: tuple[str, str] = ("green", "orange"))
     else:
         apart = f"Only the {'corner' if in_slot_corner else 'edge'} is in the slot: bring it up to meet its partner."
     return {"spot": f"{corner}. {edge}.", "apart": apart,
-            "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."}
+            "hold": f"Keep the empty slot at the {corner_name('front-right').replace('-', ' ')}, turn the top to match the diagram, then start the alg."}

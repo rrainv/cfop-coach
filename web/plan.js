@@ -23,8 +23,8 @@ function row(key, stageNo) {
   const name = `${puzzle.toUpperCase()} ${id}`;
   return `<li class="planrow ${KNOWN.includes(st.status) ? 'done' : ''}" draggable="true" data-key="${esc(key)}">
     <button class="ghost fig" data-open title="Open ${esc(name)}">${diagram(puzzle, c, a, 40, 'top')}</button>
-    <b>${esc(name)}</b>${S.plan.learning.includes(key) ? '<i class="tag">learning</i>' : S.plan.next.includes(key) ? '<i class="tag next">next</i>' : '<i></i>'}<div class="body">${chunksHtml(a)}</div>
-    <span class="status"><span class="dot st-${st.status}"></span>${esc(st.status)}</span>
+    <b>${esc(name)}</b>${S.plan.next.includes(key) ? '<i class="tag next">next</i>' : '<i></i>'}<div class="body">${chunksHtml(a)}</div>
+    <span class="status"><span class="dot st-${st.status}"></span>${esc(st.status[0].toUpperCase() + st.status.slice(1))}</span>
     <span class="acts">
       ${st.status === 'unseen' ? '<button class="ghost sm" data-next title="Learn this before every other new case">Next up</button>' : ''}
       <button class="ghost sm" data-by="-1" aria-label="Move ${esc(name)} up">↑</button>

@@ -65,3 +65,28 @@ def test_f2l_views_show_the_whole_pair():
         best = c["slots"]["FR"]["best"]
         assert best["turn"] == 0 and all(face in (2, 3) and col in (0, 1, 2) for face, col in best["flaps"]), c["id"]
     assert any(c["slots"]["FR"]["best"]["flaps"] for c in S["f2l"])
+
+
+def test_f2l_text_names_the_places_you_see_in_every_slot():
+    """You keep green in front for all four slots, so the words must be about that cube, not a turned one."""
+    from pipeline.cube import Cube
+    side = {(0, 0, 1): "front", (1, 0, 0): "right", (0, 0, -1): "back", (-1, 0, 0): "left", (0, 1, 0): "up", (0, -1, 0): "down"}
+    colour = {(0, 0, 1): "G", (1, 0, 0): "O", (0, 0, -1): "B", (-1, 0, 0): "R"}
+    word = {"G": "green", "O": "orange", "B": "blue", "R": "red"}
+    homes = {"FR": ((0, 0, 1), (1, 0, 0)), "FL": ((0, 0, 1), (-1, 0, 0)), "BL": ((0, 0, -1), (-1, 0, 0)), "BR": ((0, 0, -1), (1, 0, 0))}
+    for c in S["f2l"]:
+        for slot, info in c["slots"].items():
+            pieces, pair, text = {}, {colour[n] for n in homes[slot]}, info["recog"]
+            for p, n, col in Cube.solved().apply(info["setup"]).stickers:
+                pieces.setdefault(p, {})[n] = col
+            place = lambda p: "-".join(side[(0, 0, p[2])] if ax else side[(p[0], 0, 0)] for ax in (1, 0) if p[2 if ax else 0])
+            at = next(p for p, f in pieces.items() if set(f.values()) == pair | {"W"})
+            white = side[next(n for n, col in pieces[at].items() if col == "W")]
+            home = "-".join(side[n] for n in homes[slot])
+            assert f"white facing {white}" in text["spot"], (c["id"], slot, text)
+            if at[1] == 1:
+                assert ("above the slot" if place(at) == home else f"Corner: {place(at)} of the top layer") in text["spot"], (c["id"], slot, text)
+            at = next(p for p, f in pieces.items() if set(f.values()) == pair)
+            if at[1] == 1:
+                assert f"Edge: {place(at)} of the top layer, {word[pieces[at][(0, 1, 0)]]} on top" in text["spot"], (c["id"], slot, text)
+            assert f"empty slot at the {home.replace('-', ' ')}" in text["hold"]

@@ -164,7 +164,7 @@ function bldComm(cfg, names) {
     const cubie = u => [...at(u)].sort().join('');
     let buffer = cfg[`bld_${kind}_buffer`], first = '', second = '';
     const free = (...taken) => [...scheme].filter(u => !taken.some(t => cubie(t) === cubie(u)));
-    const options = (list, chosen) => list.map(u => `<option value="${u}" ${u === chosen ? 'selected' : ''}>${u} — ${esc(piece(scheme, u))}</option>`).join('');
+    const options = (list, chosen) => list.map(u => `<option value="${u}" ${u === chosen ? 'selected' : ''}>${u}: ${esc(piece(scheme, u))}</option>`).join('');
     body.innerHTML = `<div class="row" style="justify-content:space-between"><div class="seg" id="ck">${[['corner', 'Corners'], ['edge', 'Edges']].map(([k, l]) => `<button data-v="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('')}</div><button id="crand">Random targets</button></div>
       <p class="muted">The piece in the buffer goes to the first target, the piece there to the second, and that one back to the buffer. [A, B] means A B A′ B′; [S: [A, B]] means do S first and undo it afterwards.</p>
       <div class="row"><label>Buffer <select id="cbuf"></select></label><label>First target <select id="cfirst"></select></label><label>Second target <select id="csecond"></select></label></div>

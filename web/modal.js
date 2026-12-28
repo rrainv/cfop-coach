@@ -4,69 +4,102 @@ import { appear } from './motion.js';
 import { mountPainter } from './painter.js';
 import { spark } from './charts.js';
 import { $, esc, api, put, post, STATUSES, S, caseOf, stateOf, toast } from './core.js';
-import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, setupOf, turnOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, clues } from './cases.js';
+import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, slotNow, setupOf, turnOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, clues } from './cases.js';
 import { label, renderGrid, copyText, refresh } from './browse.js';
-import { startDrill } from './practice-screens.js';
+import { switchTab } from './app.js';
+import { startDrill, pick } from './practice-screens.js';
 import { mountPlayer, playback } from './cube3d.js';
 import { term } from './glossary.js';
 import { mountForget, cueOf } from './forget.js';
 
 // ---------- modal ----------
 export const modal = $('#modal'), box = $('.modal-box', modal);
-const CLOSE = '<button class="sm" data-close title="Close (Esc)">✕ Close</button>';
+export const CLOSE = '<button class="sm" data-close title="Close (Esc)">✕ Close</button>';
+const avg = ms => (ms.reduce((a, b) => a + b, 0) / ms.length / 1000).toFixed(2);
+// where the case stands in the study plan, while that still matters
+function planNote(key, status) {
+  if (['comfortable', 'mastered', 'suspended'].includes(status) || !S.plan) return '';
+  const n = S.plan.stages.findIndex(s => s.cases.includes(key));
+  return n < 0 ? '' : `${S.plan.next.includes(key) ? 'Next in your plan' : `Stage ${n + 1} of your plan`}: ${S.plan.stages[n].name}`;
+}
 export function openCase(stage, id, push = false) {
   if (!modal.hidden && push) S.stack.push(S.modalKey); else if (modal.hidden) S.stack = [];
-  S.modalKey = [stage, String(id)]; renderModal(); showModal(); modal.scrollTop = 0;
+  S.modalKey = [stage, String(id)]; renderModal(); showModal(); box.scrollTop = 0;
 }
 function renderModal() {
   const [stage, id] = S.modalKey, c = caseOf(stage, id); if (!c) return;
   const st = stateOf(stage, id), algs = algsOf(stage, c), act = activeAlg(stage, c), rec = recognition(stage, c, act), use = activeIndex(stage, c, algs);
   const prev = S.stack[S.stack.length - 1];
-  box.innerHTML = `<div class="nav-arrows"><button class="ghost sm" id="mprev" title="Previous case (left arrow)">‹ Previous</button><button class="ghost sm" id="mnext" title="Next case (right arrow)">Next ›</button>${CLOSE}</div>
-    ${prev ? `<span class="crumb" id="back">← Back to ${prev[0].toUpperCase()} ${esc(prev[1])}</span>` : ''}
-    <h2>${stage.toUpperCase()} ${esc(c.id)} <span class="muted" style="font-size:13px">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span> <span class="st st-${st.status}">${st.status}</span></h2>
-    <div class="panel setupbar"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="sm" id="msetup">Copy</button></div>
-    <div class="row">
-      <div class="panel center"><div class="row center">${diagram(stage, c, act, 150, 'top')}${diagram(stage, c, act, 150, '3d')}</div><div class="muted" style="font-size:12px">At your active alg's angle${stage === 'f2l' ? '' : '. 3D looks from the most telling corner'}</div></div>
-      <div style="flex:1;min-width:280px"><dl class="recog panel">
-        <dt>What to look for</dt><dd>${clues(rec.spot)}</dd><dt>Tell it apart</dt><dd>${tokenize(rec.apart)}</dd><dt>How to hold it</dt><dd>${tokenize(rec.hold)}</dd>${cueOf(stage, id) ? `<dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd>` : ''}${rec.note ? `<dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd>` : ''}</dl>
-        <div class="row" style="margin-top:6px"><label>Status <select id="mst">${STATUSES.map(s => `<option ${s === st.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-        <label>Comfort <select id="mcf">${[1, 2, 3, 4, 5].map(n => `<option ${n === st.comfort ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <button id="mdrill">Drill</button><button id="mforget">I keep forgetting this</button><a class="muted" href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB ↗</a></div></div></div>
+  const ids = caseOrder(stage, id), at = ids.indexOf(id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
+  const times = st.telemetry?.total_ms || [], recog = st.telemetry?.recog_ms || [], plan = planNote(`${stage}:${id}`, st.status);
+  const name = stage !== 'f2l' && String(c.name) !== String(c.id) ? c.name : '';
+  // the turn to make before the alg, seen from the picture
+  const pre = a => turnOf(stage, c, a) ? `<span class="pre">${term('preauf', turnOf(stage, c, a))}</span> ` : '';
+  const meta = a => `${a.stm} moves${a.custom ? ', yours' : ''}`;
+  const same = a => (a.slice_equivalents || []).length ? `<div class="muted same">Same turns: <span class="alg">${esc(a.slice_equivalents[0])}</span></div>` : '';
+  box.innerHTML = `<header class="phead">
+      <div class="ptitle">${prev ? `<button class="ghost sm" id="back">‹ ${prev[0].toUpperCase()} ${esc(prev[1])}</button>` : ''}<h2>${stage.toUpperCase()} ${esc(c.id)}</h2><span class="muted nm">${esc(name)}</span></div>
+      <label class="pstatus"><span class="dot st-${st.status}"></span><select id="mst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
+      <div class="grow"></div><button class="ghost sm" id="mprev" title="Previous case (left arrow)" aria-label="Previous case">‹</button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost sm" id="mnext" title="Next case (right arrow)" aria-label="Next case">›</button>${CLOSE}</header>
+    ${plan ? `<p class="muted pplan">${esc(plan)}</p>` : ''}
+    ${stage === 'f2l' ? `<div class="seg pslots" id="mslots" aria-label="Slot">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotOf(c) ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+    <section class="panel phero">
+      <div class="pfigs">${diagram(stage, c, act, 150, 'top')}${stage === 'f2l' && slotOf(c) !== 'FR' ? '' : diagram(stage, c, act, 150, '3d')}</div>
+      <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${pre(act)}${chunksHtml(act)}</div>${same(act)}
+        <div class="muted">${meta(act)}${times.length > 1 ? `. Your last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}` : ''}</div>
+        <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button><button class="ghost" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost" data-remove="${use}">Remove</button>` : ''}</div>
+        ${times.length > 1 ? spark(times) : ''}</div>
+      <div class="psetup"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="ghost sm" id="msetup">Copy</button></div>
+    </section>
+    <div data-under="${use}"></div>
+    <dl class="recog precog"><div><dt>What to look for</dt><dd>${clues(rec.spot)}</dd></div><div><dt>Tell it apart</dt><dd>${tokenize(rec.apart)}</dd></div><div><dt>How to hold it</dt><dd>${tokenize(rec.hold)}</dd></div>
+      ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}${cueOf(stage, id) ? `<div><dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd></div>` : ''}</dl>
+    <div class="row pforget">${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>
     <div id="forget"></div>
-    <div class="muted" style="margin-top:12px">Your times (last ${(st.telemetry.total_ms || []).length}): ${spark(st.telemetry.total_ms)} · recog ${spark(st.telemetry.recog_ms)}</div>
-    <h3>Algorithms (${algs.length})${stage === 'f2l' ? ` <span class="muted">for the ${SLOTS.find(x => x[0] === slotOf(c))[1].toLowerCase()} slot</span>` : ''}</h3>
-    ${algs.map((a, i) => `<div class="algrow ${i === use ? 'active' : ''}">
-      <button data-use="${i}">${i === use ? '✓ Active' : 'Use'}</button><div style="flex:1">${chunksHtml(a)}</div>
-      <span class="meta">${a.stm} ${term('stm')}${turnOf(stage, c, a) ? ` · ${term('preauf', 'pre')} ${turnOf(stage, c, a)}` : ''}${a.custom ? ' · custom' : ''}${(a.slice_equivalents || []).length ? ' · ≡ ' + esc(a.slice_equivalents[0]) : ''}</span>
-      <button data-watch="${i}">Watch</button><button class="ghost" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button data-copy="${i}">Copy</button></div>`).join('')}
-    <div id="painter"></div><div id="watch" class="panel" hidden></div>
-    <p class="muted credit">${stage === 'oll' ? 'More algs, videos and votes for this case on' : 'Algs and their order from'} <a href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB</a>. Every alg here is checked by this app's own cube simulator.</p>
-    <div class="row" style="margin-top:8px"><input id="newalg" placeholder="Add your own alg, for example R U R' U R U2 R'" style="flex:1;min-width:220px"><button id="addalg">Add</button></div>
-    <div class="preview" id="algprev"></div><div class="bad" id="algmsg"></div>
-`;
+    <h3>Other algs</h3>
+    ${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
+    ${algs.map((a, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${pre(a)}${chunksHtml(a)}${same(a)}</div><span class="meta">${meta(a)}</span>
+      <span class="acts">${a.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button class="ghost sm" data-copy="${i}">Copy</button></span>
+      <button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
+    <details class="own"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
+      <div id="algprev"></div><div class="bad" id="algmsg"></div></details>
+    <p class="muted credit">${stage === 'oll' ? 'More algs, videos and votes for this case on' : 'Algs and their order from'} <a href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB</a>. Every alg here is checked by this app's own cube simulator.</p>`;
   if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you
-  $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); });
+  $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; });
   $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
   $('#mprev').onclick = () => stepCase(-1); $('#mnext').onclick = () => stepCase(1);
   $('#mst').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status: e.target.value }); renderModal(); refresh(); };
-  $('#mcf').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { comfort: +e.target.value }); refresh(); };
-  $('#mdrill').onclick = () => { closeModal(); startDrill([{ kind: 'new', stage, case_id: String(id), reason: 'manual drill' }]); };
+  $('#mslots')?.addEventListener('click', e => {
+    const v = e.target.dataset.v; if (!v) return;
+    if (S.slot) S.slot = v; else store.setItem('f2lSlot', v);
+    renderModal(); if ($('#grid')) renderGrid(); $('#slots')?.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === slotNow()));
+  });
+  $('#munflag')?.addEventListener('click', async () => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { comfort: 3 }); renderModal(); refresh(); });
+  $('#mdrill').onclick = () => { const back = backTo(stage, id); closeModal(); startDrill([pick(stage, id)], back); };
   box.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
     if (stage === 'f2l') store.setItem(`f2lAlg:${id}:${slotOf(c)}`, algs[+b.dataset.use].alg);
     else S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { active_alg: +b.dataset.use });
     renderModal(); refresh();
   });
-  box.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => {
-    const host = $('#painter'); b.closest('.algrow').after(host);
-    mountPainter(host, algs[+b.dataset.paint].alg, () => { renderModal(); if ($('#grid')) renderGrid(); toast('Trigger saved'); }); appear(host);
+  // Watch and Mark trigger open right under the alg they belong to; the same button closes them again
+  const under = (b, i, kind, fill) => {
+    const host = $(`[data-under="${i}"]`, box), again = host.dataset.kind === kind;
+    box.querySelectorAll('[data-under]').forEach(h => { h.innerHTML = ''; h.className = ''; h.dataset.kind = ''; });
+    box.querySelectorAll('[data-watch],[data-paint]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+    if (again) return;
+    host.dataset.kind = kind; host.className = 'panel under'; b.setAttribute('aria-expanded', 'true'); fill(host); appear(host); host.scrollIntoView({ block: 'nearest' });
+  };
+  box.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => under(b, b.dataset.paint, 'paint', host =>
+    mountPainter(host, algs[+b.dataset.paint].alg, () => { renderModal(); if ($('#grid')) renderGrid(); toast('Trigger saved'); })));
+  box.querySelectorAll('[data-watch]').forEach(b => b.onclick = () => under(b, b.dataset.watch, 'watch', host => {
+    const a = algs[+b.dataset.watch], start = stage === 'f2l' ? c.slots[slotOf(c)].setup : c.fixed_setup, turn = turnOf(stage, c, a);
+    mountPlayer(host, { ...playback(start, a), size: 200, note: turn ? `Starts after the ${turn} from the picture` : '' }).play();
+  }));
+  box.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
+    S.user[`${stage}:${id}`] = await api(`/api/custom_alg/${stage}/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].alg }) });
+    renderModal(); refresh(); toast('Alg removed');
   });
-  box.querySelectorAll('[data-watch]').forEach(b => b.onclick = () => {
-    const host = $('#watch'), a = algs[+b.dataset.watch]; b.closest('.algrow').after(host); host.hidden = false;
-    const start = stage === 'oll' ? c.fixed_setup : stage === 'f2l' ? c.slots[slotOf(c)].setup : c.fixed_setup;
-    mountPlayer(host, { ...playback(start, a), size: 220 }).play(); appear(host);
-  });
-  $('#mforget').onclick = () => mountForget($('#forget'), stage, c, async change => { if (change) { S.user = await api('/api/state'); refresh(); } renderModal(); });
+  $('#mforget')?.addEventListener('click', e => { e.currentTarget.setAttribute('aria-expanded', String(!$('#forget').innerHTML)); mountForget($('#forget'), stage, c, async change => { if (change) { S.user = await api('/api/state'); refresh(); } renderModal(); }); });
   box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(algs[+b.dataset.copy].alg, b));
   $('#newalg').oninput = e => { $('#algprev').innerHTML = chunksHtml({ alg: e.target.value }); $('#algmsg').textContent = ''; };
   $('#addalg').onclick = async () => {
@@ -75,23 +108,30 @@ function renderModal() {
   };
   applyFocus(box);
 }
-// walk through the cases in the order they are listed
-export function stepCase(by) {
-  const [stage, id] = S.modalKey;
+// the cases in the order they are listed
+function caseOrder(stage, id) {
   const cards = stage === S.tab ? [...document.querySelectorAll('#grid .case-card')].map(c => c.dataset.id) : [];
-  const ids = cards.includes(id) ? cards : S.data.stages[stage].map(c => String(c.id));
+  return cards.includes(id) ? cards : S.data.stages[stage].map(c => String(c.id));
+}
+export function stepCase(by) {
+  const [stage, id] = S.modalKey, ids = caseOrder(stage, id);
   const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length];
-  S.stack = []; S.modalKey = [stage, next]; renderModal(); modal.scrollTop = 0;
+  S.stack = []; S.modalKey = [stage, next]; renderModal(); box.scrollTop = 0;
 }
 export function openCompare(stage, group) {
   const cs = S.data.stages[stage].filter(c => c.group === group);
-  box.innerHTML = `<div class="nav-arrows">${CLOSE}</div><h2>Lookalikes: ${esc(group)} <span class="muted" style="font-size:13px">${cs.length} cases, active algs, at their own angles</span></h2>
+  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Lookalikes: ${esc(group)}</h2><span class="muted nm">${cs.length} cases, each held for your alg</span></div><div class="grow"></div>${CLOSE}</header>
     <div class="cmp">${cs.map(c => { const a = activeAlg(stage, c), r = recognition(stage, c, a); return `<div class="panel cmpc" tabindex="0" data-open="${esc(c.id)}">
       <b>${stage.toUpperCase()} ${esc(c.id)}</b> <span class="muted">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span>
       <div class="row" style="flex-wrap:nowrap">${diagram(stage, c, a, 92, 'top')}${diagram(stage, c, a, 92, '3d')}</div>
       <div class="muted" style="font-size:12px">${tokenize(r.spot)}</div><div>${chunksHtml(a)}</div></div>`; }).join('')}</div>`;
   box.querySelectorAll('.cmpc').forEach(el => el.onclick = e => { if (!e.target.closest('.ref')) { S.stack = []; S.modalKey = [stage, el.dataset.open]; renderModal(); } });
   showModal(); applyFocus(box);
+}
+/** The way back to a case panel, for practice started from it: [button text, function]. */
+export function backTo(stage, id) {
+  const tab = S.tab;
+  return [`Back to ${stage.toUpperCase()} ${id}`, () => { switchTab(tab); openCase(stage, id); }];
 }
 export function showModal() {
   clearTimeout(showModal.t); modal.classList.remove('closing');

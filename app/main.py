@@ -199,6 +199,17 @@ def set_state(stage: str, case_id: str, body: dict = Body(...)):
     return _state_of(stage, case_id)
 
 
+def _log_review(body: dict, rating) -> None:
+    con.execute("INSERT INTO review_log(stage,case_id,rating,recog_ms,exec_ms,total_ms,auf_ok,ts) VALUES(?,?,?,?,?,?,?,?)",
+                (body["stage"], str(body["case_id"]), int(rating), body.get("recog_ms"), body.get("exec_ms"),
+                 body.get("total_ms"), body.get("auf_ok"), _now().isoformat()))
+    if body.get("confused_with") is not None:
+        a, b = str(body["case_id"]), str(body["confused_with"])
+        con.execute("INSERT INTO confusion(stage,a,b,count,last_ts) VALUES(?,?,?,1,?) "
+                    "ON CONFLICT(stage,a,b) DO UPDATE SET count=count+1,last_ts=excluded.last_ts",
+                    (body["stage"], min(a, b), max(a, b), _now().isoformat()))
+
+
 @app.post("/api/review")
 def review(body: dict = Body(...)):
     key = _key(body["stage"], str(body["case_id"]))
@@ -206,6 +217,12 @@ def review(body: dict = Body(...)):
     row = row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?",
                                    (body["stage"], str(body["case_id"]))).fetchone())
     rating = Rating(int(body.get("rating", 3)))
+    # The quiz only asks for the name. That says nothing about the alg, so it never starts or finishes learning a case.
+    quiz = bool(body.get("quiz"))
+    if quiz and row["status"] in ("unseen", "learning"):
+        _log_review(body, rating)
+        con.commit()
+        return _state_of(body["stage"], str(body["case_id"]))
     card = Card.from_dict(row["fsrs"]) if row["fsrs"] else Card()
     card, _log = sched.review_card(card, rating)
     tel = row["telemetry"]
@@ -220,21 +237,14 @@ def review(body: dict = Body(...)):
     else:
         if status == "unseen":
             status = "learning"
-        if status in queue.SHAKY and queue.graduates(int(rating), card.stability or 0, row["reps"] + 1):
+        if not quiz and status in queue.SHAKY and queue.graduates(int(rating), card.stability or 0, row["reps"] + 1):
             status = "comfortable"
             _learned(body["stage"], str(body["case_id"]))
     con.execute("UPDATE case_state SET fsrs_json=?, due=?, reps=reps+1, lapses=?, telemetry=?, status=?, updated=? "
                 "WHERE stage=? AND case_id=?",
                 (json.dumps(card.to_dict(), default=str), card.due.isoformat(), lapses, json.dumps(tel), status,
                  _now().isoformat(), body["stage"], str(body["case_id"])))
-    con.execute("INSERT INTO review_log(stage,case_id,rating,recog_ms,exec_ms,total_ms,auf_ok,ts) VALUES(?,?,?,?,?,?,?,?)",
-                (body["stage"], str(body["case_id"]), int(rating), body.get("recog_ms"), body.get("exec_ms"),
-                 body.get("total_ms"), body.get("auf_ok"), _now().isoformat()))
-    if body.get("confused_with") is not None:
-        a, b = str(body["case_id"]), str(body["confused_with"])
-        con.execute("INSERT INTO confusion(stage,a,b,count,last_ts) VALUES(?,?,?,1,?) "
-                    "ON CONFLICT(stage,a,b) DO UPDATE SET count=count+1,last_ts=excluded.last_ts",
-                    (body["stage"], min(a, b), max(a, b), _now().isoformat()))
+    _log_review(body, rating)
     con.commit()
     return _state_of(body["stage"], str(body["case_id"]))
 
@@ -258,6 +268,20 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     con.execute("UPDATE case_state SET custom_algs=? WHERE stage=? AND case_id=?", (json.dumps(cur), stage, case_id))
     con.commit()
     return {"alg": r.alg, "custom_algs": cur}
+
+
+@app.delete("/api/custom_alg/{stage}/{case_id}")
+def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
+    key = _key(stage, case_id)
+    st = _state_of(stage, case_id)
+    if body.get("alg") not in st["custom_algs"]:
+        raise HTTPException(404, "not one of your algs")
+    own = [a for a in st["custom_algs"] if a != body["alg"]]
+    gone, active = len(CASES[key]["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
+    active = 0 if active == gone else active - (active > gone)
+    with con:
+        con.execute("UPDATE case_state SET custom_algs=?, active_alg=? WHERE stage=? AND case_id=?", (json.dumps(own), active, stage, case_id))
+    return _state_of(stage, case_id)
 
 
 @app.get("/api/session")

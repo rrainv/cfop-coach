@@ -14144,9 +14144,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, orange on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -14167,9 +14167,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: left of the top layer, blue on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -14190,9 +14190,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: front of the top layer, red on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -14619,9 +14619,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: right of the top layer, blue on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -14642,9 +14642,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: back of the top layer, red on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -14665,9 +14665,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, green on top.",
        "apart": "They touch and both colours line up: an already connected pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -15131,9 +15131,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -15154,9 +15154,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: right of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -15177,9 +15177,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: back of the top layer, green on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -15627,9 +15627,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: left of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -15650,9 +15650,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: front of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -15673,9 +15673,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -16230,9 +16230,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -16253,9 +16253,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: front of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -16276,9 +16276,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: right of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -16772,9 +16772,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: front of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -16795,9 +16795,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: right of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -16818,9 +16818,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, green on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -17256,9 +17256,9 @@
        "14": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -17277,9 +17277,9 @@
        "10": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: right of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -17300,9 +17300,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: back of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -17718,9 +17718,9 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: left of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -17741,9 +17741,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: front of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -17764,9 +17764,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, green on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -18295,9 +18295,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -18318,9 +18318,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: front of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -18341,9 +18341,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: right of the top layer, green on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -18877,9 +18877,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: front of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -18900,9 +18900,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: right of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -18923,9 +18923,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: back of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -19413,9 +19413,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: back of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -19436,9 +19436,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: left of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -19459,9 +19459,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: right of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: front of the top layer, green on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -19923,9 +19923,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: right of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -19946,9 +19946,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: back of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -19969,9 +19969,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: left of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -20444,9 +20444,9 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -20467,9 +20467,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: back of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -20490,9 +20490,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: left of the top layer, green on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -20943,9 +20943,9 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: back of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -20962,9 +20962,9 @@
        "9": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: left of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -20985,9 +20985,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -21480,9 +21480,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -21503,9 +21503,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: back of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -21526,9 +21526,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: left of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -21997,9 +21997,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing back. Edge: back of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -22020,9 +22020,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing left. Edge: left of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -22043,9 +22043,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: right of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing front. Edge: front of the top layer, green on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -22509,9 +22509,9 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -22528,9 +22528,9 @@
        "9": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -22551,9 +22551,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -22896,9 +22896,9 @@
        "9": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -22919,9 +22919,9 @@
        "8": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -22936,9 +22936,9 @@
        "4": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, green on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -23377,9 +23377,9 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -23396,9 +23396,9 @@
        "9": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -23419,9 +23419,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -23845,9 +23845,9 @@
        "12": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -23868,9 +23868,9 @@
        "10": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -23889,9 +23889,9 @@
        "6": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, green on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -24336,9 +24336,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, orange on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -24359,9 +24359,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -24382,9 +24382,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -24858,9 +24858,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, blue on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -24881,9 +24881,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -24904,9 +24904,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, green on top.",
        "apart": "The pieces are apart, so first set up the pair.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -25405,9 +25405,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, orange on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, orange on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -25428,9 +25428,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -25451,9 +25451,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -25994,9 +25994,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, blue on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: back of the top layer, blue on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -26017,9 +26017,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, red on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: left of the top layer, red on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -26040,9 +26040,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing up. Edge: right of the top layer, green on top.",
+       "spot": "Corner: above the slot, white facing up. Edge: front of the top layer, green on top.",
        "apart": "They touch but the colours do not line up, so split them first.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -26523,9 +26523,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: back of the top layer, orange on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -26546,9 +26546,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: right of the top layer, blue on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: left of the top layer, blue on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -26569,9 +26569,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: right of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -27060,9 +27060,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, blue on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: right of the top layer, blue on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -27083,9 +27083,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: back of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -27106,9 +27106,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing down. Edge: front of the top layer, green on top.",
+       "spot": "Corner: already in the slot, white facing down. Edge: left of the top layer, green on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -27523,9 +27523,9 @@
        "12": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: already in the slot, white facing right. Edge: back of the top layer, orange on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -27540,9 +27540,9 @@
        "8": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: right of the top layer, blue on top.",
+       "spot": "Corner: already in the slot, white facing back. Edge: left of the top layer, blue on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -27563,9 +27563,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: right of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing left. Edge: front of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -27905,9 +27905,9 @@
        "10": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, blue on top.",
+       "spot": "Corner: already in the slot, white facing back. Edge: right of the top layer, blue on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -27928,9 +27928,9 @@
        "9": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing left. Edge: back of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -27947,9 +27947,9 @@
        "5": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: front of the top layer, green on top.",
+       "spot": "Corner: already in the slot, white facing front. Edge: left of the top layer, green on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -28403,9 +28403,9 @@
        "14": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, blue on top.",
+       "spot": "Corner: already in the slot, white facing right. Edge: right of the top layer, blue on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -28426,9 +28426,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing back. Edge: back of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -28449,9 +28449,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, green on top.",
+       "spot": "Corner: already in the slot, white facing left. Edge: left of the top layer, green on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -28897,9 +28897,9 @@
        "13": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: right of the top layer, orange on top.",
+       "spot": "Corner: already in the slot, white facing back. Edge: back of the top layer, orange on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -28916,9 +28916,9 @@
        "9": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: right of the top layer, blue on top.",
+       "spot": "Corner: already in the slot, white facing left. Edge: left of the top layer, blue on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -28939,9 +28939,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: right of the top layer, red on top.",
+       "spot": "Corner: already in the slot, white facing front. Edge: front of the top layer, red on top.",
        "apart": "Only the corner is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -29395,7 +29395,7 @@
       "recog": {
        "spot": "Corner: above the slot, white facing up. Edge: in the slot, flipped.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -29418,7 +29418,7 @@
       "recog": {
        "spot": "Corner: above the slot, white facing up. Edge: in the slot, flipped.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -29441,7 +29441,7 @@
       "recog": {
        "spot": "Corner: above the slot, white facing up. Edge: in the slot, flipped.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -29970,7 +29970,7 @@
       "recog": {
        "spot": "Corner: above the slot, white facing up. Edge: in the slot, the right way round.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -29993,7 +29993,7 @@
       "recog": {
        "spot": "Corner: above the slot, white facing up. Edge: in the slot, the right way round.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -30016,7 +30016,7 @@
       "recog": {
        "spot": "Corner: above the slot, white facing up. Edge: in the slot, the right way round.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -30479,9 +30479,9 @@
        "14": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: in the slot, the right way round.",
+       "spot": "Corner: above the slot, white facing right. Edge: in the slot, the right way round.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -30500,9 +30500,9 @@
        "10": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: in the slot, the right way round.",
+       "spot": "Corner: above the slot, white facing back. Edge: in the slot, the right way round.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -30523,9 +30523,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: in the slot, the right way round.",
+       "spot": "Corner: above the slot, white facing left. Edge: in the slot, the right way round.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -30978,9 +30978,9 @@
        "14": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: in the slot, the right way round.",
+       "spot": "Corner: above the slot, white facing back. Edge: in the slot, the right way round.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -31001,9 +31001,9 @@
        "10": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: in the slot, the right way round.",
+       "spot": "Corner: above the slot, white facing left. Edge: in the slot, the right way round.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -31022,9 +31022,9 @@
        "6": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: in the slot, the right way round.",
+       "spot": "Corner: above the slot, white facing front. Edge: in the slot, the right way round.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -31529,9 +31529,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: in the slot, flipped.",
+       "spot": "Corner: above the slot, white facing right. Edge: in the slot, flipped.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -31552,9 +31552,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: in the slot, flipped.",
+       "spot": "Corner: above the slot, white facing back. Edge: in the slot, flipped.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -31575,9 +31575,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing front. Edge: in the slot, flipped.",
+       "spot": "Corner: above the slot, white facing left. Edge: in the slot, flipped.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -32070,9 +32070,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: in the slot, flipped.",
+       "spot": "Corner: above the slot, white facing back. Edge: in the slot, flipped.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -32093,9 +32093,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: in the slot, flipped.",
+       "spot": "Corner: above the slot, white facing left. Edge: in the slot, flipped.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -32116,9 +32116,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: above the slot, white facing right. Edge: in the slot, flipped.",
+       "spot": "Corner: above the slot, white facing front. Edge: in the slot, flipped.",
        "apart": "Only the edge is in the slot: bring it up to meet its partner.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -32581,7 +32581,7 @@
       "recog": {
        "spot": "Corner: already in the slot, white facing down. Edge: in the slot, flipped.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -32604,7 +32604,7 @@
       "recog": {
        "spot": "Corner: already in the slot, white facing down. Edge: in the slot, flipped.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -32627,7 +32627,7 @@
       "recog": {
        "spot": "Corner: already in the slot, white facing down. Edge: in the slot, flipped.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -33155,9 +33155,9 @@
        "14": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: in the slot, the right way round.",
+       "spot": "Corner: already in the slot, white facing right. Edge: in the slot, the right way round.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -33178,9 +33178,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: in the slot, the right way round.",
+       "spot": "Corner: already in the slot, white facing back. Edge: in the slot, the right way round.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -33201,9 +33201,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: in the slot, the right way round.",
+       "spot": "Corner: already in the slot, white facing left. Edge: in the slot, the right way round.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -33736,9 +33736,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: in the slot, the right way round.",
+       "spot": "Corner: already in the slot, white facing back. Edge: in the slot, the right way round.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -33759,9 +33759,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: in the slot, the right way round.",
+       "spot": "Corner: already in the slot, white facing left. Edge: in the slot, the right way round.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -33782,9 +33782,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: in the slot, the right way round.",
+       "spot": "Corner: already in the slot, white facing front. Edge: in the slot, the right way round.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -34265,9 +34265,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: in the slot, flipped.",
+       "spot": "Corner: already in the slot, white facing right. Edge: in the slot, flipped.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -34288,9 +34288,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: in the slot, flipped.",
+       "spot": "Corner: already in the slot, white facing back. Edge: in the slot, flipped.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -34311,9 +34311,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing front. Edge: in the slot, flipped.",
+       "spot": "Corner: already in the slot, white facing left. Edge: in the slot, flipped.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
@@ -34802,9 +34802,9 @@
        "15": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: in the slot, flipped.",
+       "spot": "Corner: already in the slot, white facing back. Edge: in the slot, flipped.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back right, turn the top to match the diagram, then start the alg."
       }
      },
      "BL": {
@@ -34825,9 +34825,9 @@
        "11": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: in the slot, flipped.",
+       "spot": "Corner: already in the slot, white facing left. Edge: in the slot, flipped.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the back left, turn the top to match the diagram, then start the alg."
       }
      },
      "FL": {
@@ -34848,9 +34848,9 @@
        "7": ""
       },
       "recog": {
-       "spot": "Corner: already in the slot, white facing right. Edge: in the slot, flipped.",
+       "spot": "Corner: already in the slot, white facing front. Edge: in the slot, flipped.",
        "apart": "Both pieces are in the slot, so take the pair out before inserting it.",
-       "hold": "Keep the empty slot at the front right, turn the top to match the diagram, then start the alg."
+       "hold": "Keep the empty slot at the front left, turn the top to match the diagram, then start the alg."
       }
      }
     }
