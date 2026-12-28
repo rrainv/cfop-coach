@@ -1,8 +1,10 @@
-// Where you start in each event. Your answer picks the lesson that comes next; for the 2x2 it also marks what you know.
+// Where you start in each event. Your answer picks the lesson that comes next and marks what you know. If you gave only an
+// average, the lesson follows from that.
 import { esc, post, toast } from './core.js';
 import { store } from './store.js';
+import { levelFor } from './level-text.js';
 
-// [id, what you say, what follows, the lesson that comes next, 2x2 sets marked as known]
+// [id, what you say, what follows, the lesson that comes next, sets marked as known]
 export const STARTS = {
   two: { name: '2x2', q: 'How far are you with the 2x2?', levels: [
     ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'cube', []],
@@ -13,22 +15,29 @@ export const STARTS = {
   bld: { name: 'Blindfolded', q: 'How far are you with blindfolded solving?', levels: [
     ['new', 'I have never tried it', 'You start with the first lesson.', 'swap', []],
     ['trace', 'I can trace a cube, but not remember it', 'You go on with memorising.', 'words', []],
-    ['op', 'I have solved a cube blindfolded', 'You go on with faster edges.', 'm2', []]] },
+    ['op', 'I have solved a cube blindfolded', 'Your single letters are marked as known, and faster edges come next.', 'm2', ['letters']],
+    ['comm', 'I use M2, or already some commutators', 'Your single letters are marked as known, and you go on with flips, twists and commutators.', 'turned-algs', ['letters']]] },
   fmc: { name: 'Fewest moves', q: 'How far are you with fewest moves?', levels: [
     ['new', 'I have never tried it', 'You start with the first lesson.', 'rules', []],
     ['some', 'I have done a few attempts', 'You go on with building blocks.', 'blocks', []],
     ['insert', 'I use insertions', 'You go on with the other direction of a scramble.', 'inverse', []]] },
 };
 export const startOf = event => store.getItem(`start:${event}`) || '';
+export const averageOf = event => store.getItem(`avg:${event}`) || '';
+// the lesson that fits each level of the ladder, for people who only gave an average
+const BY_LEVEL = { two: ['cube', 'face', 'look', 'cll', 'eg'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
 const levelOf = event => STARTS[event].levels.find(l => l[0] === startOf(event));
 /** The lesson to go on with: the first one you have not opened, counted from where you said you are. */
 export function nextLesson(event, lessons, opened) {
-  const from = Math.max(0, lessons.findIndex(l => l.id === levelOf(event)?.[3]));
+  const id = levelOf(event)?.[3] || BY_LEVEL[event][levelFor(event, averageOf(event))], from = Math.max(0, lessons.findIndex(l => l.id === id));
   return lessons.slice(from).find(l => !opened(l.id));
 }
 export async function setStart(event, id) {
   const l = STARTS[event].levels.find(x => x[0] === id);
-  if (l[4].length) {
+  if (l[4].length && event === 'bld') {
+    const { bldData, SB } = await import('./bld-data.js'); await bldData(true);
+    SB.states = await post('/api/bld/known', { ids: SB.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
+  } else if (l[4].length) {
     const { twoData, S2 } = await import('./two-data.js'); await twoData();
     S2.states = await post('/api/two/known', { ids: S2.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
   }

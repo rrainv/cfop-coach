@@ -1,0 +1,39 @@
+// The blindfolded library in the learner's own letters, and what they know of it.
+import { api, put } from './core.js';
+import { esc } from './html.js';
+import { KNOWN } from './two-data.js';
+
+export const SETS = [['letters', 'Single letters'], ['corner', 'Corner pairs'], ['edge', 'Edge pairs'], ['turned', 'Flips and twists']];
+export const setName = id => SETS.find(s => s[0] === id)[1];
+export const SB = { cases: null, by: {}, states: {}, method: null, buffers: {} };
+/** `fresh` reads it again: letters, buffers or setups may have changed. */
+export async function bldData(fresh = false) {
+  if (!SB.cases || fresh) {
+    const [lib, states] = await Promise.all([api('/api/bld/library'), api('/api/bld/states')]);
+    Object.assign(SB, lib, { by: Object.fromEntries(lib.cases.map(c => [c.id, c])), states });
+  }
+  return SB;
+}
+export const bldState = id => SB.states[id] || { status: 'unseen', active_alg: 0, custom_algs: [], reps: 0 };
+export const known = id => KNOWN.includes(bldState(id).status);
+export async function saveBld(id, patch) { return SB.states[id] = await put(`/api/state/bldalg/${id}`, patch); }
+export const isDue = id => { const s = bldState(id); return !!s.due && s.status !== 'suspended' && s.status !== 'unseen' && new Date(s.due) <= new Date(); };
+export const algsFor = c => { const st = bldState(c.id); return [...c.algs, ...st.custom_algs.map((text, i) => { const alg = st.custom_info?.[i]?.alg || text; return { notation: text === alg ? '' : text, text, alg, setup: '', custom: true, length: alg.split(' ').length }; })]; };
+export const activeFor = c => { const a = algsFor(c); return a[Math.min(bldState(c.id).active_alg, a.length - 1)]; };
+const thing = c => c.kind === 'edge' ? 'edge' : 'corner';
+export const fullName = c => c.set === 'letters' ? `${c.name}, ${thing(c)}` : c.set === 'turned' ? `${c.turn === 'flip' ? 'Flip' : 'Twist'} ${c.name}` : `${c.name}, ${thing(c)}s`;
+/** Where the pieces are, in words. */
+export const where = c => c.set === 'letters' ? c.spots[0] : c.set === 'turned' ? c.turn === 'flip' ? 'Both edges flip in place' : `${c.pieces[0]} clockwise, ${c.pieces[1]} the other way` : `${c.spots[0]}, then ${c.spots[1]}`;
+/** As people write it: a commutator in brackets, or the setup in front of the swap. */
+/** "UBL (L sticker)" the short way, with the side of the sticker first: LUB. */
+export const spot = name => { const [piece, side] = name.replace('(', '').split(' '); return side + piece.replace(side, ''); };
+export const written = a => a.notation ? `<span class="alg">${esc(a.notation)}</span>` : a.setup ? `<span class="alg">${esc(a.setup)}</span> <span class="muted">then the swap, then the setup undone</span>` : `<span class="alg">${esc(a.alg)}</span>`;
+export const invert = alg => alg.split(' ').reverse().map(m => m.endsWith('2') ? m : m.endsWith("'") ? m.slice(0, -1) : `${m}'`).join(' ');
+const SIDE = { W: 'U', Y: 'D', G: 'F', B: 'B', R: 'R', O: 'L' };
+/** Colours only the pieces that belong in these places, wherever they are. White on top, green in front. */
+export const only = pieces => state => {
+  const want = pieces.map(p => [...p].sort().join('')), home = new Map();
+  state.forEach(([p, , c]) => home.set(String(p), (home.get(String(p)) || '') + SIDE[c]));
+  return state.map(([p, n, c]) => { const h = [...home.get(String(p))].sort().join(''); return [p, n, h.length === 1 || want.includes(h) ? c : 'X']; });
+};
+export const movesWord = n => `${n} move${n === 1 ? '' : 's'}`;

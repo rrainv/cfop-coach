@@ -7,6 +7,7 @@ import { ask } from './dialog.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { nextLesson, mountStart } from './events.js';
+import { renderLevels } from './levels.js';
 
 const HOUR = 3600e3, WARN = 3300e3;
 const go = (arg = '') => switchTab('fmc', arg);
@@ -22,6 +23,7 @@ export function renderFmc(arg = '') {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
   const lesson = arg.startsWith('lesson:') && LESSONS.find(l => l.id === arg.slice(7));
   if (lesson) return renderLesson(lesson);
+  if (arg === 'levels') return renderLevels('fmc');
   if (arg === 'attempt') return renderAttempt();
   if (arg.startsWith('result:')) return renderResult(+arg.slice(7));
   return arg === 'attempts' ? renderHome() : renderLessons();

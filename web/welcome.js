@@ -6,7 +6,9 @@ import { mountPicker, knownNow, handsHtml, prefsOf, keyName } from './picker.js'
 import { ask } from './dialog.js';
 import { switchTab } from './app.js';
 import { store } from './store.js';
-import { STARTS, setStart, startOf } from './events.js';
+import { STARTS, setStart, startOf, averageOf } from './events.js';
+import { LADDER, LEVELS as STEPS, levelFor } from './level-text.js';
+import { readAverage, showAverage } from './levels.js';
 
 const LEVELS = [
   ['new', 'I cannot solve it on my own yet', 'You start with a route that takes you to your first solve, on your own cube.', []],
@@ -23,9 +25,10 @@ export async function renderWelcome(again = false) {
   cancelTimers(); const gen = S.gen;
   const { presets } = await api('/api/welcome'); if (gen !== S.gen) return;
   document.documentElement.classList.add('welcoming');
-  const known = new Set(), answer = { level: null, prefs: null, first: 'pll', pace: 2, events: Object.fromEntries(Object.keys(STARTS).map(e => [e, startOf(e)])) };
+  const known = new Set(), answer = { level: null, prefs: null, first: 'pll', pace: 2, averages: Object.fromEntries(Object.keys(LADDER).map(e => [e, averageOf(e)])), events: Object.fromEntries(Object.keys(STARTS).map(e => [e, startOf(e)])) };
   let step = 0, program = null;
-  const leave = async (tab, arg) => {
+  const leave = async (tab, arg, skipped = false) => {
+    if (!skipped) Object.entries(answer.averages).forEach(([e, v]) => { if (v) store.setItem(`avg:${e}`, v); });
     await api('/api/welcome/done', { method: 'POST' }).catch(() => {});
     S.user = await api('/api/state'); S.plan = await api('/api/plan'); S.settings = await api('/api/settings');
     document.documentElement.classList.remove('welcoming'); switchTab(tab, arg);
@@ -40,7 +43,7 @@ export async function renderWelcome(again = false) {
     $('#main').scrollTop = 0; $('.welcome h1').focus({ preventScroll: true });
     $('#view').onclick = async e => {
       const w = e.target.closest('[data-w]')?.dataset.w; if (!w) return;
-      if (w === 'skip') return leave('oll');
+      if (w === 'skip') return leave('oll', undefined, true);
       const all = path(), i = all.indexOf(step);
       if (w === 'back') { step = all[i - 1]; return draw(); }
       if (step === 2) { answer.prefs = prefsOf($('.welcome')); }
@@ -48,6 +51,13 @@ export async function renderWelcome(again = false) {
       step = all[i + 1]; draw();
     };
   };
+  /** The average fields of this step: what you typed, and the level it stands for. */
+  function averages() {
+    document.querySelectorAll('[data-avg]').forEach(x => {
+      const e = x.dataset.avg, show = () => { const v = readAverage(x.value), n = levelFor(e, v); answer.averages[e] = v; document.querySelector(`[data-lvl="${e}"]`).textContent = v ? `Level ${n + 1}, ${STEPS[n]}` : x.value.trim() ? 'Type it like 24.5 or 1:20' : ''; };
+      x.oninput = show; show();
+    });
+  }
   async function choose(id) {
     if (answer.level !== id) { answer.level = id; known.clear(); const marked = again && ['twolook', 'some'].includes(id) ? [...knownNow()] : [];
       (marked.length ? marked : LEVELS.find(l => l[0] === id)[3].flatMap(p => presets.find(x => x.id === p).cases)).forEach(k => known.add(k)); }
@@ -55,8 +65,8 @@ export async function renderWelcome(again = false) {
     step = path()[1]; draw();
   }
   async function finish() {
-    const other = answer.level === 'other', chosen = Object.keys(STARTS).filter(e => answer.events[e]);
-    if (other && !chosen.length) return toast('Choose where you are in at least one event');
+    const other = answer.level === 'other', chosen = Object.keys(STARTS).filter(e => answer.events[e] || answer.averages[e]);
+    if (other && !chosen.length) return toast('Choose where you are in at least one event, or type your average');
     if (!other && !await save(answer.level === 'all' ? {} : { ...answer.prefs, first: answer.first })) return;
     if (!other && answer.level !== 'all') await put('/api/settings', { new_per_day: answer.pace });
     try { for (const [event, level] of Object.entries(answer.events)) if (level) await setStart(event, level); } catch (e) { return toast(e.message); }
@@ -74,9 +84,10 @@ export async function renderWelcome(again = false) {
   async function draw() {
     if (step === 0) {
       frame(again ? 'Set up again' : 'Welcome. How far are you with the 3x3?', again ? 'Your times and reviews are kept. What you tick here replaces which cases count as known.' : 'Your answer decides where you start. You can change everything later.',
-        `<div class="choices">${LEVELS.map(([id, title, text]) => `<button class="choice ${answer.level === id ? 'on' : ''}" data-level="${id}"><b>${title}</b><span class="muted">${text}</span></button>`).join('')}</div>
+        `<label class="evq"><span><b>Your average</b><br><span class="muted">If you know it. It tells you your level.</span></span><span><input data-avg="333" inputmode="decimal" autocomplete="off" placeholder="such as 24.5" value="${esc(answer.averages[333] && showAverage(answer.averages[333]))}"> <span class="muted" data-lvl="333"></span></span></label>
+         <div class="choices">${LEVELS.map(([id, title, text]) => `<button class="choice ${answer.level === id ? 'on' : ''}" data-level="${id}"><b>${title}</b><span class="muted">${text}</span></button>`).join('')}</div>
          ${again ? '' : '<p class="muted">Used CFOP Coach before? Skip this and restore your backup under Settings, Your data.</p>'}`, '', false);
-      $('.choices').onclick = e => { const id = e.target.closest('[data-level]')?.dataset.level; if (id) choose(id); };
+      averages(); $('.choices').onclick = e => { const id = e.target.closest('[data-level]')?.dataset.level; if (id) choose(id); };
     } else if (step === 1) {
       frame('What do you know already?', 'Only what you can do without looking it up. Tap a set to tick all of it, then untick what is missing.', '<div id="wknown"></div>', 'Next');
       const buttons = $('#view').onclick; mountPicker($('#wknown'), presets, known); $('#view').onclick = buttons;
@@ -91,7 +102,7 @@ export async function renderWelcome(again = false) {
       pick('[data-first]', v => { answer.first = v; }); pick('[data-pace]', v => { answer.pace = +v; });
     } else if (step === 4) {
       frame(answer.level === 'other' ? 'Which events do you want to learn?' : 'Do you solve anything else?', 'Every event has its own group in the menu. Your answer decides where you start in each one. You can change it there at any time.',
-        Object.entries(STARTS).map(([e, v]) => `<label class="evq"><b>${esc(v.name)}</b><select data-event-level="${e}"><option value="">Not now</option>${v.levels.map(([id, t]) => `<option value="${id}" ${answer.events[e] === id ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join(''), 'Finish');
+        Object.entries(STARTS).map(([e, v]) => `<label class="evq"><b>${esc(v.name)}</b><select data-event-level="${e}"><option value="">Not now</option>${v.levels.map(([id, t]) => `<option value="${id}" ${answer.events[e] === id ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><span class="evavg"><input data-avg="${e}" inputmode="decimal" autocomplete="off" aria-label="${esc(v.name)}: ${LADDER[e].ask}" placeholder="${e === 'fmc' ? 'Moves' : 'Average'}, if you know it" value="${esc(answer.averages[e] && showAverage(answer.averages[e]))}"> <span class="muted" data-lvl="${e}"></span></span></label>`).join(''), 'Finish'); averages();
       $('.welcome').onchange = e => { const s = e.target.closest('[data-event-level]'); if (s) answer.events[s.dataset.eventLevel] = s.value; };
     } else {
       const gen2 = S.gen; program = await post('/api/program/preview', { known: [...known], prefs: { ...answer.prefs, first: answer.first } }); if (gen2 !== S.gen) return;

@@ -1,0 +1,68 @@
+"""The ladder of levels: the same shape for every event, limits in order, and links that lead somewhere."""
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+WEB = Path(__file__).parent.parent / "web"
+read = lambda name: (WEB / name).read_text("utf-8")
+node = shutil.which("node")
+
+
+@pytest.fixture(scope="module")
+def ladder():
+    if not node:
+        pytest.skip("node is not installed")
+    code = """const m = await import(process.argv[1]); const L = m.LADDER;
+      console.log(JSON.stringify({ L, names: m.LEVELS, at: Object.fromEntries(Object.keys(L).map(e => [e, ['', '0', ...L[e].limits.flatMap(x => [x + .01, x, x - .01])].map(v => m.levelFor(e, v))])),
+        ranges: Object.fromEntries(Object.keys(L).map(e => [e, [0, 1, 2, 3, 4].map(i => m.rangeOf(e, i))])) }));"""
+    r = subprocess.run([node, "--input-type=module", "-e", code, (WEB / "level-text.js").as_uri()], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def test_every_event_has_the_same_five_levels(ladder):
+    assert len(ladder["names"]) == 5 and set(ladder["L"]) == {"333", "two", "bld", "fmc"}
+    for e, l in ladder["L"].items():
+        assert len(l["levels"]) == 5 and l["limits"] == sorted(l["limits"], reverse=True) and len(l["limits"]) == 3
+        assert ladder["at"][e] == [-1, -1, 1, 1, 2, 2, 2, 3, 3, 3, 4]
+        assert all(x["goal"] and x["work"] for x in l["levels"])
+
+
+def test_ranges_are_readable(ladder):
+    assert ladder["ranges"]["333"] == ["Not solved alone yet", "Slower than 30 seconds", "16 to 30 seconds", "9 to 16 seconds", "Under 9 seconds"]
+    assert ladder["ranges"]["bld"][1:] == ["Slower than 2:30", "1:20 to 2:30", "25 seconds to 1:20", "Under 25 seconds"]
+    assert ladder["ranges"]["fmc"][1:3] == ["More than 42 moves", "35 to 42 moves"]
+
+
+def test_every_link_leads_to_a_page_that_exists(ladder):
+    ids = lambda name: set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
+    lessons = {"two": ids("two-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js")}
+    menu = {(t, s) for t, s in re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', read("index.html"))}
+    more = {("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name")}
+    for l in ladder["L"].values():
+        for what, why, button, tab, *arg in (w for x in l["levels"] for w in x["work"]):
+            arg = arg[0] if arg else ""
+            if arg.startswith("lesson:"):
+                assert arg[7:] in lessons[tab], arg
+            elif tab == "lessons":
+                assert arg == "route" or arg[6:] in ids("route-text.js") | ids("guide-text.js"), arg
+            else:
+                assert (tab, arg) in menu | more, (tab, arg)
+            assert what and why.endswith(".") and button
+
+
+def test_every_start_leads_to_a_lesson():
+    text = read("events.js")
+    for event, name in (("two", "two-text.js"), ("bld", "bld-text.js"), ("fmc", "fmc-text.js")):
+        ids = set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
+        by_level = re.search(rf"BY_LEVEL = .*?{event}: \[(.*?)\]", text).group(1)
+        assert set(re.findall(r"'([\w-]+)'", by_level)) <= ids
+
+
+def test_the_words_keep_to_the_apps_style():
+    for name in ("level-text.js", "levels.js", "events.js", "event-plan.js", "bld-lib.js", "bld-data.js", "bld-plan.js", "bld-algs.js", "bld-text.js", "bld-course.js", "welcome.js"):
+        assert not re.search("[\u2013\u2014]", read(name)), name

@@ -1,0 +1,130 @@
+// The blindfolded library: every letter, every pair, every flip and twist to look up, and the panel of one case.
+import { $, esc, api, post, S, STATUSES, toast } from './core.js';
+import { store } from './store.js';
+import { switchTab } from './app.js';
+import { copyText, label } from './browse.js';
+import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
+import { mountPlayer } from './cube3d.js';
+import { netSvg } from './tools.js';
+import { showMemo } from './bld-suggest.js';
+import { SB, SETS, setName, bldData, bldState, saveBld, algsFor, activeFor, fullName, where, written, invert, only, movesWord } from './bld-data.js';
+
+const F = { q: '', status: '', kind: '' }, MOST = 200;
+const setNow = () => { const s = store.getItem('bldSet'); return SETS.some(x => x[0] === s) && (s !== 'letters' || SB.method) ? s : SB.method ? 'letters' : 'corner'; };
+const table = () => store.getItem('bldLibView') === 'table' && ['corner', 'edge'].includes(setNow()) && !F.q.trim();
+export const drillBld = ids => { S.bldIds = ids; switchTab('bld', 'algs'); };
+
+/** 3 the name itself, 2 the start of a name or a place, 1 part of the moves, 0 nothing. */
+function score(c, q) {
+  const low = q.toLowerCase(), names = [c.name, ...(c.spots || []), ...c.pieces, c.turn || '', c.kind].map(x => x.toLowerCase());
+  if (c.name.toLowerCase() === low) return 3;
+  const words = low.split(' ');
+  if (words.every(w => names.includes(w))) return 2;
+  if (words.length === 1 && c.set !== 'turned' && names[0].startsWith(low)) return 2;
+  return q.length > 2 && algsFor(c).some(a => ` ${a.alg} `.includes(` ${q} `) || a.notation.includes(q)) ? 1 : 0;
+}
+function shown() {
+  const q = F.q.replace(/[’`]/g, "'").replace(/[,+]/g, ' ').replace(/\s+/g, ' ').trim();
+  const fits = c => (!F.status || bldState(c.id).status === F.status) && (!F.kind || c.direct === (F.kind === 'direct'));
+  if (!q) return SB.cases.filter(c => c.set === setNow() && fits(c));
+  const at = SETS.map(s => s[0]);                                     // a search looks in every set
+  return SB.cases.map(c => [score(c, q), c]).filter(([n, c]) => n && fits(c)).sort((a, b) => b[0] - a[0] || at.indexOf(a[1].set) - at.indexOf(b[1].set)).map(x => x[1]);
+}
+const row = c => {
+  const st = bldState(c.id), a = activeFor(c);
+  return `<div class="brow" role="button" tabindex="0" data-id="${c.id}"><b class="bname${c.set === 'turned' ? ' small' : ''}">${esc(c.name)}</b><span class="muted">${esc(where(c))}</span><span class="body">${written(a)}</span><span class="muted">${movesWord(a.length)}</span>
+    <span class="ctl"><span class="dot st-${st.status}"></span><select data-act="status" aria-label="Status of ${esc(fullName(c))}">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></span></div>`;
+};
+const ABOUT = { letters: 'A setup, the swap, and the setup undone.', corner: 'Both letters of a pair with one short sequence, a commutator.', edge: 'Both letters of a pair with one short sequence, a commutator.', turned: 'Two pieces that are in the right place, but turned. One alg turns both.' };
+
+export function renderLib(host, ctx) {
+  host.innerHTML = `<div class="filters"><div class="seg" id="bset">${SETS.map(([v, l]) => v === 'letters' && !SB.method ? '' : `<button data-v="${v}">${l}</button>`).join('')}</div>
+      <input type="search" id="q" placeholder="Search" title="Letters such as BD, places such as UF UR, flip UF, or moves. Press / to jump here" value="${esc(F.q)}">
+      <select id="bkind" aria-label="Setup"><option value="">All pairs</option><option value="direct">No setup</option><option value="setup">With setup</option></select>
+      <select id="bstat" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div>
+    <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><div class="seg" id="bview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="primary" id="bdrill"></button></div>
+    <div id="blist"></div><p class="muted">A place is written with the side of the sticker first: UF is the top of that edge, FU its front. These are for your own buffers. <button class="ghost sm" id="banyb">Another buffer</button>${SB.method ? '<button class="ghost sm" id="bsets">All setups on one page</button>' : ''}</p>`;
+  $('#bstat').value = F.status; $('#bkind').value = F.kind;
+  const draw = () => {
+    const list = shown(), searching = !!F.q.trim(), pairs = ['corner', 'edge'].includes(setNow());
+    $('#bset').querySelectorAll('button').forEach(b => b.classList.toggle('on', !searching && b.dataset.v === setNow()));
+    $('#bview').hidden = searching || !pairs; $('#bkind').hidden = !searching && !pairs; if ($('#bkind').hidden && F.kind) { F.kind = $('#bkind').value = ''; return draw(); }
+    $('#bview').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'table') === table()));
+    $('#bcount').textContent = searching ? `${list.length} found in all sets` : `${list.length} of ${SB.cases.filter(c => c.set === setNow()).length}. ${ABOUT[setNow()]}`;
+    $('#bdrill').textContent = `Drill the ${list.length} shown`; $('#bdrill').disabled = !list.length;
+    if (table()) { $('#blist').innerHTML = grid(list, ctx); return; }
+    const groups = new Map(), of = c => searching ? setName(c.set) : c.set === 'letters' ? c.kind === 'edge' ? 'Edges' : 'Corners' : c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : `${c.letters[0]} first`;
+    list.slice(0, searching ? MOST : list.length).forEach(c => groups.set(of(c), [...(groups.get(of(c)) || []), c]));
+    $('#blist').innerHTML = [...groups].map(([g, cs]) => `<div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span></div>${cs.map(row).join('')}`).join('') + (searching && list.length > MOST ? `<p class="muted">The first ${MOST} are shown. Type more to narrow it down.</p>` : '') || '<div class="empty">Nothing matches. Try the letters of a pair, such as BD, or two places, such as UF UR.</div>';
+  };
+  SB.redraw = () => { if ($('#blist')) draw(); };
+  let wait; $('#q').oninput = e => { F.q = e.target.value; clearTimeout(wait); wait = setTimeout(() => $('#blist') && draw(), 90); };
+  $('#bstat').onchange = e => { F.status = e.target.value; draw(); }; $('#bkind').onchange = e => { F.kind = e.target.value; draw(); };
+  $('#bset').onclick = e => { const b = e.target.closest('button'); if (b) { store.setItem('bldSet', b.dataset.v); F.q = $('#q').value = ''; draw(); } };
+  $('#bview').onclick = e => { const b = e.target.closest('button'); if (b) { store.setItem('bldLibView', b.dataset.v); draw(); } };
+  $('#bdrill').onclick = () => drillBld(shown().map(c => c.id));
+  $('#banyb').onclick = () => switchTab('bld', 'comm'); if ($('#bsets')) $('#bsets').onclick = () => { store.setItem('bldMoves', SB.method); switchTab('bld', 'moves'); };
+  const el = $('#blist');
+  el.onclick = e => { if (e.target.closest('.ctl')) return; const id = e.target.closest('[data-id]')?.dataset.id; if (id) openBld(id, ctx); };
+  el.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('brow')) { e.preventDefault(); openBld(e.target.dataset.id, ctx); } };
+  el.onchange = async e => { const id = e.target.closest('.brow').dataset.id; try { await saveBld(id, { status: e.target.value }); toast(`${fullName(SB.by[id])} is now ${e.target.value}`); } catch (err) { toast(`That did not work: ${err.message}`); } draw(); };
+  draw();
+}
+/** First letter down, second letter across. A dot shows what you know; a missing dot is the same piece twice. */
+function grid(list, ctx) {
+  const kind = setNow(), at = Object.fromEntries(list.map(c => [c.name, c])), used = SB.cases.filter(c => c.set === kind), letters = [...ctx.scheme[kind]].filter(x => used.some(c => c.letters[0] === x));
+  return `<div class="wide"><table class="bgrid"><tr><td></td>${letters.map(x => `<th>${x}</th>`).join('')}</tr>${letters.map(x => `<tr><th>${x}</th>${letters.map(y => { const c = at[x + y]; return c ? `<td><button data-id="${c.id}" title="${esc(`${x + y}: ${activeFor(c).notation || activeFor(c).alg}`)}" aria-label="${x + y}, ${bldState(c.id).status}"><span class="dot st-${bldState(c.id).status}"></span></button></td>` : '<td></td>'; }).join('')}</tr>`).join('')}</table></div>
+    <p class="muted">The first letter is on the left, the second one on top. Point at a dot to see the moves, or open it.</p>`;
+}
+
+// ---- the panel of one case
+let CTX = null;
+export async function openBld(id, ctx = CTX) { CTX = ctx; await bldData(); if (modal.hidden) S.stack = []; S.modalKey = ['bldalg', id]; await panel(id); showModal(); box.scrollTop = 0; }
+let net = null;
+async function panel(id) {
+  net ||= await api('/api/tools/draw?scramble=&top=BLD');
+  const ctx = CTX, c = SB.by[id], st = bldState(id), algs = algsFor(c), use = Math.min(st.active_alg, algs.length - 1), a = algs[use], pair = ['corner', 'edge'].includes(c.set);
+  const seen = [...document.querySelectorAll('#blist .brow')].map(x => x.dataset.id), ids = seen.includes(id) ? seen : SB.cases.filter(x => x.set === c.set).map(x => x.id), at = ids.indexOf(id);
+  const back = pair && SB.cases.find(x => x.set === c.set && x.name === c.letters[1] + c.letters[0]), redo = async () => { await panel(id); SB.redraw?.(); };
+  const buffer = SB.buffers[c.kind], marks = Object.fromEntries([...(c.set === 'turned' ? [] : [[buffer, 'on']]), ...c.letters.map(l => [l, 'to'])].map(([l, ring]) => [ctx.cell(c.kind, l), { ring, text: l }]));
+  const pieces = [...(c.set === 'turned' ? [] : [ctx.place(c.kind, buffer)]), ...c.pieces];
+  const does = c.set === 'letters' ? `The piece in your buffer ${buffer} goes to ${c.name}, and the piece from there comes to the buffer.` : c.set === 'turned' ? `${where(c)}. No other piece moves.` : `The piece in your buffer ${buffer} goes to ${c.letters[0]}, the one from there to ${c.letters[1]}, and the one from there to the buffer. No other piece moves.`;
+  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(fullName(c))}</h2></div>
+      <label class="pstatus"><span class="dot st-${st.status}"></span><select id="tst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
+      <div class="grow"></div><button class="ghost sm" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case">‹</button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost sm" data-step="1" title="Next case (right arrow)" aria-label="Next case">›</button>${CLOSE}</header>
+    <section class="panel phero"><div class="pfigs bnet">${netSvg(net, 270, marks)}</div>
+      <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${written(a)}</div>${a.notation || a.setup ? `<div class="alg muted">${esc(a.alg)}</div>` : ''}<div class="muted">${movesWord(a.length)}${a.custom || c.mine ? ', yours' : ''}</div>
+        <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy the moves</button></div></div></section>
+    <div data-under="${use}"></div>
+    <h3>What it does</h3><p>${esc(does)}</p>${pair ? '<h3>Your picture for it</h3><div id="bword"></div>' : ''}
+    ${a.a ? `<h3>Its parts</h3>${partsHtml(a)}` : ''}
+    ${c.set === 'letters' ? '' : `<h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${written(x)}<div class="muted same">${esc(x.notation ? `${x.alg}, ` : '')}${movesWord(x.length)}${x.custom ? ', yours' : ''}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}`}
+    ${c.set !== 'letters' ? `<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example [R U R', D2] or the plain moves" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`
+      : id.startsWith('m2-') ? '' : `<details class="ownalg"><summary class="muted">Use your own setup</summary><div class="row"><input id="town" value="${esc(a.setup)}" placeholder="For example D' L2" aria-label="Your own setup"><button id="tset">Check and use</button>${c.mine ? '<button class="ghost" id="tdef">Back to the default</button>' : ''}</div><div class="bad" id="tmsg" role="alert"></div></details>`}
+    ${back ? `<h3>The other way round</h3><div class="twins"><button class="twin" data-to="${back.id}"><span><b>${esc(back.name)}</b><span class="muted">The same moves backwards do this one: <span class="alg">${esc(invert(a.alg))}</span></span></span></button></div>` : ''}
+    <p class="muted credit">Found by the app's own search and checked on the simulator. White on top, green in front.</p>`;
+  if (pair) showMemo($('#bword'), c.name).then(some => {
+    if (some || !$('#bword') || S.modalKey[1] !== id) return;
+    $('#bword').innerHTML = `<p class="muted">You have no word for ${esc(c.name)} yet. <button class="ghost sm">Add your words</button></p>`;
+    $('#bword button').onclick = () => { closeModal(); store.setItem('bldPairs', 'words'); switchTab('bld', 'pairs'); };
+  });
+  const safe = fn => async e => { try { await fn(e); } catch (err) { $('#tmsg').textContent = err.message; } };
+  $('#tst').onchange = async e => { await saveBld(id, { status: e.target.value }); redo(); };
+  $('#tdo').onclick = () => { closeModal(); drillBld([id]); };
+  const goTo = next => { S.modalKey = ['bldalg', next]; panel(next); box.scrollTop = 0; };
+  box.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => goTo(ids[(at + +b.dataset.step + ids.length) % ids.length]); });
+  box.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => goTo(b.dataset.to); });
+  box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(algs[+b.dataset.copy].alg, b); });
+  box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await saveBld(id, { active_alg: +b.dataset.use }); redo(); }; });
+  box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { await api(`/api/custom_alg/bldalg/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].text }) }); SB.states = await api('/api/bld/states'); redo(); toast('Alg removed'); }; });
+  box.querySelectorAll('[data-watch]').forEach(b => { b.onclick = () => {
+    const host = box.querySelector(`[data-under="${b.dataset.watch}"]`), again = !!host.innerHTML, x = algs[+b.dataset.watch];
+    box.querySelectorAll('[data-under]').forEach(h => { h.innerHTML = ''; h.className = ''; }); if (again) return;
+    host.className = 'panel under'; mountPlayer(host, { setup: `z2 ${invert(x.alg)}`, alg: x.alg, size: 200, paint: only(pieces), note: 'Only the pieces that matter are coloured. At the end they are home.' }).play(); host.scrollIntoView({ block: 'nearest' });
+  }; });
+  if ($('#tadd')) $('#tadd').onclick = safe(async () => { await post(`/api/custom_alg/bldalg/${id}`, { alg: $('#town').value }); SB.states = await api('/api/bld/states'); await redo(); toast('Checked and added'); });
+  const setup = async value => { await api('/api/bld/setup', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: c.kind, letter: c.letters[0], setup: value }) }); await bldData(true); await redo(); toast(value === null ? 'Back to the default setup' : 'Checked and in use'); };
+  if ($('#tset')) $('#tset').onclick = safe(() => setup($('#town').value)); if ($('#tdef')) $('#tdef').onclick = safe(() => setup(null));
+}
+/** A commutator taken apart, in the order your hands do it. */
+export const partsHtml = a => `<ol class="cparts">${[[a.setup, 'Setup: brings the pieces to where the rest works.'], [a.a, 'First part.'], [a.b, 'Second part.'], [invert(a.a), 'First part undone.'], [invert(a.b), 'Second part undone. Now only the pieces you want have moved.'], [a.setup && invert(a.setup), 'Setup undone.']].filter(x => x[0]).map(([m, t]) => `<li><span class="alg">${esc(m)}</span><span class="muted">${t}</span></li>`).join('')}</ol>`;

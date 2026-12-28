@@ -11,6 +11,11 @@ import { bldCourse } from './bld-course.js';
 import { showMemo, forgetWords } from './bld-suggest.js';
 import { movesTable } from './bld-solve.js';
 import { bldWords } from './bld-words.js';
+import { SB, bldData } from './bld-data.js';
+import { renderLib } from './bld-lib.js';
+import { bldPlan } from './bld-plan.js';
+import { mountAlgs } from './bld-algs.js';
+import { renderLevels } from './levels.js';
 
 // ---------- BLD scramble conditions (csTimer-style: constrain parity, targets, cycle breaks, flips, twists) ----------
 const CONDITIONS = [['edge_targets', 'Edge letters', 14], ['corner_targets', 'Corner letters', 10], ['edge_breaks', 'Edge cycle breaks', 6], ['corner_breaks', 'Corner cycle breaks', 3], ['flips', 'Flipped edges', 6], ['twists', 'Twisted corners', 4]];
@@ -47,15 +52,22 @@ function contextOf(ms) {
     method: held ? ['op', 'm2'].find(uses) : undefined, speffz: scheme.corner === ALPHA && scheme.edge === ALPHA };
 }
 export const bldContext = async () => contextOf(await api('/api/bld/methods'));
-const BLD_PAGES = { course: 'lessons', memo: 'memo', train: 'practice', moves: 'moves', comm: 'commutators', pairs: 'letter pairs' };
-export async function renderBld(sub = S.bldSub || 'course', id) {
-  S.bldSub = S.sub = sub; if (S.tab === 'bld') markTab('bld'); cancelTimers(); forgetWords(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
+const BLD_PAGES = { library: 'library', course: 'lessons', memo: 'memo', train: 'practice', algs: 'practice', moves: 'setups', comm: 'commutators for any buffer', pairs: 'letter pairs' };
+const BLD_ENTRY = { train: 'algs', moves: 'library', comm: 'library', lesson: 'course' };
+/** Which entry of the menu a page belongs to. */
+export const bldSub = arg => { const t = (arg || S.bldSub || 'library').split(':')[0]; return BLD_ENTRY[t] || t; };
+export async function renderBld(arg = S.bldSub || 'library', id) {
+  let [sub, more] = arg.split(':'); if (sub === 'lesson') { sub = 'course'; id = more; }
+  if (sub === 'library' && more) store.setItem('bldSet', more); if (sub === 'algs' && more) store.setItem('bldDrill', more);
+  S.bldSub = sub; S.sub = bldSub(sub); SB.redraw = null; $('#view').onclick = null; if (S.tab === 'bld') markTab('bld');
+  if (sub === 'levels') { cancelTimers(); return renderLevels('bld'); }
+  cancelTimers(); forgetWords(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
   const ms = await api('/api/bld/methods'), cfg = ms.setup;
   if (gen !== S.gen) return;
   const L = (kind, k) => k === 'corner' ? cfg.bld_corner_scheme : cfg.bld_edge_scheme;
   const user = (kind, speffz) => L(null, kind)[ALPHA.indexOf(speffz)];
   const opts = kind => [...L(null, kind)].map((u, i) => `<option value="${u}" ${u === cfg[kind === 'corner' ? 'bld_corner_buffer' : 'bld_edge_buffer'] ? 'selected' : ''}>${u}: ${esc(ms.names[kind][ALPHA[i]])}</option>`).join('');
-  $('#view').innerHTML = `<div class="page">${head('Blindfolded: ' + BLD_PAGES[sub])}
+  $('#view').innerHTML = `<div class="page">${head('Blindfolded: ' + (BLD_PAGES[sub] || 'study plan'))}
     <details class="panel" id="bsetup" style="margin-bottom:16px"><summary><b>Setup</b> <span class="muted">corners buffer ${esc(cfg.bld_corner_buffer)} · edges buffer ${esc(cfg.bld_edge_buffer)} · ${COLS[cfg.bld_top]} top / ${COLS[cfg.bld_front]} front</span></summary>
       <div class="row" style="margin-top:8px"><span class="muted">Presets:</span>${Object.entries(ms.methods).map(([k, v]) => `<button data-preset="${k}">${esc(v.name)}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><label>Corner buffer <select id="bcb">${opts('corner')}</select></label><label>Edge buffer <select id="beb">${opts('edge')}</select></label>
@@ -76,7 +88,16 @@ export async function renderBld(sub = S.bldSub || 'course', id) {
   const ctx = contextOf(ms);
   ctx.use = async m => { const b = ms.methods[m]; await put('/api/settings', { bld_corner_buffer: user('corner', b.corner), bld_edge_buffer: user('edge', b.edge), bld_method: m }); };
   ctx.reload = id => renderBld('course', id);
-  if (sub === 'course') bldCourse(ctx, id); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
+  if (['library', 'plan', 'algs'].includes(sub)) {
+    await bldData(true); if (gen !== S.gen) return;
+    if (sub === 'plan') return bldPlan(ctx);
+    if (sub === 'library') return renderLib($('#bldbody'), ctx);
+  }
+  if (['algs', 'train'].includes(sub)) {
+    $('#bldbody').insertAdjacentHTML('beforebegin', `<div class="seg twomodes" id="bpr">${[['algs', 'Algs'], ['train', 'Tracing']].map(([k, l]) => `<button data-v="${k}" class="${k === sub ? 'on' : ''}">${l}</button>`).join('')}</div>`);
+    $('#bpr').onclick = e => { const v = e.target.dataset.v; if (v && v !== sub) switchTab('bld', v); };
+  }
+  if (sub === 'algs') mountAlgs($('#bldbody'), ctx); else if (sub === 'course') bldCourse(ctx, id); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
 }
 // letter pairs: drill the ones that are due, or write and import words for any pair
 function bldPairTabs(view = store.getItem('bldPairs') || 'drill') {

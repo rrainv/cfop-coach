@@ -84,8 +84,8 @@ def test_every_event_stands_apart_from_the_3x3_pages():
     groups = {}
     for event, body in re.findall(r'data-event="(\w+)">(.*?)</div></div>', nav, re.S):
         groups[event] = [sub or tab for tab, sub in re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', body)]
-    assert groups == {"333": ["oll", "pll", "f2l", "cross", "session", "lessons", "plan", "learn"], "two": ["library", "plan", "lessons", "practice", "solver"],
-                      "bld": ["course", "memo", "train", "moves", "comm", "pairs"], "fmc": ["lessons", "attempts"]}
+    assert groups == {"333": ["oll", "pll", "f2l", "cross", "session", "levels", "lessons", "plan", "learn"], "two": ["library", "plan", "levels", "lessons", "practice", "solver"],
+                      "bld": ["library", "plan", "levels", "course", "algs", "memo", "pairs"], "fmc": ["levels", "lessons", "attempts"]}
     assert nav.count("data-toggle=") == len(groups)                          # every one of them folds
     assert 'data-tab="timer"' in page[page.index('<div class="grow">', page.index('<nav id="tabs"')):]
 

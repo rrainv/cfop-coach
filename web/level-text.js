@@ -1,0 +1,82 @@
+// The ladder: the same five levels for every event. The limits are rounded from public WCA results: the best averages (for
+// Blindfolded the best single) at 74 competitions in 42 countries between June and November 2026. The third level begins at the slowest
+// quarter, the fourth at the middle, the fifth at the fastest tenth. tests/test_levels.py checks every link.
+export const LEVELS = ['First solve', 'Basics', 'Improving', 'Advanced', 'Expert'];
+// limits: slower than the first is level 2, and so on. work: [what, why now, button, where it leads].
+export const LADDER = {
+  333: { name: '3x3', unit: 'seconds', ask: 'Your usual average', limits: [30, 16, 9], timer: '3x3', levels: [
+    { goal: 'You solve the cube without looking anything up.', work: [
+      ['The route to your first solve', 'One step at a time, on your own cube.', 'Open the route', 'lessons', 'route']] },
+    { goal: 'You solve with CFOP: cross, four pairs, and the last layer in four looks.', work: [
+      ['The cross at the bottom', 'It is the start of every solve, and planning it costs no time on the clock.', 'Practise the cross', 'cross'],
+      ['Corner and edge together', 'Pairs replace two steps by one. This is the biggest gain at this level.', 'Open the lesson', 'lessons', 'route:pairs'],
+      ['2-look last layer', 'Few algs, and they finish every cube.', 'Open the guide', 'lessons', 'guide:two-look']] },
+    { goal: 'You know full PLL and solve pairs with few cube turns.', work: [
+      ['All of PLL', '21 cases, and one of them comes up in almost every solve.', 'Open PLL', 'pll'],
+      ['Pairs without turning the cube', 'A turned cube is a pause, and you lose sight of the next pair.', 'Open the guide', 'lessons', 'guide:no-turns'],
+      ['OLL, a stage at a time', 'After PLL, because each case comes up less often.', 'Open your plan', 'plan']] },
+    { goal: 'You know every OLL and PLL and rarely stop between steps.', work: [
+      ['The rest of OLL', 'Every case you know saves you a second look.', 'Open your plan', 'plan'],
+      ['The next pair while you solve this one', 'Most of the time left is in the pauses, not in the turning.', 'Open the guide', 'lessons', 'guide:next-pair'],
+      ['Better pairs', 'Look up the pairs you meet often and compare your way with a shorter one.', 'Open F2L', 'f2l'],
+      ['Recognising OLL', 'A case you see at once is as good as a faster alg.', 'Open the guide', 'lessons', 'guide:reading']] },
+    { goal: 'The first pair is planned with the cross, and nothing in the last layer surprises you.', work: [
+      ['Cross and first pair together', 'You have 15 seconds to look. Use them for more than the cross.', 'Practise the cross', 'cross'],
+      ['Your slowest cases', 'With all cases known, the slow ones decide.', 'Open Statistics', 'stats']], later: 'COLL, Winter Variation, ZBLL and Roux are not in the app yet.' }] },
+  two: { name: '2x2', unit: 'seconds', ask: 'Your usual average', limits: [8, 5.5, 3], timer: '2x2', levels: [
+    { goal: 'You solve the 2x2 without looking anything up.', work: [['Your first solve', 'Three steps, and algs you may know from the 3x3.', 'Open the lessons', 'two', 'lesson:cube']] },
+    { goal: 'You solve with Ortega.', work: [
+      ['A side instead of a layer', 'The first step gets shorter, because the sides do not have to match.', 'Open the lesson', 'two', 'lesson:face'],
+      ['The 12 cases of Ortega', 'The smallest set that finishes every cube quickly.', 'Open your plan', 'two', 'plan']] },
+    { goal: 'You know what the next step will be before you finish this one.', work: [
+      ['See it before you start', 'The first side is short enough to plan all of it.', 'Open the lesson', 'two', 'lesson:look'],
+      ['Read the bars at once', 'The last step has five cases, so the time is in the seeing.', 'Practise reading', 'two', 'practice:bars']] },
+    { goal: 'You solve the first layer and finish with one alg.', work: [
+      ['CLL', '40 cases that replace two steps. Learn one shape at a time.', 'Open your plan', 'two', 'plan'],
+      ['Which kind is it', 'The kinds of one shape look alike, so train the difference.', 'Practise', 'two', 'practice:name']] },
+    { goal: 'Any first side will do, and you know the case before you start.', work: [
+      ['EG-1, then EG-2', 'They let you take the shortest side, whatever is below it. EG-1 comes up more often.', 'Open the lesson', 'two', 'lesson:eg'],
+      ['The whole solve in one look', 'There is no time left to think during the solve.', 'Open the lesson', 'two', 'lesson:onelook']] }] },
+  bld: { name: 'Blindfolded', unit: 'seconds', shown: 'or a number of seconds', ask: 'A usual time for a solve that worked', limits: [150, 80, 25], timer: '3bld', levels: [
+    { goal: 'You solve a cube with your eyes closed, however long it takes.', work: [
+      ['From one letter to a full solve', 'Tracing, memorising and solving, one after another.', 'Open the lessons', 'bld', 'course']] },
+    { goal: 'Most of your solves work.', work: [
+      ['Words for your pairs', 'Pictures you already have are quicker than pictures you invent.', 'Open Letter pairs', 'bld', 'pairs'],
+      ['Setups without thinking', 'Every pause in the solving is a chance to forget something.', 'Practise the letters', 'bld', 'algs:letters'],
+      ['Tracing without a mistake', 'One wrong letter spoils the whole solve.', 'Practise tracing', 'bld', 'train']] },
+    { goal: 'You use M2 for edges and turn flipped and twisted pieces with one alg.', work: [
+      ['M2', 'It takes less than half the moves for your edges.', 'Open the lesson', 'bld', 'lesson:m2'],
+      ['Flips and twists in one go', 'Two turned pieces cost four letters otherwise.', 'Open the lesson', 'bld', 'lesson:turned-algs'],
+      ['The first commutators', 'You can begin with a single pair and use it the same day.', 'Open the lesson', 'bld', 'lesson:comm-idea']] },
+    { goal: 'You solve most corner pairs with commutators, then the edges too.', work: [
+      ['Corner pairs', 'A pair takes about 36 moves with single letters and about 9 as a commutator. Nothing else saves as much.', 'Open your plan', 'bld', 'plan'],
+      ['Edge pairs', 'From M2 the gain is smaller, about 15 moves to 8, so they come second.', 'Look them up', 'bld', 'library:edge']] },
+    { goal: 'You know all your pairs, and memorising takes less time than solving.', work: [
+      ['Every pair, and none slow', 'Keep the ones you hesitate on coming back.', 'Practise', 'bld', 'algs:corner'],
+      ['Straight from the cube', 'At this speed memorising is the longer half.', 'Open the lesson', 'bld', 'lesson:blind']] }] },
+  fmc: { name: 'Fewest moves', unit: 'moves', ask: 'Your usual number of moves', limits: [42, 35, 24], timer: null, levels: [
+    { goal: 'You hand in a solution that works.', work: [['Your first solution', 'Learn the rules, then write down an ordinary solve.', 'Open the lessons', 'fmc', 'lesson:rules']] },
+    { goal: 'You begin with blocks instead of a cross.', work: [
+      ['Building blocks', 'A cross and four pairs costs many moves. Blocks do the same in fewer.', 'Open the lesson', 'fmc', 'lesson:blocks'],
+      ['Attempts without the clock', 'Time to look for a second way is what teaches you most.', 'Open Attempts', 'fmc', 'attempts']] },
+    { goal: 'You stop before the end and put the rest in earlier.', work: [
+      ['Stop before the end', 'An alg for the last layer is long. A few pieces left over cost less.', 'Open the lesson', 'fmc', 'lesson:skeleton'],
+      ['Insertions', 'A commutator in the right place loses most of its moves.', 'Open the lesson', 'fmc', 'lesson:insertions']] },
+    { goal: 'You work from both directions of the scramble.', work: [
+      ['The other direction', 'When you are stuck, the inverse gives you a fresh start with the same moves.', 'Open the lesson', 'fmc', 'lesson:inverse'],
+      ['Turning all edges the right way', 'It is the door to the shortest method there is.', 'Open the lesson', 'fmc', 'lesson:eo']] },
+    { goal: 'You reach Domino Reduction and choose between several ways.', work: [
+      ['From EO to the end', 'With only half turns on four sides, short endings are easy to find.', 'Open the lesson', 'fmc', 'lesson:dr'],
+      ['Planning your hour', 'You know enough ways now. What decides is which ones you try.', 'Open the lesson', 'fmc', 'lesson:hour']] }] },
+};
+/** Which level an average belongs to. Nothing typed: none. */
+export function levelFor(event, value) {
+  const v = +value; if (!value || !(v > 0)) return -1;
+  return 1 + LADDER[event].limits.filter(x => v < x).length;
+}
+const say = (event, x) => event === 'bld' && x >= 60 ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : `${x}`;
+/** The range of a level in words. */
+export function rangeOf(event, i) {
+  const l = LADDER[event].limits, u = LADDER[event].unit, long = event === 'bld', t = x => say(event, x) + (long && x >= 60 ? '' : ` ${u}`);
+  return i === 0 ? 'Not solved alone yet' : i === 1 ? `${u === 'moves' ? 'More than' : 'Slower than'} ${t(l[0])}` : i === 4 ? `Under ${t(l[2])}` : `${long && l[i - 1] < 60 ? t(l[i - 1]) : say(event, l[i - 1])} to ${t(l[i - 2])}`;
+}

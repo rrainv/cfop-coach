@@ -5,7 +5,7 @@ export const LESSONS = [
     all: ['Blindfolded, you send the pieces home one at a time. First you look at the cube and memorise where each piece has to go. Then you put the blindfold on and send them there in that order.',
       'One place is your buffer. For edges yours is {eb}, at {ebp}. For corners it is {cb}, at {cbp}. The piece in the buffer is always the one you send. The piece that was in its way comes back to the buffer, and it is the next to go.'],
     op: ['Old Pochmann does this with one algorithm for edges and one for corners. A short setup brings the target to the swap spot, the algorithm swaps it with the buffer, and then you undo the setup.',
-      'Each algorithm also swaps two pieces of the other kind. The next letter swaps them back, so this only matters when the number of letters is odd. The last lesson is about that.'],
+      'Each algorithm also swaps two pieces of the other kind. The next letter swaps them back, so this only matters when the number of letters is odd. The lesson about a whole scramble shows what to do then.'],
     m2: ['For edges you use M2. A short setup brings the target to the back of the top layer, M2 swaps it with the buffer, and then you undo the setup. The next letter puts the middle layer back.',
       'For corners you use Old Pochmann: a setup, one algorithm that swaps the target with the buffer, and the setup undone.'],
     other: ['How your hands do the swap depends on your method. The tracing in the next lessons is the same for all of them.'] } },
@@ -84,4 +84,36 @@ export const LESSONS = [
     all: ['The only thing to relearn in tracing is where you begin. Look at {e:U} first instead of your old buffer. The old buffer is now a target like any other, and it has letters too.',
       'With an odd number of letters the middle layer is still off after the edges, and M2 has its own parity algorithm for that: {parity}',
       'Practise the setups until you do not have to think, then do edges only for a while. Go back to full solves when those work.'] } },
+  { id: 'turned-algs', level: 'Flips and twists', title: 'Two turned pieces with one alg', about: 'For pieces that are in the right place, but turned.', show: 'turned', text: {
+    all: ['Until now a flipped edge or a twisted corner cost you two letters. Two of them cost four letters, and that means four setups and four swaps. One alg can turn both where they are.',
+      'It has two parts. The first part turns one piece in place, and the rest of that layer stays as it was. Then a turn of the layer brings the second piece to the same spot. Now you undo the first part, and it turns the second piece the opposite way. Turn the layer back, and you are done.',
+      'With edges it does not matter which way they turn. With corners it does: one of them turns clockwise and the other one against the clock. So this works for two corners that are twisted in opposite ways.',
+      'Do not write letters for these pieces. Keep them as one picture at the end of your memo, for example the two places, and solve them last.'],
+    tail: 'All 66 pairs of edges and all 56 of corners are in the library. The ones in the top layer are a good start, because a turn or two brings most others there.' } },
+  { id: 'comm-idea', level: 'Commutators', title: 'Two letters, one sequence', about: 'What a commutator is, and why nothing else moves.', show: 'comm', direct: true, text: {
+    all: ['Two letters move three pieces in a circle: the buffer to the first letter, the first to the second, the second back to the buffer. With single letters that is two setups and two swaps. A commutator does it in one go, usually in eight or nine moves.',
+      'It has two parts, and you write them as [A, B]. You do A, then B, then A undone, then B undone.',
+      'One part is the swap. It is a single turn, and it brings one of your three places to another. The other part is the insert. It exchanges one piece of that layer with the third piece, which is outside, and leaves the rest of the layer alone.',
+      'If the two parts had nothing in common, undoing them would bring everything back. They share a single place, and so everything comes back except the three pieces.'],
+    tail: 'Play it slowly and stop after each part. Watch when the third piece enters the layer.' } },
+  { id: 'comm-swap', level: 'Commutators', title: 'Find the swap', about: 'The first thing to look for in every pair.', show: 'swapq', text: {
+    all: ['Look at your three stickers: the buffer and your two letters. Which single turn brings one of them exactly to the place of another? The sticker has to land on the sticker, not just on the same piece.',
+      'That turn is the swap. The third sticker is the one you have to insert, and it must be outside of the layer you turn.',
+      'You do not have to name the moves of the insert yet. Seeing the swap is what makes the rest easy to remember.'] } },
+  { id: 'comm-setup', level: 'Commutators', title: 'When no turn fits', about: 'A setup first, and moves that melt together.', show: 'comm', direct: false, text: {
+    all: ['Sometimes no single turn brings one of your stickers to another. Then you do a setup, as with single letters: one or two moves that bring the three stickers into a position where a commutator works. At the end you undo them.',
+      'You write it as [S: [A, B]]. The setup stands in front of the colon.',
+      'Where two parts meet, they often turn the same layer. R and then R becomes R2, and R and then R\u2019 disappears. That is why the moves you really do are fewer than the parts together. Under each commutator you see both.'],
+    tail: 'A pair can have several commutators of the same length. In the library you can choose the one your hands like best.' } },
+  { id: 'comm-mix', level: 'Commutators', title: 'One pair at a time', about: 'You can use the first one today.', show: 'mix', text: {
+    all: ['You do not have to know them all before you start. After two letters, Old Pochmann and M2 have put everything else back in its place. So a pair of letters and its commutator have exactly the same effect, and in one solve you can use both kinds.',
+      'Two things to watch. Take the pairs as you memorised them: the first and second letter, the third and fourth, and so on. And do a commutator on its own, not in the middle of a pair.',
+      'If one letter is left at the end, do it as a single letter, with the parity alg as before.',
+      'Begin with the corners. That is where a commutator saves the most. Learn a pair and the pair the other way round together, because one is the other backwards.'] } },
+  { id: 'places', level: 'Longer memos', title: 'Rooms, and going back', about: 'So that the last letters are still there when you need them.', show: 'recall', sizes: [6, 8, 'whole'], did: 'Recalled', text: {
+    all: ['Until now you may have linked one scene to the next. If one link breaks, everything after it is gone. With places that does not happen: every scene is in a room of its own, and you can walk on even if one room is empty.',
+      'Take a way you know by heart, such as from your bed to the front door. Choose five stops on it, always in the same order. Put one scene, so two pairs, at each stop. Let the scene do something to the place: the cat does not stand in the hall, it scratches the paint off the door.',
+      'Use one way for a while, then another. If you use the same rooms again at once, you may find the pictures from the last cube there. Three or four different ways are plenty.',
+      'Pictures fade quickly at first. So go back early: after every two rooms, walk through them once more, and once through everything before you close your eyes. A short second look keeps more than a long first one.'],
+    tail: 'Try eight pairs. That is more than most cubes need for the edges alone.' } },
 ];

@@ -12,6 +12,8 @@ import { showMemo } from './bld-suggest.js';
 import { mountRecall, mountBlind } from './bld-recall.js';
 import { mountSolve } from './bld-solve.js';
 import { piecesHtml, waitingAt, story } from './bld-pieces.js';
+import { SB, bldData, activeFor, written, where, fullName, invert, only, movesWord, spot } from './bld-data.js';
+import { openBld, partsHtml } from './bld-lib.js';
 
 const saved = () => { try { return JSON.parse(store.getItem('bldCourse') || '{}'); } catch { return {}; } };
 const keep = (id, patch) => { const all = saved(); all[id] = { ...all[id], ...patch }; store.setItem('bldCourse', JSON.stringify(all)); };
@@ -60,6 +62,9 @@ async function lesson(ctx, l) {
   else if (l.show === 'letters') naming(ctx, box);
   else if (l.show === 'solve') solves(ctx, box, l);
   else if (m2) faster(ctx, box, l, table);
+  else if (l.show === 'turned' || l.show === 'comm') shows(ctx, box, l);
+  else if (l.show === 'swapq') swapQuiz(ctx, box);
+  else if (l.show === 'mix') mix(ctx, box);
   else if (l.show === 'recall' || l.show === 'blind') memory(ctx, box, l);
   else practice(ctx, box, l);
 }
@@ -132,6 +137,62 @@ function faster(ctx, box, l, table) {
   $('#muse').onclick = async () => { try { await ctx.use(using ? 'op' : 'm2'); ctx.reload(l.id); } catch (e) { $('#merr').textContent = e.message; } };
   $('#mset').onclick = () => { store.setItem('bldMoves', 'm2'); switchTab('bld', 'moves'); };
   if (using) mountSolve($('#stry'), { ctx, pieces: 'edges', done: ok => keep(l.id, { runs: [...(saved()[l.id]?.runs || []), ok ? 1 : 0].slice(-KEEP) }) });
+}
+
+// ---- flips, twists and commutators
+const inPlay = (ctx, c) => [...(c.set === 'turned' ? [] : [ctx.place(c.kind, SB.buffers[c.kind])]), ...c.pieces];
+/** Examples to watch, one after another, each with its parts. */
+async function shows(ctx, box, l) {
+  const gen = S.gen; await bldData(true); if (gen !== S.gen || !box.isConnected) return;
+  const turned = l.show === 'turned', tabs = turned ? [['flip', 'Two edges'], ['twist', 'Two corners']] : [['corner', 'Corners'], ['edge', 'Edges']]; let kind = tabs[0][0], last = null;
+  const list = () => SB.cases.filter(c => turned ? c.turn === kind && c.pieces.every(p => p[0] === 'U') : c.set === kind && c.direct === l.direct);
+  box.innerHTML = `<section class="gstep"><h2>Watch one</h2><div class="row"><div class="seg" id="sk">${tabs.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}</div><button id="smore">Another one</button></div><div id="sbody"></div></section>${l.text.tail ? `<p>${esc(l.text.tail)}</p>` : ''}`;
+  const draw = () => {
+    box.querySelectorAll('#sk button').forEach(b => b.classList.toggle('on', b.dataset.v === kind));
+    const c = last = pick(list().filter(x => x !== last)), a = c.algs.find(x => turned || !!x.setup !== l.direct) || c.algs[0];
+    $('#sbody').innerHTML = `<h3>${esc(fullName(c))}</h3><p class="muted">${esc(where(c))}</p><div class="bigalg">${written(a)}</div><div data-play></div>${partsHtml(a)}<p class="muted">Together: <span class="alg">${esc(a.alg)}</span>, ${movesWord(a.length)}.</p><p><button class="ghost" data-open>Open the case</button></p>`;
+    mountPlayer($('#sbody [data-play]'), { setup: `z2 ${invert(a.alg)}`, alg: a.alg, size: 210, paint: only(inPlay(ctx, c)) });
+    $('#sbody [data-open]').onclick = () => openBld(c.id, ctx);
+  };
+  $('#sk').onclick = e => { const v = e.target.dataset.v; if (v && v !== kind) { kind = v; last = null; draw(); } };
+  $('#smore').onclick = e => { if (e.detail) e.currentTarget.blur(); draw(); };
+  draw();
+}
+/** Three stickers: which turn brings one of them to another? */
+async function swapQuiz(ctx, box) {
+  const gen = S.gen, live = () => gen === S.gen && box.isConnected, net = await api('/api/tools/draw?scramble=&top=BLD'); await bldData(true); if (!live()) return;
+  let kind = 'corner';
+  box.innerHTML = '<section class="gstep"><h2>Which turn is the swap?</h2><div class="seg" id="qk"><button data-v="corner">Corners</button><button data-v="edge">Edges</button></div><div id="qbody"></div></section>';
+  const ask = async () => {
+    box.querySelectorAll('#qk button').forEach(b => b.classList.toggle('on', b.dataset.v === kind));
+    const mine = kind; let q; try { q = await api('/api/bld/swap-question?kind=' + kind); } catch (e) { if (live()) $('#qbody').innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
+    if (!live() || mine !== kind) return;
+    const three = [q.buffer, q.first, q.second];
+    $('#qbody').innerHTML = `<div class="center"><div class="bnet">${netSvg(net, 330, Object.fromEntries(three.map((x, i) => [ctx.cell(kind, x), { ring: i ? 'to' : 'on', text: x }])))}</div><p>Your stickers are ${three.map((x, i) => `<b>${esc(x)}</b> (${esc(spot(ctx.names(kind, x)))}${i ? '' : ', your buffer'})`).join(', ')}.</p>
+      <div class="twoans">${q.options.map(o => `<button data-say="${esc(o)}" class="alg">${esc(o)}</button>`).join('')}</div><div data-out aria-live="polite"></div></div>`;
+    $('#qbody').querySelectorAll('[data-say]').forEach(b => { b.onclick = () => {
+      const right = q.options.find(o => q.links[o]), [from, to] = q.links[right], third = three.find(x => x !== from && x !== to);
+      $('#qbody').querySelectorAll('[data-say]').forEach(x => { x.disabled = true; x.classList.toggle('isit', x.dataset.say === right); x.classList.toggle('isnot', x === b && b.dataset.say !== right); });
+      $('#qbody [data-out]').innerHTML = `<p><b>${b.dataset.say === right ? `Yes, ${esc(right)}.` : `It is ${esc(right)}.`}</b> It brings the sticker at ${esc(from)} to ${esc(to)}. So ${esc(third)} is the one to insert.</p><p>One way to finish it: <span class="alg">${esc(q.alg.notation)}</span></p><p class="row center"><button class="ghost" data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
+      $('#qbody [data-next]').onclick = ask; $('#qbody [data-next]').focus({ preventScroll: true }); $('#qbody [data-open]').onclick = () => openBld(q.id, ctx);
+    }; });
+  };
+  $('#qk').onclick = e => { const v = e.target.dataset.v; if (v && v !== kind) { kind = v; ask(); } };
+  ask();
+}
+/** The same pair both ways, and the way into the plan. */
+async function mix(ctx, box) {
+  const gen = S.gen; await bldData(true); if (gen !== S.gen || !box.isConnected) return;
+  const letter = x => SB.cases.find(c => c.set === 'letters' && c.kind === 'corner' && c.name === x); let last = null;
+  box.innerHTML = `${SB.method ? '<section class="gstep"><h2>The same pair, both ways</h2><button id="mmore">Another pair</button><div id="mboth"></div></section>' : ''}<p class="row"><button class="primary" id="mplan">Open the study plan</button><button id="mlib">Look up a pair</button></p>`;
+  $('#mplan').onclick = () => switchTab('bld', 'plan'); $('#mlib').onclick = () => switchTab('bld', 'library:corner');
+  if (!SB.method) return;
+  const draw = () => {
+    const c = last = pick(SB.cases.filter(x => x.set === 'corner' && x.direct && x !== last)), two = c.letters.map(x => activeFor(letter(x))), a = activeFor(c), long = two.map(x => x.alg).join(' ');
+    const line = (t, alg, n) => `<h3>${t}</h3><div class="alg">${esc(alg)}</div><p class="muted">${movesWord(n)}</p>`;
+    $('#mboth').innerHTML = line(`${esc(c.letters[0])}, then ${esc(c.letters[1])}, as single letters`, long, long.split(' ').length) + line(`${esc(c.name)} as a commutator`, `${a.notation || a.alg}`, a.length) + '<p class="muted">Try both on a solved cube, white on top and green in front. You get the same cube.</p>';
+  };
+  $('#mmore').onclick = e => { if (e.detail) e.currentTarget.blur(); draw(); }; draw();
 }
 
 // ---- lesson 2: name the ringed sticker of a solved cube

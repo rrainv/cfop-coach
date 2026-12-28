@@ -1,5 +1,6 @@
 // Start-up, navigation and global keys.
 import { renderPlan } from './plan.js';
+import { renderLevels } from './levels.js';
 import { store, loadStore } from './store.js';
 import { setTriggers, triggers } from './triggers.js';
 import { onConnection, connected } from './net.js';
@@ -13,7 +14,7 @@ import { renderWelcome, startDots, markSeen } from './welcome.js';
 import { applyColours } from './colours.js';
 import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
 import { renderLookalikes } from './lookalikes.js';
-import { renderBld } from './bld.js';
+import { renderBld, bldSub } from './bld.js';
 import { renderFmc } from './fmc.js';
 import { renderTwo, twoSub } from './two.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
@@ -54,8 +55,8 @@ export function markTab(name, sub = S.sub) {
   if (group && !group.classList.contains('open')) on = group.querySelector('.evhead');
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), two: arg => renderTwo(arg), plan: () => renderPlan(), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
-const SUBS = { two: twoSub, bld: arg => arg || S.bldSub || 'course', fmc: arg => /^(attempt|result)/.test(arg || '') ? 'attempts' : 'lessons' };
+const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), two: arg => renderTwo(arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const SUBS = { two: twoSub, bld: bldSub, fmc: arg => /^(attempt|result)/.test(arg || '') ? 'attempts' : arg === 'levels' ? 'levels' : 'lessons' };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;

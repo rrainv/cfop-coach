@@ -9,6 +9,7 @@ import { mountTwoCube, twoNet } from './two-cube.js';
 import { renderLibrary, openTwo } from './two-lib.js';
 import { renderPlan2 } from './two-plan.js';
 import { nextLesson, mountStart } from './events.js';
+import { renderLevels } from './levels.js';
 import { S2, SETS, setName, twoData, twoState, activeFor, algHtml, picOf, fullName, isDue } from './two-data.js';
 import { twoCorner } from './two-pic.js';
 
@@ -41,6 +42,7 @@ export function renderTwo(arg = '') {
   if (tab === 'library') { if (id !== undefined) store.setItem('twoSet', id); return renderLibrary(); }
   if (tab === 'case') return renderLibrary(id);
   if (tab === 'plan') return renderPlan2();
+  if (tab === 'levels') return renderLevels('two');
   $('#view').innerHTML = `<div class="page">${head({ lessons: '2x2 lessons', practice: '2x2 practice', solver: '2x2 solver' }[tab] || '2x2')}<div id="two"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
   return ({ practice: renderPractice, solver: renderSolver }[tab] || renderLessons)($('#two'), id);

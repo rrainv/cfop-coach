@@ -1,0 +1,177 @@
+"""The blindfolded database: every three-cycle for every buffer, every flipped or twisted pair, and your own algs."""
+import os
+import random
+import tempfile
+
+import pytest
+
+from pipeline import bld_library as lib, bld_moves, commutator
+from pipeline.bld import CORNER_LOC, EDGE_LOC, LOCS
+from pipeline.cube import Cube
+
+HELD = Cube.solved().apply("z2")
+piece = lambda kind, x: LOCS[kind][x][0]
+
+
+def test_every_cycle_is_there_whatever_your_buffer():
+    for kind, buffers, each in (("corner", CORNER_LOC, 378), ("edge", EDGE_LOC, 440)):
+        for b in buffers:
+            rows = lib.cycles(kind, b)
+            assert len(rows) == each and len({r["id"] for r in rows}) == each
+            assert all(r["algs"] for r in rows)
+
+
+def test_the_algs_do_what_the_letters_say():
+    rng = random.Random(3)
+    rows = [("corner", r) for r in lib.cycles("corner", "E")] + [("edge", r) for r in lib.cycles("edge", "U")]
+    rows += [(k, r) for k, b in (("corner", "C"), ("edge", "C"), ("edge", "B")) for r in rng.sample(lib.cycles(k, b), 60)]
+    for kind, r in rows:
+        for a in r["algs"]:
+            assert commutator.verify(kind, [r["buffer"], r["first"], r["second"]], a["alg"])
+            assert " ".join(commutator.cancel(commutator.expand(a["notation"]))) == a["alg"]
+            assert a["length"] == len(a["alg"].split())
+
+
+def test_the_file_is_what_the_finder_finds():
+    for kind, cyc in (("corner", "EBD"), ("corner", "CTK"), ("edge", "UAL"), ("edge", "BJX")):
+        assert [a["alg"] for a in lib.case(f"{kind}-{cyc}")["algs"]] == [r["alg"] for r in lib.choose(commutator.find(kind, *cyc, limit=lib.POOL))]
+
+
+def test_the_first_alg_is_the_easiest_and_a_shortest_one_is_kept():
+    for kind, b in (("corner", "E"), ("edge", "U")):
+        for r in lib.cycles(kind, b):
+            efforts = [lib.effort(a["alg"]) for a in r["algs"]]
+            assert efforts[0] == min(efforts)
+            assert min(a["length"] for a in r["algs"]) == commutator.find(kind, r["buffer"], r["first"], r["second"], limit=1)[0]["length"]
+
+
+def test_every_flipped_and_twisted_pair_once_and_nothing_else_moves():
+    rows = lib.turned()
+    assert [sum(r["kind"] == k for r in rows) for k in ("flip", "twist")] == [66, 56]
+    assert len({r["id"] for r in rows}) == 122
+    start = {(p, n): c for p, n, c in HELD.stickers}
+    for r in rows:
+        kind = "edge" if r["kind"] == "flip" else "corner"
+        for a in r["algs"]:
+            now = {(p, n): c for p, n, c in HELD.apply(a["alg"]).stickers}
+            assert {p for (p, n) in now if now[p, n] != start[p, n]} == {piece(kind, r["first"]), piece(kind, r["second"])}
+            for p in {p for p, _ in now}:                       # turned in place: every piece keeps its colours
+                assert sorted(c for (q, _), c in now.items() if q == p) == sorted(c for (q, _), c in start.items() if q == p)
+
+
+def test_clockwise_is_clockwise():
+    # (R' D' R D) twice takes the sticker on the right of the front right corner to the top: against the clock
+    assert lib.twist_of(lib.effect("R' D' R D R' D' R D"), piece("corner", "C")) == -1
+    for r in lib.turned():
+        if r["kind"] == "twist":
+            moved = lib.effect(r["algs"][0]["alg"])
+            assert (lib.twist_of(moved, piece("corner", r["first"])), lib.twist_of(moved, piece("corner", r["second"]))) == (1, -1)
+
+
+@pytest.mark.parametrize("method,kind", [("op", "corner"), ("op", "edge"), ("m2", "edge")])
+def test_two_letters_and_the_commutator_of_the_pair_are_the_same(method, kind):
+    """The course says you can swap one pair at a time over to commutators. That holds for every single pair."""
+    table, rows = bld_moves.tables(method)[kind], lib.cycles(kind, bld_moves.BUFFERS[method][kind])
+    for r in rows:
+        x, y = r["first"], r["second"]
+        y = bld_moves.SWITCH.get(y, y) if method == "m2" else y
+        assert commutator.verify(kind, [r["buffer"], r["first"], r["second"]], f"{table[x]['alg']} {table[y]['alg']}")
+
+
+def test_the_swapping_turn_of_a_commutator():
+    for kind in ("corner", "edge"):
+        for seed in range(25):
+            q = lib.question(kind, "E" if kind == "corner" else "U", random.Random(seed))
+            assert len(q["options"]) == 4 and len([o for o in q["options"] if o in q["right"]]) == 1
+            assert q["right"] and set(q["right"]) & set(q["options"])
+
+
+# ---- through the app
+@pytest.fixture(scope="module")
+def client():
+    os.environ["CFOP_DB"] = os.path.join(tempfile.mkdtemp(), "t.db")
+    from fastapi.testclient import TestClient
+    import app.main as m
+    keys = ("bld_method", "bld_corner_scheme", "bld_edge_scheme", "bld_corner_buffer", "bld_edge_buffer")
+    before = {k: m._settings()[k] for k in keys}
+    yield TestClient(m.app)
+    m.put_settings(before)
+
+
+def test_the_library_speaks_your_letters(client):
+    mine = "XWVUTSRQPONMLKJIHGFEDCBA"
+    client.put("/api/settings", json={"bld_corner_scheme": mine, "bld_edge_scheme": mine, "bld_corner_buffer": "T", "bld_edge_buffer": "D"})
+    r = client.get("/api/bld/library").json()
+    assert r["buffers"] == {"corner": "T", "edge": "D"} and r["method"] == "m2"
+    sets = {s: [c for c in r["cases"] if c["set"] == s] for s in ("letters", "corner", "edge", "turned")}
+    assert [len(sets[s]) for s in ("corner", "edge", "turned")] == [378, 440, 122]
+    c = next(c for c in sets["corner"] if c["id"] == "corner-EBD")
+    assert (c["name"], c["pieces"], c["spots"]) == ("WU", ["UBR", "UFL"], ["UBR", "UFL"])
+    assert next(c for c in sets["letters"] if c["name"] == "P")["spots"] == ["FU"]             # Speffz I, the front of UF
+    assert {x["id"].rsplit("-", 1)[0] for x in sets["letters"]} == {"m2-edge", "op-corner"}
+
+
+def test_a_status_and_your_own_alg_for_a_pair(client):
+    before = client.get("/api/state").json().keys()
+    assert client.put("/api/state/bldalg/corner-EBD", json={"status": "learning"}).json()["status"] == "learning"
+    listed = {a["alg"] for a in lib.case("corner-EBD")["algs"]}
+    alg = next(a for a in commutator.find("corner", "E", "B", "D", limit=lib.POOL) if a["alg"] not in listed)
+    r = client.post("/api/custom_alg/bldalg/corner-EBD", json={"alg": alg["notation"]})
+    assert r.status_code == 200, r.text
+    st = client.get("/api/bld/states").json()["corner-EBD"]
+    assert st["custom_algs"] == [alg["notation"]] and st["custom_info"][0]["alg"] == alg["alg"]
+    assert client.post("/api/custom_alg/bldalg/corner-EBD", json={"alg": "R U R'"}).status_code == 422
+    assert client.post("/api/custom_alg/bldalg/corner-EBD", json={"alg": "[R, "}).status_code == 422
+    assert client.put("/api/state/bldalg/corner-EEE", json={"status": "learning"}).status_code == 404
+    assert client.post("/api/review", json={"stage": "bldalg", "case_id": "flip-AB", "rating": 3}).status_code == 200
+    assert client.get("/api/state").json().keys() == before               # the 3x3 numbers stay as they are
+    client.request("DELETE", "/api/custom_alg/bldalg/corner-EBD", json={"alg": alg["notation"]})
+    assert client.get("/api/bld/states").json()["corner-EBD"]["custom_algs"] == []
+
+
+def test_marking_several_as_known_never_takes_anything_back(client):
+    client.put("/api/state/bldalg/op-corner-B", json={"status": "mastered"})
+    st = client.post("/api/bld/known", json={"ids": ["op-corner-B", "op-corner-C"]}).json()
+    assert (st["op-corner-B"]["status"], st["op-corner-C"]["status"]) == ("mastered", "comfortable")
+
+
+def test_doing_it_again_brings_the_cube_back():
+    """What the practice page tells you to check: a commutator or a twist three times, a letter or a flip twice. The other letters
+    inside the M2 layer are left out there: they do not come back that way."""
+    for i, n in (("corner-EBD", 3), ("edge-UAL", 3), ("twist-AB", 3), ("flip-AC", 2), ("op-corner-C", 2), ("op-edge-J", 2), ("m2-edge-B", 2), ("m2-edge-A", 2)):
+        for a in lib.case(i)["algs"]:
+            assert Cube.solved().apply(" ".join([a["alg"]] * n)).is_solved(), i
+
+
+def test_your_own_setup_shows_up_in_the_library(client):
+    client.put("/api/settings", json={"bld_corner_scheme": lib.ALPHA, "bld_edge_scheme": lib.ALPHA, "bld_corner_buffer": "E", "bld_edge_buffer": "B"})
+    assert client.put("/api/bld/setup", json={"kind": "corner", "letter": "D", "setup": "F2"}).status_code == 200
+    r = client.get("/api/bld/library").json()
+    c = next(c for c in r["cases"] if c["id"] == "op-corner-D")
+    assert r["method"] == "op" and c["mine"] and c["algs"][0]["setup"] == "F2"
+    client.put("/api/bld/setup", json={"kind": "corner", "letter": "D", "setup": None})
+
+
+def test_another_buffer_still_has_its_commutators(client):
+    client.put("/api/settings", json={"bld_corner_buffer": "C", "bld_edge_buffer": "C"})
+    r = client.get("/api/bld/library").json()
+    assert r["method"] is None and not [c for c in r["cases"] if c["set"] == "letters"]
+    assert len([c for c in r["cases"] if c["set"] == "corner"]) == 378
+
+
+def test_the_swap_question_comes_in_your_own_letters(client):
+    for kind in ("corner", "edge"):
+        q = client.get("/api/bld/swap-question", params={"kind": kind}).json()
+        b = client.get("/api/bld/library").json()
+        assert q["buffer"] == b["buffers"][kind] and len(q["options"]) == 4 and len(q["links"]) == 1
+        case = next(c for c in b["cases"] if c["id"] == q["id"])
+        assert case["letters"] == [q["first"], q["second"]] and set(sum(q["links"].values(), [])) <= {q["buffer"], q["first"], q["second"]}
+    assert client.get("/api/bld/swap-question", params={"kind": "x"}).status_code == 422
+
+
+def test_an_alg_you_already_have_is_not_added_twice(client):
+    listed = lib.case("corner-EBG")["algs"][1]
+    for text in (listed["notation"], listed["alg"]):
+        r = client.post("/api/custom_alg/bldalg/corner-EBG", json={"alg": text})
+        assert r.status_code == 409 and r.json()["detail"] == "This one is already in the list."
+    assert not client.get("/api/bld/states").json().get("corner-EBG", {}).get("custom_algs")

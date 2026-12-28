@@ -6,6 +6,7 @@ import html
 import io
 import json
 import os
+import random
 import re
 import sys
 from functools import lru_cache
@@ -19,7 +20,7 @@ from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
-from pipeline import bld_course, bld_mistakes, bld_recall, bld_moves
+from pipeline import bld_course, bld_library, bld_mistakes, bld_recall, bld_moves
 from pipeline import fmc as fmc_mod
 from pipeline import two as two_mod
 from pipeline import two_cases
@@ -91,7 +92,9 @@ def _with_slots(st: dict) -> dict:
     if not st["custom_algs"]:
         return st
     case = CASES.get(f"{st['stage']}:{st['case_id']}")
-    if st["stage"] == "two":
+    if st["stage"] == "bldalg":
+        st["custom_info"] = [{"alg": bld_library.own(st["case_id"], alg)} for alg in st["custom_algs"]]
+    elif st["stage"] == "two":
         st["custom_info"] = [two_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif case and st["stage"] == "f2l":
         st["custom_slots"] = []
@@ -151,6 +154,8 @@ def _key(stage: str, case_id: str) -> str:
     key = f"{stage}:{case_id}"
     if stage == "bld" and re.fullmatch(r"[A-Z]{2}", case_id) and case_id[0] != case_id[1]:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
+    if stage == "bldalg" and bld_library.exists(case_id):
+        return key
     if key not in CASES and not (stage == "two" and case_id in two_cases.by_id()):
         raise HTTPException(404, f"unknown case {key}")
     return key
@@ -267,6 +272,8 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     alg = body.get("alg", "")
     if stage == "two":
         return _own_two(case_id, str(alg))
+    if stage == "bldalg":
+        return _own_bld(case_id, str(alg))
     c = CASES[key]
     if stage == "oll":
         r = verify_alg(c["fixed_setup"], alg)
@@ -292,7 +299,7 @@ def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if body.get("alg") not in st["custom_algs"]:
         raise HTTPException(404, "not one of your algs")
     own = [a for a in st["custom_algs"] if a != body["alg"]]
-    case = CASES.get(key) or two_cases.by_id()[case_id]
+    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else two_cases.by_id()[case_id])
     gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
     active = 0 if active == gone else active - (active > gone)
     with con:
@@ -1483,6 +1490,77 @@ def bld_commutator(kind: str, first: str, second: str, buffer: str | None = None
             "pieces": [names[x] for x in speffz], "results": results}
 
 
+# ---------------- blindfolded library ----------------
+@app.get("/api/bld/library")
+def bld_library_all():
+    """Every case for your buffers, in your letters: single letters, commutators, and pieces turned in place."""
+    cfg, method, names = _bld_cfg(), _moves_method(), bld_mod.piece_names()
+    scheme, out = cfg["scheme"], []
+    at = lambda kind, x: names[kind][x].split(" ")[0]
+
+    def spot(kind, x):
+        """The way cubers write a sticker: its own side first, so FU is the front of the edge UF."""
+        piece, side = names[kind][x].replace("(", "").split(" ")[:2]
+        return side + piece.replace(side, "")
+    user = lambda kind, x: scheme.to_user(kind, [x])[0]
+    for kind, own in (("edge", method), ("corner", "op")) if method else ():
+        mine = _my_setups(own)
+        for x, row in sorted(bld_moves.tables(own)[kind].items()):
+            row = {**row, **mine.get((kind, x), {})}
+            out.append({"id": f"{own}-{kind}-{x}", "set": "letters", "kind": kind, "name": user(kind, x), "letters": [user(kind, x)], "pieces": [at(kind, x)], "spots": [spot(kind, x)],
+                        "mine": (kind, x) in mine, "algs": [{**row, "notation": "", "length": len(row["alg"].split())}]})
+    for kind in ("corner", "edge"):
+        for r in bld_library.cycles(kind, cfg["buffers"][kind]):
+            two = [r["first"], r["second"]]
+            out.append({"id": r["id"], "set": kind, "kind": kind, "name": "".join(scheme.to_user(kind, two)), "letters": scheme.to_user(kind, two),
+                        "pieces": [at(kind, x) for x in two], "spots": [spot(kind, x) for x in two], "direct": r["direct"], "algs": r["algs"]})
+    for r in bld_library.turned():
+        kind, two = "edge" if r["kind"] == "flip" else "corner", [r["first"], r["second"]]
+        out.append({"id": r["id"], "set": "turned", "kind": kind, "name": " and ".join(at(kind, x) for x in two), "letters": scheme.to_user(kind, two),
+                    "pieces": [at(kind, x) for x in two], "turn": r["kind"], "algs": r["algs"]})
+    return {"method": method, "buffers": {k: user(k, b) for k, b in cfg["buffers"].items()}, "cases": out}
+
+
+@app.get("/api/bld/states")
+def bld_states():
+    """What you know of the blindfolded library. A case that is not listed was never touched."""
+    rows = con.execute("SELECT * FROM case_state WHERE stage='bldalg'").fetchall()
+    return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if bld_library.exists(r["case_id"])}
+
+
+@app.post("/api/bld/known")
+def bld_known(body: dict = Body(...)):
+    """Marks several blindfolded cases as known. What you already know better stays as it is."""
+    return _mark_known("bldalg", body, bld_states)
+
+
+def _own_bld(case_id: str, alg: str) -> dict:
+    text = " ".join(alg.split())
+    try:
+        moves = bld_library.own(case_id, text)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    _ensure(f"bldalg:{case_id}")
+    cur = _state_of("bldalg", case_id)["custom_algs"]
+    if moves in [a["alg"] for a in bld_library.case(case_id)["algs"]] + [bld_library.own(case_id, x) for x in cur]:
+        raise HTTPException(409, "This one is already in the list.")
+    cur.append(text)
+    with con:
+        con.execute("UPDATE case_state SET custom_algs=? WHERE stage='bldalg' AND case_id=?", (json.dumps(cur), case_id))
+    return {"alg": text, "moves": moves, "custom_algs": cur}
+
+
+@app.get("/api/bld/swap-question")
+def bld_swap_question(kind: str = "corner"):
+    """A commutator lesson question: which turn swaps two of these three places? In your letters."""
+    if kind not in ("corner", "edge"):
+        raise HTTPException(422, "kind is corner or edge")
+    cfg = _bld_cfg()
+    user = lambda x: cfg["scheme"].to_user(kind, [x])[0]
+    q = bld_library.question(kind, cfg["buffers"][kind], random.Random())
+    return {**q, **{k: user(q[k]) for k in ("buffer", "first", "second")}, "links": {m: [user(x) for x in l] for m, l in q["links"].items()}}
+
+
 # ---------------- 2x2 ----------------
 @app.get("/api/two/cases")
 def two_library():
@@ -1500,14 +1578,18 @@ def two_states():
 @app.post("/api/two/known")
 def two_known(body: dict = Body(...)):
     """Marks several cases as known. What you already know better stays as it is."""
+    return _mark_known("two", body, two_states)
+
+
+def _mark_known(stage: str, body: dict, states) -> dict:
     ids = [str(i) for i in body.get("ids") or []]
     for i in ids:
-        _key("two", i)
-    have = two_states()
+        _key(stage, i)
+    have = states()
     for i in ids:
         if have.get(i, {}).get("status") not in queue.KNOWN:
-            set_state("two", i, {"status": "comfortable"})
-    return two_states()
+            set_state(stage, i, {"status": "comfortable"})
+    return states()
 
 
 def _own_two(case_id: str, alg: str) -> dict:
