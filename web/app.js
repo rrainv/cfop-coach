@@ -7,7 +7,7 @@ import { enter } from './motion.js';
 import { $, api, S, cancelTimers, toast } from './core.js';
 import { renderBrowse } from './browse.js';
 import { modal, box, stepCase, showModal, closeModal, CLOSE } from './modal.js';
-import { renderCoach } from './coach.js';
+import { renderToday } from './today.js';
 import { renderLessons } from './lessons.js';
 import { renderWelcome, startDots, markSeen } from './welcome.js';
 import { applyColours } from './colours.js';
@@ -43,7 +43,7 @@ function markTab(name) {
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const hit = b.dataset.tab === name; b.classList.toggle('on', hit); if (hit) on = b; });
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { session: () => renderCoach(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), fmc: arg => renderFmc(arg), plan: () => renderPlan(), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), fmc: arg => renderFmc(arg), plan: () => renderPlan(), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;

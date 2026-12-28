@@ -31,7 +31,7 @@ from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
-from . import trigger_ideas, upgrades, beginner, coach, lookahead, steps as steps_mod, cstimer, lookalikes, queue, stats as st_mod, updater
+from . import trigger_ideas, upgrades, beginner, coach, lookahead, steps as steps_mod, cstimer, lookalikes, queue, stats as st_mod, suggest, updater
 from . import builder, plan as plan_mod
 from .presets import presets
 from .db import connect, row_to_state
@@ -355,8 +355,12 @@ def coach_checkup():
 
 
 @app.get("/api/coach/plan")
-def coach_plan():
+def coach_plan(only: str = ""):
     states = _states()
+    if only:
+        if only not in coach.SKILLS:
+            raise HTTPException(422, "unknown skill")
+        return [_with_scramble(i) for i in coach.only(only, _attempts(), states, CASES, _solve_times())]
     conf = [dict(r) for r in con.execute("SELECT * FROM confusion")]
     queued = queue.daily_session(CASES, states, conf, _now(), 0)
     return [_with_scramble(i) for i in coach.plan(_attempts(), states, CASES, _solve_times(), queued)]
@@ -838,6 +842,60 @@ def put_settings(body: dict = Body(...)):
             con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, json.dumps(v)))
     queue.configure(_settings())
     return _settings()
+
+
+def _noes() -> list[dict]:
+    r = con.execute("SELECT value FROM settings WHERE key='today_no'").fetchone()
+    return [n for n in (json.loads(r["value"]) if r else []) if suggest.active(n, _now())]
+
+
+def _keep_noes(noes: list[dict]) -> None:
+    with con:
+        con.execute("DELETE FROM settings WHERE key='today_no'")
+        if noes:
+            con.execute("INSERT INTO settings(key,value) VALUES('today_no',?)", (json.dumps(noes),))
+
+
+def _left_off() -> list[dict]:
+    """The fewest moves attempt you are in the middle of, and the session you last timed in."""
+    out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    if r:
+        n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
+        out.append({"type": "timer", **dict(r), "count": n})
+    return out
+
+
+@app.get("/api/suggest")
+def suggestions():
+    """Up to three things to practise, each with its reasons, what you set aside, and where you left off."""
+    cfg, noes = _settings(), _noes()
+    if not cfg["suggest"]:
+        return {"on": False, "choices": [], "aside": [], "left": _left_off(), "rule": suggest.RULE}
+    states, confusions = _states(), [dict(r) for r in con.execute("SELECT * FROM confusion")]
+    looks = [dict(r) for r in con.execute("SELECT stage,shown,said,ms FROM looks ORDER BY id")]
+    found = suggest.choices(queued=queue.daily_session(CASES, states, confusions, _now(), 0), states=states, cases=CASES,
+                            sets=lookalikes.ordered(looks, confusions, states), looks=looks, confusions=confusions,
+                            profile=coach.profile(_attempts(), states, CASES, _solve_times()), lessons=_lessons(),
+                            at_once=cfg["new_per_day"], noes=noes, now=_now())
+    return {"on": True, "choices": found, "aside": noes, "left": _left_off(), "rule": suggest.RULE}
+
+
+@app.post("/api/suggest/no")
+def suggestion_no(body: dict = Body(...)):
+    how = body.get("how")
+    if how not in suggest.HOW or not all(isinstance(body.get(k), str) and body[k] for k in ("id", "group", "title")):
+        raise HTTPException(422, "need id, group, title, and how long")
+    no = {**{k: body[k][:200] for k in ("id", "group", "title")}, "how": how, "words": str(body.get("words") or "")[:200],
+          "until": suggest.until(how, _now().astimezone())}
+    _keep_noes([n for n in _noes() if n["id"] != no["id"]] + [no])
+    return suggestions()
+
+
+@app.delete("/api/suggest/no")
+def suggestion_back(body: dict = Body(...)):
+    _keep_noes([n for n in _noes() if n["id"] != body.get("id")])
+    return suggestions()
 
 
 @app.get("/api/today")

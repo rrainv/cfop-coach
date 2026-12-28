@@ -112,6 +112,12 @@ def _pick(skill: str, n: int, attempts: list[dict], states: dict, cases: dict, t
     return [_item(skill, i, rank(i)[2]) for i in ranked[:n]]
 
 
+def only(skill: str, attempts: list[dict], states: dict, cases: dict, solves_ms: list[float], seed: int | None = None) -> list[dict]:
+    """A short round of one skill: missed and slow cases first."""
+    target = next(s["target"] for s in profile(attempts, states, cases, solves_ms)["skills"] if s["skill"] == skill)
+    return _pick(skill, SESSION // 2, attempts, states, cases, target, random.Random(seed), set())
+
+
 def plan(attempts: list[dict], states: dict, cases: dict, solves_ms: list[float], queued: list[dict],
          seed: int | None = None) -> list[dict]:
     """Today's attempts. Empty until something has been measured: the check-up comes first."""

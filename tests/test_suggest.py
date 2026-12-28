@@ -1,0 +1,182 @@
+"""Today's choices: only from data, with the numbers, and a no that is remembered."""
+import json, os, tempfile
+from datetime import datetime, timedelta, timezone
+
+os.environ.setdefault("CFOP_DB", os.path.join(tempfile.mkdtemp(), "t.db"))
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import main, suggest
+
+c = TestClient(main.app)
+NOW = datetime(2026, 12, 28, 18, 0, tzinfo=timezone.utc)
+CASES = main.CASES
+SETS = [{"id": "oll:33-45", "stage": "oll", "name": "T", "ids": ["33", "45"]}, {"id": "pll:G", "stage": "pll", "name": "G perms", "ids": ["Ga", "Gb", "Gc", "Gd"]}]
+
+
+def states(**changes):
+    out = {k: {"status": "unseen", "comfort": 3, "due": None, "telemetry": {}, "tier": 0, "rank": None} for k in CASES}
+    for k, v in changes.items():
+        out[k.replace("_", ":")].update(v)
+    return out
+
+
+def prof(solves=20, **skills):
+    base = {"seconds": None, "success": None, "coverage": None, "cost": None, "confidence": "none", "target": 3.0}
+    return {"goal": 25, "current": 28.4, "solves": solves, "skills": [{**base, "skill": s, "name": s, **skills.get(s, {})} for s in ("cross", "f2l", "oll", "pll")]}
+
+
+def pick(**kw):
+    args = dict(queued=[], states=states(), cases=CASES, sets=SETS, looks=[], confusions=[], profile=prof(0), lessons=[], at_once=2, noes=[], now=NOW)
+    return suggest.choices(**{**args, **kw})
+
+
+def look(shown, said, stage="oll"):
+    return {"stage": stage, "shown": shown, "said": said, "ms": 900}
+
+
+MIX = [look("33", "33"), look("33", "45"), look("45", "45"), look("45", "33")]
+
+
+# ---------- only from data ----------
+def test_without_data_it_only_asks_for_data():
+    assert [i["id"] for i in pick()] == ["measure:solves"]
+    assert pick()[0]["why"] == ["The app has no solves of yours. With five it can say what fits your level."]
+    assert [i["id"] for i in pick(profile=prof())] == ["measure:check"]
+
+
+def test_no_word_about_a_weak_part_before_there_are_solves_and_enough_tries():
+    weak = dict(seconds=6.0, cost=3.0, success=1.0)
+    assert not suggest.skill(prof(4, cross={**weak, "confidence": "measured"}))
+    assert not suggest.skill(prof(20, cross={**weak, "confidence": "rough"}))
+    assert suggest.skill(prof(20, cross={**weak, "confidence": "measured"}))
+
+
+def test_the_weakest_part_shows_its_numbers():
+    s = suggest.skill(prof(20, cross=dict(seconds=6.04, cost=3.04, success=.75, confidence="measured"), pll=dict(seconds=4.0, cost=1.0, success=1.0, coverage=1.0, confidence="measured")))
+    assert [i["id"] for i in s] == ["skill:cross", "skill:pll"]
+    assert s[0]["why"] == ["Your crosses take 6.0 s. A sub-25 solve leaves about 3.0 s for it.", "25% of the last ones did not work out.",
+                           "More to gain here than anywhere else: about 3.0 s per solve."]
+    assert s[0]["bars"] == [{"label": "You", "value": 6.0}, {"label": "Aim", "value": 3.0}]
+
+
+def test_one_wrong_answer_is_not_a_mix_up():
+    assert not suggest.mixed(SETS, MIX[:3], [])
+    m = suggest.mixed(SETS, MIX, [])[0]
+    assert m["why"] == ["You named the wrong case in 2 of your last 4 looks at this set."] and m["marks"] == [True, False, True, False]
+    assert m["title"] == "Tell them apart: OLL 33 and OLL 45" and m["action"]["ids"] == ["33", "45"]
+
+
+def test_a_bigger_set_names_the_pair_you_mix_most():
+    rows = [look("Ga", "Gc", "pll"), look("Gc", "Ga", "pll"), look("Gb", "Gd", "pll")]
+    m = suggest.mixed(SETS, rows, [])[0]
+    assert m["cases"] == ["pll:Ga", "pll:Gc"] and m["why"][1] == "Mostly PLL Ga and PLL Gc, 2 times."
+
+
+def test_old_mix_ups_in_the_quiz_count_until_you_have_looked_again():
+    quiz = [{"stage": "oll", "a": "45", "b": "33", "count": 3}]
+    assert suggest.mixed(SETS, [], quiz)[0]["why"] == ["You took OLL 33 and OLL 45 for each other 3 times in the quiz."]
+    assert not suggest.mixed(SETS, [look("33", "33")] * 4, quiz)
+
+
+def test_a_slow_case_is_compared_with_your_own_others():
+    t = lambda s: {"status": "comfortable", "telemetry": {"total_ms": [s * 1000] * 5}}
+    s = suggest.slow(states(oll_1=t(2), oll_2=t(2), oll_3=t(2.2), oll_21=t(3.4)))
+    assert s["id"] == "slow:oll:21" and s["why"] == ["It takes you 3.4 s. Your other 3 timed OLLs take 2.0 s.", "The round mixes it with three others, so you still have to recognise it."]
+    items = s["action"]["items"]
+    assert [i["case_id"] for i in items].count("21") == 2 and len({i["case_id"] for i in items}) == 4
+    assert items[0]["case_id"] != "21" and len({i["reason"] for i in items}) == 1          # nothing gives it away
+    assert suggest.slow(states(oll_1=t(2), oll_2=t(2), oll_3=t(2.2), oll_21=t(2.5))) is None
+    assert suggest.slow(states(oll_1=t(2), oll_21=t(9))) is None
+
+
+def test_reviews_say_what_and_how_long():
+    q = lambda k, kind: {"stage": k.split(":")[0], "case_id": k.split(":")[1], "kind": kind, "reason": ""}
+    st = states(oll_33={"status": "comfortable", "due": (NOW - timedelta(days=4, hours=2)).isoformat()}, oll_5={"status": "learning"}, pll_T={"status": "comfortable", "comfort": 2})
+    d = suggest.due([q("oll:33", "overdue"), q("oll:5", "repair"), q("pll:T", "repair"), q("oll:1", "isolation")], st, NOW)
+    assert d["title"] == "Review 3 cases" and len(d["action"]["items"]) == 3
+    assert d["why"] == ["1 you know, 1 you are learning and 1 you flagged.", "OLL 33 has waited longest, 4 days past its date."]
+
+
+def test_something_new_only_with_room_for_it():
+    st = states(oll_5={"tier": 1, "rank": 1}, oll_7={"tier": 1, "rank": 2}, pll_T={"tier": 1, "rank": 0, "status": "learning"})
+    n = suggest.fresh(st, CASES, 2, 0)
+    assert n["id"] == "new:oll:5" and n["why"] == ["You are learning 1 case and set yourself 2 at once.", "It is next in your study plan.", "It comes up about once in 54 solves."]
+    assert suggest.fresh(st, CASES, 1, 0) is None and suggest.fresh(st, CASES, 2, 11) is None
+
+
+# ---------- order, and saying no ----------
+def full(**kw):
+    q = [{"stage": "oll", "case_id": "33", "kind": "overdue", "reason": ""}]
+    st = states(oll_33={"status": "comfortable", "due": (NOW - timedelta(days=1)).isoformat()}, oll_5={"tier": 1, "rank": 1})
+    return pick(queued=q, states=st, looks=MIX, profile=prof(20, cross=dict(seconds=6, cost=3, success=1.0, confidence="measured")),
+                lessons=[{"id": "a", "title": "A", "done": 1, "total": 3}], **kw)
+
+
+def test_three_choices_in_the_order_the_page_explains():
+    assert [i["id"] for i in full()] == ["mix:oll:33-45", "due", "skill:cross"]
+
+
+def no(id, how, group=None, at=NOW):
+    return {"id": id, "group": group or id.split(":")[0], "how": how, "title": "", "words": "", "until": suggest.until(how, at)}
+
+
+def test_a_no_makes_room_for_the_next_one():
+    assert [i["id"] for i in full(noes=[no("due", "today")])] == ["mix:oll:33-45", "skill:cross", "new:oll:5"]
+    assert [i["id"] for i in full(noes=[no("mix:pll:x", "kind")])] == ["due", "skill:cross", "new:oll:5"]
+    assert [i["id"] for i in full(noes=[no("mix:pll:x", "weeks")])][0] == "mix:oll:33-45"
+
+
+def test_how_long_a_no_lasts():
+    gone = lambda n, later: suggest.turned_down({"id": "due", "group": "due"}, [n], NOW + later)
+    assert gone(no("due", "today"), timedelta(hours=5)) and not gone(no("due", "today"), timedelta(hours=6))
+    assert gone(no("due", "weeks"), timedelta(days=13)) and not gone(no("due", "weeks"), timedelta(days=14))
+    assert gone(no("due", "kind"), timedelta(days=4000))
+
+
+# ---------- over the API ----------
+@pytest.fixture
+def clean():
+    def wipe():
+        for t in ("looks", "confusion", "solves", "drills"):
+            main.con.execute(f"DELETE FROM {t}")
+        main.con.execute("DELETE FROM settings WHERE key IN ('today_no','fmc_current','suggest')"); main.con.commit()
+    wipe(); yield; wipe()
+
+
+def test_say_no_and_bring_it_back(clean):
+    first = c.get("/api/suggest").json()["choices"][0]
+    before = c.get("/api/state").json(), c.get("/api/plan").json()
+    r = c.post("/api/suggest/no", json={"id": first["id"], "group": first["group"], "title": first["title"], "how": "weeks", "words": "I use another app for this"}).json()
+    assert first["id"] not in [i["id"] for i in r["choices"]]
+    assert r["aside"][0]["words"] == "I use another app for this" and r["aside"][0]["title"] == first["title"]
+    assert (c.get("/api/state").json(), c.get("/api/plan").json()) == before                # a no changes nothing else
+    back = c.request("DELETE", "/api/suggest/no", json={"id": first["id"]}).json()
+    assert back["choices"][0]["id"] == first["id"] and back["aside"] == []
+
+
+def test_a_no_needs_a_known_length(clean):
+    assert c.post("/api/suggest/no", json={"id": "due", "group": "due", "title": "x", "how": "never"}).status_code == 422
+    assert c.post("/api/suggest/no", json={"how": "today"}).status_code == 422
+
+
+def test_it_can_be_switched_off(clean):
+    c.put("/api/settings", json={"suggest": False})
+    r = c.get("/api/suggest").json()
+    assert r["on"] is False and r["choices"] == []
+
+
+def test_where_you_left_off(clean):
+    assert c.get("/api/suggest").json()["left"] == []
+    c.post("/api/solves", json={"event": "3x3", "session": "evening", "time_ms": 24310, "penalty": "", "splits": [], "scramble": "R U"})
+    c.put("/api/fmc/current", json={"scramble": "R U F", "timed": False})
+    left = c.get("/api/suggest").json()["left"]
+    assert [l["type"] for l in left] == ["fmc", "timer"]
+    assert left[1]["event"] == "3x3" and left[1]["session"] == "evening" and left[1]["count"] == 1 and left[1]["time_ms"] == 24310
+
+
+def test_practice_for_one_part(clean):
+    items = c.get("/api/coach/plan?only=cross").json()
+    assert len(items) == 8 and {i["skill"] for i in items} == {"cross"} and all(i["scramble"] for i in items)
+    assert c.get("/api/coach/plan?only=zzz").status_code == 422

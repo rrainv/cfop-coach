@@ -1,0 +1,102 @@
+// Today: up to three things to practise, each with the numbers behind it. You can turn any of them down and say why;
+// the app remembers. The rules are in app/suggest.py. Nothing here changes your plan, your algs or a case's status.
+import { $, esc, api, post, S, caseOf, head, toast } from './core.js';
+import { store } from './store.js';
+import { activeAlg, diagram } from './cases.js';
+import { waitText } from './plan.js';
+import { switchTab } from './app.js';
+import { startDrill } from './practice-screens.js';
+import { startLookalikes } from './lookalikes.js';
+import { openCase } from './modal.js';
+import { run, skillRows } from './coach.js';
+import { keyName } from './picker.js';
+import { appear } from './motion.js';
+import { fmt } from './timer.js';
+
+const HOME = ['Back to Today', () => switchTab('session')];
+const GO = { drill: 'Start', look: 'Start', coach: 'Start', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer' };
+const NO = [['today', 'Not today', 'Back tomorrow'], ['weeks', 'I know this well enough', 'Back in two weeks'], ['kind', 'I do not want this', 'Stays away until you bring it back']];
+const LEVEL = { new: ['route', 'From your first solve to CFOP', 'One step at a time, on your own cube.'], beginner: ['guide:two-look', '2-look last layer', 'What to look for, and the 16 algs in one place.'] };
+const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+export function ago(ts, now = new Date()) {
+  const n = Math.round((day(now) - day(new Date(ts))) / 864e5);
+  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+}
+/** What a choice looks like: the cases it is about, and your numbers drawn. */
+function picture(c, lead) {
+  const size = !lead ? 60 : c.cases.length > 3 ? 64 : 92, cases = c.cases.slice(0, lead ? 6 : 4), left = c.cases.length - cases.length;
+  const pics = cases.map(k => { const [stage, id] = k.split(':'), x = caseOf(stage, id); return x ? `<button class="tcase" data-open="${esc(k)}" title="${esc(keyName(k))}">${diagram(stage, x, activeAlg(stage, x), size, 'top')}<span>${esc(id)}</span></button>` : ''; }).join('');
+  const top = Math.max(...(c.bars || []).map(b => b.value));
+  return `${pics ? `<div class="tcases">${pics}${left > 0 ? `<span class="muted">and ${left} more</span>` : ''}</div>` : ''}
+    ${c.marks ? `<div class="tmarks" role="img" aria-label="${c.marks.filter(Boolean).length} right, ${c.marks.filter(m => !m).length} wrong, latest last">${c.marks.map(m => `<i class="${m ? 'yes' : 'no'}"></i>`).join('')}</div>` : ''}
+    ${c.bars ? `<div class="tbars">${c.bars.map((b, i) => `<span>${esc(b.label)}</span><div><i class="${i ? '' : 'you'}" style="width:${Math.max(3, 100 * b.value / top)}%"></i></div><b>${b.value.toFixed(1)} s</b>`).join('')}</div>` : ''}`;
+}
+const card = (c, i) => `<article class="panel tcard ${i ? '' : 'lead'}" data-card="${esc(c.id)}"><div class="tshow">${picture(c, !i)}</div>
+  <div class="ttext"><h2>${esc(c.title)}</h2>${c.why.map(w => `<p>${esc(w)}</p>`).join('')}
+    <div class="row"><button class="${i ? '' : 'primary'}" data-start="${i}">${GO[c.action.type]}</button><button class="ghost" data-no="${i}" aria-expanded="false">Not this</button><span class="muted tmin">About ${c.minutes} min</span></div>
+    <div data-why="${i}"></div></div></article>`;
+const asideHtml = list => !list.length ? '' : `<details class="taside"><summary>Set aside (${list.length})</summary>${list.map((n, i) => `<div class="session-item"><b>${esc(n.title)}</b>
+  <span class="muted">${esc(n.words || NO.find(x => x[0] === n.how)[1])}. ${n.until ? `Back on ${new Date(n.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : 'Away until you bring it back'}</span><div class="grow"></div><button class="sm" data-back="${i}">Bring back</button></div>`).join('')}</details>`;
+const leftHtml = left => !left.length ? '' : `<h3>Where you left off</h3>${left.map((l, i) => `<div class="session-item">${l.type === 'fmc'
+  ? '<b>Fewest moves</b><span class="muted">An attempt is waiting for you.</span>'
+  : `<b>${l.event === '3x3' ? 'Timer' : `Timer, ${l.event === '3bld' ? '3BLD' : l.event === 'll' ? 'last layer' : l.event.toUpperCase()}`}</b><span class="muted">${l.session === 'main' ? '' : `Session ${esc(l.session)}. `}${l.count} ${l.count === 1 ? 'solve' : 'solves'}, the last one ${l.penalty === 'DNF' ? 'a DNF' : fmt(l.time_ms + (l.penalty === '+2' ? 2000 : 0))} ${ago(l.ts)}.</span>`}<div class="grow"></div><button class="sm" data-left="${i}">Go on</button></div>`).join('')}`;
+
+export async function renderToday() {
+  const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;
+  const [sug, p, review, today, study] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan')]);
+  if (gen !== S.gen) return;
+  const measured = p.skills.some(s => s.confidence !== 'none'), level = store.getItem('level'), guide = LEVEL[level];
+  const firsts = review.filter(i => i.kind === 'new' && i.stage !== 'cross');
+  // someone who just set up starts with a guide or their first cases; there is nothing to weigh yet
+  const starting = sug.on && !measured && !p.solves && !Object.values(S.user).some(s => s.reps) && (guide || firsts.length);
+  const start = `<div class="panel tcard lead"><div class="tshow">${level === 'new' ? '' : picture({ cases: firsts.map(i => `${i.stage}:${i.case_id}`) }, true)}</div><div class="ttext"><h2>${level !== 'new' && firsts.length ? 'Your first cases' : 'Start here'}</h2>
+    ${level !== 'new' && firsts.length ? '<p>You see the alg first and try it on your cube as often as you like. Then you are timed.</p><p class="row"><button class="primary" id="firstcases">Learn them now</button></p>' : ''}
+    ${guide ? `<p><b>${guide[1]}</b><br><span class="muted">${guide[2]}</span></p><p class="row"><button ${level === 'new' ? 'class="primary"' : ''} id="firstguide">Open the guide</button></p>` : ''}</div></div>`;
+  const none = sug.aside.length ? 'Nothing else to suggest. What you set aside is below.' : 'Nothing needs you today. Solve for fun, or look something up.';
+  const draw = r => {
+    const box = $('#tchoices'); if (!box) return;
+    box.innerHTML = starting ? start : !r.on ? '' : `${r.choices.length ? `<p class="muted trule">${esc(r.rule)} Pick one, or do something else.</p><div class="tgrid">${r.choices.map(card).join('')}</div>` : `<p>${none}</p>`}${asideHtml(r.aside)}`;
+    wire(r);
+  };
+  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices"></div>${leftHtml(sug.left)}
+    <h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p>'}
+    <p class="row"><button id="check">${measured ? 'Run the check-up again' : 'Start check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
+    <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
+    <p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today. <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label>
+      <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`;
+  const checkup = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
+  const begin = {
+    drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), checkup,
+    coach: async a => { const items = await api(`/api/coach/plan?only=${a.skill}`); if (gen !== S.gen) return; items.length ? run(items, 'today') : toast('No case of this part is marked as known yet.'); },
+  };
+  function wire(r) {
+    const box = $('#tchoices');
+    $('#firstcases')?.addEventListener('click', () => startDrill(firsts, HOME));
+    $('#firstguide')?.addEventListener('click', () => switchTab('lessons', guide[0]));
+    box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openCase(...b.dataset.open.split(':')));
+    box.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { const a = r.choices[+b.dataset.start].action; begin[a.type](a); });
+    box.querySelectorAll('[data-back]').forEach(b => b.onclick = async () => draw(await api('/api/suggest/no', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: r.aside[+b.dataset.back].id }) })));
+    box.querySelectorAll('[data-no]').forEach(b => b.onclick = () => {
+      const c = r.choices[+b.dataset.no], host = $(`[data-why="${b.dataset.no}"]`, box), open = !!host.innerHTML;
+      box.querySelectorAll('[data-why]').forEach(h => h.innerHTML = ''); box.querySelectorAll('[data-no]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+      if (open) return;
+      b.setAttribute('aria-expanded', 'true');
+      host.innerHTML = `<div class="tno"><label>Why not? <input maxlength="200" placeholder="In your own words, if you like"></label><div class="tnos">${NO.map(([k, l, then]) => `<button data-how="${k}">${l}<small>${then}</small></button>`).join('')}</div></div>`;
+      host.querySelectorAll('[data-how]').forEach(h => h.onclick = async () => {
+        try { draw(await post('/api/suggest/no', { id: c.id, group: c.group, title: c.title, how: h.dataset.how, words: $('input', host).value.trim() })); toast('Noted. It is under Set aside.'); }
+        catch (e) { toast(e.message); }
+      });
+      appear(host);
+    });
+  }
+  draw(sug);
+  $('#totimer').onclick = () => switchTab('timer', '3x3'); $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
+  $('#view').querySelectorAll('[data-left]').forEach(b => b.onclick = () => {
+    const l = sug.left[+b.dataset.left]; if (l.type === 'fmc') return switchTab('fmc');
+    S.timerSession = { ...S.timerSession, [l.event]: l.session }; switchTab('timer', l.event);
+  });
+  $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
+  $('#sugon').onchange = async e => { S.settings = await api('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ suggest: e.target.checked }) }); renderToday(); };
+  $('#train')?.addEventListener('click', async () => { const items = await api('/api/coach/plan'); if (gen === S.gen) items.length ? run(items, 'today') : toast('Nothing to train yet.'); });
+}
