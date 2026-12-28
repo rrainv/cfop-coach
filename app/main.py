@@ -21,7 +21,7 @@ from fsrs import Card, Rating, Scheduler
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_course, bld_library, bld_mistakes, bld_recall, bld_moves
-from pipeline import fmc as fmc_mod
+from pipeline import fmc as fmc_mod, fmc_library, fmc_tasks
 from pipeline import two as two_mod
 from pipeline import two_cases
 from pipeline import lessons as lessons_mod
@@ -94,6 +94,8 @@ def _with_slots(st: dict) -> dict:
     case = CASES.get(f"{st['stage']}:{st['case_id']}")
     if st["stage"] == "bldalg":
         st["custom_info"] = [{"alg": bld_library.own(st["case_id"], alg)} for alg in st["custom_algs"]]
+    elif st["stage"] == "fmcalg":
+        st["custom_info"] = [{"alg": fmc_library.own(st["case_id"], alg)} for alg in st["custom_algs"]]
     elif st["stage"] == "two":
         st["custom_info"] = [two_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif case and st["stage"] == "f2l":
@@ -154,7 +156,7 @@ def _key(stage: str, case_id: str) -> str:
     key = f"{stage}:{case_id}"
     if stage == "bld" and re.fullmatch(r"[A-Z]{2}", case_id) and case_id[0] != case_id[1]:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
-    if stage == "bldalg" and bld_library.exists(case_id):
+    if stage == "bldalg" and bld_library.exists(case_id) or stage == "fmcalg" and case_id in fmc_library.by_id():
         return key
     if key not in CASES and not (stage == "two" and case_id in two_cases.by_id()):
         raise HTTPException(404, f"unknown case {key}")
@@ -273,7 +275,9 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if stage == "two":
         return _own_two(case_id, str(alg))
     if stage == "bldalg":
-        return _own_bld(case_id, str(alg))
+        return _own_checked("bldalg", bld_library, case_id, str(alg))
+    if stage == "fmcalg":
+        return _own_checked("fmcalg", fmc_library, case_id, str(alg))
     c = CASES[key]
     if stage == "oll":
         r = verify_alg(c["fixed_setup"], alg)
@@ -299,7 +303,7 @@ def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if body.get("alg") not in st["custom_algs"]:
         raise HTTPException(404, "not one of your algs")
     own = [a for a in st["custom_algs"] if a != body["alg"]]
-    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else two_cases.by_id()[case_id])
+    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else two_cases.by_id()[case_id])
     gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
     active = 0 if active == gone else active - (active > gone)
     with con:
@@ -1534,19 +1538,20 @@ def bld_known(body: dict = Body(...)):
     return _mark_known("bldalg", body, bld_states)
 
 
-def _own_bld(case_id: str, alg: str) -> dict:
+def _own_checked(stage: str, library, case_id: str, alg: str) -> dict:
+    """Adds an alg of your own to a case of the blindfolded or the fewest moves library, once the simulator has checked it."""
     text = " ".join(alg.split())
     try:
-        moves = bld_library.own(case_id, text)
+        moves = library.own(case_id, text)
     except ValueError as e:
         raise HTTPException(422, str(e))
-    _ensure(f"bldalg:{case_id}")
-    cur = _state_of("bldalg", case_id)["custom_algs"]
-    if moves in [a["alg"] for a in bld_library.case(case_id)["algs"]] + [bld_library.own(case_id, x) for x in cur]:
+    _ensure(f"{stage}:{case_id}")
+    cur = _state_of(stage, case_id)["custom_algs"]
+    if moves in [a["alg"] for a in library.case(case_id)["algs"]] + [library.own(case_id, x) for x in cur]:
         raise HTTPException(409, "This one is already in the list.")
     cur.append(text)
     with con:
-        con.execute("UPDATE case_state SET custom_algs=? WHERE stage='bldalg' AND case_id=?", (json.dumps(cur), case_id))
+        con.execute("UPDATE case_state SET custom_algs=? WHERE stage=? AND case_id=?", (json.dumps(cur), stage, case_id))
     return {"alg": text, "moves": moves, "custom_algs": cur}
 
 
@@ -1652,6 +1657,63 @@ def _fmc_text(body: dict, key: str, most: int = 20000) -> str:
     if len(text) > most:
         raise HTTPException(422, "that is too long")
     return text
+
+
+@app.get("/api/fmc/library")
+def fmc_library_all():
+    """Every case of the fewest moves library with its algs, picture and marks."""
+    return {"cases": fmc_library.cases()}
+
+
+@app.get("/api/fmc/states")
+def fmc_states():
+    """What you know of the fewest moves library. A case that is not listed was never touched."""
+    rows = con.execute("SELECT * FROM case_state WHERE stage='fmcalg'").fetchall()
+    return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if r["case_id"] in fmc_library.by_id()}
+
+
+@app.post("/api/fmc/known")
+def fmc_known(body: dict = Body(...)):
+    return _mark_known("fmcalg", body, fmc_states)
+
+
+def _fmc_found(find, text: str) -> dict:
+    try:
+        return {"algs": find(text.replace(",", " ").split())}
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/api/fmc/edges")
+def fmc_edges(bad: str = ""):
+    """The shortest ways to turn these edges the right way."""
+    return _fmc_found(fmc_library.for_edges, bad)
+
+
+@app.get("/api/fmc/cycle")
+def fmc_cycle(places: str):
+    """Algs for three pieces: the first goes to the second place, that one to the third, and that one to the first."""
+    return _fmc_found(fmc_library.for_cycle, places)
+
+
+@app.get("/api/fmc/task")
+def fmc_task(kind: str):
+    from pipeline import randstate
+    if kind not in fmc_tasks.KINDS:
+        raise HTTPException(422, "unknown exercise")
+    return fmc_tasks.make(kind, random.Random(), randstate.ready())
+
+
+@app.post("/api/fmc/task")
+def fmc_task_check(body: dict = Body(...)):
+    """Checks what you found. Without an answer it shows the best ways."""
+    if body.get("kind") not in fmc_tasks.KINDS or body["kind"] == "count":
+        raise HTTPException(422, "unknown exercise")
+    extra = {k: _fmc_text(body, k, 2000) for k in ("skeleton", "answer")}
+    try:
+        return fmc_tasks.check(body["kind"], _fmc_scramble(body), _fmc_text(body, "text", 2000), extra)
+    except fmc_mod.Unreadable as e:
+        raise HTTPException(422, str(e))
 
 
 @app.get("/api/fmc/scramble")

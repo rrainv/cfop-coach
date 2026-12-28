@@ -18,7 +18,7 @@ const LEVELS = [
   ['all', 'I know all of OLL and PLL', 'No plan needed. Reviews, timing and the solver are ready.', ['oll-full', 'pll-full']],
   ['other', 'I am here for another event', 'Such as the 2x2, blindfolded or fewest moves. Nothing about the 3x3 changes.', []],
 ];
-const HOME = { two: ['two', 'plan'], bld: ['bld', 'course'], fmc: ['fmc', 'lessons'] };        // where each event starts
+const HOME = { two: ['two', 'plan'], bld: ['bld', 'course'], fmc: ['fmc', 'plan'] };        // where each event starts
 const PACE = [[1, 'One at a time', 'Calm. A new case only once the last one holds.'], [2, 'Two at a time', 'Good for most people.'], [4, 'Four at a time', 'If you practise every day.']];
 
 export async function renderWelcome(again = false) {

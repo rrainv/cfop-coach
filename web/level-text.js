@@ -58,15 +58,19 @@ export const LADDER = {
     { goal: 'You hand in a solution that works.', work: [['Your first solution', 'Learn the rules, then write down an ordinary solve.', 'Open the lessons', 'fmc', 'lesson:rules']] },
     { goal: 'You begin with blocks instead of a cross.', work: [
       ['Building blocks', 'A cross and four pairs costs many moves. Blocks do the same in fewer.', 'Open the lesson', 'fmc', 'lesson:blocks'],
-      ['Attempts without the clock', 'Time to look for a second way is what teaches you most.', 'Open Attempts', 'fmc', 'attempts']] },
+      ['Attempts without the clock', 'Time to look for a second way is what teaches you most.', 'Open Attempts', 'fmc', 'attempts'],
+      ['Finding short blocks', 'Ten scrambles on which you only look for a block show you more than one whole attempt.', 'Practise blocks', 'fmc', 'practice:block']] },
     { goal: 'You stop before the end and put the rest in earlier.', work: [
       ['Stop before the end', 'An alg for the last layer is long. A few pieces left over cost less.', 'Open the lesson', 'fmc', 'lesson:skeleton'],
-      ['Insertions', 'A commutator in the right place loses most of its moves.', 'Open the lesson', 'fmc', 'lesson:insertions']] },
+      ['Insertions', 'A commutator in the right place loses most of its moves.', 'Open the lesson', 'fmc', 'lesson:insertions'],
+      ['The commutators themselves', 'You insert better when you know the short ones in every place.', 'Open the study plan', 'fmc', 'plan']] },
     { goal: 'You work from both directions of the scramble.', work: [
       ['The other direction', 'When you are stuck, the inverse gives you a fresh start with the same moves.', 'Open the lesson', 'fmc', 'lesson:inverse'],
-      ['Turning all edges the right way', 'It is the door to the shortest method there is.', 'Open the lesson', 'fmc', 'lesson:eo']] },
+      ['Turning all edges the right way', 'It is the door to the shortest method there is.', 'Open the lesson', 'fmc', 'lesson:eo'],
+      ['Seeing bad edges at once', 'Every step after it depends on this count.', 'Practise bad edges', 'fmc', 'practice:count']] },
     { goal: 'You reach Domino Reduction and choose between several ways.', work: [
       ['From EO to the end', 'With only half turns on four sides, short endings are easy to find.', 'Open the lesson', 'fmc', 'lesson:dr'],
+      ['Domino triggers', 'The shorter the ending you recognise, the sooner you can stop looking.', 'Open the library', 'fmc', 'library'],
       ['Planning your hour', 'You know enough ways now. What decides is which ones you try.', 'Open the lesson', 'fmc', 'lesson:hour']] }] },
 };
 /** Which level an average belongs to. Nothing typed: none. */

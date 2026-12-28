@@ -8,25 +8,39 @@ import { store } from './store.js';
 import { switchTab } from './app.js';
 import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
+import { EO_SIDES, undo, movesOf, mono, startsHtml, showChain, insertionsHtml, plays } from './fmc-show.js';
+import { fmcData } from './fmc-data.js';
+import { renderFmcLib } from './fmc-lib.js';
+import { fmcPlan } from './fmc-plan.js';
+import { renderFmcPractice } from './fmc-practice.js';
+import { renderFinder } from './fmc-finder.js';
 
 const HOUR = 3600e3, WARN = 3300e3;
 const go = (arg = '') => switchTab('fmc', arg);
 const back = (label = 'All lessons') => `<button id="fback">${label}</button>`;
 const opened = () => (store.getItem('fmcOpened') || '').split(',').filter(Boolean);
-const undo = moves => moves.split(' ').filter(Boolean).reverse().map(m => m.endsWith('2') ? m : m.endsWith("'") ? m[0] : `${m}'`).join(' ');
 const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const took = ms => ms < 60e3 ? 'under a minute' : `${Math.round(ms / 60e3)} min`;
-const movesOf = n => `${n} move${n === 1 ? '' : 's'}`;
-const mono = t => `<code class="alg">${esc(t)}</code>`;
 
+/** Which entry of the menu a page belongs to. */
+export const fmcSub = (arg = '') => /^(attempt|result)/.test(arg) ? 'attempts' : arg.startsWith('practice') ? 'practice' : ['library', 'plan', 'levels', 'finder'].includes(arg) ? arg : 'lessons';
 export function renderFmc(arg = '') {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
   const lesson = arg.startsWith('lesson:') && LESSONS.find(l => l.id === arg.slice(7));
   if (lesson) return renderLesson(lesson);
   if (arg === 'levels') return renderLevels('fmc');
+  if (['library', 'plan', 'finder'].includes(arg) || arg.startsWith('practice')) return renderCases(arg);
   if (arg === 'attempt') return renderAttempt();
   if (arg.startsWith('result:')) return renderResult(+arg.slice(7));
   return arg === 'attempts' ? renderHome() : renderLessons();
+}
+
+// ---- library, plan, practice and finder: the pages that need the cases
+async function renderCases(arg) {
+  const gen = S.gen; $('#view').innerHTML = `<div class="page"><p class="muted">Loading</p></div>`; await fmcData(); if (gen !== S.gen) return;
+  if (arg === 'plan') return fmcPlan();
+  const [title, draw] = { library: ['Fewest moves library', renderFmcLib], finder: ['Fewest moves finder', renderFinder] }[arg] || ['Fewest moves practice', host => renderFmcPractice(host, arg.split(':')[1])];
+  $('#view').innerHTML = `<div class="page">${head(title)}<div id="fmc"></div></div>`; draw($('#fmc'));
 }
 
 // ---- the lessons, in order
@@ -73,14 +87,13 @@ function renderLesson(l) {
   $('#view').innerHTML = `<div class="page rlesson">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, back())}${l.text.map(p => `<p>${esc(p)}</p>`).join('')}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.tail ? `<p>${esc(l.tail)}</p>` : ''}${l.note ? `<p class="muted">${esc(l.note)} <a href="https://www.worldcubeassociation.org/regulations/" target="_blank" rel="noreferrer">WCA regulations</a></p>` : ''}
-    <p class="row rfoot"><button data-go="">Try it on a scramble</button><span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${LESSONS.indexOf(next) + 1}. ${esc(next.title)}</button>` : ''}</p></div>`;
+    <p class="row rfoot">${l.practice ? `<button data-go="practice:${l.practice}">Practise this</button>` : '<button data-go="attempts">Try it on a scramble</button>'}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${LESSONS.indexOf(next) + 1}. ${esc(next.title)}</button>` : ''}</p></div>`;
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case]; mountPlayer(el, { setup: `z2 ${c.setup}`, alg: c.alg, size: 210 }); });
   $('#fback').onclick = () => go('lessons');
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
 }
 
 // ---- an attempt
-const EO_SIDES = { FB: 'front and back', RL: 'right and left', UD: 'top and bottom' };
 /** What a line of the draft has done, in words. */
 function told(x) {
   if (x.solved) return '<b>Solved</b>';
@@ -207,29 +220,6 @@ async function renderAttempt() {
 }
 
 // ---- what else there was
-const side = inv => inv ? 'inverse' : 'normal';
-function startsHtml(r) {
-  return `<h3>2x2x2 blocks</h3><div class="wide"><table class="table"><tr><th>Moves</th><th></th><th>Side</th><th>Corner</th></tr>${r.blocks.slice(0, 5).map(b => `<tr><td>${b.moves}</td><td>${mono(b.alg || 'there already')}</td><td class="muted">${side(b.inverse)}</td><td class="muted">${[...b.at].map(f => ({ U: 'top', D: 'bottom', F: 'front', B: 'back', R: 'right', L: 'left' }[f])).join(', ')}</td></tr>`).join('')}</table></div>
-    <h3>All edges the right way (EO)</h3><div class="wide"><table class="table"><tr><th>Moves</th><th></th><th>Side</th><th>Without quarter turns of</th></tr>${[...r.starts].sort((a, b) => a.moves - b.moves).map(x => `<tr><td>${x.moves}</td><td>${mono(x.best[0].alg || 'good already')}</td><td class="muted">${side(x.inverse)}</td><td class="muted">${EO_SIDES[x.axis]}</td></tr>`).join('')}</table></div>`;
-}
-/** The best insertions into the shortest unfinished lines of a draft. */
-async function insertionsHtml(scramble, draft) {
-  const { lines } = await post('/api/fmc/draft', { scramble, draft });
-  const open = lines.map((x, i) => ({ ...x, i })).filter(x => x.pieces && x.pieces <= 6).sort((a, b) => a.pieces - b.pieces || a.total - b.total).slice(0, 2);
-  const parts = await Promise.all(open.map(async x => {
-    const skeleton = `${x.normal} ${undo(x.inverse)}`.trim(), r = await post('/api/fmc/insertions', { scramble, skeleton });
-    const top = `<p><b>Line ${x.i + 1}</b>, ${movesOf(r.skeleton ?? x.total)}. ${esc(r.left || '')}.</p>`;
-    if (!r.found) return `${top}<p>${esc(r.why)}</p>`;
-    return `${top}<ol class="fins">${r.found.slice(0, 3).map(f => `<li><b>${f.moves}</b><div>${f.steps.map(s => `<p>${s.before ? `After ${mono(s.before)} insert` : 'At the very start, insert'} ${mono(s.alg)}. ${s.cancelled ? `${s.cancelled} moves cancel.` : 'Nothing cancels.'}</p>`).join('')}<p>${mono(f.solution)} <button class="sm" data-play="${esc(f.solution)}">Show</button></p><div></div></div></li>`).join('')}</ol>`;
-  }));
-  return parts.join('');
-}
-const plays = (root, scramble) => root.addEventListener('click', e => {
-  const b = e.target.closest('[data-play]'); if (!b) return;
-  mountPlayer(b.closest('p').nextElementSibling, { setup: `z2 ${scramble}`, alg: b.dataset.play, size: 200 }); b.remove();
-});
-
-const CHAIN = ['All edges the right way', 'Domino reduction', 'Down to half turns', 'The finish'];
 async function renderResult(id) {
   const gen = S.gen, { attempts, best } = await api('/api/fmc/attempts'), a = attempts.find(x => x.id === id);
   if (gen !== S.gen) return;
@@ -255,9 +245,6 @@ async function renderResult(id) {
   if (a.draft.trim()) try { const html = await insertionsHtml(a.scramble, a.draft); if (gen !== S.gen) return; if (html) { $('#fins').innerHTML = `<h2>Insertions into your draft</h2>${html}`; plays($('#fins'), a.scramble); } } catch { if (gen === S.gen) $('#fins').innerHTML = failed; }
   let r; try { r = await post('/api/fmc/review', { scramble: a.scramble }); } catch { if (gen === S.gen) $('#frev').innerHTML = `<h2>What else was there</h2>${failed}`; return; }
   if (gen !== S.gen) return;
-  const c = r.chain;
-  $('#frev').innerHTML = `<h2>What else was there</h2><p>The app looked for short starts on both sides. Pick one and see where it takes you.</p>${startsHtml(r)}
-    <h2>A solution in ${movesOf(c.moves)}</h2><p>The app found it step by step, the way the last lessons describe${c.inverse ? ', on the inverse scramble. Written for the normal side, the moves run backwards' : ''}. Where two steps meet, turns can cancel. It is not the shortest there is.</p>
-    <div class="wide"><table class="table">${c.steps.map((s, i) => `<tr><td>${CHAIN[i]}</td><td>${s ? mono(c.inverse ? `(${s})` : s) : '<span class="muted">done already</span>'}</td><td class="muted">${s ? s.split(' ').length : 0}</td></tr>`).join('')}</table></div><div class="panel" id="fchain"></div>`;
-  mountPlayer($('#fchain'), { setup: `z2 ${a.scramble}`, alg: c.solution, size: 210 });
+  $('#frev').innerHTML = `<h2>What else was there</h2><p>The app looked for short starts on both sides. Pick one and see where it takes you.</p>${startsHtml(r)}<div id="fchain"></div>`;
+  showChain($('#fchain'), a.scramble, r.chain);
 }

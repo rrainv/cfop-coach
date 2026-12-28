@@ -250,6 +250,42 @@ def test_the_numbers_in_the_lessons(text):
         assert scramble.split()[:3] == ["R'", "U'", "F"] == scramble.split()[-3:]
 
 
+@needs_node
+def test_the_numbers_in_the_newer_lessons(text):
+    near = text["NEAR"]
+    assert min(b["moves"] for b in f.blocks(near) if not b["inverse"]) == 5
+    d = f.draft(near, ["(L)", "D2 F"])["lines"][-1]
+    assert d["best"] == "2x2x2 block" and d["total"] == 3
+    r = f.draft(text["WHOLE"], text["LINES"])
+    assert r["solution"] == text["WHOLE_GIVES"] and r["moves"] == 22 and [x["total"] for x in r["lines"]] == [4, 12, 21, 22]
+    assert sum(len(x.strip("()").split()) for x in text["LINES"]) == 24
+    lesson = {x["id"]: x for x in text["LESSONS"]}
+    five = f.cancel(f.undo(lesson["more-insertions"]["cases"][0]["setup"].split()))
+    assert len(five) == 13 and f.describe(f.undo(five))["left"] == "Left: 5 corners in a cycle"
+    ways = lesson["ways"]["cases"]
+    before = f.describe(ways[1]["setup"].split())
+    assert before["eo"]["FB"] == 2 and "2x2x3" in before["best"]
+    assert f.describe([*ways[1]["setup"].split(), *ways[1]["alg"].split()])["best"]
+    assert f.describe(ways[0]["setup"].split())["eo"]["FB"] == 0 and set(ways[0]["alg"].replace("'", "").replace("2", "").split()) == {"R", "U"}
+    for plain, turned in (("B U B'", "y R U R'"), ("L F L'", "Rw U Rw'")):
+        assert f.cancel(f.plain(f.read(turned))) == plain.split()
+    assert f.plain(f.read("Rw U")) == f.plain(f.read("L x U"))
+    tasks = {None, "write", "block", "eo", "dr", "htr", "three", "insert", "count"}
+    assert {x.get("practice") for x in text["LESSONS"]} <= tasks
+
+
+def test_what_the_lesson_says_about_the_two_groups_of_corners():
+    """Half turns keep them apart, and 4c4e in one layer is one turn away."""
+    group = {"UFR", "UBL", "DFL", "DBR"}
+    from pipeline import fmc_library as lib
+    names = [lib.place(p) for p in f._CORNER]
+    for m in ("U2", "D2", "F2", "B2", "R2", "L2"):
+        cp = f._cubies([m])[0]
+        assert all((names[i] in group) == (names[x] in group) for i, x in enumerate(cp))
+    cp = f._cubies(["U"])[0]
+    assert sum((names[i] in group) != (names[x] in group) for i, x in enumerate(cp)) == 4
+
+
 def test_how_the_lesson_tells_bad_edges():
     """White on top, green in front: the sticker to look at, and what makes an edge bad."""
     for s in SCRAMBLES:

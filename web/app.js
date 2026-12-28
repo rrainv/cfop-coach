@@ -15,7 +15,7 @@ import { applyColours } from './colours.js';
 import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
 import { renderLookalikes } from './lookalikes.js';
 import { renderBld, bldSub } from './bld.js';
-import { renderFmc } from './fmc.js';
+import { renderFmc, fmcSub } from './fmc.js';
 import { renderTwo, twoSub } from './two.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
 
@@ -56,7 +56,7 @@ export function markTab(name, sub = S.sub) {
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
 const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), two: arg => renderTwo(arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
-const SUBS = { two: twoSub, bld: bldSub, fmc: arg => /^(attempt|result)/.test(arg || '') ? 'attempts' : arg === 'levels' ? 'levels' : 'lessons' };
+const SUBS = { two: twoSub, bld: bldSub, fmc: fmcSub };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;

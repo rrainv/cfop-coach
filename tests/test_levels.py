@@ -42,7 +42,7 @@ def test_every_link_leads_to_a_page_that_exists(ladder):
     ids = lambda name: set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
     lessons = {"two": ids("two-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js")}
     menu = {(t, s) for t, s in re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', read("index.html"))}
-    more = {("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name")}
+    more = {("fmc", "practice:block"), ("fmc", "practice:count"), ("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name")}
     for l in ladder["L"].values():
         for what, why, button, tab, *arg in (w for x in l["levels"] for w in x["work"]):
             arg = arg[0] if arg else ""
@@ -64,5 +64,5 @@ def test_every_start_leads_to_a_lesson():
 
 
 def test_the_words_keep_to_the_apps_style():
-    for name in ("level-text.js", "levels.js", "events.js", "event-plan.js", "bld-lib.js", "bld-data.js", "bld-plan.js", "bld-algs.js", "bld-text.js", "bld-course.js", "welcome.js"):
+    for name in ("level-text.js", "levels.js", "events.js", "event-plan.js", "bld-lib.js", "bld-data.js", "bld-plan.js", "bld-algs.js", "bld-text.js", "bld-course.js", "fmc.js", "fmc-text.js", "fmc-lib.js", "fmc-data.js", "fmc-plan.js", "fmc-practice.js", "fmc-finder.js", "fmc-show.js", "welcome.js"):
         assert not re.search("[\u2013\u2014]", read(name)), name
