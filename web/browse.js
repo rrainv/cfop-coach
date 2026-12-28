@@ -7,6 +7,7 @@ import { activeAlg, setView, SLOTS, slotNow, setupOf, chunksHtml, applyFocus, di
 import { box, openCase, openCompare } from './modal.js';
 import { startQuiz, startDrill, pick } from './practice-screens.js';
 import { switchTab } from './app.js';
+import { renderFinder } from './finder.js';
 import { f2lMode, modeHtml, wireMode, renderUpgrades } from './f2l.js';
 
 // ---------- browse ----------
@@ -63,6 +64,7 @@ export function renderGrid() {
 export function renderBrowse() {
   const stage = S.tab, cases = S.data.stages[stage];
   const redraw = () => switchTab(stage);
+  if (stage === 'f2l' && f2lMode() === 'find') return renderFinder(modeHtml, wireMode, redraw);
   if (stage === 'f2l' && f2lMode() === 'better') return renderUpgrades(redraw);
   const groups = [...new Set(cases.map(c => c.group))];
   $('#view').innerHTML = `

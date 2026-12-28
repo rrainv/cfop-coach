@@ -363,3 +363,17 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .quiz.still button{animation:none}.landrow.two{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.landrow.two svg{max-width:100%;height:auto}.drill #lres{text-align:left;display:grid;gap:10px;justify-items:start;margin-top:12px}.drill #lres svg{margin:0}
 @media(max-width:560px){.session-item{flex-wrap:wrap}.drill #lres{grid-template-columns:minmax(0,1fr)}}
 .offline{position:fixed;left:50%;bottom:20px;translate:-50% 0;width:min(560px,calc(100vw - 32px));box-sizing:border-box;background:var(--solid);color:var(--on-solid);padding:12px 16px;border-radius:8px;z-index:80;line-height:1.45}
+/* F2L case finder */
+.page.finder{max-width:980px}.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:14px 0}
+.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px;align-items:start}.fcols>*{min-width:0}
+.finder h2{font-size:17px;margin:12px 0 8px}#fask>h2{min-height:2.9em}.finder h3{font-size:13px;margin:16px 0 2px}
+.f2lboard{display:block;width:100%;max-width:330px;height:auto;margin:0 auto}.f2lboard text{font-size:11.5px;fill:var(--muted);text-anchor:middle}
+.f2lboard rect{fill:var(--tile-off);stroke:var(--line)}.f2lboard .mid{opacity:.55}.f2lboard .face{fill:var(--raised)}
+.f2lboard .spot{cursor:pointer}.f2lboard .spot .face{stroke:var(--muted);stroke-width:1.5}.f2lboard .spot:hover .face,.f2lboard .spot.here .face{stroke:var(--fg);stroke-width:2.5}
+.f2lboard .spot text{fill:var(--fg);pointer-events:none}.f2lboard text.ask{font-size:22px}.f2lboard .spot:focus{outline:none}.f2lboard .spot:focus-visible .face{stroke:var(--yellow);stroke-width:3}.f2lboard .still{pointer-events:none}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-left:3px;vertical-align:-1px;border:1px solid var(--line)}
+.fturn{min-height:62px;display:grid;gap:6px;justify-items:start;align-content:start;margin-top:10px}
+.fscroll{max-height:520px;overflow:auto}.fpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:4px;margin:4px 0 12px}.fpics button{display:grid;justify-items:center;padding:6px 2px;font-size:12px}.fpics button.on{background:var(--raised);color:var(--fg)}
+.fempty{min-height:300px;display:grid;align-content:center}.ftop{display:flex;gap:18px;align-items:flex-end;min-height:158px}.ftop figure{margin:0;text-align:center}.ftop figcaption{font-size:12px}
+.fsol{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:4px 0 8px}.fsol .alg{white-space:normal;font-size:15px}.fsol.big .alg{font-size:20px}.fsol .muted{font-size:12px;grid-column:1}.fsol button{grid-column:2;grid-row:1}
+#fmore .fsol{border-top:1px solid var(--line)}

@@ -1,10 +1,11 @@
-"""Download the two SpeedCubeDB category pages (PLL, F2L) once into data/raw/ so ``python -m pipeline`` can rebuild the dataset.
-For personal, local use only (their robots.txt: ai-train=no, use=reference). Two requests, no crawling."""
+"""Download the SpeedCubeDB category pages (PLL, F2L, Advanced F2L) once into data/raw/ so ``python -m pipeline`` can rebuild the dataset.
+For personal, local use only (their robots.txt: ai-train=no, use=reference). Three requests, no crawling."""
 import urllib.request
 from pathlib import Path
 
 RAW = Path(__file__).resolve().parent.parent / "data" / "raw"
-PAGES = {"pll.html": "https://speedcubedb.com/a/3x3/PLL", "f2l.html": "https://speedcubedb.com/a/3x3/F2L"}
+PAGES = {"pll.html": "https://speedcubedb.com/a/3x3/PLL", "f2l.html": "https://speedcubedb.com/a/3x3/F2L",
+         "AdvancedF2L.html": "https://speedcubedb.com/a/3x3/AdvancedF2L"}
 
 if __name__ == "__main__":
     RAW.mkdir(parents=True, exist_ok=True)

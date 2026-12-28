@@ -376,6 +376,11 @@ def _lessons() -> list[dict]:
             for l in lessons_mod.LESSONS]
 
 
+@app.get("/api/f2l/finder")
+def f2l_finder():
+    return FileResponse(ROOT / "data/f2l_finder.json", media_type="application/json")
+
+
 @app.get("/api/f2l/upgrades")
 def f2l_upgrades():
     prefs = get_prefs()

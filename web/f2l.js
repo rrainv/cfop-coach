@@ -11,8 +11,8 @@ import { updateCounts } from './browse.js';
 import { switchTab } from './app.js';
 
 const KNOWN = ['comfortable', 'mastered'];
-export const f2lMode = () => store.getItem('f2lMode') === 'all' ? 'all' : 'better';
-export const modeHtml = () => `<div class="seg" id="f2lmode" aria-label="Show">${[['better', 'Better algs'], ['all', 'All cases']].map(([v, t]) => `<button data-v="${v}" class="${f2lMode() === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+export const f2lMode = () => ['all', 'better'].includes(store.getItem('f2lMode')) ? store.getItem('f2lMode') : 'find';
+export const modeHtml = () => `<div class="seg" id="f2lmode" aria-label="Show">${[['find', 'Find a case'], ['better', 'Better algs'], ['all', 'All cases']].map(([v, t]) => `<button data-v="${v}" class="${f2lMode() === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 export function wireMode(redraw) {
   $('#f2lmode').onclick = e => { const v = e.target.dataset.v; if (v && v !== f2lMode()) { store.setItem('f2lMode', v); redraw(); } };
 }
