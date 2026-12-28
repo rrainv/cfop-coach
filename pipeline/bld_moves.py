@@ -214,19 +214,29 @@ def _op_parity() -> str:
     raise RuntimeError("no verified PLL algorithm repairs Old Pochmann parity")
 
 
-def steps(m: Memo, method: str) -> list[dict]:
-    """The moves to execute a memo, in order: edges, parity if needed, corners."""
-    t = tables(method)
-    out = []
-    swap_slice = {"C": "W", "W": "C", "I": "S", "S": "I"}           # M2: UF and DB trade places on every second letter
-    flat = lambda fixes: [x for f in fixes for x in f]
-    edges, corners = m.edges + flat(m.edge_fixes), m.corners + flat(m.corner_fixes)
+SWITCH = {"C": "W", "W": "C", "I": "S", "S": "I"}               # M2: UF and DB trade places on every second letter
+
+
+def plan(edges: list[str], corners: list[str], method: str, mine: dict | None = None) -> list[dict]:
+    """The moves for these letters, in order: edges, parity if their number is odd, corners. ``mine``: your own setups,
+    {(kind, letter): {setup, alg}}."""
+    t, mine, out = tables(method), mine or {}, []
     for i, letter in enumerate(edges):
-        use = swap_slice.get(letter, letter) if method == "m2" and i % 2 else letter
-        out.append({"kind": "edge", "letter": letter, "as": use, "fix": i >= len(m.edges), **t["edge"][use]})
-    if m.parity:
-        out.append({"kind": "parity", "letter": "", "as": "", "fix": False, "setup": "", "alg": t["parity"]})
-    out += [{"kind": "corner", "letter": x, "as": x, "fix": i >= len(m.corners), **t["corner"][x]} for i, x in enumerate(corners)]
+        use = SWITCH.get(letter, letter) if method == "m2" and i % 2 else letter
+        out.append({"kind": "edge", "letter": letter, "as": use, **t["edge"][use], **mine.get(("edge", use), {})})
+    if len(edges) % 2:
+        out.append({"kind": "parity", "letter": "", "as": "", "setup": "", "alg": t["parity"]})
+    return out + [{"kind": "corner", "letter": x, "as": x, **t["corner"][x], **mine.get(("corner", x), {})} for x in corners]
+
+
+def steps(m: Memo, method: str) -> list[dict]:
+    """The moves to execute a memo. ``fix``: a letter that flips or twists a piece in its own place."""
+    flat = lambda fixes: [x for f in fixes for x in f]
+    out = plan(m.edges + flat(m.edge_fixes), m.corners + flat(m.corner_fixes), method)
+    seen = {"edge": 0, "corner": 0, "parity": 0}
+    for s in out:
+        s["fix"] = s["kind"] != "parity" and seen[s["kind"]] >= len(m.edges if s["kind"] == "edge" else m.corners)
+        seen[s["kind"]] += 1
     return out
 
 

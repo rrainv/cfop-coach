@@ -13,8 +13,9 @@ const TIP = {
   missing: 'A pair was gone. Make its picture bigger, louder or sillier, or take another word.',
 };
 let leave = () => {};
+export const leaveClock = () => leave();
 /** Clock and Space bar for the time you memorise. Only one exercise runs at a time. */
-function clockFor(el, onDone) {
+export function clockFor(el, onDone) {
   const t = startTimer(el);
   let off = () => {}, over = false;
   const stop = () => { if (over) return 0; over = true; off(); return t.stop(); };
@@ -88,6 +89,15 @@ export async function mountRecall(el, { sizes, key, done }) {
   q('[data-start]').onclick = e => { e.target.blur(); memorise(); };
 }
 
+/** What a recalled memo is worth: every order that solves the pieces is right. `r`: the answer of /api/bld/trace. */
+export const verdict = (ctx, { kind, r }) => {
+  const n = r.wrong ?? r.given.length, before = n ? r.given[n - 1] : ctx.buffer[kind], to = r.next[0];
+  if (r.wrong === null && r.state === 'done') return { ok: true, text: r.given.length ? `right, ${r.given.length} letters.` : 'right, they are all solved.' };
+  const next = r.state === 'follow' ? `After ${before} comes ${to}.` : r.state === 'done' ? 'Everything is solved by then, so the rest is too much.' : `A new cycle begins there, on any piece that is still wrong, for example ${to}.`;
+  const good = !n ? '' : n === 1 ? 'the first letter is right. ' : `the first ${n} letters are right. `;
+  return { ok: false, text: r.wrong === null ? `${good || 'nothing written. '}Something is still unsolved. ${next}` : `${good}Letter ${n + 1}, ${r.given[n]}, does not fit. ${next}` };
+};
+
 /** A real scramble: trace it, keep it in your head, write it down with the cube out of sight. */
 export async function mountBlind(el, { ctx, done }) {
   leave();
@@ -118,15 +128,8 @@ export async function mountBlind(el, { ctx, done }) {
     lines.forEach((i, n) => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); lines[n + 1] ? lines[n + 1].focus() : check(); } });
     q('[data-check]').onclick = check; lines[0].focus();
   };
-  const verdict = ({ kind, r }) => {
-    const n = r.wrong ?? r.given.length, before = n ? r.given[n - 1] : ctx.buffer[kind], to = r.next[0];
-    if (r.wrong === null && r.state === 'done') return { ok: true, text: r.given.length ? `right, ${r.given.length} letters.` : 'right, they are all solved.' };
-    const next = r.state === 'follow' ? `After ${before} comes ${to}.` : r.state === 'done' ? 'Everything is solved by then, so the rest is too much.' : `A new cycle begins there, on any piece that is still wrong, for example ${to}.`;
-    const good = !n ? '' : n === 1 ? 'the first letter is right. ' : `the first ${n} letters are right. `;
-    return { ok: false, text: r.wrong === null ? `${good || 'nothing written. '}Something is still unsolved. ${next}` : `${good}Letter ${n + 1}, ${r.given[n]}, does not fit. ${next}` };
-  };
   const result = (out, ms) => {
-    const said = out.map(o => ({ ...o, ...verdict(o) })), clean = said.every(o => o.ok);
+    const said = out.map(o => ({ ...o, ...verdict(ctx, o) })), clean = said.every(o => o.ok);
     frame(`${said.map(o => `<p class="${o.ok ? 'good' : 'bad'}">${THINGS[o.kind]}: ${esc(o.text)}</p>${o.r.given.length ? `<div class="memo" data-part="${o.kind}"></div>` : ''}`).join('')}<p class="muted">You looked at the cube for ${seconds(ms)}.</p>
       <p class="row center"><button class="primary" data-new>New scramble</button>${said.filter(o => !o.ok).map(o => `<button data-trace="${o.kind}">Trace the ${THINGS[o.kind].toLowerCase()} again</button>`).join('')}</p>`);
     said.filter(o => o.r.given.length).forEach(o => showMemo(q(`[data-part=${o.kind}]`), o.r.given.join('')));

@@ -56,19 +56,21 @@ function renderModal() {
       <div class="psetup"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="ghost sm" id="msetup">Copy</button></div>
     </section>
     <div data-under="${use}"></div>
+    <h3>How to recognise it</h3>
     <dl class="recog precog">${rec.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${tokenize(v)}</dd></div>`).join('')}
       ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}${cueOf(stage, id) ? `<div><dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd></div>` : ''}</dl>
     ${landings(stage, c, act, rec)}
+    ${stage === 'f2l' && st.status === 'unseen' && st.comfort > 2 ? '' : '<h3>When it goes wrong</h3>'}
     ${stage === 'f2l' ? '' : '<p class="muted" id="mline"></p>'}
     <div class="row pforget">${stage === 'f2l' ? '' : '<button class="sm" id="mwrong" aria-expanded="false">It came out wrong</button>'}${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>
     <div id="wentwrong"></div><div id="forget"></div>
     ${stage === 'f2l' ? '<div id="mhand"></div>' : ''}
     <h3>Other algs</h3>
     ${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
-    ${algs.map((a, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${pre(a)}${chunksHtml(a)}${same(a)}</div><span class="meta">${meta(a)}</span>
-      <span class="acts">${a.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button class="ghost sm" data-copy="${i}">Copy</button></span>
+    ${algs.map((a, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${pre(a)}${chunksHtml(a)}${same(a)}</div>
+      <span class="acts">${a.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button class="ghost sm" data-copy="${i}">Copy</button></span><span class="meta">${meta(a)}</span>
       <button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
-    <details class="own"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
+    <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
       <div id="algprev"></div><div class="bad" id="algmsg"></div></details>
     <p class="muted credit">${stage === 'oll' ? 'More algs, videos and votes for this case on' : 'Algs and their order from'} <a href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB</a>. Every alg here is checked by this app's own cube simulator.</p>`;
   if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you

@@ -56,4 +56,32 @@ export const LESSONS = [
       'Trace two letters, stop, and make the word. Trace two more, make the word, and join the two into a scene. Only then go on. Tracing everything first and memorising afterwards means doing it twice.',
       'Remember which pieces you have visited, or you will miss a new cycle. Touching each piece with a finger as you pass it helps.',
       'You can start a new cycle on any piece you like, and any order that works counts as right here.'] } },
+  { id: 'edges-only', level: 'Eyes closed', title: 'Edges only', about: 'Your first real blindfolded solves, with half the memo.', show: 'solve', pieces: 'edges', text: {
+    all: ['Only the edges are scrambled, so there is half as much to remember and the corners show you at once if something went wrong.',
+      'For each letter do three things: the setup, the swap, the setup undone. Say the letter, do its moves, and only then think of the next one. Slow and even beats fast.',
+      'The setup is undone backwards, with every move the other way. That is the step most often forgotten.'],
+    op: ['The T perm also swaps two corners each time. After every second letter they are back, so do not worry if you peek and see them off.'],
+    m2: ['After every second letter the middle layer is back in line. If you peek after an odd number, it looks worse than it is.'] } },
+  { id: 'corners-only', level: 'Eyes closed', title: 'Corners only', about: 'Fewer letters, longer moves.', show: 'solve', pieces: 'corners', text: {
+    all: ['Now only the corners. There are about eight letters, but each one has another sticker beside it that is easy to take by mistake. Be sure which side you mean before you begin the setup.',
+      'Keep hold of the cube the way you memorised it. If you lose track of which side is on top, do not guess: open your eyes, look at what is left, and take a new scramble.'] } },
+  { id: 'full', level: 'Eyes closed', title: 'A full solve', about: 'Corners in, edges in, edges out, corners out.', show: 'solve', pieces: '', text: {
+    all: ['Memorise the corners, then the edges, and go over both once more. Then close your eyes and solve the edges first, while they are fresh. The corners come last.',
+      'Before the corners, stop for a moment and ask whether the number of edge letters was odd. If it was, do the parity algorithm now: {parity}',
+      'It is normal that the first ones fail, and often it is a single letter. Then tap the pieces that are wrong, and the app looks for the letter it was.',
+      'The Timer has 3BLD as well, for when you want to keep your times. It can find the mistake in the same way.'] } },
+  { id: 'm2', level: 'Faster edges: M2', title: 'One turn instead of a T perm', about: 'The same idea with a much shorter swap.', show: 'm2', text: {
+    all: ['Wait with this until full solves work most of the time. M2 changes only the edges. Tracing, words and corners stay exactly as they are.',
+      'The buffer moves to the bottom front edge, and your letter for it is {e:U}. A half turn of the middle layer, M2, swaps that place with the one at the top back. So the setup brings your target to the top back, M2 swaps it, and the setup is undone.',
+      'That is one turn where the T perm has fourteen. The setups are short too, and none of them may move the middle layer.',
+      'M2 also moves the rest of the middle layer. The next M2 brings it back, as with the corners in the T perm.'] } },
+  { id: 'm2-middle', level: 'Faster edges: M2', title: 'The letters in the middle layer', about: 'Six letters that can not be set up, and four that change places.', show: 'm2middle', text: {
+    all: ['Six letters are in the middle layer themselves, so a setup can not bring them to the top back without breaking it. {e:A} is there already: it is just M2. The other five have a short sequence of their own.',
+      'Every M2 also swaps the top front edge with the bottom back edge. After the first letter of a pair those two have changed places. After the second they are back.',
+      'So if one of these four comes second in a pair, its place has moved. {e:C} then needs the moves of {e:W}, and {e:W} those of {e:C}. In the same way {e:I} and {e:S} trade.',
+      'First in a pair: the letter as it is. Second in a pair: the other one. All other letters never change.'] } },
+  { id: 'm2-switch', level: 'Faster edges: M2', title: 'Switching over', about: 'Your new buffer, and a safe way to get used to it.', show: 'm2switch', text: {
+    all: ['The only thing to relearn in tracing is where you begin. Look at {e:U} first instead of your old buffer. The old buffer is now a target like any other, and it has letters too.',
+      'With an odd number of letters the middle layer is still off after the edges, and M2 has its own parity algorithm for that: {parity}',
+      'Practise the setups until you do not have to think, then do edges only for a while. Go back to full solves when those work.'] } },
 ];

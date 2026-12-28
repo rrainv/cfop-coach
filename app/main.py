@@ -19,7 +19,7 @@ from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
-from pipeline import bld_course, bld_recall, bld_moves
+from pipeline import bld_course, bld_mistakes, bld_recall, bld_moves
 from pipeline import fmc as fmc_mod
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
@@ -1411,6 +1411,42 @@ def bld_solution(scramble: str):
             for key in ("letter", "as"):
                 step[key] = cfg["scheme"].to_user(step["kind"], [step[key]])[0]
     return {"method": method, "steps": out, "flips": len(m.edge_flips), "twists": len(m.corner_twists)}
+
+
+@app.post("/api/bld/wrong")
+def bld_wrong(body: dict = Body(...)):
+    """Which slip leaves these pieces wrong? ``wrong``: one letter of each piece, like "edge:B". Without letters of your
+    own the app's memo is taken."""
+    method, cfg = _moves_method(), _bld_cfg()
+    if not method:
+        raise HTTPException(409, "The moves can only be replayed with white on top, green in front and the Old Pochmann or M2 buffers.")
+    scheme, places = cfg["scheme"], set()
+    try:
+        cube = bld_mod.bld_cube(_moves_only(str(body.get("scramble", ""))))
+        for x in body.get("wrong") or []:
+            kind, letter = str(x).split(":")
+            places.add(bld_mod.LOCS[kind][scheme.to_speffz(kind, letter)][0])
+        m = bld_mod.memo_for(cube, buffers=cfg["buffers"])
+        letters = {}
+        for kind, name, own, fixes in (("edge", "edges", m.edges, m.edge_fixes), ("corner", "corners", m.corners, m.corner_fixes)):
+            typed = body.get(name)
+            letters[kind] = [scheme.to_speffz(kind, x) for x in _letters(str(typed))] if typed is not None else own + [x for f in fixes for x in f]
+            bad = [x for x in letters[kind] if x not in bld_moves.tables(method)[kind]]
+            if bad:
+                raise HTTPException(422, f"{scheme.to_user(kind, bad)[0]} is on your buffer piece, which never gets a letter.")
+    except (KeyError, ValueError):
+        raise HTTPException(422, "There is a letter in there that you do not use.")
+    if not places:
+        raise HTTPException(422, "Tap the pieces that are wrong first.")
+    r = bld_mistakes.search(cube, letters["edge"], letters["corner"], method, places, _my_setups(method))
+    for w in r["ways"]:
+        del w["wrong"]
+        w.pop("left", None)
+        if w["part"] in letters:
+            w["letter"], w["as"] = scheme.to_user(w["part"], [w["letter"], w["as"]])
+            if w["kind"] in ("sticker", "order"):
+                w["did"] = scheme.to_user(w["part"], [w["did"]])[0]
+    return {"method": method, **r}
 
 
 @app.get("/api/bld/commutator")

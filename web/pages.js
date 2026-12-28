@@ -13,7 +13,8 @@ import { openCase } from './modal.js';
 import { switchTab } from './app.js';
 import { startQuiz, startDrill } from './practice-screens.js';
 import { startLookalikes } from './lookalikes.js';
-import { bldScrambleUrl, mountConditions } from './bld.js';
+import { bldScrambleUrl, mountConditions, bldContext } from './bld.js';
+import { mountFinder } from './bld-solve.js';
 import { weekHtml, mapHtml } from './progress.js';
 
 export async function renderStats() {
@@ -47,7 +48,10 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
   $('#tsess').onchange = e => { S.timerSession[ev] = e.target.value; renderTimer(ev); };
   $('#tnew').onclick = async () => { const n = await ask({ title: 'New session', input: '' }); if (n) { S.timerSession[ev] = n.slice(0, 40); renderTimer(ev); } };
-  S.mounted = mountTimer($('#tmount'), { hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: ev === '3x3',
+  // a failed blindfolded solve can be read back
+  const why = ev !== '3bld' ? {} : { after: last => `<div id="twhy"><button class="ghost" data-why="${esc(last.scramble || '')}">Not solved? Find the mistake</button></div>` };
+  if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
+  S.mounted = mountTimer($('#tmount'), { ...why, hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: ev === '3x3',
     top: ev === '3x3' ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ev === '3x3' ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
     scramble: async () => { const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
       return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });

@@ -8,6 +8,7 @@ import { LESSONS } from './bld-text.js';
 import { mountTrace, reason, labels, rings, hold } from './bld-trace.js';
 import { showMemo } from './bld-suggest.js';
 import { mountRecall, mountBlind } from './bld-recall.js';
+import { mountSolve } from './bld-solve.js';
 import { piecesHtml, waitingAt, story } from './bld-pieces.js';
 
 const saved = () => { try { return JSON.parse(store.getItem('bldCourse') || '{}'); } catch { return {}; } };
@@ -28,6 +29,7 @@ function list(ctx) {
   let level = '';
   const state = l => {
     const runs = done[l.id]?.runs || [];
+    if (l.pieces !== undefined && runs.length) return runs.length > 1 ? `${runs.filter(Boolean).length} of your last ${runs.length} solved` : runs[0] ? 'Solved once' : 'Tried once';
     if (runs.length === 1) return `${l.did || 'Traced'} once${runs[0] ? ', no mistakes' : ''}`;
     if (runs.length) return `${runs.filter(Boolean).length} of your last ${runs.length} without a mistake`;
     return done[l.id] ? 'Opened' : l === next ? 'Up next' : '';
@@ -39,10 +41,11 @@ function list(ctx) {
 
 async function lesson(ctx, l) {
   const body = $('#bldbody'), gen = S.gen, method = ctx.method || 'other', next = LESSONS[LESSONS.indexOf(l) + 1];
-  const table = ctx.method && (l.show === 'swap' || l.id === 'whole') ? await api('/api/bld/table?method=' + ctx.method) : null;
+  const m2 = l.show?.startsWith('m2'), table = m2 ? await api('/api/bld/table?method=m2') : ctx.method && (l.show === 'swap' || ['whole', 'full'].includes(l.id)) ? await api('/api/bld/table?method=' + ctx.method) : null;
   if (gen !== S.gen) return;
   if (!saved()[l.id]) keep(l.id, {});
   const fill = t => esc(t).replace('{eb}', `<b>${ctx.buffer.edge}</b>`).replace('{cb}', `<b>${ctx.buffer.corner}</b>`).replace('{ebp}', ctx.place('edge', ctx.buffer.edge)).replace('{cbp}', ctx.place('corner', ctx.buffer.corner))
+    .replace(/\{e:([A-X])\}/g, (_, x) => `<b>${ctx.scheme.edge['ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(x)]}</b>`)          // a sticker that is the same for everyone, in your letter
     .replace('{parity}', `<span class="alg">${esc(table?.parity || '')}</span>`);
   const text = [...l.text.all, ...(l.text[method] || []), ...(ctx.speffz ? l.text.speffz || [] : [])];
   body.onclick = null;
@@ -52,19 +55,21 @@ async function lesson(ctx, l) {
   const box = $('#cbody');
   if (l.show === 'swap') swap(ctx, box, table);
   else if (l.show === 'letters') naming(ctx, box);
+  else if (l.show === 'solve') solves(ctx, box, l);
+  else if (m2) faster(ctx, box, l, table);
   else if (l.show === 'recall' || l.show === 'blind') memory(ctx, box, l);
   else practice(ctx, box, l);
 }
 
 // ---- lesson 1: watch one letter. Only the buffer's piece and the target's are coloured.
-function swap(ctx, box, table) {
+function swap(ctx, box, table, kinds = ['edge', 'corner']) {
   if (!table) return;
   let kind = 'edge';
-  box.innerHTML = `<section class="gstep"><h2>Watch one letter</h2><div class="row"><div class="seg" id="wk"><button data-v="edge">Edges</button><button data-v="corner">Corners</button></div><label>Letter <select id="wl"></select></label></div>
+  box.innerHTML = `<section class="gstep"><h2>Watch one letter</h2><div class="row"><div class="seg" id="wk"${kinds.length > 1 ? '' : ' hidden'}><button data-v="edge">Edges</button><button data-v="corner">Corners</button></div><label>Letter <select id="wl"></select></label></div>
     <div id="wplay"></div><p class="muted" id="wsay"></p></section>`;
   const play = () => {
     const row = table[kind].find(r => r.letter === $('#wl').value), at = letter => [...ctx.place(kind, letter)].sort().join('');
-    const pieces = [at(ctx.buffer[kind]), at(row.letter)];
+    const pieces = [at(table.buffers[kind]), at(row.letter)];
     // white on top and green in front: which side each colour belongs to
     const side = { W: 'U', Y: 'D', G: 'F', B: 'B', R: 'R', O: 'L' };
     const paint = state => {
@@ -73,7 +78,7 @@ function swap(ctx, box, table) {
       return state.map(([p, n, c]) => { const h = [...home.get(String(p))].sort().join(''); return [p, n, h.length === 1 || pieces.includes(h) ? c : 'X']; });
     };
     mountPlayer($('#wplay'), { setup: 'z2', alg: row.alg, size: 220, paint });
-    $('#wsay').textContent = row.setup ? `Setup ${row.setup}, then the swap, then the setup undone. The piece in the buffer and the piece at ${row.letter} trade places.` : ctx.method === 'm2' && kind === 'edge' && row.alg !== 'M2' ? `${row.letter} is in the middle layer itself, so it has its own sequence instead of a setup.` : `No setup needed. The piece in the buffer and the piece at ${row.letter} trade places directly.`;
+    $('#wsay').textContent = row.setup ? `Setup ${row.setup}, then the swap, then the setup undone. The piece in the buffer and the piece at ${row.letter} trade places.` : table.method === 'm2' && kind === 'edge' && row.alg !== 'M2' ? `${row.letter} is in the middle layer itself, so it has its own sequence instead of a setup.` : `No setup needed. The piece in the buffer and the piece at ${row.letter} trade places directly.`;
   };
   const load = () => {
     box.querySelectorAll('#wk button').forEach(b => b.classList.toggle('on', b.dataset.v === kind));
@@ -85,6 +90,45 @@ function swap(ctx, box, table) {
   $('#wk').onclick = e => { const v = e.target.dataset.v; if (v && v !== kind) { kind = v; load(); } };
   $('#wl').onchange = e => { e.target.blur(); play(); };
   load();
+}
+
+// ---- whole solves, in stages
+function solves(ctx, box, l) {
+  box.innerHTML = '<section class="gstep"><h2>Your turn</h2><div id="stry"></div></section>';
+  mountSolve($('#stry'), { ctx, pieces: l.pieces, done: ok => keep(l.id, { runs: [...(saved()[l.id]?.runs || []), ok ? 1 : 0].slice(-KEEP) }) });
+}
+
+// ---- M2: watch it, its middle layer, and switching over
+function faster(ctx, box, l, table) {
+  const middle = row => ['UF', 'UB', 'DB', 'DF'].some(p => [...p].sort().join() === [...ctx.place('edge', row.letter)].sort().join());
+  if (l.show === 'm2') return swap(ctx, box, { ...table, edge: table.edge.filter(x => !middle(x)) }, ['edge']);
+  if (l.show === 'm2middle') {
+    const rows = table.edge.filter(middle), mine = x => ctx.scheme.edge['ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(x)];
+    const pair = { [mine('C')]: mine('W'), [mine('W')]: mine('C'), [mine('I')]: mine('S'), [mine('S')]: mine('I') };
+    box.innerHTML = `<section class="gstep"><h2>The six letters</h2><table class="table moves">${rows.map(x => `<tr><th>${esc(x.letter)}</th><td class="muted">${esc(x.piece)}</td><td class="alg">${esc(x.alg)}</td><td class="muted">${pair[x.letter] ? `second in a pair: moves of ${pair[x.letter]}` : 'always the same'}</td></tr>`).join('')}</table></section>
+      <section class="gstep"><h2>Whose moves?</h2><div class="panel center"><div class="memo" id="mqp"></div><p id="mqs" class="muted" aria-live="polite"></p><div class="row center"><input class="bletter" id="mqi" maxlength="1" autocomplete="off" aria-label="Letter whose moves you do"></div></div></section><div id="mwatch"></div>`;
+    swap(ctx, $('#mwatch'), { ...table, edge: rows }, ['edge']);
+    let letter, second;
+    const ask = (text = 'Type the letter whose moves you do for the marked one.', tone = 'muted') => {
+      // mostly the ones that change, and the other place in a pair is any other piece
+      letter = Math.random() < .7 ? pick(Object.keys(pair)) : pick(table.edge).letter; second = Math.random() < .6;
+      const other = pick(table.edge.filter(x => [...ctx.place('edge', x.letter)].sort().join() !== [...ctx.place('edge', letter)].sort().join())).letter;
+      $('#mqp').innerHTML = (second ? [other, letter] : [letter, other]).map((x, i) => i === +second ? `<b class="mark">${esc(x)}</b>` : `<span class="muted">${esc(x)}</span>`).join('');
+      $('#mqs').className = tone; $('#mqs').textContent = text;
+    };
+    $('#mqi').oninput = e => {
+      const ch = e.target.value.toUpperCase(), want = second && pair[letter] || letter; e.target.value = ''; if (!/^[A-Z]$/.test(ch)) return;
+      if (ch === want) ask(`${ch} is right. And here?`, 'good');
+      else { $('#mqs').className = 'bad'; $('#mqs').textContent = !second ? `It comes first in its pair, so nothing has changed places yet.` : pair[letter] ? 'It comes second, so its piece has changed places. Which letter is there now?' : `${letter} is not one of the four that change.`; }
+    };
+    return ask();
+  }
+  const using = ctx.method === 'm2';
+  box.innerHTML = `<section class="gstep"><h2>${using ? 'You use M2 now' : 'Switch over'}</h2><p>${using ? 'Tracing, the exercises and the moves all start from the M2 buffer. You can go back at any time.' : 'This changes your edge buffer and the solving moves in the whole Blindfolded part. Your corners, letters, words and setups stay as they are, and you can go back at any time.'}</p>
+    <p class="row">${using ? '<button class="ghost" id="muse">Back to Old Pochmann</button>' : '<button class="primary" id="muse">Use M2 for my edges</button>'}<button class="ghost" id="mset">Practise the setups</button></p><p class="bad" id="merr"></p></section>${using ? '<section class="gstep"><h2>Edges only, with M2</h2><div id="stry"></div></section>' : ''}`;
+  $('#muse').onclick = async () => { try { await ctx.use(using ? 'op' : 'm2'); ctx.reload(l.id); } catch (e) { $('#merr').textContent = e.message; } };
+  $('#mset').onclick = () => { store.setItem('bldMoves', 'm2'); $('[data-bs=moves]').click(); };
+  if (using) mountSolve($('#stry'), { ctx, pieces: 'edges', done: ok => keep(l.id, { runs: [...(saved()[l.id]?.runs || []), ok ? 1 : 0].slice(-KEEP) }) });
 }
 
 // ---- lesson 2: name the ringed sticker of a solved cube

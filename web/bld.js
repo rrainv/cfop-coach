@@ -9,6 +9,7 @@ import { switchTab } from './app.js';
 import { bldTrain } from './bld-trace.js';
 import { bldCourse } from './bld-course.js';
 import { showMemo, forgetWords } from './bld-suggest.js';
+import { movesTable } from './bld-solve.js';
 import { bldWords } from './bld-words.js';
 
 // ---------- BLD scramble conditions (csTimer-style: constrain parity, targets, cycle breaks, flips, twists) ----------
@@ -36,7 +37,17 @@ const fmtPairs = (cycles, kind) => cycles.map(c => c.length ? c.join('').replace
 // a twist or flip away from the buffer is solved by two more letters: shoot into the piece, then where that sticker belongs
 const fixText = (pieces, fixes) => !pieces.length ? 'none' : fixes.length ? 'shoot ' + fixes.map(f => f.join('')).join(', ') : 'only the buffer';
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWX', COLS = { W: 'White', Y: 'Yellow', G: 'Green', B: 'Blue', R: 'Red', O: 'Orange' };
-export async function renderBld(sub = S.bldSub || 'course') {
+/** The learner's own setup, for the lessons, the exercises and the timer. */
+function contextOf(ms) {
+  const cfg = ms.setup;
+  const scheme = { corner: cfg.bld_corner_scheme, edge: cfg.bld_edge_scheme }, buffer = { corner: cfg.bld_corner_buffer, edge: cfg.bld_edge_buffer };
+  const plain = (kind, u) => ALPHA[scheme[kind].indexOf(u)], names = (kind, u) => ms.names[kind][plain(kind, u)];
+  const held = cfg.bld_top === 'W' && cfg.bld_front === 'G', uses = m => plain('corner', buffer.corner) === ms.methods[m].corner && plain('edge', buffer.edge) === ms.methods[m].edge;
+  return { scheme, buffer, names, place: (kind, u) => names(kind, u).split(' ')[0], cell: (kind, u) => ms.cells[kind][plain(kind, u)], top: cfg.bld_top, front: cfg.bld_front,
+    method: held ? ['op', 'm2'].find(uses) : undefined, speffz: scheme.corner === ALPHA && scheme.edge === ALPHA };
+}
+export const bldContext = async () => contextOf(await api('/api/bld/methods'));
+export async function renderBld(sub = S.bldSub || 'course', id) {
   S.bldSub = sub; cancelTimers(); forgetWords(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
   const ms = await api('/api/bld/methods'), cfg = ms.setup;
   if (gen !== S.gen) return;
@@ -62,13 +73,10 @@ export async function renderBld(sub = S.bldSub || 'course') {
     const ci = cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer), ei = cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer);   // keep the same physical buffers
     save({ bld_corner_scheme: c, bld_edge_scheme: ed, bld_corner_buffer: c[ci], bld_edge_buffer: ed[ei] }); };
   $('#breset').onclick = () => save({ bld_corner_scheme: ALPHA, bld_edge_scheme: ALPHA, bld_corner_buffer: ALPHA[cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer)], bld_edge_buffer: ALPHA[cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer)] });
-  // the learner's own setup, for the lessons and the tracing exercises
-  const scheme = { corner: cfg.bld_corner_scheme, edge: cfg.bld_edge_scheme }, buffer = { corner: cfg.bld_corner_buffer, edge: cfg.bld_edge_buffer };
-  const plain = (kind, u) => ALPHA[scheme[kind].indexOf(u)], names = (kind, u) => ms.names[kind][plain(kind, u)];
-  const held = cfg.bld_top === 'W' && cfg.bld_front === 'G', uses = m => plain('corner', buffer.corner) === ms.methods[m].corner && plain('edge', buffer.edge) === ms.methods[m].edge;
-  const ctx = { scheme, buffer, names, place: (kind, u) => names(kind, u).split(' ')[0], cell: (kind, u) => ms.cells[kind][plain(kind, u)], top: cfg.bld_top, front: cfg.bld_front,
-    method: held ? ['op', 'm2'].find(uses) : undefined, speffz: scheme.corner === ALPHA && scheme.edge === ALPHA };
-  if (sub === 'course') bldCourse(ctx); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
+  const ctx = contextOf(ms);
+  ctx.use = async m => { const b = ms.methods[m]; await put('/api/settings', { bld_corner_buffer: user('corner', b.corner), bld_edge_buffer: user('edge', b.edge), bld_method: m }); };
+  ctx.reload = id => renderBld('course', id);
+  if (sub === 'course') bldCourse(ctx, id); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
 }
 // letter pairs: drill the ones that are due, or write and import words for any pair
 function bldPairTabs(view = store.getItem('bldPairs') || 'drill') {
@@ -108,7 +116,7 @@ async function bldMemo() {
   $('#mmoves').onclick = async () => {
     try {
       const r = await api('/api/bld/solution?scramble=' + encodeURIComponent(sc.scramble));
-      $('#msol').innerHTML = `<table class="table moves">${r.steps.map(s => `<tr><th>${s.kind === 'parity' ? 'Parity' : esc(s.letter) + (s.as !== s.letter ? ` as ${esc(s.as)}` : '') + (s.fix ? ' <span class="muted">twist or flip</span>' : '')}</th><td class="alg">${esc(s.alg)}</td></tr>`).join('')}</table>`;
+      $('#msol').innerHTML = movesTable(r.steps);
       appear($('#msol'));
     } catch (e) { $('#msol').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
   };
