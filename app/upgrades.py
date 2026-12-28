@@ -7,7 +7,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 from pipeline import byhand
-from pipeline.cube import parse_moves
+from pipeline.cube import Cube, parse_moves
 
 from .builder import features
 from .queue import KNOWN
@@ -26,6 +26,45 @@ GROUPS = [
 @lru_cache(maxsize=None)
 def _hand(setup: str) -> dict:
     return byhand.solve(setup)
+
+
+HOLD = {"FR": "", "FL": "y'", "BR": "y", "BL": "y2"}                  # turn the cube so that slot is at the front right
+
+
+@lru_cache(maxsize=None)
+def _hand_at(setup: str, front: str, slot: str) -> dict:
+    hand = _hand(front)
+    if not HOLD[slot]:
+        return hand
+    start = Cube.solved().apply(setup)
+    for top in ("", "U", "U'", "U2"):                                   # the slots' pictures may differ by a turn of the top
+        toks = [HOLD[slot], *([top] if top else []), *parse_moves(hand["alg"])]
+        if start.apply(toks).normalised().f2l_solved():
+            toks = _joined(toks)
+            turns = sum(t[0] == "y" for t in toks)
+            return {**hand, "alg": " ".join(toks), "moves": len(toks) - turns, "rotations": turns}
+    raise ValueError(f"no way by hand for {setup}")
+
+
+def _joined(toks: list[str]) -> list[str]:
+    """U U is U2, and y2 U y' is y U: a turn of the top and of the whole cube can swap places. What cancels is left out."""
+    out: list[str] = []
+    for t in toks:
+        at = len(out) - 1
+        if at > 0 and {t[0], out[at][0]} == {"U", "y"}:
+            at -= 1                                                     # look past the other one
+        if at >= 0 and out[at][0] == t[0]:
+            n = sum({"": 1, "2": 2, "'": 3}[x[1:]] for x in (out.pop(at), t)) % 4
+            if n:
+                out.insert(at, t[0] + ["", "", "2", "'"][n])
+        else:
+            out.append(t)
+    return out
+
+
+def by_hand(case: dict) -> dict[str, dict]:
+    front = case["slots"]["FR"]["setup"]
+    return {slot: _hand_at(info["setup"], front, slot) for slot, info in case["slots"].items()}
 
 
 def _technique(toks: list[str]) -> str:

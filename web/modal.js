@@ -12,6 +12,8 @@ import { startLookalikes } from './lookalikes.js';
 import { mountPlayer, playback } from './cube3d.js';
 import { term } from './glossary.js';
 import { mountForget, cueOf } from './forget.js';
+import { mountByHand } from './f2l.js';
+import { findCase } from './finder.js';
 
 // ---------- modal ----------
 export const modal = $('#modal'), box = $('.modal-box', modal);
@@ -58,6 +60,7 @@ function renderModal() {
     ${landings(stage, c, act, rec)}
     <div class="row pforget">${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>
     <div id="forget"></div>
+    ${stage === 'f2l' ? '<div id="mhand"></div>' : ''}
     <h3>Other algs</h3>
     ${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
     ${algs.map((a, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${pre(a)}${chunksHtml(a)}${same(a)}</div><span class="meta">${meta(a)}</span>
@@ -84,6 +87,11 @@ function renderModal() {
     renderModal(); refresh();
   });
   // Watch and Mark trigger open right under the alg they belong to; the same button closes them again
+  if (stage === 'f2l') mountByHand($('#mhand'), id, {
+    use: i => { store.setItem(`f2lAlg:${id}:${slotOf(c)}`, algs[i].alg); renderModal(); refresh(); },
+    watch: (host, hand) => { if (host.innerHTML) { host.innerHTML = ''; return; } mountPlayer(host, { setup: c.slots[slotOf(c)].setup, alg: hand.alg, size: 200 }).play(); host.scrollIntoView({ block: 'nearest' }); },
+    find: async () => { await findCase(id, slotOf(c)); closeModal(); switchTab('f2l'); },
+  });
   const under = (b, i, kind, fill) => {
     const host = $(`[data-under="${i}"]`, box), again = host.dataset.kind === kind;
     box.querySelectorAll('[data-under]').forEach(h => { h.innerHTML = ''; h.className = ''; h.dataset.kind = ''; });
@@ -152,6 +160,6 @@ function returnFocus() {
 }
 export function closeModal() {
   S.stack = []; pop.hidden = true; modal.classList.add('closing'); $('#app').inert = false;
-  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); Promise.resolve($('#grid') ? refresh() : $('#upgrades') && switchTab(S.tab)).then(returnFocus); }, 120);   // the list redraws first
+  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); Promise.resolve($('#grid') && refresh()).then(returnFocus); }, 120);   // the list redraws first
 }
 modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });

@@ -381,6 +381,21 @@ def f2l_finder():
     return FileResponse(ROOT / "data/f2l_finder.json", media_type="application/json")
 
 
+@app.get("/api/f2l/pairs")
+def f2l_pairs():
+    return FileResponse(ROOT / "data/f2l_pairs.json", media_type="application/json")
+
+
+@app.get("/api/f2l/case/{cid}")
+def f2l_case(cid: str):
+    """The best way by hand in each slot and, for the front right, the alg that beats it if there is one."""
+    case = CASES.get(f"f2l:{cid}")
+    if not case:
+        raise HTTPException(404, "unknown case")
+    better = next((r for g in f2l_upgrades()["groups"] for r in g["cases"] if r["case_id"] == cid), None)
+    return {"hand": upgrades.by_hand(case), "better": better and {k: better[k] for k in ("alg", "turn", "saves", "moves", "turns")}}
+
+
 @app.get("/api/f2l/upgrades")
 def f2l_upgrades():
     prefs = get_prefs()

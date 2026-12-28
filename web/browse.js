@@ -8,13 +8,16 @@ import { box, openCase, openCompare } from './modal.js';
 import { startQuiz, startDrill, pick } from './practice-screens.js';
 import { switchTab } from './app.js';
 import { renderFinder } from './finder.js';
-import { f2lMode, modeHtml, wireMode, renderUpgrades } from './f2l.js';
+import { renderPairs } from './pairs.js';
+import { f2lMode, modeHtml, wireMode, mountTechniques, inTechnique } from './f2l.js';
+import { run } from './coach.js';
 
 // ---------- browse ----------
 function matches(stage, c) {
   const st = stateOf(stage, c.id);
   if (stage === 'oll' && S.tier !== '' && S.tier !== undefined && String(st.tier ?? c.suggested_tier) !== String(S.tier)) return false;
   if (S.group && c.group !== S.group) return false;
+  if (stage === 'f2l' && !inTechnique(c.id)) return false;
   if (S.status && st.status !== S.status) return false;
   if (!S.q) return true;
   const q = S.q.trim().toLowerCase().replace(/^(oll|pll|f2l)\s*/, '');
@@ -41,7 +44,7 @@ function cardHtml(stage, c) {
 const shown = stage => S.data.stages[stage].filter(c => matches(stage, c) && !(S.hideKnown && ['comfortable', 'mastered'].includes(stateOf(stage, c.id).status)));
 // what you are working on right now, one click away; hidden while you are searching or filtering
 function learningRow(stage) {
-  if (S.q || S.group || S.status || (S.tier ?? '') !== '') return '';
+  if (S.q || S.group || S.status || (stage === 'f2l' && S.tech) || (S.tier ?? '') !== '') return '';
   const now = S.data.stages[stage].filter(c => { const st = stateOf(stage, c.id); return ['learning', 'shaky'].includes(st.status) || (st.status !== 'suspended' && st.comfort <= 2); });
   if (!now.length) return '';
   return `<div class="group-head"><h2>Learning now</h2><span>${now.length}</span></div><div class="pinned">${now.map(c =>
@@ -65,7 +68,7 @@ export function renderBrowse() {
   const stage = S.tab, cases = S.data.stages[stage];
   const redraw = () => switchTab(stage);
   if (stage === 'f2l' && f2lMode() === 'find') return renderFinder(modeHtml, wireMode, redraw);
-  if (stage === 'f2l' && f2lMode() === 'better') return renderUpgrades(redraw);
+  if (stage === 'f2l' && f2lMode() === 'pairs') return renderPairs(modeHtml, wireMode, redraw);
   const groups = [...new Set(cases.map(c => c.group))];
   $('#view').innerHTML = `
     <div class="bar">
@@ -83,14 +86,19 @@ export function renderBrowse() {
       <select id="fg" aria-label="Group"><option value="">All shapes</option>${groups.map(g => `<option ${g === S.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <select id="fs" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}" ${s === S.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
       ${stage === 'oll' ? `<select id="ft" aria-label="Stage" title="Stage in your study plan"><option value="">All stages</option>${[{ name: 'Not in the plan', t: 0 }, ...S.plan.stages.map((s, i) => ({ name: `${i + 1}. ${s.name}`, t: i + 1, oll: s.cases.some(k => k.startsWith('oll:')) })).filter(s => s.oll)].map(s => `<option value="${s.t}" ${String(S.tier) === String(s.t) ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
+      ${stage === 'f2l' ? '<select id="fw" aria-label="Technique"><option value="">Any technique</option></select>' : ''}
       <label><input type="checkbox" id="hk" ${S.hideKnown ? 'checked' : ''}>Hide known</label>
       <div class="grow"></div>${legendHtml()}
     </div>
+    ${stage === 'f2l' ? '<div class="filters techinfo" id="techinfo" hidden></div>' : ''}
     </div>
     <div id="strip" class="strip"></div>
     <div id="grid"></div>`;
   $('#q').oninput = e => { S.q = e.target.value; clearTimeout(renderBrowse.typing); renderBrowse.typing = setTimeout(() => { if ($('#grid')) renderGrid(); }, 90); };
-  if (stage === 'f2l') wireMode(redraw);
+  if (stage === 'f2l') {
+    wireMode(redraw);
+    mountTechniques($('#fw'), $('#techinfo'), renderGrid, async id => { const gen = S.gen, items = await api(`/api/f2l/upgrades/${id}/practice`); if (gen === S.gen) run(items, 'lesson', ['f2l']); });
+  }
   $('#slots')?.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; store.setItem('f2lSlot', v); $('#slots').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); });
   document.querySelectorAll('[data-pref]').forEach(box => box.onchange = () => store.setItem(box.dataset.pref, box.checked ? '1' : '0'));
   $('#fg').onchange = e => { S.group = e.target.value; renderGrid(); };

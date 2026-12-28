@@ -69,7 +69,7 @@ function picturesHtml(slot) {
     const mine = all.filter(([, e]) => e.case === String(c.id)), [k, e] = mine.find(([, e]) => e.view === c.slots[slot]?.view) || mine[0], on = mine.some(([x]) => x === key());
     return `<button class="ghost${on ? ' on' : ''}" data-key="${k}" aria-pressed="${on}">${picture(e, 66, slot === 'BL' ? 2 : 0)}<span>${c.id}</span></button>`; }).join('')}</div>`).join('')}`;
 }
-const picture = (e, size, turn = 0) => f2lCorner(e.view, e.sides, { turn, flaps: e.flaps.filter(([f]) => f === (turn + 2) % 4 || f === (turn + 3) % 4) }, size);
+export const picture = (e, size, turn = 0) => f2lCorner(e.view, e.sides, { turn, flaps: e.flaps.filter(([f]) => f === (turn + 2) % 4 || f === (turn + 3) % 4) }, size);
 
 // ---- the answer
 const FROM = { library: 'From SpeedCubeDB', speedcubedb: 'From SpeedCubeDB, advanced F2L', search: 'Found by search, so try it slowly first' };
@@ -96,6 +96,14 @@ function answerHtml(slot) {
     <h3>Best solution</h3>${line(best, 0, 'big')}${calm ? `<h3>Only R, U, F and L</h3>${line(calm)}` : ''}
     ${e.empty.length ? `<h3>Shorter, if you have another empty slot</h3>${e.empty.map(s => line(s)).join('')}` : ''}
     ${left.length ? `<details id="fmore" ${more ? 'open' : ''}><summary>${left.length} more</summary>${left.map(s => line(s)).join('')}</details>` : ''}<div id="fplay"></div>`;
+}
+
+// open the finder at one of the 41 cases, in the slot you were looking at
+export async function findCase(id, slot) {
+  data ||= await api('/api/f2l/finder');
+  const mine = Object.entries(data.slots[slot]).filter(([, e]) => e.case === String(id)), view = S.data.stages.f2l.find(c => String(c.id) === String(id)).slots[slot].view;
+  take((mine.find(([, e]) => e.view === view) || mine[0])[0]); by = 'place';
+  store.setItem('f2lSlot', slot); store.setItem('f2lMode', 'find');
 }
 
 // ---- the page

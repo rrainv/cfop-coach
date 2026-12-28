@@ -346,11 +346,7 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .quiz button.yes,.quiz button.no{opacity:1;border-color:var(--ok)}.quiz button.no{border-color:var(--bad)}
 
 /* ---------- better F2L ---------- */
-.uphands{gap:16px;margin:10px 0 4px}
-.uprow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 20px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
-.uprow .pic{background:none;border:0;padding:0}
 .ways{display:grid;grid-template-columns:92px minmax(0,1fr) 170px;gap:6px 14px;align-items:baseline}.wt{grid-column:1/-1}
-.upacts{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:104px}
 .both{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .idea{display:grid;grid-template-columns:minmax(120px,auto) minmax(0,1fr) 150px auto auto;gap:10px;align-items:center;padding:6px 0}
 @media (max-width:900px){.both,.ways{grid-template-columns:1fr}.idea{grid-template-columns:1fr auto auto}}
@@ -377,3 +373,10 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .fempty{min-height:300px;display:grid;align-content:center}.ftop{display:flex;gap:18px;align-items:flex-end;min-height:158px}.ftop figure{margin:0;text-align:center}.ftop figcaption{font-size:12px}
 .fsol{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:4px 0 8px}.fsol .alg{white-space:normal;font-size:15px}.fsol.big .alg{font-size:20px}.fsol .muted{font-size:12px;grid-column:1}.fsol button{grid-column:2;grid-row:1}
 #fmore .fsol{border-top:1px solid var(--line)}
+/* two pairs, and the hand solution in a case */
+.phow{padding:12px 16px;margin:0 0 10px}.phow p{margin:4px 0;max-width:72ch}#pairs>.muted{max-width:76ch}
+.pcase{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 20px;align-items:start;padding:16px 0;border-top:1px solid var(--line)}.pcase figure{margin:0 0 0 14px}
+.pcase .alg{white-space:normal}.pcase .pbig .alg{font-size:18px}.pcase .muted{font-size:12px}.panswer{margin-top:10px}.pcase details{margin-top:4px}.pcase summary{cursor:pointer;color:var(--muted);font-size:13px;padding:3px 0}
+.pparts{display:grid;gap:6px;margin:4px 0 8px}.pparts>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:baseline}.pplay{grid-column:1/-1}
+#mhand{margin:0 0 14px}#mhand p{margin:6px 0}.techinfo[hidden]{display:none}.techinfo>span{max-width:72ch}
+@media(max-width:560px){.pcase{grid-template-columns:minmax(0,1fr)}.pparts>div{grid-template-columns:90px minmax(0,1fr)}}
