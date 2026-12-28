@@ -1,7 +1,7 @@
 # CFOP Coach
 
-An offline desktop trainer for **OLL, PLL, F2L, Cross** and **3BLD**, built around one rule: *every algorithm is checked by an exact 3D cube
-simulator before it reaches the dataset* (938 algs, 0 unverified, no leading `y` rotations).
+An offline desktop trainer for **3x3** (cross, F2L, OLL, PLL), **blindfolded, fewest moves, 2x2** and **Pyraminx**, built around one rule: *every algorithm is
+checked by an exact simulator before it reaches the dataset* (938 algs for OLL, PLL and F2L, 0 unverified, no OLL or PLL alg that starts with a `y` rotation).
 
 - **Start:** a short setup asks how far you are, what you know (presets such as 2-look OLL, all cross cases or one shape; single pictures;
   or a quick check) and how you like to turn, then builds a study plan. Guides cover notation and 2-look, with a cube that plays every move. For a first solve there is a route of 13 short lessons, from a mixed-up cube to CFOP: enter the colours of your own cube, or do a scramble, and solve it along with the app, with a picture to compare after every step.
@@ -22,18 +22,19 @@ simulator before it reaches the dataset* (938 algs, 0 unverified, no leading `y`
 ## Run
 ```
 python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m pipeline.fetch_raw      # once: fetch the PLL/F2L source pages (personal use)
+.venv\Scripts\python -m pipeline.fetch_raw      # once: fetch the PLL, F2L, 2x2 and Pyraminx source pages (personal use)
 .venv\Scripts\python -m pipeline                # rebuild data/cfop_dataset.json (aborts on any unverified alg)
 .venv\Scripts\python desktop.py                 # native window   |   run_dev.py -> http://localhost:8765
-.venv\Scripts\python -m pytest                  # 1000+ tests
+.venv\Scripts\python -m pytest                  # 1600+ tests
 powershell -File build_desktop.ps1              # dist\CFOPCoach\CFOPCoach.exe
 ```
-User data lives in `%APPDATA%\CFOPCoach` (the exe) or `data/` (dev). Random-state tables are built once on first run in a separate
+User data lives in `%APPDATA%\CFOPCoach` (the exe and `desktop.py`) or `data/` (`run_dev.py`); set `CFOP_HOME` to use another folder. Random-state tables are built once on first run in a separate
 low-priority process (30+ min); until then scrambles are random-move and labelled so.
 
 ## Licence and data
 GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3). 
 **Credit:** the PLL and F2L algorithms and their order come from [SpeedCubeDB](https://speedcubedb.com), and every case links to its page there.
+Most 2x2 and Pyraminx algs come from there too.
 The F2L case finder also uses algs from [Expert F2L](http://algs.expertcuber.by/) by Viktor Danilov and the ZZ sheet by Brant Holbein.
 Thank you to the people who run it and submit algs. This project is not affiliated with SpeedCubeDB. The pages were fetched for personal
 use (robots.txt: `ai-train=no, use=reference`); the raw pages are not included in this repository.

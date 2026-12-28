@@ -1,0 +1,55 @@
+# CFOP Coach
+
+An offline desktop trainer for speedcubing on Windows. It covers 3x3 (cross, F2L, OLL, PLL), blindfolded, fewest moves,
+2x2 and Pyraminx, each with a library, a study plan, lessons and practice, plus a timer and statistics.
+
+## Folders
+- `app/`: FastAPI backend. All endpoints are in `app/main.py`, the SQLite schema is in `app/db.py`.
+- `web/`: the UI. Plain JavaScript modules, one `style.css`, no framework and no build step.
+- `pipeline/`: cube simulators, solvers, scramblers and the scripts that build the data files.
+  `cube.py` is the 3x3, `two.py` the 2x2, `pyra.py` the Pyraminx.
+- `data/`: the built data files (committed) and `data/seed/` (the OLL source). `data/raw/` and `data/user.db` are ignored by git.
+- `tests/`: pytest. Some tests run the JavaScript modules too and need Node.
+- `desktop.py`: the native window. It runs the backend on a free local port inside pywebview.
+- `version.py`: the version number. `docs/ROADMAP.md`: what is done and what is left.
+
+## Commands (PowerShell, from the project folder)
+```powershell
+python -m venv .venv; .venv\Scripts\pip install -r requirements.txt   # once
+.venv\Scripts\python run_dev.py             # http://localhost:8765, uses data/user.db
+.venv\Scripts\python -m pytest              # all tests
+.venv\Scripts\python -m pytest tests/test_cube.py   # one file
+.venv\Scripts\python -m pipeline            # rebuild data/cfop_dataset.json (OLL, PLL, F2L)
+powershell -File build_desktop.ps1          # dist\CFOPCoach\CFOPCoach.exe (folder)
+powershell -File build_desktop.ps1 -OneFile # dist\CFOPCoach.exe (the file a release needs)
+```
+- `run_dev.py` does not reload Python. Restart it after a change in `app/` or `pipeline/`.
+- The rebuild needs the source pages in `data/raw/`. `python -m pipeline.fetch_raw` downloads them from other people's
+  sites, so run it only when they are missing.
+- The other data files have a builder each: `python -m pipeline.<name>` with `f2l_finder`, `f2l_pairs`, `two_cases`,
+  `pyra_cases`, `bld_moves`, `bld_library` or `fmc_library`.
+- A new data file must also be added to `build_desktop.ps1` and `CFOPCoach.spec`, or the exe will not have it.
+
+## Core rule
+No algorithm enters the data unless the simulator verifies it.
+- Never type an alg into a data file by hand. Change the source or the builder, then rebuild.
+- `python -m pipeline` stops at the first alg that fails. Do not weaken a check to get an alg through.
+- Moves shown in lessons are checked by tests as well. Add such a test for new ones.
+
+## User data
+- Never read from, write to or delete anything in `%APPDATA%\CFOPCoach`. It is the user's real data.
+- `desktop.py` and the exe use that folder, even from a source checkout. To try them, set another folder first:
+  `$env:CFOP_HOME = "$env:TEMP\cfop-test"`
+- `run_dev.py` and `start.ps1` use `data/user.db`. Set `CFOP_DB` to another file for experiments.
+- `tests/conftest.py` sends every test to a temporary database. Keep it that way.
+- `CFOP_NO_RANDSTATE=1` stops the random-state table build, which takes 30 minutes or more.
+
+## Releases
+- Do not push, tag or publish a release without a clear yes from the user for that release.
+- Installed copies update themselves from the newest GitHub release, so a release reaches users at once.
+
+## Licence and sources
+- The project is GPL-3.0. New dependencies and code must be compatible with it.
+- csTimer is a source of ideas only. Do not copy its code.
+- Raw SpeedCubeDB pages, and all other downloaded pages, stay in `data/raw/` and out of git.
+- Write all lesson and clue text in our own words, and keep the credits in the README and in the app.
