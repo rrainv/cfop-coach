@@ -39,7 +39,7 @@ async function renderHome() {
       <button class="choice" data-start="1"><b>As in a competition</b><span class="muted">60 minutes. No help until you hand in.</span></button></div>`}
     ${r.attempts.length ? `<h2>Your attempts</h2><p>${[['Best', r.best], ['Mean of your last three', r.mean], ['Best mean of three', r.best_mean]].filter(x => x[1] !== null).map(([t, n]) => `<span class="ffact">${t} <b>${n}</b></span>`).join('') || '<span class="muted">A result appears here once a solution works.</span>'}</p>
       <div class="wide"><table class="table fhist"><tr><th>Result</th><th>Date</th><th>Time</th><th>Solution</th></tr>${r.attempts.map(a => `<tr data-go="result:${a.id}" tabindex="0"><td><b>${a.moves ?? 'DNF'}</b></td><td class="muted">${new Date(a.ts).toLocaleDateString()}</td><td class="muted">${a.clock ? took(a.time_ms) : 'no clock'}</td><td class="alg">${esc(a.solution) || '<span class="muted">None</span>'}</td></tr>`).join('')}</table></div>` : ''}
-    ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${opened().includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('')}</div>`;
+    ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${LESSONS.indexOf(l) + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${opened().includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('')}</div>`;
   if (now.clock) { const show = () => { const left = HOUR - (Date.now() - now.started); if ($('#fleft')) $('#fleft').textContent = left > 0 ? `${clock(left)} left.` : 'The hour is over.'; }; show(); every(show); }
   $('#view').onclick = async e => {
     const to = e.target.closest('[data-go]'), start = e.target.closest('[data-start]');
@@ -61,10 +61,10 @@ const every = fn => { const t = setInterval(fn, 500); S.scope.signal.addEventLis
 function renderLesson(l) {
   const next = LESSONS[LESSONS.indexOf(l) + 1];
   if (!opened().includes(l.id)) store.setItem('fmcOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(esc(l.title), back())}${l.text.map(p => `<p>${esc(p)}</p>`).join('')}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, back())}${l.text.map(p => `<p>${esc(p)}</p>`).join('')}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.tail ? `<p>${esc(l.tail)}</p>` : ''}${l.note ? `<p class="muted">${esc(l.note)} <a href="https://www.worldcubeassociation.org/regulations/" target="_blank" rel="noreferrer">WCA regulations</a></p>` : ''}
-    <p class="row rfoot"><button data-go="">Try it on a scramble</button><span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${esc(next.title)}</button>` : ''}</p></div>`;
+    <p class="row rfoot"><button data-go="">Try it on a scramble</button><span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${LESSONS.indexOf(next) + 1}. ${esc(next.title)}</button>` : ''}</p></div>`;
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case]; mountPlayer(el, { setup: `z2 ${c.setup}`, alg: c.alg, size: 210 }); });
   $('#fback').onclick = () => go();
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };

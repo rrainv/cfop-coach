@@ -30,7 +30,7 @@ const goalPicture = (el, l, size) => mountPlayer(el, { setup: l.stage === 'cross
 // ---- the way there
 export function routeRow() {
   const l = upNext(), n = ticked().length;
-  return `<button class="lesson-row plain next" data-guide="first-solve"><span class="t"><b>From your first solve to CFOP</b><span class="muted">Start with a mixed-up cube. No experience needed.</span></span>
+  return `<button class="lesson-row plain bare next" data-guide="first-solve"><span class="t"><b>From your first solve to CFOP</b><span class="muted">Start with a mixed-up cube. No experience needed.</span></span>
     <span class="p muted">${l ? n ? `Next: ${esc(l.title)}` : '' : 'All ticked'}</span></button>`;
 }
 export function renderRoute(id) {
@@ -39,7 +39,7 @@ export function renderRoute(id) {
   const l = LESSONS.find(x => x.id === id);
   if (l) return renderLesson(l);
   const next = upNext(), kept = saved();
-  const rows = list => list.map(x => `<button class="lesson-row rrow${x === next ? ' next' : ''}" data-l="${x.id}">${x.stage ? `<span class="thumb" data-thumb="${x.id}"></span>` : '<span></span>'}
+  const rows = list => list.map(x => `<button class="lesson-row rrow${x === next ? ' next' : ''}" data-l="${x.id}"><span class="n">${LESSONS.indexOf(x) + 1}</span>${x.stage ? `<span class="thumb" data-thumb="${x.id}"></span>` : '<span></span>'}
     <span class="t"><b>${esc(x.title)}</b><span class="muted">${esc(x.about)}</span></span><span class="p muted">${ticked().includes(x.id) ? 'I can do this' : x === next ? 'Up next' : ''}</span></button>`).join('');
   $('#view').innerHTML = `<div class="page">${head('From your first solve to CFOP', '<button id="rback">All lessons</button>')}
     <p>First you learn to solve the cube with a few algs. Then you replace one part at a time with a faster one, so nothing you learn is wasted.</p>
@@ -56,7 +56,7 @@ export function renderRoute(id) {
 const LINKS = { timer: ['timer', '3x3'], cross: ['cross'], f2l: ['f2l'], lessons: ['lessons'], plan: ['plan'] };
 function renderLesson(l) {
   const next = LESSONS[LESSONS.indexOf(l) + 1];
-  $('#view').innerHTML = `<div class="page rlesson">${head(esc(l.title), '<button id="rback">The whole route</button>')}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, '<button id="rback">The whole route</button>')}
     <div class="${l.goal ? 'rtop' : ''}"><div><p>${esc(l.about)}</p>${l.text.map(p => `<p>${esc(p)}</p>`).join('')}</div>
       ${l.goal ? `<figure class="panel"><div id="rgoal"></div><figcaption><b>When this step is done</b><br>${esc(l.goal)}</figcaption></figure>` : ''}</div>
     ${l.sheet ? sheet() : ''}

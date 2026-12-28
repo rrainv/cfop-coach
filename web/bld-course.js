@@ -5,7 +5,9 @@ import { appear } from './motion.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
 import { LESSONS } from './bld-text.js';
-import { mountTrace, reason, labels, rings, pairsHtml, hold } from './bld-trace.js';
+import { mountTrace, reason, labels, rings, hold } from './bld-trace.js';
+import { showMemo } from './bld-suggest.js';
+import { piecesHtml, waitingAt, story } from './bld-pieces.js';
 
 const saved = () => { try { return JSON.parse(store.getItem('bldCourse') || '{}'); } catch { return {}; } };
 const keep = (id, patch) => { const all = saved(); all[id] = { ...all[id], ...patch }; store.setItem('bldCourse', JSON.stringify(all)); };
@@ -30,7 +32,7 @@ function list(ctx) {
     return done[l.id] ? 'Opened' : l === next ? 'Up next' : '';
   };
   $('#bldbody').innerHTML = `<p>From your first letter to a whole scramble. The lessons use your own buffers and letters, which you can change under Setup.</p>
-    ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}`;
+    ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="n">${LESSONS.indexOf(l) + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}`;
   $('#bldbody').onclick = e => { const b = e.target.closest('[data-l]'); if (b) bldCourse(ctx, b.dataset.l); };
 }
 
@@ -43,8 +45,8 @@ async function lesson(ctx, l) {
     .replace('{parity}', `<span class="alg">${esc(table?.parity || '')}</span>`);
   const text = [...l.text.all, ...(l.text[method] || []), ...(ctx.speffz ? l.text.speffz || [] : [])];
   body.onclick = null;
-  body.innerHTML = `<div class="rlesson bcourse">${head(esc(l.title), '<button id="cback">All lessons</button>')}${text.map(t => `<p>${fill(t)}</p>`).join('')}<div id="cbody"></div>
-    <p class="row rfoot"><span class="grow"></span>${next ? `<button id="cnext">Next: ${esc(next.title)}</button>` : '<button id="cnext">All lessons</button>'}</p></div>`;
+  body.innerHTML = `<div class="rlesson bcourse">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, '<button id="cback">All lessons</button>')}${text.map(t => `<p>${fill(t)}</p>`).join('')}<div id="cbody"></div>
+    <p class="row rfoot"><span class="grow"></span>${next ? `<button id="cnext">Next: ${LESSONS.indexOf(next) + 1}. ${esc(next.title)}</button>` : '<button id="cnext">All lessons</button>'}</p></div>`;
   $('#cback').onclick = () => bldCourse(ctx); $('#cnext').onclick = () => bldCourse(ctx, next?.id);
   const box = $('#cbody');
   if (l.show === 'swap') swap(ctx, box, table);
@@ -123,7 +125,7 @@ function practice(ctx, box, l) {
 
   const example = async () => {
     const el = $('#pwalk'), mine = task;
-    try { const r = await api('/api/bld/exercise?task=' + task); if (live(el) && mine === task) walk(ctx, el, r, example); } catch (e) { failed(el, e, example); }
+    try { const r = await api(`/api/bld/exercise?example=1&task=${task}`); if (live(el) && mine === task) walk(ctx, el, r, example); } catch (e) { failed(el, e, example); }
   };
   const turn = async (focus = false) => {
     const el = $('#ptry'), mine = task;
@@ -151,8 +153,12 @@ function practice(ctx, box, l) {
 /** An example, one letter per step: where to look, what is there, and where it belongs. */
 function walk(ctx, el, r, another) {
   const { kind, walk: steps } = r, things = kind === 'edge' ? 'edges' : 'corners';
-  let at = 0;
-  el.innerHTML = `<div class="bwalk"><div class="bnet" data-net></div><div><p class="muted" data-count></p><p data-say></p><div class="memo" data-memo></div>
+  // cycles are about the pieces, so those lessons show them moving; the others only need the picture
+  const view = steps.some(s => s.why === 'new') ? r.pieces : null;
+  // one screen per letter, and one more for the moment a cycle ends
+  const beats = steps.flatMap((s, i) => view && s.why === 'new' ? [{ i, stop: true }, { i }] : [{ i }]).concat({ i: steps.length });
+  let beat = 0;
+  el.innerHTML = `${view ? '<div data-pieces class="pview"></div>' : ''}<div class="bwalk"><div class="bnet" data-net></div><div><p class="muted" data-count></p><p data-say></p>${view ? '<p class="muted" data-eye></p>' : ''}<div class="memo" data-memo></div>
     <div class="row"><button data-by="-1">Back</button><button class="primary" data-by="1">Next</button><button class="ghost" data-more>Another example</button></div></div></div>
     <details class="muted"><summary>Scramble, to follow on your own cube</summary><p class="alg">${esc(r.scramble)}</p><p>${hold(ctx)}</p></details>`;
   const say = i => {
@@ -165,16 +171,20 @@ function walk(ctx, el, r, another) {
       : `Look at ${prev.letter}: that is the piece that belongs in the buffer, so this cycle is closed. ${s.letter} is still unsolved. Start the next cycle there.`;
   };
   const show = () => {
-    const s = steps[at], prev = steps[at - 1];
-    el.querySelector('[data-net]').innerHTML = netSvg(r.net, 330, { ...labels(ctx, kind), ...(s ? rings(ctx, kind, s.look || (prev && !prev.closes && !s.turned ? prev.letter : null), s.letter, true) : {}) });
-    el.querySelector('[data-count]').textContent = s ? `Letter ${at + 1} of ${steps.length}` : 'Finished';
-    el.querySelector('[data-say]').textContent = say(at);
-    el.querySelector('[data-memo]').innerHTML = pairsHtml(steps.slice(0, at + (s ? 1 : 0)).map(x => x.letter).join(''));
-    el.querySelector('[data-by="-1"]').disabled = !at; el.querySelector('[data-by="1"]').disabled = !s;
+    const { i: at, stop } = beats[beat], s = steps[at], prev = steps[at - 1];
+    el.querySelector('[data-net]').innerHTML = netSvg(r.net, 330, { ...labels(ctx, kind), ...(s && !stop ? rings(ctx, kind, s.look || (prev && !prev.closes && !s.turned ? prev.letter : null), s.letter, true) : {}) });
+    el.querySelector('[data-count]').textContent = stop ? 'The cycle ends' : s ? `Letter ${at + 1} of ${steps.length}` : 'Finished';
+    el.querySelector('[data-say]').textContent = view ? story(view, steps, at, things, stop) : say(at);
+    if (view) {
+      el.querySelector('[data-pieces]').innerHTML = piecesHtml(view, at, stop ? null : s?.letter, waitingAt(view, steps, at));
+      el.querySelector('[data-eye]').textContent = s?.why === 'follow' ? `On the cube: ${reason(ctx, kind, { ...s, closes: false })}` : '';
+    }
+    showMemo(el.querySelector('[data-memo]'), steps.slice(0, at + (s && !stop ? 1 : 0)).map(x => x.letter).join(''));
+    el.querySelector('[data-by="-1"]').disabled = !beat; el.querySelector('[data-by="1"]').disabled = !s;
   };
   el.onclick = e => {
     if (e.target.closest('[data-more]')) return another();
-    const b = e.target.closest('[data-by]'); if (b) { at = Math.max(0, Math.min(steps.length, at + +b.dataset.by)); show(); }
+    const b = e.target.closest('[data-by]'); if (b) { beat = Math.max(0, Math.min(beats.length - 1, beat + +b.dataset.by)); show(); }
   };
   show(); appear(el);
 }

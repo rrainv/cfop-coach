@@ -1688,7 +1688,7 @@ def bld_trace(body: dict = Body(...)):
 
 
 @app.get("/api/bld/exercise")
-def bld_exercise(task: str):
+def bld_exercise(task: str, example: bool = False):
     """A cube with exactly what one lesson of the course is about, and the reason for every letter of its memo."""
     import random
     from pipeline import randstate
@@ -1697,7 +1697,7 @@ def bld_exercise(task: str):
     cfg, kind = _bld_cfg(), task.split("-")[0]
     hold = (cfg["top"], cfg["front"])
     if randstate.ready():
-        cube = bld_course.build(task, cfg["buffers"], *hold, random.Random())
+        cube = bld_course.build(task, cfg["buffers"], *hold, random.Random(), example)
         scr = randstate.scramble_for(bld_course.facelets(cube))
     else:
         try:
@@ -1707,7 +1707,12 @@ def bld_exercise(task: str):
         cube = bld_mod.bld_cube(scr, *hold)
     mine = lambda x: x and cfg["scheme"].to_user(kind, [x])[0]
     steps = [{**s, "letter": mine(s["letter"]), "look": mine(s["look"])} for s in bld_course.walk(cube, kind, cfg["buffers"], *hold)]
-    return {"kind": kind, "scramble": scr, "net": cube.net(), "walk": steps}
+    out = {"kind": kind, "scramble": scr, "net": cube.net(), "walk": steps}
+    if example:
+        out["pieces"] = bld_course.pieces(cube, kind, cfg["buffers"], *hold)
+        for place in (p for f in out["pieces"]["frames"] for p in f):
+            place["letters"], place["to"] = cfg["scheme"].to_user(kind, place["letters"]), mine(place["to"])
+    return out
 
 
 @app.get("/api/bld/pairs/due")
@@ -1795,6 +1800,17 @@ def bld_words_import(body: dict = Body(...)):
 def bld_ideas(pair: str):
     row = con.execute("SELECT words FROM bld_ideas WHERE pair=?", (pair,)).fetchone()
     return json.loads(row["words"]) if row else []
+
+
+@app.get("/api/bld/options")
+def bld_options(pairs: str = ""):
+    """What to call these pairs: your own word, and the ideas that came with an imported list."""
+    out = {}
+    for pair in [p for p in pairs.split(",") if _PAIR.fullmatch(p)][:40]:
+        row = con.execute("SELECT word FROM bld_words WHERE pair=?", (pair,)).fetchone()
+        mine = row["word"] if row else ""
+        out[pair] = {"mine": mine, "ideas": [w for w in bld_ideas(pair) if w != mine]}
+    return out
 
 
 @app.put("/api/bld/word/{pair}")

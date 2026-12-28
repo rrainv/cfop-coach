@@ -1,3 +1,4 @@
+import { showMemo } from './bld-suggest.js';
 import { request } from './net.js';
 import { store } from './store.js';
 // Timer tools, after csTimer's tool panel: scramble picture, cross solutions, BLD memo, metronome.
@@ -56,7 +57,8 @@ export const TOOLS = {
   memo: { label: 'Memo', async render(el, cur) {
     el.innerHTML = '<button data-show>Show memo</button>';
     el.firstChild.onclick = async () => { const m = await get(`/api/bld/memo?scramble=${q(cur.scramble)}`);
-      el.innerHTML = `<div class="memo"><div>Corners: ${m.corner_pairs.join(' ') || 'solved'}</div><div>Edges: ${m.edge_pairs.join(' ') || 'solved'}</div></div><div class="muted">${m.parity ? 'Parity' : 'No parity'}</div>`; }; } },
+      el.innerHTML = `<div class="muted">Corners</div><div class="memo" data-c></div><div class="muted">Edges</div><div class="memo" data-e></div><div class="muted">${m.parity ? 'Parity' : 'No parity'}</div>`;
+      showMemo(el.querySelector('[data-c]'), m.corners.join(''), { empty: 'solved' }); showMemo(el.querySelector('[data-e]'), m.edges.join(''), { empty: 'solved' }); }; } },
   metronome: { label: 'Metronome', async render(el) {
     const bpm = +store.getItem('bpm') || 100;
     el.innerHTML = `<div class="row center"><input type="range" min="60" max="240" step="5" value="${bpm}" aria-label="Beats per minute"><output>${bpm} BPM</output><button data-play>${beat ? 'Stop' : 'Start'}</button></div><p class="muted">One turn per beat for pause-free F2L.</p>`;

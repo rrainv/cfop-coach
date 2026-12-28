@@ -80,6 +80,46 @@ def test_a_turned_piece_is_two_letters_and_marked_as_turned():
             assert steps[i]["letter"] != steps[i + 1]["letter"]
 
 
+@pytest.mark.parametrize("task", sorted(course.TASKS))
+@pytest.mark.parametrize("hold", HOLDS)
+def test_the_piece_view_shows_why_a_cycle_ends(task, hold):
+    """The lessons say: the buffer's own piece in the buffer is what ends a cycle, a group left over never leads to the
+    buffer, and a new cycle ends on the place where the buffer's piece was put down."""
+    top, front, buffers = hold
+    kind = task.split("-")[0]
+    for seed in range(10):
+        cube = course.build(task, buffers, top, front, random.Random(seed))
+        steps, view = course.walk(cube, kind, buffers, top, front), course.pieces(cube, kind, buffers, top, front)
+        frames, groups = view["frames"], view["groups"]
+        assert len(frames) == len(steps) + 1 and all(p["status"] == "home" for p in frames[-1])
+        assert sorted(i for g in groups for i in g["places"]) == list(range(len(frames[0]))) and groups[0]["places"][0] == 0
+        place = {x: i for i, p in enumerate(frames[0]) for x in p["letters"]}
+        group = {i: n for n, g in enumerate(groups) for i in g["places"]}
+        parked = None
+        for s, now, then in zip(steps, frames, frames[1:]):
+            buf, at = now[0], place[s["letter"]]
+            if s["why"] == "new":
+                assert buf["status"] != "away"
+                mine = [i for i in group if group[i] == group[at]]
+                assert all(group[place[now[i]["to"]]] == group[at] for i in mine)        # nobody here leads to the buffer
+                assert groups[group[at]]["what"] == ("turned" if s["turned"] else "new")
+                parked = at
+            else:
+                assert buf["status"] == "away" and buf["to"] == s["letter"]
+                assert then[at]["status"] == "home"
+                assert (at == parked) == s["closes"]
+            if s["closes"]:
+                assert then[0]["status"] != "away"
+            assert sorted(map(sorted, (now[0]["colours"], now[at]["colours"]))) == sorted(map(sorted, (then[0]["colours"], then[at]["colours"])))
+            assert all(now[i] == then[i] for i in range(1, len(now)) if i != at)
+
+
+@pytest.mark.parametrize("task", sorted(course.EXAMPLES))
+def test_an_example_is_short_enough_to_follow(task):
+    cube = course.build(task, PRESETS["op"], "W", "G", random.Random(2), example=True)
+    assert len(course.walk(cube, task.split("-")[0], PRESETS["op"], "W", "G")) <= 6
+
+
 def test_cells_put_each_letter_on_its_own_sticker_of_the_picture():
     cells = course.cells()
     assert cells["corner"]["A"] == "U0" and cells["edge"]["B"] == "U5" and cells["corner"]["E"] == "L0" and cells["corner"]["V"] == "D2"
@@ -102,7 +142,7 @@ def test_the_lessons_only_ask_for_exercises_that_exist_and_keep_to_the_apps_word
     tasks = {t for group in re.findall(r"tasks: \[(.*?)\]", text) for t in re.findall(r"'([\w-]+)'", group)}
     assert tasks - {"whole"} == set(course.TASKS)
     assert set(re.findall(r"\{(\w+)\}", text)) <= {"eb", "cb", "ebp", "cbp", "parity"}
-    for name in ("bld-text.js", "bld-course.js", "bld-trace.js", "bld.js"):
+    for name in ("bld-text.js", "bld-course.js", "bld-trace.js", "bld-pieces.js", "bld-suggest.js", "bld.js"):
         assert not re.search("[\u2013\u2014]", (Path(__file__).parent.parent / "web" / name).read_text("utf-8")), name
 
 
@@ -131,6 +171,21 @@ def test_the_exercise_can_be_traced_through_the_api_in_your_letters(client, task
             assert now["look"] == {k: s[k] for k in ("look", "colour", "others")}
         letters += s["letter"]
     assert client.post("/api/bld/trace", json={"scramble": r["scramble"], "kind": kind, "letters": letters}).json()["state"] == "done"
+
+
+def test_a_pair_offers_your_word_first_and_then_the_ideas(client):
+    client.post("/api/bld/words/import", json={"text": "QJ\tfirst idea<br>second idea", "replace": False})
+    client.put("/api/bld/word/QK", json={"word": "own"})
+    r = client.get("/api/bld/options?pairs=QJ,QK,QL,nonsense").json()
+    assert r["QK"] == {"mine": "own", "ideas": []} and r["QL"] == {"mine": "", "ideas": []} and "nonsense" not in r
+    assert r["QJ"] == {"mine": "first idea", "ideas": ["second idea"]}
+
+
+def test_the_example_comes_with_its_piece_view_in_your_letters(client):
+    r = client.get("/api/bld/exercise?task=edge-new&example=1").json()
+    assert len(r["pieces"]["frames"]) == len(r["walk"]) + 1
+    for s, now in zip(r["walk"], r["pieces"]["frames"]):
+        assert s["why"] == "new" or now[0]["to"] == s["letter"]
 
 
 def test_the_tracer_says_which_pieces_only_need_turning(client):

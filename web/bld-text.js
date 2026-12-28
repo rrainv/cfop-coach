@@ -19,17 +19,18 @@ export const LESSONS = [
   { id: 'corners', level: 'Tracing', title: 'Tracing the corners', about: 'The same question, with one more colour.', tasks: ['corner-first'], text: {
     all: ['Corners work the same way. Start at your buffer, {cb}, and look at that one sticker. Its colour tells you the side it belongs on. The other two colours of the piece tell you which corner of that side.',
       'Keep your eye on the sticker of the letter itself. The three stickers of a corner lead to three different letters, and only the one you are looking at counts.'] } },
-  { id: 'new', level: 'More than one cycle', title: 'Starting a new cycle', about: 'The buffer\u2019s own piece turns up while others are still unsolved.', tasks: ['edge-new', 'corner-new'], text: {
-    all: ['Often you meet the buffer\u2019s own piece while other pieces are still unsolved. Then you start again somewhere else. Pick any unsolved piece and write down one of its letters.',
-      'From there you go on as before: look at the sticker on that letter and ask where it belongs.',
-      'This cycle ends when you come back to the piece you started on. Write that letter down too. The buffer\u2019s piece was parked there, and the last letter brings it home.',
-      'The last letter is always on the same piece as the first one, but it can be another of its stickers. Trust the colours, not the letter you began with.'],
+  { id: 'new', level: 'More than one cycle', title: 'Starting a new cycle', about: 'Why a cycle ends, and how to reach the pieces that are left.', tasks: ['edge-new', 'corner-new'], text: {
+    all: ['Think of the buffer as your hand. You hold one piece, carry it to where it belongs, and pick up the piece that was there. That is one letter.',
+      'Sooner or later you pick up the piece that belongs in the buffer. It has nowhere else to go, so you can not carry on. That is the only thing that ever ends a cycle.',
+      'If other pieces are still wrong, they form a group of their own. Each one belongs in the place of another one in the group, and none of them leads to your hand. So you have to reach in: put the buffer\u2019s piece down on any of them and pick that one up.',
+      'Now carry on as usual. The buffer\u2019s piece is waiting where you put it down. The cycle ends when you bring home the piece that belongs in that place, because then you get the buffer\u2019s piece back. So a new cycle always begins and ends in the same place, and that place gets two letters.'],
     tail: 'Before you call it finished, go over every place once. Each piece should either be in your letters or already be solved.' } },
   { id: 'turned', level: 'More than one cycle', title: 'Flipped and twisted pieces', about: 'In the right place, but the wrong way round.', tasks: ['edge-turned', 'corner-turned'], text: {
-    all: ['A piece can sit in its own place the wrong way round. No other piece leads you there, so look for these once your cycles are done.',
-      'Treat it as a very small new cycle: two letters, both on that piece. Begin with any of its letters, look at the sticker there, and write down where it belongs.',
-      'For a flipped edge these are simply its two letters, in either order. For a twisted corner the order decides which way it turns, so let the colours give you the second letter.',
-      'The buffer\u2019s own piece can be turned too. Leave it out. It comes right when all the others are.'] } },
+    all: ['A flipped edge or a twisted corner is already in its own place. It is a group of one: it leads only to itself, so no other piece will ever send you there. You have to look for it.',
+      'You can not turn a piece where it sits. You take it out and put it back the right way round. That is why it needs two letters.',
+      'The first letter takes it out: write any of its letters. The buffer\u2019s piece waits there and the turned piece is in your hand. The second letter puts it back: look at the sticker on the letter you just wrote and ask where it belongs, as always. It is the same place, but another sticker.',
+      'A flipped edge has only one other sticker, so its two letters do it in either order. A twisted corner has two others, and only one of them is right. Let the colours tell you which.',
+      'If the buffer\u2019s own piece is turned, write nothing for it. Each time you put a piece back turned, the buffer\u2019s piece turns as well, and it comes out right once all the others are.'] } },
   { id: 'whole', level: 'Put it together', title: 'A whole scramble, odd or even', about: 'All edges, all corners, and what an odd number of letters means.', tasks: ['whole'], text: {
     all: ['Now a full scramble: all the edges, then all the corners, with everything that comes up on the way.',
       'Count your letters, including the two for each flipped or twisted piece. The edges and the corners are always both even or both odd. If one is odd and the other even, a letter is missing or there is one too many. That makes the count a free check.'],

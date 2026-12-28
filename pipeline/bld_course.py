@@ -18,6 +18,11 @@ TASKS = {
     "edge-turned": [{"first": 4, "turned": 1}, {"first": 4, "turned": 2}, {"first": 2, "turned": 2}],
     "corner-turned": [{"first": 4, "turned": 1}, {"first": 2, "turned": 2}, {"first": 2, "turned": 1}],
 }
+# what a lesson shows first: short, with one of each thing
+EXAMPLES = {
+    "edge-new": {"first": 2, "second": 3}, "corner-new": {"first": 2, "second": 3},
+    "edge-turned": {"first": 2, "turned": 1}, "corner-turned": {"first": 2, "turned": 1},
+}
 # the same situations as scramble conditions, for when a state can not be turned into a scramble yet
 CONDITIONS = {
     "first": {"breaks_max": 0, "turned_max": 0, "targets_min": 4},
@@ -36,9 +41,9 @@ def conditions(task: str) -> dict:
     return out
 
 
-def build(task: str, buffers: dict, top: str, front: str, rng: random.Random) -> Cube:
+def build(task: str, buffers: dict, top: str, front: str, rng: random.Random, example: bool = False) -> Cube:
     """The cube, held your way, that traces to a random memo of this shape."""
-    kind, shape = task.split("-")[0], rng.choice(TASKS[task])
+    kind, shape = task.split("-")[0], (example and EXAMPLES.get(task)) or rng.choice(TASKS[task])
     locs = LOCS[kind]
     at = {}
     for letter, (p, _) in locs.items():
@@ -99,6 +104,39 @@ def walk(cube: Cube, kind: str, buffers: dict, top: str, front: str) -> list[dic
             same = i > 0 and j > 0 and LOCS[kind][letter][0] == LOCS[kind][cycle[0]][0]
             out.append({"letter": letter, "why": "new" if begins else "follow", **seen, "closes": same, "turned": begins and i >= len(cycles)})
     return out
+
+
+def pieces(cube: Cube, kind: str, buffers: dict, top: str, front: str) -> dict:
+    """The pieces themselves, before the first letter and after each one. ``groups``: the buffer with its cycle, then every
+    new cycle and every turned piece. A place lists its letters, the colours on them, and where the sticker on the first
+    letter belongs (``to``)."""
+    held = oriented(cube, top, front)
+    steps, locs = walk(cube, kind, buffers, top, front), LOCS[kind]
+    solved, homes = _solved_maps(top, front)
+    state = {(p, n): c for p, n, c in held.stickers}
+    home = _home_fn(state, kind, homes)
+    places, groups = [buffers[kind]], [{"what": "first", "places": [0]}]
+    for s in steps:
+        if s["why"] == "new":
+            groups.append({"what": "turned" if s["turned"] else "new", "places": []})
+        if locs[s["letter"]][0] not in {locs[x][0] for x in places}:
+            groups[-1]["places"].append(len(places))
+            places.append(s["letter"])
+
+    def frame() -> list[dict]:
+        out = []
+        for x in places:
+            letters = [x, *sorted(y for y, l in locs.items() if l[0] == locs[x][0] and y != x)]
+            right = all(state[locs[y]] == solved[locs[y]] for y in letters)
+            to = home(locs[x])
+            out.append({"letters": letters, "colours": [state[locs[y]] for y in letters], "to": LETTER[kind][to],
+                        "status": "home" if right else "turned" if to[0] == locs[x][0] else "away"})
+        return out
+    frames = [frame()]
+    for s in steps:
+        _shoot(state, kind, buffers[kind], s["letter"])
+        frames.append(frame())
+    return {"groups": groups, "frames": frames}
 
 
 def cells() -> dict:

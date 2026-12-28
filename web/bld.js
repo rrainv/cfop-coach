@@ -8,6 +8,7 @@ import { label } from './browse.js';
 import { switchTab } from './app.js';
 import { bldTrain } from './bld-trace.js';
 import { bldCourse } from './bld-course.js';
+import { showMemo, forgetWords } from './bld-suggest.js';
 import { bldWords } from './bld-words.js';
 
 // ---------- BLD scramble conditions (csTimer-style: constrain parity, targets, cycle breaks, flips, twists) ----------
@@ -34,10 +35,9 @@ export function mountConditions(root, apply) {
 const fmtPairs = (cycles, kind) => cycles.map(c => c.length ? c.join('').replace(/(..)/g, '$1 ').trim() : '').filter(Boolean).join('  |  ') || 'all solved';
 // a twist or flip away from the buffer is solved by two more letters: shoot into the piece, then where that sticker belongs
 const fixText = (pieces, fixes) => !pieces.length ? 'none' : fixes.length ? 'shoot ' + fixes.map(f => f.join('')).join(', ') : 'only the buffer';
-const pairChip = (p, words) => `<span class="p">${p}${words[p] ? `<small>${esc(words[p])}</small>` : ''}</span>`;
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWX', COLS = { W: 'White', Y: 'Yellow', G: 'Green', B: 'Blue', R: 'Red', O: 'Orange' };
 export async function renderBld(sub = S.bldSub || 'course') {
-  S.bldSub = sub; cancelTimers(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
+  S.bldSub = sub; cancelTimers(); forgetWords(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
   const ms = await api('/api/bld/methods'), cfg = ms.setup;
   if (gen !== S.gen) return;
   const L = (kind, k) => k === 'corner' ? cfg.bld_corner_scheme : cfg.bld_edge_scheme;
@@ -86,7 +86,7 @@ async function bldMemo() {
     <div class="clock" id="mclock" style="font-size:56px">0.00</div>
     <div class="row center" id="mphase"><button class="primary" id="mdone">Start memorising (Space)</button><button class="ghost" id="mnew">New scramble</button></div>
     <div id="mcheck" hidden class="panel" style="text-align:left"><div class="field">Corners <input id="mc" style="width:70%" autocomplete="off"></div><div class="field">Edges <input id="me" style="width:70%" autocomplete="off"></div>
-      <div class="row"><button class="primary" id="mchk">Check</button><button id="mrev">Reveal memo</button><button class="ghost" id="mmoves">Show the moves</button></div><div id="mres"></div><div id="msol"></div></div><div id="mtools" class="tools"></div></div>`;
+      <div class="row"><button class="primary" id="mchk">Check</button><button id="mrev">Reveal memo</button><button class="ghost" id="mmoves">Show the moves</button></div><div id="mres"></div><div id="mrevealed"></div><div id="msol"></div></div><div id="mtools" class="tools"></div></div>`;
   mountConditions($('#mcond'), () => { cancelTimers(); bldMemo(); });
   const tools = mountTools($('#mtools'), 'bld-memo', ['picture']); tools.update(sc.scramble, 'BLD');
   const clock = $('#mclock'); let t = null, ms = 0, off;
@@ -98,9 +98,13 @@ async function bldMemo() {
   off = onViewKey(key);
   $('#mdone').onclick = e => { e.target.blur(); advance(); };
   $('#mnew').onclick = () => { cancelTimers(); bldMemo(); };
-  const show = (m, words = {}) => `<div class="memo"><div>Corners: ${m.corner_pairs.map(p => pairChip(p, words)).join('') || 'none'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div>
-    <div>Edges: ${m.edge_pairs.map(p => pairChip(p, words)).join('') || 'none'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div></div>
-    <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${fixText(m.corner_twists, m.corner_fixes)} · flipped edges: ${fixText(m.edge_flips, m.edge_fixes)}</div>`;
+  const show = m => {
+    const el = document.createElement('div');
+    el.innerHTML = `<div>Corners <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div><div class="memo" data-c></div><div>Edges <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div><div class="memo" data-e></div>
+      <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${fixText(m.corner_twists, m.corner_fixes)} · flipped edges: ${fixText(m.edge_flips, m.edge_fixes)}</div>`;
+    $('#mrevealed').replaceChildren(el);
+    showMemo(el.querySelector('[data-c]'), m.corners.join(''), { empty: 'none' }); showMemo(el.querySelector('[data-e]'), m.edges.join(''), { empty: 'none' });
+  };
   $('#mmoves').onclick = async () => {
     try {
       const r = await api('/api/bld/solution?scramble=' + encodeURIComponent(sc.scramble));
@@ -108,7 +112,7 @@ async function bldMemo() {
       appear($('#msol'));
     } catch (e) { $('#msol').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
   };
-  $('#mrev').onclick = async () => { const [m, words] = await Promise.all([api('/api/bld/memo?scramble=' + encodeURIComponent(sc.scramble)), api('/api/bld/words')]); $('#mres').innerHTML += show(m, words); };
+  $('#mrev').onclick = async () => show(await api('/api/bld/memo?scramble=' + encodeURIComponent(sc.scramble)));
   $('#mchk').onclick = async () => {
     const r = await post('/api/bld/check', { scramble: sc.scramble, corners: $('#mc').value, edges: $('#me').value });
     const part = (n, x) => `<div class="${x.correct ? 'good' : 'bad'}">${n}: ${x.correct ? '✓ correct' : `✗ first error at letter ${x.first_error + 1}`} <span class="muted memo" style="font-size:14px">${x.correct ? '' : 'expected ' + esc(x.expected.join(' '))}</span></div>`;

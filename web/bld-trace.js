@@ -2,6 +2,7 @@
 import { store } from './store.js';
 import { appear } from './motion.js';
 import { netSvg } from './tools.js';
+import { showMemo } from './bld-suggest.js';
 import { $, esc, api, post, S, onViewKey } from './core.js';
 
 const MODES = [['edge', 'Trace edges'], ['corner', 'Trace corners'], ['spot', 'Spot flips and twists']];
@@ -10,7 +11,6 @@ const enc = encodeURIComponent;
 // ---- shared with the lessons
 const COLOUR = { W: 'white', Y: 'yellow', G: 'green', B: 'blue', R: 'red', O: 'orange' };
 const cap = t => t[0].toUpperCase() + t.slice(1);
-export const pairsHtml = letters => (letters.match(/.{1,2}/g) || []).map(p => `<span class="p">${p}</span>`).join('') || '<span class="muted">no letters yet</span>';
 export const hold = ctx => `Scramble with white on top and green in front${ctx.top === 'W' && ctx.front === 'G' ? ', and hold it that way again' : `, then hold it with ${COLOUR[ctx.top]} on top and ${COLOUR[ctx.front]} in front`}.`;
 /** Every letter of one kind on the picture. */
 export const labels = (ctx, kind) => Object.fromEntries([...ctx.scheme[kind]].map(l => [ctx.cell(kind, l), { text: l }]));
@@ -21,13 +21,15 @@ export function reason(ctx, kind, s) {
   const [c, ...o] = [s.colour, ...s.others].map(x => COLOUR[x]);
   const piece = kind === 'edge' ? `the other side of its piece is ${o[0]}` : `the other two colours of its piece are ${o[0]} and ${o[1]}`;
   return `The sticker at ${s.look} is ${c}, and ${piece}. ${cap(c)} belongs on the ${c} side, ${kind === 'edge' ? `next to ${o[0]}` : `between ${o[0]} and ${o[1]}`}. That is ${s.letter}.`
-    + (s.closes ? ' It is on the piece this cycle began on, so the cycle closes here.' : '');
+    + (s.closes ? ' The buffer\u2019s piece is waiting there, so this letter ends the cycle.' : '');
 }
 
 /** Trace one kind of piece, letter by letter. `done` hears { clean, letters, say } once; `follow` offers a next part. */
 export function mountTrace(el, { scramble, net, kind, ctx, focus = true, again, done, follow }) {
   const things = kind === 'edge' ? 'edges' : 'corners';
   let letters = '', last = null, busy = false, clean = true, over = false, marks = {};
+  const starts = [];                                            // where each new cycle began, counted in letters
+  const same = (a, b) => [...ctx.place(kind, a)].sort().join() === [...ctx.place(kind, b)].sort().join();
   el.innerHTML = `<div class="btrace"><div class="center"><div class="scr alg">${esc(scramble)}</div><p class="muted">${hold(ctx)} Or work from the picture.</p>
     <div class="bnet" data-net></div><label class="muted"><input type="checkbox" data-lab> Show the letters of the ${things} on the picture</label></div>
     <div class="panel center"><div class="memo" data-memo></div><p data-say aria-live="polite"></p>
@@ -39,9 +41,10 @@ export function mountTrace(el, { scramble, net, kind, ctx, focus = true, again, 
   const paint = () => { const out = lab.checked ? labels(ctx, kind) : {}; for (const [k, m] of Object.entries(marks)) out[k] = { ...out[k], ...m, text: out[k]?.text || m.text }; q('[data-net]').innerHTML = netSvg(net, 330, out); };
   const ask = typed => post('/api/bld/trace', { scramble, kind, letters: typed });
   const onlyTurned = r => r.turned.length && r.next.every(x => r.turned.flat().includes(x));
+  const closed = () => starts.length ? 'You are back where the buffer\u2019s piece was waiting, so this cycle is over. ' : `The piece at ${letters.at(-1)} is the buffer\u2019s own and gets no letter, so this cycle is over. `;
   const show = (r, wrong) => {
     marks = {}; paint();
-    q('[data-memo]').innerHTML = pairsHtml(letters);
+    showMemo(q('[data-memo]'), letters, { back: () => input.hidden || input.focus({ preventScroll: true }) });
     const finished = r.state === 'done';
     input.hidden = q('[data-why]').hidden = finished;
     q('[data-back]').hidden = !letters || over;
@@ -60,10 +63,11 @@ export function mountTrace(el, { scramble, net, kind, ctx, focus = true, again, 
     if (wrong && !ctx.scheme[kind].includes(wrong)) say(`You do not use the letter ${wrong} for ${things}.`, 'bad');
     else if (r.state === 'new cycle') {
       if (wrong) say(letters.includes(wrong) ? `${wrong} is already dealt with. Start on a piece that is still unsolved.` : `The piece at ${wrong} is solved or is your buffer. Start on a piece that is still unsolved.`, 'bad');
-      else if (onlyTurned(r)) say(`${letters ? 'Every cycle is closed. ' : ''}What is left is in its own place the wrong way round: ${r.turned.length === 1 ? 'one piece' : `${r.turned.length} pieces`}, two letters each. Which letter do you start on?`);
-      else say(letters ? 'That cycle is closed: the buffer has its own piece. Others are still unsolved. Which letter do you start the next cycle on?' : 'The buffer already holds its own piece. Which letter do you start on?');
+      else if (onlyTurned(r)) say(`${letters ? closed() : ''}What is left is in its own place the wrong way round: ${r.turned.length === 1 ? 'one piece' : `${r.turned.length} pieces`}, two letters each. Which letter do you start on?`);
+      else say(letters ? `${closed()}Other pieces are still unsolved. Reach in: which letter do you start on?` : 'The buffer already holds its own piece. Which letter do you start on?');
     }
     else if (wrong) say(`Not ${wrong}. Look at the sticker at ${where} again. Which side has its colour, and ${kind === 'edge' ? 'which colour is on the other side of the piece' : 'which two other colours does the piece have'}?`, 'bad');
+    else if (starts.length && starts.at(-1) === letters.length - 1) say(`The buffer\u2019s piece waits there now. Look at ${where}. Where does that sticker belong?`);
     else say(letters ? `Right. Now look at ${where}. Where does that sticker belong?` : `Look at your buffer, ${where}. Where does that sticker belong?`);
   };
   const add = async ch => {
@@ -72,17 +76,17 @@ export function mountTrace(el, { scramble, net, kind, ctx, focus = true, again, 
     busy = true;
     try {
       const r = await ask(letters + ch); if (!alive()) return;
-      if (r.wrong === null) { letters += ch; last = r; show(r); } else { clean = false; show(last, ch); }
+      if (r.wrong === null) { if (last.state === 'new cycle') starts.push(letters.length); letters += ch; last = r; show(r); } else { clean = false; show(last, ch); }
     } finally { busy = false; }
   };
-  const undo = async () => { if (busy || !letters || over) return; busy = true; try { const r = await ask(letters.slice(0, -1)); if (alive()) { letters = letters.slice(0, -1); last = r; show(r); input.focus(); } } finally { busy = false; } };
+  const undo = async () => { if (busy || !letters || over) return; busy = true; try { const r = await ask(letters.slice(0, -1)); if (alive()) { letters = letters.slice(0, -1); if (starts.at(-1) >= letters.length) starts.pop(); last = r; show(r); input.focus(); } } finally { busy = false; } };
   input.oninput = () => { const ch = input.value.toUpperCase(); input.value = ''; add(ch); };
   input.onkeydown = e => { if (e.key === 'Backspace') { e.preventDefault(); undo(); } };
   lab.onchange = () => { store.setItem('bldLabels', lab.checked ? '1' : '0'); lab.blur(); paint(); };
   q('[data-why]').onclick = () => {
     if (!last) return;
     clean = false; const to = last.next[0];
-    if (last.state === 'follow') { marks = rings(ctx, kind, last.look.look, to, true); say(reason(ctx, kind, { ...last.look, letter: to })); }
+    if (last.state === 'follow') { marks = rings(ctx, kind, last.look.look, to, true); say(reason(ctx, kind, { ...last.look, letter: to, closes: starts.length > 0 && same(letters[starts.at(-1)], to) })); }
     else { marks = Object.fromEntries(last.next.map(x => [ctx.cell(kind, x), { ring: 'to', text: x }])); say(onlyTurned(last) ? `The dashed stickers belong to pieces that are turned in their own place. Start on any of them, for example ${to}.` : `Any dashed sticker is on an unsolved piece. Start on one of them, for example ${to}.`); }
     paint(); input.focus({ preventScroll: true });
   };
