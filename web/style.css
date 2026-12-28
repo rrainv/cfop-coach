@@ -380,3 +380,11 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .pparts{display:grid;gap:6px;margin:4px 0 8px}.pparts>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:baseline}.pplay{grid-column:1/-1}
 #mhand{margin:0 0 14px}#mhand p{margin:6px 0}.techinfo[hidden]{display:none}.techinfo>span{max-width:72ch}
 @media(max-width:560px){.pcase{grid-template-columns:minmax(0,1fr)}.pparts>div{grid-template-columns:90px minmax(0,1fr)}}
+/* look-ahead drills */
+.session-item.ahead{padding:14px 16px;align-items:center}.session-item.ahead p{margin:4px 0;max-width:66ch}
+.drill.ahead .player{justify-content:center}.drill.ahead .pside[hidden]{display:none}.drill.ahead .row{justify-content:center}.acam{margin-bottom:10px}
+.pairtag{display:inline-flex;gap:2px;vertical-align:-1px}.pairtag .sw{margin:0}.abig .alg{font-size:20px}.drill.ahead .aclock{font-size:30px;padding:4px;margin:6px auto;max-width:160px;cursor:default}
+.topmap{display:inline-grid;gap:4px;justify-items:center;color:var(--muted);font-size:12px}.topmap>div{display:grid;grid-template-columns:repeat(3,56px);gap:4px}.topmap i,.topmap button{height:56px;border-radius:6px;padding:0}.topmap i{background:var(--c-Y);opacity:.45}
+.topmap button{background:var(--raised);border:2px solid transparent}.topmap button.on{border-color:var(--fg)}.topmap button.yes{border-color:var(--ok);opacity:1}.topmap button.no{border-color:var(--bad);opacity:1}
+.drill.ahead .quiz button.on{border-color:var(--fg)}.drill.ahead .quiz button.yes{border-color:var(--ok)}.drill.ahead .quiz button.no{border-color:var(--bad)}
+.drill #ares{text-align:left;display:grid;gap:10px;justify-items:start;margin-top:12px}.drill #ares p{margin:0}

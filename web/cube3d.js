@@ -83,18 +83,20 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPEEDS = [['900', 'Slow'], ['420', 'Normal'], ['190', 'Fast']];
 let speed = '900';                                       // kept while the app is open
 
-/** Puts a player in `host`: the cube after `setup`, then `alg` one move at a time. Drag the cube to look around it. */
-export function mountPlayer(host, { setup = '', alg, size = 220, note = '' }) {
+/** Puts a player in `host`: the cube after `setup`, then `alg` one move at a time. Drag the cube to look around it.
+ *  `bare` leaves the buttons out, for a drill that plays the moves itself. */
+export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false }) {
   const moves = parse(alg), start = apply(solved(), setup), states = moves.reduce((all, m) => [...all, turn(all[all.length - 1], m)], [start]);
   host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="Cube"></canvas>
-    <div class="pside"><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
+    <div class="pside"${bare ? ' hidden' : ''}><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
       <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">‹ Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next ›</button>
       <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
   const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: Math.PI / 5, tilt: .52 };
-  let at = 0, frame = 0, playing = false;
+  let at = 0, frame = 0, playing = false, pace = 0, ended = null, hidden = false;
+  const wait = () => pace || +speed;
   const show = moving => {
-    draw(canvas, states[at], cam, moving);
+    draw(canvas, hidden ? states[at].map(s => [s[0], s[1], 'X']) : states[at], cam, moving);
     host.querySelectorAll('[data-at]').forEach((b, i) => { b.classList.toggle('done', i < at); b.classList.toggle('now', !!moving && i === moving.index); });
     play.textContent = playing ? 'Pause' : at === moves.length ? 'Play again' : 'Play';
   };
@@ -102,9 +104,9 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '' }) {
   const go = (to, then) => {                              // animate one move, forwards or backwards
     cancelAnimationFrame(frame);
     const index = Math.min(at, to), m = moves[index];
-    if (still() || !m) { at = to; show(); if (then) frame = setTimeout(then, +speed); return; }
+    if (still() || !m) { at = to; show(); if (then) setTimeout(then, wait()); return; }
     const [axis, layers, dir] = MOVES[m[0]], turns = m[1] === '2' ? 2 : 1, way = (m[1] === "'" ? 1 : -1) * dir * (to > at ? 1 : -1);
-    const time = Math.min(+speed * .75, 520) * (turns === 2 ? 1.4 : 1), t0 = performance.now();
+    const time = Math.min(wait() * .75, 520) * (turns === 2 ? 1.4 : 1), t0 = performance.now();
     const step = now => {
       if (!canvas.isConnected) return stop();
       const t = Math.min(1, (now - t0) / time), eased = t * t * (3 - 2 * t);
@@ -113,7 +115,7 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '' }) {
     };
     frame = requestAnimationFrame(step);
   };
-  const run = () => { if (!playing || at >= moves.length) { stop(); return show(); } go(at + 1, () => setTimeout(() => playing && canvas.isConnected && run(), +speed * .25)); };
+  const run = () => { if (!playing || at >= moves.length) { const over = playing && ended; stop(); show(); if (over) { ended = null; over(); } return; } go(at + 1, () => setTimeout(() => playing && canvas.isConnected && run(), wait() * .25)); };
   host.onclick = e => {
     const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
     if (b.dataset.at) { stop(); at = +b.dataset.at; return show(); }
@@ -131,5 +133,10 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '' }) {
     canvas.onpointerup = canvas.onpointercancel = () => { canvas.onpointermove = null; };
   };
   show();
-  return { play: () => { playing = true; run(); } };
+  return {
+    play: (ms = 0, then = null) => { pace = +ms; ended = then; playing = true; run(); },
+    restart: () => { stop(); at = 0; show(); },
+    cover: on => { hidden = on; show(); },               // every sticker grey
+    look: back => { cam.yaw = Math.PI / 5 + (back ? Math.PI : 0); cam.tilt = .52; if (!playing) show(); },
+  };
 }

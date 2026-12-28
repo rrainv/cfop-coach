@@ -9,6 +9,7 @@ import { startQuiz, startDrill, pick } from './practice-screens.js';
 import { switchTab } from './app.js';
 import { renderFinder } from './finder.js';
 import { renderPairs } from './pairs.js';
+import { renderLookahead } from './lookahead.js';
 import { f2lMode, modeHtml, wireMode, mountTechniques, inTechnique } from './f2l.js';
 import { run } from './coach.js';
 
@@ -69,6 +70,7 @@ export function renderBrowse() {
   const redraw = () => switchTab(stage);
   if (stage === 'f2l' && f2lMode() === 'find') return renderFinder(modeHtml, wireMode, redraw);
   if (stage === 'f2l' && f2lMode() === 'pairs') return renderPairs(modeHtml, wireMode, redraw);
+  if (stage === 'f2l' && f2lMode() === 'ahead') return renderLookahead(modeHtml, wireMode, redraw);
   const groups = [...new Set(cases.map(c => c.group))];
   $('#view').innerHTML = `
     <div class="bar">

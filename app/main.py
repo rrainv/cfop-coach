@@ -28,7 +28,7 @@ from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
-from . import trigger_ideas, upgrades, coach, cstimer, lookalikes, queue, stats as st_mod, updater
+from . import trigger_ideas, upgrades, coach, lookahead, cstimer, lookalikes, queue, stats as st_mod, updater
 from . import builder, plan as plan_mod
 from .presets import presets
 from .db import connect, row_to_state
@@ -303,7 +303,7 @@ ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written
 
 # ---------------- coach ----------------
 def _attempts() -> list[dict]:
-    return [dict(r) for r in con.execute("SELECT skill,case_id,time_ms,ok FROM drills ORDER BY id")]
+    return [dict(r) for r in con.execute("SELECT skill,case_id,time_ms,ok FROM drills WHERE skill!='lookahead' ORDER BY id")]
 
 
 def _solve_times() -> list[float]:
@@ -379,6 +379,29 @@ def _lessons() -> list[dict]:
 @app.get("/api/f2l/finder")
 def f2l_finder():
     return FileResponse(ROOT / "data/f2l_finder.json", media_type="application/json")
+
+
+@app.get("/api/f2l/lookahead")
+def lookahead_records():
+    return lookahead.records([dict(r) for r in con.execute("SELECT case_id,time_ms,ok FROM drills WHERE skill='lookahead' ORDER BY id")])
+
+
+@app.get("/api/f2l/lookahead/{drill}")
+def lookahead_rounds(drill: str):
+    if drill not in lookahead.DRILLS:
+        raise HTTPException(404, "unknown drill")
+    return lookahead.rounds(drill)
+
+
+@app.post("/api/f2l/lookahead")
+def lookahead_answer(body: dict = Body(...)):
+    drill, ms = body.get("drill"), body.get("ms")
+    if drill not in lookahead.DRILLS or not isinstance(ms, (int, float)) or not 0 < ms < 3_600_000 or "ok" not in body:
+        raise HTTPException(422, "need drill, ms and ok")
+    con.execute("INSERT INTO drills(skill,case_id,time_ms,ok,source,ts) VALUES('lookahead',?,?,?,'lookahead',?)",
+                (drill, float(ms), int(bool(body["ok"])), _now().isoformat()))
+    con.commit()
+    return {"ok": True}
 
 
 @app.get("/api/f2l/pairs")

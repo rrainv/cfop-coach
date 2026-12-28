@@ -3,7 +3,7 @@ import { $, esc, api, S, caseOf, stateOf } from './core.js';
 import { store } from './store.js';
 import { chunksHtml, applyFocus, activeAlg, slotOf, algsOf } from './cases.js';
 
-const MODES = [['find', 'Find a case'], ['pairs', 'Two pairs'], ['all', 'All cases']];
+const MODES = [['find', 'Find a case'], ['pairs', 'Two pairs'], ['ahead', 'Look ahead'], ['all', 'All cases']];
 export const f2lMode = () => MODES.some(([v]) => v === store.getItem('f2lMode')) ? store.getItem('f2lMode') : 'find';
 export const modeHtml = () => `<div class="seg" id="f2lmode" aria-label="Show">${MODES.map(([v, t]) => `<button data-v="${v}" class="${f2lMode() === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 export function wireMode(redraw) {
