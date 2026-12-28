@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sys
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_moves
 from pipeline import fmc as fmc_mod
 from pipeline import lessons as lessons_mod
+from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
 from pipeline.slots import slot_of_turn
 from pipeline.cube import Cube, parse_moves
@@ -521,6 +523,28 @@ def import_backup(body: dict = Body(...)):
 @app.get("/api/confusions")
 def confusions():
     return [dict(r) for r in con.execute("SELECT stage,a,b,count,last_ts FROM confusion ORDER BY count DESC LIMIT 30")]
+
+
+@app.get("/api/mistakes/{stage}/{case_id}")
+def mistakes_of(stage: str, case_id: str):
+    """What this case turns into when your alg goes wrong, for reading the result backwards."""
+    if stage not in ("oll", "pll"):
+        raise HTTPException(404, "only for OLL and PLL")
+    key, states = _key(stage, case_id), _states()
+
+    def yours(k):
+        algs = [a["alg"] for a in CASES[k]["algs"]] + states[k]["custom_algs"]
+        return algs[min(states[k]["active_alg"], len(algs) - 1)]
+    near = {i for s in lookalikes.SETS if s["stage"] == stage and str(case_id) in s["ids"] for i in s["ids"]} - {str(case_id)}
+    near |= {b for r in con.execute("SELECT a,b FROM confusion WHERE stage=? AND ? IN (a,b)", (stage, str(case_id)))
+             for b in (str(r["a"]), str(r["b"]))} - {str(case_id)}
+    return mistakes.results(stage, str(case_id), yours(key), {i: yours(f"{stage}:{i}") for i in sorted(near)}, _case_names())
+
+
+@lru_cache(maxsize=1)
+def _case_names() -> dict[str, str]:
+    names = {c["canonical_mask"]: str(c["id"]) for c in DATA["stages"]["oll"]}
+    return {**names, **{c["fingerprint"]: c["id"] for c in DATA["stages"]["pll"]}}
 
 
 @app.get("/api/lookalikes")

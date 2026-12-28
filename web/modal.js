@@ -14,6 +14,7 @@ import { term } from './glossary.js';
 import { mountForget, cueOf } from './forget.js';
 import { mountByHand } from './f2l.js';
 import { findCase } from './finder.js';
+import { mistakes, mountWentWrong } from './went-wrong.js';
 
 // ---------- modal ----------
 export const modal = $('#modal'), box = $('.modal-box', modal);
@@ -58,8 +59,9 @@ function renderModal() {
     <dl class="recog precog">${rec.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${tokenize(v)}</dd></div>`).join('')}
       ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}${cueOf(stage, id) ? `<div><dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd></div>` : ''}</dl>
     ${landings(stage, c, act, rec)}
-    <div class="row pforget">${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>
-    <div id="forget"></div>
+    ${stage === 'f2l' ? '' : '<p class="muted" id="mline"></p>'}
+    <div class="row pforget">${stage === 'f2l' ? '' : '<button class="sm" id="mwrong" aria-expanded="false">It came out wrong</button>'}${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>
+    <div id="wentwrong"></div><div id="forget"></div>
     ${stage === 'f2l' ? '<div id="mhand"></div>' : ''}
     <h3>Other algs</h3>
     ${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
@@ -109,6 +111,10 @@ function renderModal() {
     S.user[`${stage}:${id}`] = await api(`/api/custom_alg/${stage}/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].alg }) });
     renderModal(); refresh(); toast('Alg removed');
   });
+  if (stage !== 'f2l') {
+    const got = mistakes(stage, id); got.then(m => { const p = $('#mline'); if (p && S.modalKey.join() === [stage, id].join()) { p.innerHTML = tokenize(m.line); p.hidden = !m.line; } }, () => { });
+    $('#mwrong').onclick = async e => { const b = e.currentTarget, m = await got; mountWentWrong($('#wentwrong'), stage, c, m); b.setAttribute('aria-expanded', String(!!$('#wentwrong').innerHTML)); };
+  }
   $('#mforget')?.addEventListener('click', e => { e.currentTarget.setAttribute('aria-expanded', String(!$('#forget').innerHTML)); mountForget($('#forget'), stage, c, async change => { if (change) { S.user = await api('/api/state'); refresh(); } renderModal(); }); });
   box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(algs[+b.dataset.copy].alg, b));
   $('#newalg').oninput = e => { $('#algprev').innerHTML = chunksHtml({ alg: e.target.value }); $('#algmsg').textContent = ''; };
