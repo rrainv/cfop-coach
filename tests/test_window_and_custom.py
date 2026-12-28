@@ -74,3 +74,15 @@ def test_the_quiz_can_shake_a_known_case_but_only_a_drill_brings_it_back():
     assert say(rating=1, quiz=True) == "shaky"
     assert {say(rating=4, quiz=True) for _ in range(6)} == {"shaky"}
     assert "comfortable" in {say(rating=4) for _ in range(6)}
+
+
+def test_every_event_stands_apart_from_the_3x3_pages():
+    from pathlib import Path
+    import re
+    page = (Path(__file__).parent.parent / "web" / "index.html").read_text(encoding="utf-8")
+    nav = page[page.index('<nav id="tabs"'):page.index('<div class="grow">', page.index('<nav id="tabs"'))]
+    groups, name = {}, None
+    for title, tab in re.findall(r'<p>(.*?)</p>|data-tab="(\w+)"', nav):
+        if title: name = title; groups[name] = []
+        else: groups[name].append(tab)
+    assert groups == {"3x3": ["oll", "pll", "f2l", "cross", "session", "lessons", "timer", "plan", "learn"], "Other events": ["bld", "fmc"]}
