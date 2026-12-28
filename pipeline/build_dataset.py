@@ -11,6 +11,7 @@ from .cube import Cube
 from .ingest import parse_page
 from .oll import canonical_mask, case_weight, verify_alg
 from .recognition import f2l_text, oll_corner, oll_text, pll_corner, pll_text
+from .wording import SHAPES
 from .slots import build_slots
 from .pll import _conj, pll_fingerprint, pll_orbit_weight, verify_f2l_alg, verify_pll_alg
 from .triggers import chunk_alg
@@ -63,7 +64,7 @@ def add_recognition(oll: list[dict], pll: list[dict], f2l: list[dict]) -> None:
             a["recog"] = oll_text(c["id"], a["exec_mask"], masks)
             a["best"] = oll_corner(a["exec_mask"])
     for c in pll:
-        c["recog"] = pll_text(c["view"], c["bl"])
+        c["recog"] = pll_text(c, pll)
         c["best"] = pll_corner(c["view"], c["bl"])
     for c in f2l:
         c["recog"] = f2l_text(c["view"], c["bl"])
@@ -173,7 +174,7 @@ def main() -> None:
     data = {"schema_version": "5.0", "verified_by": "pipeline.cube exact 3D simulator",
             "sources": {"oll": "oll_dataset_57_v4.json", "pll": "speedcubedb.com/a/3x3/PLL",
                         "f2l": "speedcubedb.com/a/3x3/F2L"},
-            "batches": seed["batches"], "group_guides": seed["group_guides"],
+            "batches": seed["batches"], "shapes": SHAPES,
             "stages": {"oll": oll, "pll": pll, "f2l": f2l}}
     Path(a.out).write_text(json.dumps(data, indent=1), "utf-8")
     n = sum(len(c["algs"]) for s in (oll, pll, f2l) for c in s)

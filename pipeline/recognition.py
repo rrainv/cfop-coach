@@ -1,8 +1,11 @@
-"""Plain-language recognition text, derived from the actual sticker pattern of each case (never typed by hand),
-so it cannot disagree with the diagram. Three parts: what to look for, how to tell it from lookalikes, how to hold it."""
+"""Recognition text. For OLL and PLL the words come from wording.py, and this file adds what depends on the alg you use:
+where it starts, what you see from there, and the four ways the case can land. F2L text is built from the stickers."""
 from __future__ import annotations
 
+from itertools import combinations
+
 from .oll import rotate_mask
+from .wording import PLLS, shape_of_case
 
 OPPOSITE = {("G", "B"), ("B", "G"), ("R", "O"), ("O", "R"), ("Y", "W"), ("W", "Y")}
 
@@ -56,66 +59,79 @@ def pll_corner(view: str, bl: str) -> dict:
 
 
 # ------------------------------------------------------------------ OLL
-_SIDES = {"front": slice(15, 18), "right": slice(12, 15), "back": slice(9, 12), "left": slice(18, 21)}
-_ENDS = {"front": ("left", "right"), "back": ("left", "right"), "right": ("back", "front"), "left": ("back", "front")}
+_SEEN = {"111": "bar", "101": "headlights", "110": "block left", "011": "block right", "010": "middle",
+         "100": "tile left", "001": "tile right", "000": "clean"}
+SAID = {"bar": "a full bar", "headlights": "headlights", "block left": "a block on the left half", "block right": "a block on the right half",
+        "middle": "a middle tile", "tile left": "a tile at the left end", "tile right": "a tile at the right end", "clean": "nothing"}
+_SHORT = {"block left": "a block", "block right": "a block", "tile left": "a corner tile", "tile right": "a corner tile", "clean": "a clean side"}
 
 
-def _strip(bits: str, side: str) -> str:
-    a, b = _ENDS[side]
-    return {"111": "a full yellow bar", "101": "headlights (a sticker at each end)", "110": f"two together on the {a} side",
-            "011": f"two together on the {b} side", "010": "one sticker in the middle", "100": f"one sticker at the {a} end",
-            "001": f"one sticker at the {b} end", "000": "nothing"}[bits]
+def look(mask: str) -> tuple[str, str]:
+    """What the front and the right show, each read from left to right as you face it."""
+    return _SEEN[mask[15:18]], _SEEN[mask[12:15][::-1]]
 
 
-def _top_shape(mask: str) -> str:
-    edges = {i for i in (1, 3, 5, 7) if mask[i] == "1"}
-    corners = {i for i in (0, 2, 6, 8) if mask[i] == "1"}
-    name = {1: "back", 3: "left", 5: "right", 7: "front"}
-    if not edges:
-        shape = "Only the centre is yellow among the top edges (a dot)"
-    elif len(edges) == 4:
-        shape = "The top edges make a yellow cross"
-    elif edges == {1, 7}:
-        shape = "A yellow line runs from back to front"
-    elif edges == {3, 5}:
-        shape = "A yellow line runs from left to right"
-    else:
-        shape = f"A small yellow L points {_join([name[i] for i in sorted(edges)])}"
-    cn = {0: "back-left", 2: "back-right", 6: "front-left", 8: "front-right"}
-    if not corners:
-        tail = "with no yellow corners"
-    elif len(corners) == 4:
-        tail = "with all four corners yellow"
-    elif corners in ({0, 8}, {2, 6}):
-        tail = f"with two diagonal yellow corners ({_join([cn[i] for i in sorted(corners)])})"
-    else:
-        names = _join([cn[i] for i in sorted(corners)])
-        tail = f"with one yellow corner at {names}" if len(corners) == 1 else f"with yellow corners at {names}"
-    return f"{shape}, {tail}."
+def _landmark(top: str) -> str:
+    """The part of the top that fixes how you hold it, and where it goes. Empty when the top looks the same all round."""
+    edge = {1: "back", 5: "right", 7: "front", 3: "left"}
+    corner = {0: "back left", 2: "back right", 6: "front left", 8: "front right"}
+    e = [i for i in edge if top[i] == "1"]
+    k = [i for i in corner if top[i] == "1"]
+    line = "the line from left to right" if e == [5, 3] else "the line from front to back"
+    if len(k) == 4 and len(e) == 2:
+        dark = [edge[i] for i in edge if i not in e]
+        return f"the two dark edges at the {dark[0]} and the {dark[1]}"
+    if len(e) == 2 and set(e) not in ({5, 3}, {1, 7}):                       # a small L, with the corner between its arms
+        between = next(i for i in corner if set(corner[i].split()) == {edge[x] for x in e})
+        if between in k:
+            return f"the square at the {corner[between]}"
+        if len(k) != 1 and not (len(k) == 2 and set(corner[k[0]].split()) & set(corner[k[1]].split())):
+            return f"the small L pointing to the {edge[e[0]]} and the {edge[e[1]]}"
+    if len(k) == 1:
+        return f"the yellow corner at the {corner[k[0]]}"
+    if len(k) == 2:
+        shared = set(corner[k[0]].split()) & set(corner[k[1]].split())
+        if shared:
+            side = shared.pop()
+            return f"the two yellow corners {'on' if side in ('left', 'right') else 'at'} the {side}"
+        return line if len(e) == 2 else f"the two {'dark' if len(e) == 4 else 'yellow'} corners at the " + _join(
+            [corner[i] for i in corner if (i in k) != (len(e) == 4)])
+    return line if len(e) == 2 else ""
 
 
-def _side_sentence(mask: str) -> str:
-    return " ".join(f"{_cap(side)}: {_strip(mask[sl], side)}." for side, sl in _SIDES.items())
+def _held(me: str, mask: str, twins: dict) -> list[dict]:
+    """With the shape already where your alg starts, the side that tells the lookalikes apart."""
+    out = {}
+    for other, seen in twins.items():
+        for k, side in enumerate(("front", "right")):
+            if look(mask)[k] not in {v[k] for v in seen}:
+                out.setdefault(side, [([look(mask)[k]], me)]).append((list(dict.fromkeys(v[k] for v in seen)), other))
+                break
+    return [{"side": side, "is": rows} for side, rows in out.items()]
 
 
 def oll_text(case_id, mask: str, all_masks: dict) -> dict:
     """``all_masks`` maps every OLL case id to the mask of its default alg angle."""
-    twins = []
-    for other, om in all_masks.items():
-        if other == case_id:
-            continue
-        options = [r for r in (rotate_mask(om, k) for k in range(4)) if r[:9] == mask[:9]]
-        if options:
-            best = min(options, key=lambda r: sum(r[s] != mask[s] for s in _SIDES.values()))
-            twins.append((sum(a != b for a, b in zip(best[9:], mask[9:])), other, best))
+    shape, all_masks = shape_of_case(case_id), {str(i): m for i, m in all_masks.items()}
+    twins = {str(i): [look(m) for m in (rotate_mask(all_masks[str(i)], r) for r in range(4)) if m[:9] == mask[:9]]
+             for i in shape["ids"] if str(i) != str(case_id)}
+    held = _held(str(case_id), mask, twins) if len(twins) == 1 else []       # one side can't settle a group of four or six
     lines = []
-    for _, other, om in sorted(twins)[:3]:
-        side = next(s for s in ("front", "right", "left", "back") if om[_SIDES[s]] != mask[_SIDES[s]])
-        lines.append(f"Not OLL {other}: there the {side} shows {_strip(om[_SIDES[side]], side)}; "
-                     f"here it shows {_strip(mask[_SIDES[side]], side)}.")
-    apart = " ".join(lines) if lines else "No other case has this top, so the top alone identifies it."
-    return {"spot": _top_shape(mask), "apart": apart,
-            "hold": f"Turn the top until the sides match, then start the alg. {_side_sentence(mask)}"}
+    for h in held:
+        words = [x for said, _ in h["is"] for x in said]
+        short = lambda x: _SHORT.get(x, SAID[x]) if len({w for w in words if _SHORT.get(w, SAID[w]) == _SHORT.get(x, SAID[x])}) == 1 else SAID[x]
+        verb = lambda said: "are" if said[-1] == "headlights" else "is"
+        lines.append(f"{'In front' if h['side'] == 'front' else 'On the right'}, "
+                     + _join([f"{' or '.join(short(x) for x in said)} {verb(said)} OLL {i}" for said, i in h["is"]]) + ".")
+    land = {}
+    for r in range(4):
+        m = rotate_mask(mask, r)
+        land.setdefault(m, {"r": [], "front": SAID[look(m)[0]], "right": SAID[look(m)[1]]})["r"].append(r)
+    mark, (front, right) = _landmark(mask[:9]), look(mask)
+    seen = f"both sides show {SAID[front]}." if front == right else f"the front shows {SAID[front]} and the right shows {SAID[right]}."
+    return {"shape": shape["name"], "spot": shape["look"], "rule": shape["rule"], "apart": " ".join(lines), "held": held,
+            "twins": [str(i) for i in shape["ids"] if str(i) != str(case_id)],
+            "hold": f"Start with {mark}. There {seen}" if mark else f"Turn the top until {seen}", "land": list(land.values())}
 
 
 # ------------------------------------------------------------------ PLL
@@ -124,96 +140,67 @@ def _sides(view: str, bl: str) -> list[str]:
     return [view[9:12], view[18:21], bl[0:3][::-1], bl[3:6]]
 
 
-def _pattern(s: str) -> str:
+def pll_side(s: str) -> str:
     if s[0] == s[1] == s[2]:
-        return "a solved bar"
+        return "bar"
     if s[0] == s[2]:
-        kind = "opposite" if (s[0], s[1]) in OPPOSITE else "neighbouring"
-        return f"headlights around {'an' if kind == 'opposite' else 'a'} {kind} colour"
-    if s[0] == s[1]:
-        return "a matching pair on the left"
-    if s[1] == s[2]:
-        return "a matching pair on the right"
-    return "three different colours"
+        return f"headlights, {'opposite' if (s[0], s[1]) in OPPOSITE else 'neighbour'}"
+    return "block left" if s[0] == s[1] else "block right" if s[1] == s[2] else "nothing"
 
 
-def _spot_pll(sides: list[str]) -> str:
-    bars = [i for i, s in enumerate(sides) if len(set(s)) == 1]
-    lights = [i for i, s in enumerate(sides) if s[0] == s[2]]
-    blocks = [(i, "l" if s[0] == s[1] else "r") for i, s in enumerate(sides) if len(set(s)) > 1 and (s[0] == s[1] or s[1] == s[2])]
-    if len(lights) == 4:                                     # corners solved: only edges move
-        lead = "Headlights on all four sides, so only edges move"
-        if bars:
-            b = bars[0]
-            front = sides[(b + 2) % 4]                       # the side facing you when the bar is at the back
-            left, right = sides[(b + 1) % 4], sides[(b + 3) % 4]
-            way = "left" if front[1] == left[0] else "right"
-            return f"{lead}. One side is a solved bar: put it at the back, and the front middle sticker belongs to the {way} side."
-        opp = all((s[0], s[1]) in OPPOSITE for s in sides)
-        return f"{lead}. No side is solved, and every middle sticker is the {'opposite' if opp else 'neighbouring'} colour of its headlights."
-    if len(lights) == 1:
-        h = lights[0]
-        lead = "Headlights on one side only, so two neighbouring corners swap"
-        if h in bars:
-            lead = "One solved bar is the only headlights, so two neighbouring corners swap"
-        where = {0: "the headlights side", 1: "the side right of the headlights", 2: "the side opposite the headlights",
-                 3: "the side left of the headlights"}
-        found = []
-        for i, half in blocks:
-            d = (i - h) % 4
-            if d == 0:
-                found.append((d, f"a pair inside the headlights side, on its {'left' if half == 'l' else 'right'}"))
-            elif d == 2:                                     # facing the headlights, the far side is mirrored
-                found.append((d, f"a pair on {where[d]}, toward your {'right' if half == 'l' else 'left'} as you face the headlights"))
-            else:
-                near = (d == 1 and half == "l") or (d == 3 and half == "r")
-                found.append((d, f"a pair on {where[d]}, {'next to' if near else 'away from'} the headlights"))
-        for i in bars:
-            if i != h:
-                found.append(((i - h) % 4, f"a solved bar on {where[(i - h) % 4]}"))
-        if h not in bars:
-            mid = "opposite" if (sides[h][0], sides[h][1]) in OPPOSITE else "neighbouring"
-            found.append((0, f"{'an' if mid == 'opposite' else 'a'} {mid} colour between the headlights"))
-        if not found:
-            return f"{lead}. Nothing else in the layer matches."
-        return f"{lead}. Look for {'; '.join(text for _, text in sorted(found))}."
-    lead = "No headlights anywhere, so two diagonal corners swap"
-    if not blocks:
-        return f"{lead}. There are no matching pairs on any side."
-    meet = [(i, (i + 1) % 4) for i in range(4) if (i, "r") in blocks and ((i + 1) % 4, "l") in blocks]
-    if len(blocks) == 2 and meet:
-        return f"{lead}. Two pairs wrap around the same corner, so the other swapped corner is diagonally across from them."
-    if len(blocks) == 2:
-        (a, ha), (b, hb) = blocks
-        if (b - a) % 4 == 2:
-            if ha == hb:
-                return f"{lead}. Two pairs on opposite sides, both on your {'left' if ha == 'l' else 'right'} as you face each one."
-            return f"{lead}. Two pairs on opposite sides, one on the left and one on the right as you face each."
-        if (b - a) % 4 == 3:
-            (a, ha), (b, hb) = (b, hb), (a, ha)                      # order them clockwise
-        if ha == "l" and hb == "r":
-            return f"{lead}. Two pairs on neighbouring sides, both at the far ends, away from the corner those sides share."
-        return f"{lead}. Two pairs on neighbouring sides, both on your {'left' if ha == 'l' else 'right'} as you face each one."
-    if len(blocks) == 1:
-        return f"{lead}. Only one matching pair in the whole layer."
-    if meet:
-        return f"{lead}. {len(blocks)} pairs, with {len(meet)} corner{'s' if len(meet) > 1 else ''} where two of them meet."
-    hand = 'left' if blocks[0][1] == 'l' else 'right'
-    return f"{lead}. A pair on every side, each on your {hand} as you face it." if len(blocks) == 4 else f"{lead}. {len(blocks)} separate pairs."
+_PLL_SAID = {"bar": "a full bar", "headlights, opposite": "headlights around the opposite colour", "headlights, neighbour": "headlights around a neighbouring colour",
+             "block left": "a block on the left half", "block right": "a block on the right half", "nothing": "nothing matching"}
 
 
-def pll_text(view: str, bl: str) -> dict:
-    sides = _sides(view, bl)
-    best = pll_corner(view, bl)
-    i = best["turn"]
-    left, right = i, (i + 1) % 4
-    apart = (f"Read it from the {FACES[left]}-{FACES[right]} corner: the {FACES[left]} shows {_pattern(sides[left])} "
-             f"and the {FACES[right]} shows {_pattern(sides[right])}.")
-    if best["flap"]:
-        hidden = (left + 2) % 4 if best["flap"] == "back" else (right + 2) % 4
-        apart += f" Then check the {FACES[hidden]}: {_pattern(sides[hidden])}."
-    return {"spot": _spot_pll(sides), "apart": apart,
-            "hold": f"To run the alg, hold it so the front shows {_pattern(sides[0])} and the right shows {_pattern(sides[1])}."}
+def pll_view(case: dict, r: int) -> str:
+    """The six stickers on the front and the right after ``r`` clockwise U turns, each side read from left to right."""
+    s = _sides(case["view"], case["bl"])
+    return s[r % 4] + s[(r + 1) % 4]
+
+
+# What else can settle two sides, easiest first. Places: 0 1 2 are the front from left to right, 3 4 5 the right side.
+_FACTS = [("n", 3, "only three colours in view"), ("n", 4, "all four colours in view"),
+          ("same", 0, 5, "the two outer corners match"), ("opposite", 0, 5, "the two outer corners are opposite colours"),
+          ("same", 1, 4, "the two middles match"), ("opposite", 1, 4, "the two middles are opposite colours"),
+          ("same", 1, 5, "the front middle matches the far corner on the right"), ("same", 0, 4, "the right middle matches the far corner in front"),
+          ("same", 1, 3, "the front middle matches the near corner on the right"), ("same", 2, 4, "the right middle matches the near corner in front"),
+          ("opposite", 1, 5, "the front middle is the opposite colour of the far corner on the right"),
+          ("opposite", 0, 4, "the right middle is the opposite colour of the far corner in front"),
+          ("opposite", 1, 3, "the front middle is the opposite colour of the near corner on the right"),
+          ("opposite", 2, 4, "the right middle is the opposite colour of the near corner in front"),
+          ("opposite", 0, 2, "the front corners are opposite colours"), ("opposite", 3, 5, "the right corners are opposite colours")]
+
+
+def fact_holds(i: int, v: str) -> bool:
+    kind, *rest = _FACTS[i][:-1]
+    if kind == "n":
+        return len(set(v)) == rest[0]
+    a, b = v[rest[0]], v[rest[1]]
+    return a == b if kind == "same" else (a, b) in OPPOSITE
+
+
+def _facts(v: str, others: list[str]) -> list[int]:
+    """The fewest facts that no other case with the same two sides shares."""
+    mine = [i for i in range(len(_FACTS)) if fact_holds(i, v)]
+    for n in range(4):
+        for pick in combinations(mine, n):
+            if not any(all(fact_holds(i, o) for i in pick) for o in others):
+                return list(pick)
+    raise ValueError(f"nothing settles {v}")
+
+
+def pll_text(case: dict, cases: list[dict]) -> dict:
+    kinds = lambda v: (pll_side(v[:3]), pll_side(v[3:]))
+    others = [pll_view(c, r) for c in cases if c["id"] != case["id"] for r in range(4)]
+    land = {}
+    for r in range(4):
+        v = pll_view(case, r)
+        spin = min("".join("0123"[("GOBR".index(x) - t) % 4] for x in v) for t in range(4))      # the same view in other colours
+        facts = _facts(v, [o for o in others if kinds(o) == kinds(v)])
+        land.setdefault(spin, {"r": [], "front": _PLL_SAID[kinds(v)[0]], "right": _PLL_SAID[kinds(v)[1]],
+                               "facts": facts, "also": _join([_FACTS[i][-1] for i in facts]) if facts else ""})["r"].append(r)
+    first = next(p for p in land.values() if 0 in p["r"])
+    return {**PLLS[case["id"]], "hold": f"Start with {first['front']} in front and {first['right']} on the right.", "land": list(land.values())}
 
 
 # ------------------------------------------------------------------ F2L (target slot front-right)

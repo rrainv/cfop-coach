@@ -4,7 +4,7 @@ import { appear } from './motion.js';
 import { mountPainter } from './painter.js';
 import { spark } from './charts.js';
 import { $, esc, api, put, post, STATUSES, S, caseOf, stateOf, toast } from './core.js';
-import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, slotNow, setupOf, turnOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, clues } from './cases.js';
+import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, slotNow, setupOf, turnOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, landings } from './cases.js';
 import { label, renderGrid, copyText, refresh } from './browse.js';
 import { switchTab } from './app.js';
 import { startDrill, pick } from './practice-screens.js';
@@ -44,7 +44,7 @@ function renderModal() {
     ${plan ? `<p class="muted pplan">${esc(plan)}</p>` : ''}
     ${stage === 'f2l' ? `<div class="seg pslots" id="mslots" aria-label="Slot">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotOf(c) ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
     <section class="panel phero">
-      <div class="pfigs">${diagram(stage, c, act, 150, 'top')}${stage === 'f2l' && slotOf(c) !== 'FR' ? '' : diagram(stage, c, act, 150, '3d')}</div>
+      <div class="pfigs">${diagram(stage, c, act, 150, 'top')}${stage === 'f2l' && slotOf(c) !== 'FR' ? '' : diagram(stage, c, act, 150, 'held')}</div>
       <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${pre(act)}${chunksHtml(act)}</div>${same(act)}
         <div class="muted">${meta(act)}${times.length > 1 ? `. Your last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}` : ''}</div>
         <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button><button class="ghost" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost" data-remove="${use}">Remove</button>` : ''}</div>
@@ -52,8 +52,9 @@ function renderModal() {
       <div class="psetup"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="ghost sm" id="msetup">Copy</button></div>
     </section>
     <div data-under="${use}"></div>
-    <dl class="recog precog"><div><dt>What to look for</dt><dd>${clues(rec.spot)}</dd></div><div><dt>Tell it apart</dt><dd>${tokenize(rec.apart)}</dd></div><div><dt>How to hold it</dt><dd>${tokenize(rec.hold)}</dd></div>
+    <dl class="recog precog">${rec.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${tokenize(v)}</dd></div>`).join('')}
       ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}${cueOf(stage, id) ? `<div><dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd></div>` : ''}</dl>
+    ${landings(stage, c, act, rec)}
     <div class="row pforget">${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>
     <div id="forget"></div>
     <h3>Other algs</h3>
@@ -118,13 +119,15 @@ export function stepCase(by) {
   const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length];
   S.stack = []; S.modalKey = [stage, next]; renderModal(); box.scrollTop = 0;
 }
-export function openCompare(stage, group) {
-  const cs = S.data.stages[stage].filter(c => c.group === group);
+/** Side by side: a whole group, or the cases in `ids` under the name `group`. */
+export function openCompare(stage, group, ids) {
+  const cs = S.data.stages[stage].filter(c => ids ? ids.map(String).includes(String(c.id)) : c.group === group);
+  const rules = new Set(cs.map(c => recognition(stage, c, activeAlg(stage, c)).check)), one = rules.size === 1 && cs.length > 1;   // one rule for all: say it once
   box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Lookalikes: ${esc(group)}</h2><span class="muted nm">${cs.length} cases, each held for your alg</span></div><div class="grow"></div>${CLOSE}</header>
-    <div class="cmp">${cs.map(c => { const a = activeAlg(stage, c), r = recognition(stage, c, a); return `<div class="panel cmpc" tabindex="0" data-open="${esc(c.id)}">
+    ${one ? `<p class="cmprule">${tokenize([...rules][0])}</p>` : ''}<div class="cmp">${cs.map(c => { const a = activeAlg(stage, c), r = recognition(stage, c, a); return `<div class="panel cmpc" tabindex="0" data-open="${esc(c.id)}">
       <b>${stage.toUpperCase()} ${esc(c.id)}</b> <span class="muted">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span>
-      <div class="row" style="flex-wrap:nowrap">${diagram(stage, c, a, 92, 'top')}${diagram(stage, c, a, 92, '3d')}</div>
-      <div class="muted" style="font-size:12px">${tokenize(r.spot)}</div><div>${chunksHtml(a)}</div></div>`; }).join('')}</div>`;
+      <div class="row" style="flex-wrap:nowrap">${diagram(stage, c, a, 92, 'top')}${diagram(stage, c, a, 92, 'held')}</div>
+      <div class="muted" style="font-size:12px">${one ? '' : tokenize(r.check)}</div><div>${chunksHtml(a)}</div></div>`; }).join('')}</div>`;
   box.querySelectorAll('.cmpc').forEach(el => el.onclick = e => { if (!e.target.closest('.ref')) { S.stack = []; S.modalKey = [stage, el.dataset.open]; renderModal(); } });
   showModal(); applyFocus(box);
 }

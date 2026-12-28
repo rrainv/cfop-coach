@@ -4,6 +4,7 @@ import { setupAt, turnFrom } from './turns.js';
 import { ollSvg, viewSvg, topSvg, rotateMask, ollCorner, pllCorner, f2lCorner } from './svg.js';
 import { chunkAlg, triggers, triggerById } from './triggers.js';
 import { turnFace } from './practice.js';
+import { turnsTo, turnWord, whenToTurn, telling } from './reading.js';
 import { $, esc, S, caseOf, stateOf } from './core.js';
 import { openCase } from './modal.js';
 import { wordHtml } from './glossary.js';
@@ -85,7 +86,9 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => { for (const m of document.querySelectorAll('details.menu[open]')) if (!m.contains(e.target)) m.open = false; });
 
 // ---------- diagrams ----------
+// `held` = top, front and right, the way you hold the cube; `3d` may look from another corner to show more
 export function diagram(stage, c, alg, size = 84, mode = S.views[stage], rot = 0, slot) {
+  if (mode === 'held') return stage === 'oll' ? ollCorner(alg.exec_mask || c.canonical_mask, undefined, size) : stage === 'pll' ? pllCorner(c.view, c.bl, undefined, size) : diagram(stage, c, alg, size, '3d', rot, slot);
   if (stage === 'oll') {
     const m = alg.exec_mask || c.canonical_mask;
     if (mode === '3d' && !rot) return ollCorner(m, alg.best, size);
@@ -103,18 +106,30 @@ export function practiceDiagram(stage, c, alg, size, rot, spin, slot) {
   return store.getItem('pllTwo') !== '0' || S.views.pll === '3d' ? viewSvg(face.view, size) : topSvg(face.view, face.bl, size, 1);
 }
 
-// ---------- recognition: plain-language text computed from the stickers (see pipeline/recognition.py) ----------
+// ---------- recognition: the words are in pipeline/wording.py, what depends on your alg in pipeline/recognition.py ----------
+/** `rows` = [[label, text]] for the panel, `check` = the one thing that settles the case, `land` = the ways it can land. */
 export function recognition(stage, c, alg) {
-  if (stage === 'oll') return { ...(alg.recog || c.algs[0].recog), note: c.note };
-  const own = stage === 'f2l' ? c.slots[slotOf(c)].recog : c.recog, pre = stage === 'pll' && alg.pre_auf ? ` This alg needs ${alg.pre_auf} first.` : '';
-  return { ...own, hold: own.hold + pre, note: '' };
+  if (stage === 'f2l') { const r = c.slots[slotOf(c)].recog; return { rows: [['What to look for', r.spot], ['Tell it apart', r.apart], ['How to hold it', r.hold]], spot: r.spot, check: r.apart, land: [], note: '' }; }
+  if (stage === 'oll') {
+    const r = alg.recog || c.algs[0].recog, twins = r.twins.map(id => { const t = caseOf('oll', id), a = activeAlg('oll', t); return [id, a.exec_mask || t.algs[0].exec_mask]; });
+    const when = whenToTurn(alg.exec_mask || c.algs[0].exec_mask, r, twins);
+    return { rows: [['The shape', `${r.shape}. ${r.spot}`], ['What to check', r.rule], ['When to turn', when], ['Where your alg starts', r.hold]].filter(x => x[1]),
+      spot: r.spot, check: r.rule || r.spot, land: r.land, early: when.startsWith('Turn while'), note: c.note };
+  }
+  const r = c.recog, k = ['', 'U', 'U2', "U'"].indexOf(alg.pre_auf || ''), at = r.land.find(p => p.r.includes(k));
+  return { rows: [['The case', r.spot], ['What to check', r.rule], ['Mix-ups', r.apart],
+    ['Where your alg starts', r.land.length === 1 ? 'It looks the same from every side, so start from any of them.' : `With ${at.front} in front and ${at.right} on the right.`]],
+    spot: r.spot, check: r.rule, land: r.land, note: '' };
 }
-
-// a sentence that lists several clues reads better as a list
-export function clues(text) {
-  const [lead, rest] = text.split(' Look for ');
-  const items = rest ? rest.replace(/\.$/, '').split('; ') : [];
-  return items.length > 1 ? `${tokenize(lead)}<ul class="clues">${items.map(i => `<li>${tokenize(i[0].toUpperCase() + i.slice(1))}</li>`).join('')}</ul>` : tokenize(text);
+/** The ways a case can land, each with the turn that brings it to your alg. Folded away when you can turn while you look. */
+export function landings(stage, c, alg, rec = recognition(stage, c, alg)) {
+  if (rec.land.length < 2) return '';
+  const pic = r => { if (stage === 'oll') { const m = rotateMask(alg.exec_mask || c.algs[0].exec_mask, r); return ollCorner(m, { turn: 0, flap: null, mark: telling(m) }, 112); } const f = turnFace(c.view, c.bl, r); return pllCorner(f.view, f.bl, undefined, 112); };
+  const cap = t => t[0].toUpperCase() + t.slice(1);
+  return `<details class="lands"${rec.early ? '' : ' open'}><summary>Every way it can land</summary>
+    <p class="muted">You see the top, the front (F) and the right (R). The turn under each picture brings it to your alg.${stage === 'pll' ? ' Green and blue are opposite colours, and so are red and orange. Any other two are neighbours.' : ''}</p>
+    <div class="landrow">${rec.land.map(p => `<figure>${pic(p.r[0])}<b class="alg">${turnsTo(p.r, stage === 'pll' ? alg.pre_auf || '' : '').map(turnWord).join(' or ')}</b>
+      <figcaption><span>F: ${esc(p.front)}</span><span>R: ${esc(p.right)}</span>${p.also ? `<span class="muted">${esc(cap(p.also))}</span>` : ''}</figcaption></figure>`).join('')}</div></details>`;
 }
 
 // ---------- trigger highlight menu ----------

@@ -1,12 +1,13 @@
 // Guides for people who are starting: how moves are written, a first solve, 2-look, and the words cubers use.
 import { $, esc, S, caseOf, cancelTimers, head, onViewKey } from './core.js';
-import { GUIDES, FIRST_LOOK } from './guide-text.js';
+import { GUIDES, FIRST_LOOK, LOPSIDED, LEANING } from './guide-text.js';
 import { WORDS } from './glossary.js';
 import { mountPlayer } from './cube3d.js';
-import { activeAlg, chunksHtml, applyFocus, diagram } from './cases.js';
-import { openCase } from './modal.js';
+import { activeAlg, chunksHtml, applyFocus, diagram, tokenize } from './cases.js';
+import { openCase, openCompare } from './modal.js';
 import { startDrill } from './practice-screens.js';
-import { ollSvg, rotateMask } from './svg.js';
+import { ollSvg, ollCorner, rotateMask } from './svg.js';
+import { telling } from './reading.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 
@@ -26,6 +27,7 @@ export function renderGuide(id) {
   const g = GUIDES.find(x => x.id === id) || GUIDES[0];
   if (!opened().includes(g.id)) store.setItem('guidesOpened', [...opened(), g.id].join(','));
   if (g.id === 'two-look') return renderTwoLook(g, back, done);
+  if (g.id === 'reading') return renderReading(g, back, done);
   const next = GUIDES[GUIDES.indexOf(g) + 1];
   $('#view').innerHTML = `<div class="page">${head(esc(g.title), back)}<p>${esc(g.about)}</p>
     ${g.steps.map((s, i) => `<section class="gstep"><h2>${esc(s.t)}</h2><p>${esc(s.p)}</p>${s.alg ? `<div data-step="${i}"></div>` : ''}</section>`).join('')}
@@ -74,4 +76,29 @@ function shapeQuiz() {
   let current = () => {};
   onViewKey(e => { const i = '1234'.indexOf(e.key); if (i >= 0) current(names[i][0]); });
   next();
+}
+
+// ---------- recognising every OLL ----------
+const held = (id, r) => { const m = rotateMask(caseOf('oll', id).algs[0].exec_mask, r); return ollCorner(m, { turn: 0, flap: null, mark: telling(m) }, 112); };
+const fig = ([id, r, name, text]) => `<figure>${held(id, r)}<b>${esc(name)}</b><figcaption><span>${esc(text)}</span></figcaption></figure>`;
+function renderReading(g, back, done) {
+  const shapes = S.data.shapes, alone = shapes.filter(s => !s.rule), rest = shapes.filter(s => s.rule);
+  const top = s => ollSvg((activeAlg('oll', caseOf('oll', s.ids[0])).exec_mask || caseOf('oll', s.ids[0]).canonical_mask).slice(0, 9) + '0'.repeat(12), 72);   // only the top: the sides differ per case
+  $('#view').innerHTML = `<div class="page">${head(esc(g.title), back)}<p>You hold the cube at an angle, so you see the top, the front and the right. That is always enough. No two cases look the same from there, whichever way they land, so you never need to turn the top just to look.</p>
+    <section class="gstep"><h2>Start with the shape on top</h2><p>The 57 cases have only ${shapes.length} different tops. These five belong to one case each and look like nothing else, so a name is all you need.</p>
+      <div class="looks">${alone.map(s => `<button class="look" data-open="oll:${s.ids[0]}">${top(s)}<b>${esc(s.name)}, OLL ${s.ids[0]}</b><span class="muted">${esc(s.look)}</span></button>`).join('')}</div></section>
+    <section class="gstep"><h2>First question: is a side lopsided?</h2><p>A side is lopsided when its yellow sits to one half: a block of two, or a single tile at a corner. A full bar, headlights, a middle tile and an empty side are balanced.</p>
+      <p>Many lookalikes split here. One of them always shows you a lopsided side, and the other never does.</p>
+      <div class="landrow">${LOPSIDED.map(fig).join('')}</div></section>
+    <section class="gstep"><h2>Second question: which way does it lean?</h2><p>Some lookalikes are both lopsided. Read each side as if it were straight in front of you, from left to right. If the blocks and corner tiles sit on the right half, the case leans right. For eight pairs that is all you need, because each case leans the same way however it lands.</p>
+      <div class="landrow">${LEANING.map(fig).join('')}</div></section>
+    <section class="gstep"><h2>Then turn once</h2><p>When two lookalikes have algs that start from the same position, turn right away and check on the way. With the usual algs a T always goes with its two yellow corners on the right, and by the time it is there you know which one it is. When the algs start from different positions, decide first. Each case says which kind it is, for the algs you use.</p></section>
+    <section class="gstep"><h2>The other shapes</h2><div class="shapes">${rest.map((s, i) => `<article class="panel shape">${top(s)}<div><b>${esc(s.name)}</b> <span class="muted">${s.ids.map(n => `OLL ${n}`).join(', ')}</span><p class="muted">${esc(s.look)}</p><p>${tokenize(s.rule)}</p>
+      <button class="sm" data-shape-at="${i}">${s.ids.length > 1 ? 'Compare them' : 'Open'}</button></div></article>`).join('')}</div></section></div>`;
+  done();
+  $('#view').onclick = e => {
+    const b = e.target.closest('[data-open]'), s = rest[e.target.dataset.shapeAt];
+    if (b) openCase(...b.dataset.open.split(':'));
+    else if (s) s.ids.length > 1 ? openCompare('oll', s.name, s.ids) : openCase('oll', String(s.ids[0]));
+  };
 }

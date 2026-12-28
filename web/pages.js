@@ -6,9 +6,10 @@ import { ask } from './dialog.js';
 import { mountTimer, fmt } from './timer.js';
 import { trendChart, histogram } from './charts.js';
 import { $, esc, api, post, S, caseOf, stateOf, cancelTimers, head, toast } from './core.js';
-import { activeAlg, SLOTS, chunksHtml, tokenize, diagram, recognition } from './cases.js';
+import { activeAlg, SLOTS, chunksHtml, diagram, recognition } from './cases.js';
 import { label, setStatus } from './browse.js';
-import { openCase, openCompare } from './modal.js';
+import { openCase } from './modal.js';
+import { switchTab } from './app.js';
 import { startQuiz, startDrill } from './practice-screens.js';
 import { bldScrambleUrl, mountConditions } from './bld.js';
 import { weekHtml, mapHtml } from './progress.js';
@@ -130,14 +131,13 @@ export async function renderLearn() {
       <div class="alg" style="font-size:11.5px">${esc(caseOf('oll', p.a).algs[p.a_alg].alg)}</div><div class="alg" style="font-size:11.5px">${esc(caseOf('oll', p.b).algs[p.b_alg].alg)}</div></div>`).join('')}</div>
     <h3>Self-resetting loops <span class="muted" style="font-size:12px">repeat your active alg from a solved cube; it walks through these cases and returns to solved</span></h3>
     <table class="table">${loopsFor.map(l => { const c = caseOf('oll', l.case), a = c.algs[l.alg]; return `<tr><td>${mini('oll', l.case, 40)}</td><td>${chip(l.case)}</td><td>${chunksHtml(a)}</td><td><b>×${l.order}</b></td><td>${l.visits.map(v => v.oll ? chip(v.oll) : '·').join(' → ')} → solved</td></tr>`; }).join('') || '<tr><td class="muted">none for your active algs</td></tr>'}</table>
-    <h3>Recognition guide by shape group</h3>
-    <table class="table">${Object.entries(S.data.group_guides).map(([g, gd]) => `<tr><td><b>${esc(g)}</b></td><td>${esc(gd.summary)}<div class="muted" style="font-size:11.5px">${gd.rules.map(r => tokenize(r)).join(' · ')}</div></td><td><button data-cmp="${esc(g)}">Compare</button></td></tr>`).join('')}</table>
+    <h3>Recognition</h3><p class="muted">Every shape, and what tells its cases apart.</p><p><button data-shapes>Open the lesson</button></p>
     <h3>Verification audit</h3><p class="muted">Re-checks every alg in the catalogue with the 3D simulator right now.</p><button id="audit">Run audit</button> <span id="auditres"></span>`;
   $('#view').onclick = async e => {
     const t = e.target;
     if (t.dataset.learn) { await setStatus('oll', t.dataset.learn, 'learning'); startDrill([{ kind: 'new', stage: 'oll', case_id: t.dataset.learn, reason: 'learn next' }]); }
     else if (t.dataset.open) openCase('oll', t.dataset.open);
-    else if (t.dataset.cmp) { S.group = t.dataset.cmp; openCompare('oll', S.group); }
+    else if (t.dataset.shapes !== undefined) switchTab('lessons', 'guide:reading');
     else if (t.id === 'audit') { t.disabled = true; const r = await api('/api/audit'); $('#auditres').innerHTML = r.failures.length ? `<span class="bad">${r.failures.length} FAILED</span>` : `<span class="good">✓ ${r.algs_checked} algs across ${r.cases} cases verified in ${r.seconds}s · ${r.leading_rotations_in_oll_pll} leading rotations</span>`; t.disabled = false; }
   };
 }

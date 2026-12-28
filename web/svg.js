@@ -93,16 +93,18 @@ const FACE = 'FRBL';
 const U_TURN = [6, 3, 0, 7, 4, 1, 8, 5, 2];          // the top face after one clockwise U turn
 function cornerSvg(top, sides, under, best, size) {
   const { turn, flap } = best, at = k => (turn + k) % 4, P = [];
+  const ring = [];                                    // `best.mark`: sides whose yellow gets an outline, drawn last so nothing covers it
+  const side = (points, fill, face) => { P.push(poly(points, fill)); if (best.mark?.includes(FACE[face]) && fill === 'var(--yellow)') ring.push(`<polygon points="${points}" fill="none" stroke="var(--fg)" stroke-width="2.4" stroke-linejoin="round"/>`); };
   let U = top;
   for (let t = 0; t < turn; t++) U = U_TURN.map(i => U[i]);
   for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++)
     P.push(poly(`${pt(x, z)} ${pt(x + 1, z)} ${pt(x + 1, z + 1)} ${pt(x, z + 1)}`, U[z * 3 + x]));
   const rows = under ? 3 : 1, fill = (face, row, col) => under === true ? sides[face][row * 3 + col] : row ? under[face] : sides[face][col];
   for (let r = 0; r < rows; r++) for (let x = 0; x < 3; x++)
-    P.push(poly(`${pt(x, 3, r * H)} ${pt(x + 1, 3, r * H)} ${pt(x + 1, 3, (r + 1) * H)} ${pt(x, 3, (r + 1) * H)}`, fill(at(0), r, x)));
+    side(`${pt(x, 3, r * H)} ${pt(x + 1, 3, r * H)} ${pt(x + 1, 3, (r + 1) * H)} ${pt(x, 3, (r + 1) * H)}`, fill(at(0), r, x), at(0));
   for (let r = 0; r < rows; r++) for (let c = 0; c < 3; c++) {
     const z = 2 - c;
-    P.push(poly(`${pt(3, z, r * H)} ${pt(3, z + 1, r * H)} ${pt(3, z + 1, (r + 1) * H)} ${pt(3, z, (r + 1) * H)}`, fill(at(1), r, c)));
+    side(`${pt(3, z, r * H)} ${pt(3, z + 1, r * H)} ${pt(3, z + 1, (r + 1) * H)} ${pt(3, z, (r + 1) * H)}`, fill(at(1), r, c), at(1));
   }
   const label = (x, y, t) => `<text x="${x}" y="${y}" font-size="9" font-family="var(--mono)" fill="var(--muted)" font-weight="700">${t}</text>`;
   const y = under ? 124 : 101;
@@ -117,7 +119,7 @@ function cornerSvg(top, sides, under, best, size) {
   folds.forEach(([face, col]) => fold(face, col));
   for (const face of new Set(folds.map(f => f[0]))) P.push(label(face === at(2) ? 108 : 6, 13, FACE[face]));
   const [vb, w, h] = under ? ['8 8 104 118', 104, 118] : ['6 6 108 100', 108, 100];
-  return `<svg width="${size}" height="${Math.round(size * h / w)}" viewBox="${vb}" overflow="visible">${P.join('')}</svg>`;
+  return `<svg width="${size}" height="${Math.round(size * h / w)}" viewBox="${vb}" overflow="visible">${P.join('')}${ring.join('')}</svg>`;
 }
 const PLAIN = { turn: 0, flap: null };
 // F2L: all three layers of all four sides, from `view` (U, F, R) and `full` (Back 9 then Left 9, as topSvg takes them)
@@ -130,7 +132,7 @@ export function f2lCorner(view, full, best = PLAIN, size = 96) {
   });
 }
 export function ollCorner(mask, best = PLAIN, size = 84) {
-  return memo(`oc|${mask}|${best.turn}|${best.flap}|${size}`, () => {
+  return memo(`oc|${mask}|${best.turn}|${best.flap}|${best.mark || ''}|${size}`, () => {
     const f = s => [...s].map(b => b === '1' ? 'var(--yellow)' : 'var(--tile-off)');
     const rev = s => [...s].reverse().join('');
     return cornerSvg(f(mask.slice(0, 9)), [f(mask.slice(15, 18)), f(rev(mask.slice(12, 15))), f(rev(mask.slice(9, 12))), f(mask.slice(18, 21))], null, best, size);

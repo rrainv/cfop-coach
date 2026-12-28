@@ -26,10 +26,20 @@ export const GUIDES = [
     { t: 'What to do next', p: 'Solve it this way until you no longer need this page. Then learn the 2-look guide: it replaces the repeating in steps 5 to 8 with one alg each, and you already know four of them.' },
   ] },
   { id: 'two-look', title: '2-look last layer', about: 'Ten algs for the top colour and six for the rest. They finish every cube.', steps: [] },
+  { id: 'reading', title: 'Recognising every OLL', about: 'Two questions settle most lookalikes, from any angle. Then the shapes, one by one.', steps: [] },
 ];
 /** First look of 2-look OLL: only the yellow edges count. */
 export const FIRST_LOOK = [
   { id: 'line', name: 'Line', hold: 'left to right', oll: '45' },
   { id: 'ell', name: 'L', hold: 'as the picture shows it', oll: '44' },
   { id: 'dot', name: 'Dot', hold: 'any way round', oll: '2' },
+];
+/** Pictures for the recognition lesson: [OLL, clockwise U turns from the start of its first alg, name, what you see]. */
+export const LOPSIDED = [
+  ['33', 0, 'OLL 33', 'A block in front, so lopsided.'], ['45', 0, 'OLL 45', 'A middle tile in front, so balanced.'],
+  ['32', 0, 'OLL 32', 'A corner tile in front, so lopsided.'], ['44', 2, 'OLL 44', 'A full bar on the right, so balanced.'],
+];
+export const LEANING = [
+  ['3', 1, 'OLL 3', 'Both blocks sit on the right half, so it leans right.'], ['4', 0, 'OLL 4', 'Both blocks sit on the left half, so it leans left.'],
+  ['27', 0, 'OLL 27, the Sune', 'Both tiles sit at the right end, so it leans right.'], ['26', 0, 'OLL 26, the Anti-Sune', 'Both tiles sit at the left end, so it leans left.'],
 ];

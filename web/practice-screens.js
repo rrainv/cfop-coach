@@ -2,6 +2,7 @@
 import { store } from './store.js';
 import { appear } from './motion.js';
 import { $, esc, api, post, S, caseOf, stateOf, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
+import { turnsTo } from './reading.js';
 import { activeAlg, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, diagram, practiceDiagram, recognition } from './cases.js';
 import { label } from './browse.js';
 import { switchTab } from './app.js';
@@ -38,21 +39,22 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
       <div id="qres" class="panel" hidden></div><p><button class="ghost" id="qquit">${back ? esc(back[0]) : 'End quiz'}</button></p></div>`;
     const timer = startTimer($('#qclock')); let answered = false;
     const AUFS = [['', 'none'], ['U', 'U'], ["U'", "U'"], ['U2', 'U2']];
-    const needed = ['', "U'", 'U2', 'U'][rot];        // diagram shows k clockwise U turns, so undo them
+    // the picture shows `rot` clockwise U turns, so undo them; a case that looks the same after a half turn has two right answers
+    const needed = withAuf ? turnsTo((a.recog || c.algs[0].recog).land.find(p => p.r.includes(rot)).r) : [];
     let off, stage2 = false, caseOk = false, recogMs = 0, caseChoice = null;
     const finalize = async (aufOk) => {
       const ok = caseOk && aufOk; done++; if (ok) right++; $('#qscore').textContent = score();
       S.user[`${stage}:${c.id}`] = await post('/api/review', { quiz: true, stage, case_id: c.id, rating: !caseOk ? 1 : !aufOk ? 2 : (recogMs < 1500 ? 4 : 3), recog_ms: recogMs, auf_ok: aufOk ? 1 : 0, confused_with: caseOk ? null : caseChoice });
       $('#qres').hidden = false;
-const r = recognition(stage, c, a), secs = (recogMs / 1000).toFixed(2);
-      $('#qres').innerHTML = `<b class="${ok ? 'good' : 'bad'}">${!caseOk ? `✗ It was ${esc(caseLabel(stage, c))}` : aufOk ? `✓ Right, in ${secs} s` : `✗ Right case, but the top turn was ${needed || 'none'}`}</b><div>${chunksHtml(a)}</div>
-        <dl class="recog"><div><dt>What to look for</dt><dd>${esc(r.spot)}</dd></div><div><dt>Tell it apart</dt><dd>${esc(r.apart)}</dd></div></dl><button class="primary" id="qnext">Next <kbd>Space</kbd></button>`;
+      const r = recognition(stage, c, a), secs = (recogMs / 1000).toFixed(2);
+      $('#qres').innerHTML = `<b class="${ok ? 'good' : 'bad'}">${!caseOk ? `✗ It was ${esc(caseLabel(stage, c))}` : aufOk ? `✓ Right, in ${secs} s` : `✗ Right case, but the top turn was ${needed.map(t => t || 'none').join(' or ')}`}</b><div>${chunksHtml(a)}</div>
+        <dl class="recog">${r.rows.slice(0, 2).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><button class="primary" id="qnext">Next <kbd>Space</kbd></button>`;
       applyFocus($('#qres')); $('#qnext').onclick = () => { off(); next(); };
       answered = true;
     };
     const answer = async id => {
       if (answered) return;
-      if (stage2) { stage2 = false; answered = true; $('#qch').innerHTML = ''; answered = false; return finalize(AUFS.find(x => x[0] === id)[0] === needed); }
+      if (stage2) { stage2 = false; answered = true; $('#qch').innerHTML = ''; answered = false; return finalize(needed.includes(id)); }
       answered = true; recogMs = timer.stop(); caseChoice = id; caseOk = String(id) === String(c.id);
       $('#qch').querySelectorAll('button').forEach(b => { b.disabled = true; b.classList.toggle('yes', String(b.dataset.id) === String(c.id)); b.classList.toggle('no', !caseOk && b.dataset.id === String(id)); });
       if (withAuf && caseOk) {

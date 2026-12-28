@@ -13,6 +13,8 @@ export const WORDS = {
   preauf: ['Pre-AUF', 'The turn of the top you make before an alg, so the case faces the way the alg expects.', 'Try to see the case from any side, then turn the top once.', 'Turning the whole cube instead of the top.'],
   lookalike: ['Lookalike', 'A case that is easy to mistake for another one.', 'Compare the two side by side and find the one spot that differs.', 'Drilling each alone. The mix-up only shows when they are mixed.'],
   headlights: ['Headlights', 'Two corners on one side that show the same colour (yellow in OLL).', 'Often the fastest thing to spot, so look for them first.', ''],
+  block: ['Block', 'Two stickers of the same colour side by side on one side of the top layer.', 'Say which half of the side it sits on, left or right. That often names the case.', ''],
+  lopsided: ['Lopsided', 'A side of an OLL whose yellow sits to one half: a block, or a single tile at a corner.', 'One lookalike often always has such a side while the other never does.', 'Counting a tile in the middle. That side is balanced.'],
   setup: ['Setup', 'Moves that bring a solved cube to a case, so you can practise it.', 'Start solved, yellow on top and green in front, do the setup, then the alg.', 'Doing it on a cube that is not solved.'],
   wide: ['Wide move', 'Two layers turned together, written small: r is the right side plus the middle.', 'Same hand movement as R, with the middle taken along.', 'Reading r as R.'],
   slice: ['Slice move', 'Only a middle layer turns: M is between left and right, E between top and bottom, S between front and back.', 'M follows the direction of L. Push it with your ring finger.', "Turning M the wrong way. M' is the common one."],
