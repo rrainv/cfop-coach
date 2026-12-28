@@ -39,8 +39,8 @@ const stepsOf = session => STEPS[stepPrefs()[session]] ? { kind: stepPrefs()[ses
 export function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerEvent = ev; cancelTimers();
   S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main', steps = ev === '3x3' ? stepsOf(cur) : ev === '3bld' ? { names: ['Memo', 'Execution'] } : null;
-  $('#view').innerHTML = `${head('Timer')}<div class="filters center"><label>Event <select id="tev">${Object.entries(EVENT_LABEL).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost">New session</button>${ev === '3x3' ? `<label>Steps <select id="tsteps"><option value="">Off</option>${Object.entries(STEPS).map(([k, v]) => `<option value="${k}" ${steps?.kind === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>` : ''}${ev === '3bld' ? '<div id="tcond" style="width:100%"></div>' : ''} <span class="muted">${ev === '3bld' ? 'Mark DNF if the solve failed.' : steps ? `Steps are on for the session ${esc(cur)} only. The extra presses cost a little time, so a session of its own is a good idea.` : ''}</span></div><div id="tmount"></div>`;
+  $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${Object.entries(EVENT_LABEL).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session">New</button>${ev === '3x3' ? `<label>Steps <select id="tsteps"><option value="">Off</option>${Object.entries(STEPS).map(([k, v]) => `<option value="${k}" ${steps?.kind === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>` : ''}`)}${ev === '3bld' || steps ? `<div class="filters center">${ev === '3bld' ? '<div id="tcond" style="width:100%"></div>' : ''} <span class="muted">${ev === '3bld' ? 'Mark DNF if the solve failed.' : `Steps are on for the session ${esc(cur)} only. The extra presses cost a little time, so a session of its own is a good idea.`}</span></div>` : ''}<div id="tmount"></div>`;
   $('#tev').onchange = e => renderTimer(e.target.value);
   if (ev === '3x3') $('#tsteps').onchange = e => { const p = stepPrefs(); if (e.target.value) p[cur] = e.target.value; else delete p[cur]; store.setItem('timerSteps', JSON.stringify(p)); renderTimer(ev); };
   if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
@@ -49,7 +49,7 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   $('#tnew').onclick = async () => { const n = await ask({ title: 'New session', input: '' }); if (n) { S.timerSession[ev] = n.slice(0, 40); renderTimer(ev); } };
   S.mounted = mountTimer($('#tmount'), { hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: ev === '3x3',
     top: ev === '3x3' ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ev === '3x3' ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
-    scramble: async () => { const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state ? '<span class="pill">random-state</span>' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
+    scramble: async () => { const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
       return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });
 }
 
@@ -57,10 +57,10 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
 export function renderCross() {
   cancelTimers();
   const cfg = JSON.parse(store.getItem('crossCfg') || '{"n":4,"face":"D","plus1":false}');
-  $('#view').innerHTML = `${head('Cross')}<div class="filters center">
+  $('#view').innerHTML = `${head('Cross', `
     <label>Optimal moves <select id="cn">${[3, 4, 5, 6, 7, 8].map(n => `<option ${n === cfg.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Cross <select id="cf"><option value="D" ${cfg.face === 'D' ? 'selected' : ''}>White (D)</option><option value="U" ${cfg.face === 'U' ? 'selected' : ''}>Yellow (U)</option><option value="dual" ${cfg.face === 'dual' ? 'selected' : ''}>Dual (random)</option></select></label>
-    <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (add a pair)</label></div><div id="tmount"></div>`;
+    <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (add a pair)</label>`)}<div id="tmount"></div>`;
   const save = () => store.setItem('crossCfg', JSON.stringify({ n: +$('#cn').value, face: $('#cf').value, plus1: $('#cp').checked }));
   ['cn', 'cf', 'cp'].forEach(i => $('#' + i).onchange = () => { save(); renderCross(); });
   // pair colours as held: white cross is solved yellow side up (orange on the right), yellow cross white side up (red there)

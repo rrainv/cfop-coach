@@ -30,7 +30,7 @@ const goalPicture = (el, l, size) => mountPlayer(el, { setup: l.stage === 'cross
 // ---- the way there
 export function routeRow() {
   const l = upNext(), n = ticked().length;
-  return `<button class="lesson-row next" data-guide="first-solve"><span class="n"></span><span class="t"><b>From your first solve to CFOP</b><span class="muted">Start with a mixed-up cube. No experience needed.</span></span>
+  return `<button class="lesson-row plain next" data-guide="first-solve"><span class="t"><b>From your first solve to CFOP</b><span class="muted">Start with a mixed-up cube. No experience needed.</span></span>
     <span class="p muted">${l ? n ? `Next: ${esc(l.title)}` : '' : 'All ticked'}</span></button>`;
 }
 export function renderRoute(id) {

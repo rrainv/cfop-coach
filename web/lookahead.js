@@ -28,7 +28,7 @@ export async function renderLookahead(modeHtml, wireMode, redraw) {
   const record = r => r.tries ? `${r.right} of your last ${r.tries} right${r.ms ? `, usually ${secs(r.ms)}` : ''}` : 'Not tried yet';
   $('#view').innerHTML = `<div class="page" id="ahead"><div class="head"><h1>F2L</h1><div class="grow"></div>${modeHtml()}</div>
     <p>Three drills for finding your next pair sooner. Ten positions each, and no cube in your hands.</p>
-    ${Object.entries(DRILLS).map(([d, [name, what]]) => `<div class="session-item ahead"><div><b>${name}</b><p>${what}</p><span class="muted">${record(seen[d])}</span></div><div class="grow"></div><button class="primary" data-go="${d}">Start</button></div>`).join('')}</div>`;
+    ${Object.entries(DRILLS).map(([d, [name, what]]) => `<div class="session-item ahead"><div><b>${name}</b><p>${what}</p><span class="muted">${record(seen[d])}</span></div><div class="grow"></div><button data-go="${d}">Start</button></div>`).join('')}</div>`;
   wireMode(redraw);
   $('#ahead').addEventListener('click', e => { const d = e.target.dataset.go; if (d) start(d, redraw).catch(() => toast('The drill could not be loaded')); });
 }

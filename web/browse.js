@@ -72,19 +72,20 @@ export function renderBrowse() {
   if (stage === 'f2l' && f2lMode() === 'pairs') return renderPairs(modeHtml, wireMode, redraw);
   if (stage === 'f2l' && f2lMode() === 'ahead') return renderLookahead(modeHtml, wireMode, redraw);
   const groups = [...new Set(cases.map(c => c.group))];
+  const viewSegs = `<div class="seg" id="sortby" aria-label="Order the cases by">${[['shape', 'By shape'], ['number', stage === 'pll' ? 'By name' : 'By number']].map(([v, t]) => `<button data-v="${v}" class="${sortOf(stage) === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="seg" id="vm"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>`;
   $('#view').innerHTML = `
     <div class="bar">
     <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>${stage === 'f2l' ? modeHtml() : ''}
-      <div class="seg" id="sortby" aria-label="Order the cases by">${[['shape', 'By shape'], ['number', stage === 'pll' ? 'By name' : 'By number']].map(([v, t]) => `<button data-v="${v}" class="${sortOf(stage) === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="seg" id="vm"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>
+      ${stage === 'f2l' ? '' : viewSegs}
       <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
         ${stage !== 'f2l' ? '<button id="quizBtn">Recognition quiz</button><button id="lookBtn">Lookalike drills</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Case and pre-AUF quiz</button>' : ''}
         <button id="drillShown"></button>
         ${stage === 'pll' ? `<label class="opt"><input type="checkbox" data-pref="pllTwo" ${store.getItem('pllTwo') !== '0' ? 'checked' : ''}>Show two sides only</label>` : ''}
         ${stage === 'f2l' ? `<label class="opt"><input type="checkbox" data-pref="f2lAny" ${store.getItem('f2lAny') === '1' ? 'checked' : ''}>Drill random slots</label>` : ''}</div></details></div>
-    ${stage === 'f2l' ? `<div class="filters"><span class="muted">Slot</span><div class="seg" id="slots">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotNow() ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}
+    ${stage === 'f2l' ? `<div class="filters"><span class="muted">Slot</span><div class="seg" id="slots">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotNow() ? 'on' : ''}">${l}</button>`).join('')}</div><div class="grow"></div>${viewSegs}</div>` : ''}
     <div class="filters">
-      <input type="search" id="q" placeholder="Search number, name or moves  ( / )" value="${esc(S.q)}">
+      <input type="search" id="q" placeholder="Search" title="Number, name or moves. Press / to jump here" value="${esc(S.q)}">
       <select id="fg" aria-label="Group"><option value="">All shapes</option>${groups.map(g => `<option ${g === S.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <select id="fs" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}" ${s === S.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
       ${stage === 'oll' ? `<select id="ft" aria-label="Stage" title="Stage in your study plan"><option value="">All stages</option>${[{ name: 'Not in the plan', t: 0 }, ...S.plan.stages.map((s, i) => ({ name: `${i + 1}. ${s.name}`, t: i + 1, oll: s.cases.some(k => k.startsWith('oll:')) })).filter(s => s.oll)].map(s => `<option value="${s.t}" ${String(S.tier) === String(s.t) ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}

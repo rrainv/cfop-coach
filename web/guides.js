@@ -15,11 +15,11 @@ import { store } from './store.js';
 import { switchTab } from './app.js';
 
 const opened = () => (store.getItem('guidesOpened') || '').split(',').filter(Boolean);
-const rows = list => list.map(g => `<button class="lesson-row" data-guide="${g.id}"><span class="n"></span><span class="t"><b>${esc(g.title)}</b><span class="muted">${esc(g.about)}</span></span>
-  <span class="p muted">${opened().includes(g.id) ? 'opened' : ''}</span></button>`).join('');
+const rows = list => list.map(g => `<button class="lesson-row plain" data-guide="${g.id}"><span class="t"><b>${esc(g.title)}</b><span class="muted">${esc(g.about)}</span></span>
+  <span class="p muted">${opened().includes(g.id) ? 'Opened' : ''}</span></button>`).join('');
 export const f2lGuideRows = () => rows(F2L_GUIDES);
 export const guideRows = () => `${rows(GUIDES)}
-  <button class="lesson-row" data-guide="words"><span class="n"></span><span class="t"><b>Words cubers use</b><span class="muted">AUF, trigger, headlights and the rest, in plain language.</span></span><span></span></button>`;
+  <button class="lesson-row plain" data-guide="words"><span class="t"><b>Words cubers use</b><span class="muted">AUF, trigger, headlights and the rest, in plain language.</span></span><span></span></button>`;
 
 // the pairs still open in an example solve, shortest first, with the one that goes in marked
 const slotOfPair = c => Object.keys(PAIR).find(s => PAIR[s] === c);

@@ -60,6 +60,7 @@ input[type=color]{width:34px;height:30px;padding:2px;cursor:pointer}
 :focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .seg{display:inline-flex;background:var(--side);border-radius:8px;padding:2px;gap:2px}
 .seg button{background:none;color:var(--muted);padding:4px 12px}.seg button.on{background:var(--raised);color:var(--fg)}
+[data-theme=light] .seg{background:var(--hover)}[data-theme=light] .seg button.on,[data-theme=light] #nav-mark{background:var(--surface)}
 .menu{position:relative}.menu>summary{list-style:none;cursor:pointer;border-radius:6px;padding:6px 12px;background:var(--raised);user-select:none}
 .menu>summary::-webkit-details-marker{display:none}
 .menu>summary::after{content:"";display:inline-block;width:5px;height:5px;margin-left:9px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
@@ -73,10 +74,11 @@ input[type=color]{width:34px;height:30px;padding:2px;cursor:pointer}
 h1{font:600 26px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
 h2{font-size:16px;font-weight:600;margin:28px 0 10px}
 h3{font-size:14px;font-weight:600;margin:24px 0 8px}
-.head .grow{min-width:8px}
+.head .grow{min-width:8px}.head label{color:var(--muted)}.head label select{color:var(--fg);max-width:170px}
+.timer .muted:empty,.tstats:empty,.tlist:empty{display:none}
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);margin:-24px -28px 8px;padding:14px 28px 2px;border-bottom:1px solid var(--line)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
-.filters input[type=search]{width:250px}
+.filters input[type=search]{flex:1 1 106px;min-width:106px;max-width:300px}.bar .filters select{max-width:126px;text-overflow:ellipsis}.bar #fw{max-width:140px}
 .filters label{color:var(--muted);padding:0 6px}
 .muted{color:var(--muted)}.bad{color:var(--bad)}.good{color:var(--ok)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -232,6 +234,8 @@ button.tchip{font:13px var(--mono);padding:2px 9px;background:var(--surface)}
 /* lessons */
 .lesson-row{display:grid;grid-template-columns:28px 1fr 160px;gap:14px;align-items:center;width:100%;text-align:left;padding:14px 16px;margin-bottom:8px}
 .lesson-row .t,.lesson-row .p{display:flex;flex-direction:column;gap:5px}
+.lesson-row{background:var(--surface);border-radius:8px}.lesson-row:hover{background:var(--raised)}.lesson-row.plain{grid-template-columns:minmax(0,1fr) auto}.flesson .p{text-align:right}
+@media(max-width:560px){.lesson-row{grid-template-columns:20px minmax(0,1fr)}.lesson-row .p{grid-column:2}.lesson-row.plain{grid-template-columns:minmax(0,1fr)}.lesson-row.plain .p{grid-column:1}.lesson-row .p:empty{display:none}}
 .lesson-row .n{color:var(--muted);font-family:var(--mono)}
 .lesson-row.next{box-shadow:inset 3px 0 0 var(--solid)}
 .step{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
@@ -260,6 +264,7 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 .planrow .acts{display:flex;gap:4px;align-items:center}
 .planrow select{font-size:12px;padding:3px 4px}
 @media (max-width:860px){.planrow{grid-template-columns:auto 64px 58px minmax(0,1fr)}.planrow .status{display:none}.planrow .acts{grid-column:1/-1;justify-content:flex-end}}
+@media(max-width:560px){.planrow{grid-template-columns:auto minmax(0,1fr) auto}.planrow .body{grid-column:1/-1}.planrow .acts{flex-wrap:wrap}}
 .planrow .tag{font-style:normal;font-size:11px;color:var(--muted);text-align:center}
 .planrow .tag:not(:empty){border:1px solid var(--line);border-radius:999px;padding:1px 6px}
 .planrow .tag.next{color:var(--fg)}
