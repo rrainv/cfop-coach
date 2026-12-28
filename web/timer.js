@@ -1,6 +1,8 @@
 // Timer core shared by Timer / Cross Lab / BLD. Own implementation; csTimer (GPLv3) was only a source of ideas.
 import { request } from './net.js';
-import { mountTools } from './tools.js';
+import { mountTools, TOOLS } from './tools.js';
+import { STEPS, stripHtml } from './steps.js';
+import { store } from './store.js';
 import { pulse } from './motion.js';
 import { ask, blocked } from './dialog.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -14,15 +16,16 @@ export const fmt = ms => {
 };
 const solveStr = s => s.penalty === 'DNF' ? 'DNF' : fmt(s.time_ms + (s.penalty === '+2' ? 2000 : 0)) + (s.penalty === '+2' ? '+' : '');
 
-/** Mounts a timer in `root`. opts: {event, phases(1|2), inspection(bool), scramble: async()=>({scramble,extra,html}), after: async(solve)=>html}
+/** Mounts a timer in `root`. opts: {event, steps({kind, names}|null: press Space after each), inspection(bool), scramble: async()=>({scramble,extra,html}), after: async(solve)=>html}
  *  Returns {destroy()}; destroy cancels every rAF loop and key listener. */
 export function mountTimer(root, opts) {
+  const names = opts.steps?.names || [], more = () => st.splits.length < names.length - 1;       // is another step still to come?
   const st = { state: 'idle', raf: 0, t0: 0, splits: [], cur: null, insp0: 0, armTimer: 0, holdAt: 0, dead: false, session: opts.session || 'main' };
   root.innerHTML = `<div class="timer">
     <div class="scr alg" id="tScr">…</div><div class="muted" id="tExtra"></div>
     <div class="row center scr-nav"><button class="ghost sm" id="tPrev">Previous</button><button class="ghost sm" id="tCopy">Copy</button><button class="ghost sm" id="tNew">Next scramble</button></div>
     <div class="clock" id="tClock" tabindex="0" role="button" aria-label="timer">0.00</div>
-    <div class="muted" id="tHint"></div>
+    <div id="tSteps"></div><div class="muted" id="tHint"></div>
     <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel" class="danger">Delete</button><button id="tType" class="ghost">Type a time</button>
     <label><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label></div>
     <div id="tAfter"></div><div id="tStats" class="tstats"></div><div id="tList" class="tlist"></div><div id="tTools" class="tools"></div></div>`;
@@ -31,12 +34,15 @@ export function mountTimer(root, opts) {
   const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
   const history = [];
   // `keep` leaves the last result on the clock while the next scramble is already up
-  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); tools?.update(cur.scramble, opts.top || 'W'); };
+  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); tools?.update(cur.scramble, opts.top || 'W'); };
   const setHint = () => hint.textContent = ({
-    idle: `Hold Space until green, release to start${opts.phases === 2 ? ' · Space = memo done · Space = solved' : ' · Space = stop'}`,
-    arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection — hold Space and release to start',
-    running: opts.phases === 2 && st.splits.length === 0 ? 'MEMO — press Space when memo is done' : 'Press Space to stop', done: ''
+    idle: `Hold Space until green, release to start. ${names.length ? `Press Space after each step${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
+    arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection. Hold Space and release to start',
+    running: more() ? `${names[st.splits.length]}. Press Space when it is done` : names.length ? `${names.at(-1)}. Press Space to stop` : 'Press Space to stop', done: ''
   })[st.state] || '';
+  const durations = () => st.splits.map((v, i, a) => i ? v - a[i - 1] : v);
+  // the steps under the clock: filled in while you solve
+  const strip = () => { $('#tSteps').innerHTML = opts.steps?.kind ? stripHtml(names, st.state === 'running' ? durations() : [], { now: st.state === 'running' ? st.splits.length : -1 }) : ''; };
 
   async function newScramble(keep) {
     let next;
@@ -50,7 +56,7 @@ export function mountTimer(root, opts) {
   const stopLoop = () => cancelAnimationFrame(st.raf);
 
   function startRun() {
-    stopLoop(); st.state = 'running'; st.t0 = performance.now(); st.splits = []; clock.className = 'clock run'; setHint();
+    stopLoop(); st.state = 'running'; st.t0 = performance.now(); st.splits = []; clock.className = 'clock run'; setHint(); strip();
     loop(() => { clock.textContent = fmt(performance.now() - st.t0).replace(/(\.\d)\d$/, '$1'); });
   }
   function startInspection() {
@@ -65,28 +71,60 @@ export function mountTimer(root, opts) {
     let penalty = '';
     if (st.insp0) { const over = (st.t0 - st.insp0) / 1000 - 15; penalty = over > 2 ? 'DNF' : over > 0 ? '+2' : ''; }
     st.insp0 = 0; clock.textContent = fmt(total); clock.className = 'clock'; pulse(clock);
-    const splits = st.splits.concat(total).map((v, i, a) => i ? v - a[i - 1] : v); // phase durations
-    const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: Math.round(total), penalty, splits: splits.map(Math.round), extra: st.cur?.extra || {} };
+    st.splits.push(total);
+    const at = st.splits.map(Math.round), splits = names.length ? at.map((v, i) => i ? v - at[i - 1] : v) : [];
+    const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: Math.round(total), penalty, splits, extra: { ...st.cur?.extra, ...(opts.steps?.kind ? { steps: opts.steps.kind } : {}) } };
     const r = await send('POST', '/api/solves', body); st.last = { id: r.id, ...body };
-    if (opts.phases === 2 && splits.length === 2) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b> · Execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
+    $('#tSteps').innerHTML = ''; $('#tAfter').innerHTML = '';
+    if (opts.event === '3bld') $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
+    if (opts.lookBack) lookBack(st.last, 'The solve you just did');
     if (opts.after && st.cur) $('#tAfter').innerHTML += await opts.after(st.last, st.cur);
     await refreshList();
     if (!st.dead) await newScramble(true);            // the next scramble is ready before you reach for the cube
+  }
+  // ---- a solve that is over: its steps, and the shortest cross for its scramble. The scramble on top is already the next one.
+  function lookBack(x, title) {
+    const box = $('#tAfter'), kind = STEPS[x.extra?.steps], cur = { scramble: x.scramble, top: opts.top || 'W', open: true };
+    const wanted = store.getItem('lookTool') || '';
+    box.innerHTML = `<section class="panel lookback" data-id="${x.id}"><div class="row"><b>${esc(title)}</b><span class="alg" data-time>${solveStr(x)}</span><div class="grow"></div><button class="ghost sm" data-look="close">Close</button></div>
+      ${kind && x.splits.length ? `${stripHtml(kind.names, x.splits, { usual: x.id === st.last?.id ? st.usual?.[x.extra.steps] : null })}<p class="muted">${x.id === st.last?.id && st.usual?.[x.extra.steps] ? 'The second line is the difference to your usual time. ' : ''}<button class="ghost sm" data-look="steps">I missed a press, remove the steps</button></p>` : ''}
+      ${x.scramble ? `<div class="muted scrline">${esc(x.scramble)}</div><div class="seg">${[['cross', 'Shortest cross'], ['pairs', 'Cross with a pair'], ['', 'Off']].map(([v, l]) => `<button data-look-tool="${v}">${l}</button>`).join('')}</div><div class="tool-body"></div>` : ''}</section>`;
+    const body = box.querySelector('.tool-body');
+    const open = async tool => {
+      box.querySelectorAll('[data-look-tool]').forEach(b => b.classList.toggle('on', b.dataset.lookTool === tool));
+      if (!body) return;
+      if (!tool) { body.innerHTML = ''; return; }
+      try { await TOOLS[tool].render(body, cur); } catch (e) { body.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+    };
+    box.firstChild.onclick = async e => {
+      const { look, lookTool } = e.target.dataset;
+      if (lookTool !== undefined) { store.setItem('lookTool', lookTool); open(lookTool); }
+      else if (look === 'close') box.innerHTML = '';
+      else if (look === 'steps') { await send('PATCH', `/api/solves/${x.id}`, { splits: [] }); if (st.dead) return; x.splits = []; delete x.extra.steps; lookBack(x, title); await refreshList(); }
+    };
+    open(wanted);
+  }
+  async function loadUsual() {
+    if (!opts.steps?.kind) return;
+    const r = await api(`/api/solves/steps?event=${opts.event}&session=${encodeURIComponent(st.session)}`);
+    st.usual = r.count >= 5 ? r.usual : null;                 // fewer than that is not "usual" yet
   }
   async function refreshList() {
     const r = await api(`/api/solves?event=${opts.event}&session=${encodeURIComponent(st.session)}&limit=12`), s = r.stats;
     if (st.dead) return;
     $('#tStats').innerHTML = [['best', s.best], ['ao5', s.ao5], ['ao12', s.ao12], ['ao100', s.ao100], ['mean', s.mean]].map(([k, v]) => `<span><b>${k}</b> ${fmt(v)}</span>`).join('') + (s.count ? `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>` : '');
     ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = !s.count; });
-    $('#tList').innerHTML = r.solves.map(x => `<button class="tchip ${x.penalty === 'DNF' ? 'bad' : ''}" data-solve="${x.id}" title="Details">${solveStr(x)}${x.splits.length > 1 ? ` <i>(${fmt(x.splits[0])}/${fmt(x.splits[1])})</i>` : ''}</button>`).join('');
-    st.rows = r.solves;
+    $('#tList').innerHTML = r.solves.map(x => `<button class="tchip ${x.penalty === 'DNF' ? 'bad' : ''}" data-solve="${x.id}" title="Details">${solveStr(x)}${x.splits.length === 2 ? ` <i>(${fmt(x.splits[0])}/${fmt(x.splits[1])})</i>` : ''}</button>`).join('');
+    st.rows = r.solves; await loadUsual();
+    const looked = $('.lookback');                          // the solve being looked at may just have been deleted or given a penalty
+    if (looked) { const row = r.solves.find(x => x.id === +looked.dataset.id); if (row) looked.querySelector('[data-time]').textContent = solveStr(row); else looked.remove(); }
   }
 
   // --- input: hold-to-arm like a real timer ---
   const down = () => {
     if (!st.cur && st.state === 'idle') return;
     if (st.state === 'running') {
-      if (opts.phases === 2 && st.splits.length === 0) { st.splits.push(performance.now() - st.t0); setHint(); return; }
+      if (more()) { st.splits.push(performance.now() - st.t0); setHint(); strip(); return; }
       finish(); return;
     }
     if (st.state === 'idle' || st.state === 'inspecting' || st.state === 'done') {
@@ -102,7 +140,7 @@ export function mountTimer(root, opts) {
     if (st.state === 'ready') { startRun(); pulse(clock); }
     else if (st.state === 'arming') { st.state = st.prev; clock.className = 'clock' + (st.prev === 'inspecting' ? ' insp' : ''); setHint(); }
   };
-  const abort = () => { stopLoop(); st.state = 'idle'; st.insp0 = 0; st.splits = []; clock.textContent = '0.00'; clock.className = 'clock'; setHint(); };
+  const abort = () => { stopLoop(); st.state = 'idle'; st.insp0 = 0; st.splits = []; clock.textContent = '0.00'; clock.className = 'clock'; setHint(); strip(); };
   const kd = e => {
     if (blocked()) return;
     if (e.key === 'Escape' && (st.state === 'running' || st.state === 'inspecting')) { e.preventDefault(); abort(); return; }     // cancel: nothing is saved
@@ -112,9 +150,10 @@ export function mountTimer(root, opts) {
   $('#tList').onclick = async e => {
     const id = e.target.closest('[data-solve]')?.dataset.solve, x = st.rows?.find(r => String(r.id) === id); if (!x) return;
     e.target.closest('button').blur();
-    const pick = await ask({ title: solveStr(x), body: `<div class="alg">${esc(x.scramble || 'typed time')}</div>`,
-      actions: [{ label: x.penalty === '+2' ? 'Remove +2' : '+2', value: '+2' }, { label: x.penalty === 'DNF' ? 'Remove DNF' : 'DNF', value: 'DNF' }, { label: 'Delete', value: 'delete', kind: 'danger' }, { label: 'Close', value: null, kind: 'primary' }] });
+    const pick = await ask({ title: solveStr(x), body: `<div class="alg">${esc(x.scramble || 'typed time')}</div>${STEPS[x.extra.steps] && x.splits.length ? stripHtml(STEPS[x.extra.steps].names, x.splits) : ''}`,
+      actions: [...(opts.lookBack && x.scramble ? [{ label: 'Look back at it', value: 'look' }] : []), { label: x.penalty === '+2' ? 'Remove +2' : '+2', value: '+2' }, { label: x.penalty === 'DNF' ? 'Remove DNF' : 'DNF', value: 'DNF' }, { label: 'Delete', value: 'delete', kind: 'danger' }, { label: 'Close', value: null, kind: 'primary' }] });
     if (!pick || st.dead) return;
+    if (pick === 'look') { lookBack(x, 'Looking back'); $('#tAfter').scrollIntoView({ block: 'nearest' }); return; }
     if (pick === 'delete') { await send('DELETE', `/api/solves/${x.id}`); if (st.last?.id === x.id) st.last = null; }
     else await send('PATCH', `/api/solves/${x.id}`, { penalty: x.penalty === pick ? '' : pick });
     await refreshList();
@@ -136,8 +175,13 @@ export function mountTimer(root, opts) {
     const m = v.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); if (!m) return ask({ title: 'That is not a time', body: 'Use something like 14.52 or 1:02.30.', actions: [{ label: 'OK', value: true, kind: 'primary' }] });
     const ms = Math.round(((+(m[1] || 0)) * 60 + +m[2]) * 1000);
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: ms, penalty: '', splits: [], extra: { typed: true } };
-    const r = await send('POST', '/api/solves', body); st.last = { id: r.id, ...body }; await refreshList(); newScramble();
+    const r = await send('POST', '/api/solves', body); st.last = { id: r.id, ...body };
+    clock.textContent = fmt(ms); $('#tAfter').innerHTML = ''; if (opts.lookBack) lookBack(st.last, 'The solve you just did');
+    await refreshList(); if (!st.dead) newScramble(true);
   };
+  // a clicked button must not keep the keyboard, or the next Space presses it instead of starting the timer
+  const letGo = e => { if (e.detail) e.target.closest?.('button,input[type=checkbox]')?.blur(); };
+  root.addEventListener('click', letGo);
   newScramble(); refreshList();
-  return { destroy() { tools?.destroy(); st.dead = true; stopLoop(); clearTimeout(st.armTimer); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  return { destroy() { tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

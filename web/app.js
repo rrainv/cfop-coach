@@ -18,7 +18,7 @@ import { section, renderSettings, autoUpdate } from './settings.js';
 
 // ---------- keyboard help ----------
 function showHelp() {
-  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header><table class="table">${[['/', 'search the cases'], ['Ctrl + 1 to 9, 0', 'jump to a section'], ['← →', 'previous or next case in an open case'], ['Esc', 'close a panel, or leave practice'], ['Space', 'in a drill: you know the case, then you are done. On the timer: hold, release to start, press to stop'], ['1 to 4, or A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open the selected case'], ['?', 'this list']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
+  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header><table class="table">${[['/', 'search the cases'], ['Ctrl + 1 to 9, 0', 'jump to a section'], ['← →', 'previous or next case in an open case'], ['Esc', 'close a panel, or leave practice'], ['Space', 'in a drill: you know the case, then you are done. On the timer: hold, release to start, press to stop. With Steps on, press after each step'], ['1 to 4, or A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open the selected case'], ['?', 'this list']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
     <p class="muted">Click a case to open it. Its status, flag, copy and drill buttons work without opening it. Rest the pointer on a case or trigger name for a preview.</p>`;
   showModal();
 }

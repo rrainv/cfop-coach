@@ -389,3 +389,10 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .drill.ahead .quiz button.on{border-color:var(--fg)}.drill.ahead .quiz button.yes{border-color:var(--ok)}.drill.ahead .quiz button.no{border-color:var(--bad)}
 .drill #ares{text-align:left;display:grid;gap:10px;justify-items:start;margin-top:12px}.drill #ares p{margin:0}
 .gopen{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 12px}.gopen>span:not(.muted){padding:4px 10px;border-radius:8px;border:1px solid var(--line)}.gopen>span.now{border-color:var(--fg)}.gscr{padding:12px 16px;margin:0 0 14px}.gscr p{margin:4px 0}.gscr .alg{white-space:normal;line-height:1.8}
+/* step times: under the clock, in a solve you look back at, and in the statistics */
+.steps{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;margin:10px 0;text-align:center}.steps>div{display:grid;gap:1px;padding:7px 4px;border-radius:8px;background:var(--surface);align-content:start}
+.steps span{font-size:12px;color:var(--muted)}.steps b{font:600 16px var(--mono);min-height:22px}.steps i{font:12px var(--mono);color:var(--muted);min-height:16px}.steps .now{background:var(--raised)}.steps .now span{color:var(--fg)}
+.lookback{text-align:left;margin:14px 0}.lookback .row{align-items:baseline}.lookback .steps>div{background:var(--raised)}.lookback .scrline{font:13px var(--mono);margin:10px 0}.lookback p{margin:6px 0}.lookback .tool-body{margin-top:10px}
+.steptable td,.steptable th{white-space:nowrap}.steptable td.grow{width:45%;min-width:110px}.steptable td:not(:first-child):not(.grow){font-family:var(--mono)}.sbar{display:flex;gap:2px;height:12px}.sbar i,.sbar u{display:block;background:var(--fg)}.sbar i{border-radius:2px 0 0 2px}.sbar u{opacity:.35;border-radius:0 4px 4px 0}
+.wide{overflow-x:auto}.tools .seg,.lookback .seg{flex-wrap:wrap;max-width:100%}#hsteps h3{margin-top:28px}
+@media(max-width:560px){.steptable .grow,.steptable tr>:nth-child(2){display:none}.steptable td,.steptable th{padding:8px 6px}.steps{grid-template-columns:repeat(min(var(--n),4),minmax(0,1fr))}}

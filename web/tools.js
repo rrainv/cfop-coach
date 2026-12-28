@@ -34,7 +34,7 @@ export const TOOLS = {
   cross: { label: 'Cross', async render(el, cur) {
     const color = store.getItem('crossColor') || 'white', r = await get(`/api/tools/cross?scramble=${q(cur.scramble)}&color=${color}`);
     el.innerHTML = `<div class="seg">${['white', 'yellow'].map(c => `<button data-c="${c}" class="${c === color ? 'on' : ''}">${c === 'white' ? 'White' : 'Yellow'} cross</button>`).join('')}</div>
-      <p class="muted">${r.length} moves. ${esc(r.hold)}.</p><details><summary>Show solutions</summary><div class="sols">${r.solutions.map(s => `<div>${esc(s) || '(already solved)'}</div>`).join('')}</div></details>`;
+      <p class="muted">${r.length} moves. ${esc(r.hold)}.</p><details ${cur.open ? 'open' : ''}><summary>Show solutions</summary><div class="sols">${r.solutions.map(s => `<div>${esc(s) || '(already solved)'}</div>`).join('')}</div></details>`;
     el.querySelector('.seg').onclick = e => { const c = e.target.dataset.c; if (c) { store.setItem('crossColor', c); this.render(el, cur); } }; } },
   pairs: { label: 'Cross + pair', async render(el, cur) {
     const color = store.getItem('crossColor') || 'white', box = document.createElement('div');

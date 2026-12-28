@@ -11,7 +11,7 @@ simulator before it reaches the dataset* (938 algs, 0 unverified, no leading `y`
 - **Progress:** a map of all cases, the last seven days in plain numbers, and a goal date compared with your own pace. No streaks, no scores.
 - **Solver:** the shortest cross, and the shortest cross plus a first pair, for your own scramble.
 - **Blindfolded:** memo and tracing practice, flips and twists, Old Pochmann and M2 move lists with your own setups, a letter-pair word grid and a commutator finder.
-- **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits.
+- **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits, optional times per step (cross, F2L or every pair, OLL, PLL).
 - **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill, and a commutator finder for corner and edge 3-cycles.
 - **Scrambles:** case-targeted (OLL/PLL/F2L/last layer) and random-state 3x3 (Kociemba two-phase).
 

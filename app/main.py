@@ -28,7 +28,7 @@ from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
-from . import trigger_ideas, upgrades, coach, lookahead, cstimer, lookalikes, queue, stats as st_mod, updater
+from . import trigger_ideas, upgrades, coach, lookahead, steps as steps_mod, cstimer, lookalikes, queue, stats as st_mod, updater
 from . import builder, plan as plan_mod
 from .presets import presets
 from .db import connect, row_to_state
@@ -657,6 +657,9 @@ def scramble_status():
 @app.post("/api/solves")
 def add_solve(body: dict = Body(...)):
     ev = body.get("event", "free")
+    kind = (body.get("extra") or {}).get("steps")
+    if kind and (why := steps_mod.problem(kind, body.get("splits"), float(body["time_ms"]))):
+        raise HTTPException(422, why)
     cur = con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,splits,extra,ts) VALUES(?,?,?,?,?,?,?,?)",
                       (ev, body.get("session", "main"), body.get("scramble"), float(body["time_ms"]),
                        body.get("penalty", ""), json.dumps(body.get("splits", [])), json.dumps(body.get("extra", {})),
@@ -677,6 +680,13 @@ def list_solves(event: str, session: str = "main", limit: int = 50):
     for r in rows:
         d = dict(r); d["splits"] = json.loads(d["splits"]); d["extra"] = json.loads(d["extra"]); out.append(d)
     return {"solves": out, **_solve_stats(event, session)}
+
+
+@app.get("/api/solves/steps")
+def solve_steps(event: str = "3x3", session: str = "main"):
+    rows = con.execute("SELECT time_ms,penalty,splits,extra FROM solves WHERE event=? AND session=? ORDER BY id", (event, session)).fetchall()
+    return steps_mod.analyse([{"time_ms": r["time_ms"], "penalty": r["penalty"], "splits": json.loads(r["splits"]),
+                               "kind": json.loads(r["extra"]).get("steps")} for r in rows])
 
 
 @app.get("/api/sessions")
@@ -739,11 +749,16 @@ def delete_session(event: str, name: str):
 def patch_solve(sid: int, body: dict = Body(...)):
     if body.get("penalty", "") not in ("", "+2", "DNF"):
         raise HTTPException(422, "penalty '', '+2' or 'DNF'")
-    con.execute("UPDATE solves SET penalty=?, note=COALESCE(?,note) WHERE id=?", (body.get("penalty", ""), body.get("note"), sid))
-    con.commit()
-    r = con.execute("SELECT event,session FROM solves WHERE id=?", (sid,)).fetchone()
+    if body.get("splits", []) != []:
+        raise HTTPException(422, "step times can only be taken off")
+    r = con.execute("SELECT event,session,extra FROM solves WHERE id=?", (sid,)).fetchone()
     if not r:
         raise HTTPException(404, "no such solve")
+    with con:
+        con.execute("UPDATE solves SET penalty=COALESCE(?,penalty), note=COALESCE(?,note) WHERE id=?", (body.get("penalty"), body.get("note"), sid))
+        if "splits" in body:                                  # a press was missed: the time stays, the steps go
+            extra = {k: v for k, v in json.loads(r["extra"]).items() if k != "steps"}
+            con.execute("UPDATE solves SET splits='[]', extra=? WHERE id=?", (json.dumps(extra), sid))
     return _solve_stats(r["event"], r["session"])
 
 
