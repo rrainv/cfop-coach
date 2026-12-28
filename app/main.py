@@ -26,6 +26,8 @@ from pipeline import two as two_mod
 from pipeline import two_cases, two_tasks
 from pipeline import pyra as pyra_mod
 from pipeline import pyra_cases, pyra_tasks
+from pipeline import skewb as skewb_mod
+from pipeline import skewb_cases, skewb_tasks
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
@@ -102,6 +104,8 @@ def _with_slots(st: dict) -> dict:
         st["custom_info"] = [two_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] == "pyra":
         st["custom_info"] = [pyra_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
+    elif st["stage"] == "skewb":
+        st["custom_info"] = [skewb_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif case and st["stage"] == "f2l":
         st["custom_slots"] = []
         for alg in st["custom_algs"]:
@@ -162,7 +166,7 @@ def _key(stage: str, case_id: str) -> str:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
     if stage == "bldalg" and bld_library.exists(case_id) or stage == "fmcalg" and case_id in fmc_library.by_id():
         return key
-    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id()):
+    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id()):
         raise HTTPException(404, f"unknown case {key}")
     return key
 
@@ -280,6 +284,8 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
         return _own_two(case_id, str(alg))
     if stage == "pyra":
         return _own_pyra(case_id, str(alg))
+    if stage == "skewb":
+        return _own_skewb(case_id, str(alg))
     if stage == "bldalg":
         return _own_checked("bldalg", bld_library, case_id, str(alg))
     if stage == "fmcalg":
@@ -309,7 +315,7 @@ def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if body.get("alg") not in st["custom_algs"]:
         raise HTTPException(404, "not one of your algs")
     own = [a for a in st["custom_algs"] if a != body["alg"]]
-    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else two_cases.by_id()[case_id])
+    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else two_cases.by_id()[case_id])
     gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
     active = 0 if active == gone else active - (active > gone)
     with con:
@@ -683,6 +689,8 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
         return {"event": event, "scramble": two_mod.scramble(rng), "random_state": True}
     if event == "pyra":
         return {"event": event, "scramble": pyra_mod.scramble(rng), "random_state": True}
+    if event == "skewb":
+        return {"event": event, "scramble": skewb_mod.scramble(rng), "random_state": True}
     try:
         if event == "oll":
             r = sc.oll_scramble(case or sc.weighted_case("oll", rng), rng)
@@ -890,7 +898,7 @@ def _keep_noes(noes: list[dict]) -> None:
 def _left_off() -> list[dict]:
     """The fewest moves attempt you are in the middle of, and the session you last timed in."""
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','2x2','pyra') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','2x2','pyra','skewb') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -949,7 +957,7 @@ def _practice_days(since) -> int:
                 for r in con.execute(f"SELECT ts FROM {t} WHERE ts>=?", (since.isoformat(),))})
 
 
-OTHER = {"two": "two", "pyra": "pyra", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
+OTHER = {"two": "two", "pyra": "pyra", "skewb": "skewb", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
 
 
 @app.get("/api/events/overview")
@@ -958,7 +966,7 @@ def events_overview():
     from datetime import timedelta
     week, out = (_now() - timedelta(days=7)).isoformat(), []
     for event, stage in OTHER.items():
-        states = {"two": two_states, "pyra": pyra_states, "bld": bld_states, "fmc": fmc_states}[event]()
+        states = {"two": two_states, "pyra": pyra_states, "skewb": skewb_states, "bld": bld_states, "fmc": fmc_states}[event]()
         due = sorted((s["due"], i) for i, s in states.items() if s["due"] and s["status"] not in ("unseen", "suspended") and datetime.fromisoformat(s["due"]) <= _now())
         if due and event == "bld":                                              # another buffer has other cases
             mine = {c["id"] for c in bld_library_all()["cases"]}
@@ -1784,6 +1792,80 @@ def pyra_solve(body: dict = Body(...)):
         return {**r, "net": net, "start": start or pyra_mod.undo(f"{r['solutions'][0]} {r['tips']}"), "cases": pyra_cases.which(net),
                 "ways": pyra_tasks.ways(net)}
     except pyra_mod.Problem as e:
+        raise HTTPException(422, str(e))
+
+
+# ---------------- Skewb ----------------
+@app.get("/api/skewb/cases")
+def skewb_library():
+    """Every case of the Skewb with its algs, clue and picture."""
+    return skewb_cases.load()
+
+
+@app.get("/api/skewb/states")
+def skewb_states():
+    """What you know of the Skewb. A case that is not listed was never touched."""
+    rows = con.execute("SELECT * FROM case_state WHERE stage='skewb'").fetchall()
+    return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if r["case_id"] in skewb_cases.by_id()}
+
+
+@app.post("/api/skewb/known")
+def skewb_known(body: dict = Body(...)):
+    """Marks several cases as known. What you already know better stays as it is."""
+    return _mark_known("skewb", body, skewb_states)
+
+
+def _own_skewb(case_id: str, alg: str) -> dict:
+    moves = _skewb_moves(alg, "scdb")
+    if not skewb_mod.length(moves, "scdb") or not skewb_cases.check(case_id, moves):
+        raise HTTPException(422, "This alg does not solve the case from any angle.")
+    return _add_own("skewb", case_id, moves)
+
+
+def _skewb_moves(text, letters: str, needed: bool = True) -> str:
+    """`letters`: "wca" for a scramble, "scdb" for everything else."""
+    try:
+        moves = " ".join(skewb_mod.parse(str(text or ""), letters))
+    except ValueError:
+        raise HTTPException(422, "The app cannot read these moves. " + ("A Skewb scramble has only R, U, L and B, such as R U' L." if letters == "wca" else "Algs use R, B, L and F for the upper corners, small letters for the lower ones, S and H, and x, y, z, such as S z' H."))
+    if needed and not moves:
+        raise HTTPException(422, "Type some moves first.")
+    if len(moves.split()) > 200:
+        raise HTTPException(422, "That is too long.")
+    return moves
+
+
+@app.get("/api/skewb/drill")
+def skewb_drill(case: str):
+    try:
+        return skewb_cases.drill(case, random.Random())
+    except KeyError:
+        raise HTTPException(404, "unknown case")
+
+
+@app.get("/api/skewb/task")
+def skewb_task(kind: str):
+    """An exercise: a layer to find, or what a layer leaves."""
+    if kind not in skewb_tasks.KINDS:
+        raise HTTPException(422, "unknown exercise")
+    return skewb_tasks.make(kind, random.Random())
+
+
+@app.post("/api/skewb/task")
+def skewb_task_check(body: dict = Body(...)):
+    """Checks your layer. Without moves it shows the shortest ones."""
+    if body.get("kind") not in skewb_tasks.FIND:
+        raise HTTPException(422, "unknown exercise")
+    return skewb_tasks.check(body["kind"], _skewb_moves(body.get("scramble"), "wca"), _skewb_moves(body.get("text"), "scdb", False))
+
+
+@app.post("/api/skewb/solve")
+def skewb_solve(body: dict = Body(...)):
+    """The shortest solutions for a scramble (white on top, green in front) or for the colours of a real one."""
+    try:
+        net = {k: str(v) for k, v in dict(body["faces"]).items()} if body.get("faces") else skewb_mod.net(_skewb_moves(body.get("scramble"), "wca"))
+        return {**skewb_tasks.solve(net), "net": net, "cases": skewb_cases.which(net), "ways": skewb_tasks.ways(net)}
+    except skewb_mod.Problem as e:
         raise HTTPException(422, str(e))
 
 

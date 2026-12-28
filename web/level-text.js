@@ -58,6 +58,23 @@ export const LADDER = {
       ['One look', 'The V and the case after it, both planned.', 'Open the lesson', 'pyra', 'lesson:one'],
       ['More than one way in', 'Compare the short starts of a scramble and what each one leaves.', 'Open the solver', 'pyra', 'solver'],
       ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'pyra', 'library']], later: 'Special cases with an easy end, where the V is not even finished, are not in the app yet.' }] },
+  skewb: { name: 'Skewb', unit: 'seconds', ask: 'Your usual average', limits: [13, 9, 4.5], timer: 'skewb', levels: [
+    { goal: 'You solve the Skewb without looking anything up.', work: [['Your first solve', 'One layer without algs, and one trigger of four moves for the rest.', 'Open the lessons', 'skewb', 'lesson:pieces']] },
+    { goal: 'You finish the corners and then the centres without hesitating.', work: [
+      ['Any colour for the first layer', 'It saves a whole move on average, and most scrambles have a layer in four.', 'Open the lesson', 'skewb', 'lesson:any'],
+      ['Finding a short layer', 'Most layers can be shorter than the first one you see.', 'Practise layers', 'skewb', 'practice:layer'],
+      ['Pi and Peanut from above', 'Reading them with the layer at the bottom saves you a look.', 'Open the lesson', 'skewb', 'lesson:two']] },
+    { goal: 'One alg for the corners and one for the centres.', work: [
+      ['The centres', '14 cases instead of up to four rounds of the same trigger.', 'Open the lesson', 'skewb', 'lesson:centres'],
+      ['The triggers without stops', 'S and H come in most of your algs, so every bit of speed counts many times.', 'Practise the algs', 'skewb', 'practice:alg'],
+      ['The corners before you start', 'Knowing Pi or Peanut early takes away one pause.', 'Practise it', 'skewb', 'practice:next']] },
+    { goal: 'You solve many cases after the layer in one alg.', work: [
+      ['All at once', 'It takes a whole look away. Learn one kind of centres at a time.', 'Open your plan', 'skewb', 'plan'],
+      ['Reading a case', 'Corners first, then the front and the top centre.', 'Practise naming them', 'skewb', 'practice:name']] },
+    { goal: 'You know every case, and you see it before you start.', work: [
+      ['One look', 'The layer and the case after it, both planned.', 'Open the lesson', 'skewb', 'lesson:one'],
+      ['More than one layer', 'Compare the short layers of a scramble and what each one leaves.', 'Open the solver', 'skewb', 'solver'],
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'skewb', 'library']] }] },
   bld: { name: 'Blindfolded', unit: 'seconds', shown: 'or a number of seconds', ask: 'A usual time for a solve that worked', limits: [150, 80, 25], timer: '3bld', levels: [
     { goal: 'You solve a cube with your eyes closed, however long it takes.', work: [
       ['From one letter to a full solve', 'Tracing, memorising and solving, one after another.', 'Open the lessons', 'bld', 'course']] },

@@ -4,7 +4,7 @@ import { activeAlg, diagram } from './cases.js';
 import { keyName } from './picker.js';
 import { switchTab } from './app.js';
 
-export const EVENT = { two: { name: '2x2', tab: 'two', page: 'practice:alg', ids: 'twoIds' }, pyra: { name: 'Pyraminx', tab: 'pyra', page: 'practice:alg', ids: 'pyraIds' }, bld: { name: 'Blindfolded', tab: 'bld', page: 'algs', ids: 'bldIds' }, fmc: { name: 'Fewest moves', tab: 'fmc', page: 'practice', ids: 'fmcIds' } };
+export const EVENT = { two: { name: '2x2', tab: 'two', page: 'practice:alg', ids: 'twoIds' }, pyra: { name: 'Pyraminx', tab: 'pyra', page: 'practice:alg', ids: 'pyraIds' }, skewb: { name: 'Skewb', tab: 'skewb', page: 'practice:alg', ids: 'skewbIds' }, bld: { name: 'Blindfolded', tab: 'bld', page: 'algs', ids: 'bldIds' }, fmc: { name: 'Fewest moves', tab: 'fmc', page: 'practice', ids: 'fmcIds' } };
 const AT_ONCE = 10;
 /** The events with a library of their own, on Today: only those where something waits or is being learned. */
 export function eventsToday(list) {

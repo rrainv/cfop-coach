@@ -18,6 +18,11 @@ export const STARTS = {
     ['l3e', 'I know the five cases of the last three edges', 'They are marked as known, and the V comes next.', 'v', ['insert', 'l3e']],
     ['l4e', 'I know the last four edges (L4E)', 'All of them are marked as known, and you go on with planning.', 'look', ['insert', 'l3e', 'l4e']],
     ['top', 'I begin with the top', 'Its 15 cases are marked as known, and the V comes next.', 'v', ['turn', 'base']]] },
+  skewb: { name: 'Skewb', q: 'How far are you with the Skewb?', levels: [
+    ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'pieces', []],
+    ['trigger', 'I solve it with a layer and sledgehammers', 'You go on with short layers, then the centres in one alg.', 'any', []],
+    ['centres', 'I know an alg for every centre case', 'The corners and centres are marked as known, and all at once comes next.', 'all', ['corners', 'centres']],
+    ['all', 'I solve everything after the layer in one alg', 'All cases are marked as known, and you go on with planning.', 'look', ['corners', 'centres', 'all']]] },
   bld: { name: 'Blindfolded', q: 'How far are you with blindfolded solving?', levels: [
     ['new', 'I have never tried it', 'You start with the first lesson.', 'swap', []],
     ['trace', 'I can trace a cube, but not remember it', 'You go on with memorising.', 'words', []],
@@ -31,7 +36,7 @@ export const STARTS = {
 export const startOf = event => store.getItem(`start:${event}`) || '';
 export const averageOf = event => store.getItem(`avg:${event}`) || '';
 // the lesson that fits each level of the ladder, for people who only gave an average
-const BY_LEVEL = { two: ['cube', 'face', 'look', 'cll', 'eg'], pyra: ['pieces', 'five', 'four', 'look', 'one'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
+const BY_LEVEL = { two: ['cube', 'face', 'look', 'cll', 'eg'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
 const levelOf = event => STARTS[event].levels.find(l => l[0] === startOf(event));
 /** The lesson to go on with: the first one you have not opened, counted from where you said you are. */
 export function nextLesson(event, lessons, opened) {
@@ -43,9 +48,9 @@ export async function setStart(event, id) {
   if (l[4].length && event === 'bld') {
     const { bldData, SB } = await import('./bld-data.js'); await bldData(true);
     SB.states = await post('/api/bld/known', { ids: SB.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
-  } else if (l[4].length && event === 'pyra') {
-    const { SP } = await import('./pyra-data.js'); await SP.load();
-    SP.states = await post('/api/pyra/known', { ids: SP.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
+  } else if (l[4].length && ['pyra', 'skewb'].includes(event)) {
+    const D = event === 'pyra' ? (await import('./pyra-data.js')).SP : (await import('./skewb-data.js')).SK; await D.load();
+    D.states = await post(`/api/${event}/known`, { ids: D.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
   } else if (l[4].length) {
     const { twoData, S2 } = await import('./two-data.js'); await twoData();
     S2.states = await post('/api/two/known', { ids: S2.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
