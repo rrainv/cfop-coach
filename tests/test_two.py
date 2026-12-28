@@ -155,6 +155,16 @@ def test_the_server_answers():
 
 
 # ---------------- the lessons ----------------
+def test_the_cll_lesson_shows_two_kinds_of_the_same_shape():
+    import re
+    from pathlib import Path
+    from pipeline import two_cases
+    text = Path("web/two-text.js").read_text(encoding="utf-8")
+    part = text[text.index("{ id: 'cll'"):text.index("{ id: 'eg'")]
+    ids = [two_cases.which(two.net(x)) for x in re.findall(r'setup: "([^"]+)"', part)]
+    assert len(ids) == 2 and len(set(ids)) == 2 and all(i.startswith("cll-sune-") for i in ids)
+
+
 @needs_node
 def test_every_lesson_example_ends_where_it_says():
     g = node("const g = await import(web + '/two-text.js'); console.log(JSON.stringify(g))", None)

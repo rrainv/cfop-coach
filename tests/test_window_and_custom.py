@@ -81,11 +81,13 @@ def test_every_event_stands_apart_from_the_3x3_pages():
     import re
     page = (Path(__file__).parent.parent / "web" / "index.html").read_text(encoding="utf-8")
     nav = page[page.index('<nav id="tabs"'):page.index('<div class="grow">', page.index('<nav id="tabs"'))]
-    groups, name = {}, None
-    for title, tab in re.findall(r'<p>(.*?)</p>|data-tab="(\w+)"', nav):
-        if title: name = title; groups[name] = []
-        else: groups[name].append(tab)
-    assert groups == {"3x3": ["oll", "pll", "f2l", "cross", "session", "lessons", "timer", "plan", "learn"], "Other events": ["bld", "fmc", "two"]}
+    groups = {}
+    for event, body in re.findall(r'data-event="(\w+)">(.*?)</div></div>', nav, re.S):
+        groups[event] = [sub or tab for tab, sub in re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', body)]
+    assert groups == {"333": ["oll", "pll", "f2l", "cross", "session", "lessons", "plan", "learn"], "two": ["library", "plan", "lessons", "practice", "solver"],
+                      "bld": ["course", "memo", "train", "moves", "comm", "pairs"], "fmc": ["lessons", "attempts"]}
+    assert nav.count("data-toggle=") == len(groups)                          # every one of them folds
+    assert 'data-tab="timer"' in page[page.index('<div class="grow">', page.index('<nav id="tabs"')):]
 
 
 def test_the_desktop_build_packs_every_data_file_the_app_ships():

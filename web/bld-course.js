@@ -1,6 +1,8 @@
 // The blindfolded course: a list of lessons, each with an example you step through and exercises on short scrambles.
 import { $, esc, api, S, head } from './core.js';
 import { store } from './store.js';
+import { switchTab } from './app.js';
+import { nextLesson, mountStart } from './events.js';
 import { appear } from './motion.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
@@ -25,7 +27,7 @@ export function bldCourse(ctx, id) {
 }
 
 function list(ctx) {
-  const done = saved(), next = LESSONS.find(l => !done[l.id]);
+  const done = saved(), next = nextLesson('bld', LESSONS, i => done[i]);
   let level = '';
   const state = l => {
     const runs = done[l.id]?.runs || [];
@@ -34,8 +36,9 @@ function list(ctx) {
     if (runs.length) return `${runs.filter(Boolean).length} of your last ${runs.length} without a mistake`;
     return done[l.id] ? 'Opened' : l === next ? 'Up next' : '';
   };
-  $('#bldbody').innerHTML = `<p>From your first letter to a whole scramble in your head. The lessons use your own buffers and letters, which you can change under Setup.</p>
+  $('#bldbody').innerHTML = `<p>From your first letter to a whole scramble in your head. The lessons use your own buffers and letters, which you can change under Setup.</p><div id="bstart"></div>
     ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="n">${LESSONS.indexOf(l) + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}`;
+  mountStart($('#bstart'), 'bld', () => list(ctx));
   $('#bldbody').onclick = e => { const b = e.target.closest('[data-l]'); if (b) bldCourse(ctx, b.dataset.l); };
 }
 
@@ -127,7 +130,7 @@ function faster(ctx, box, l, table) {
   box.innerHTML = `<section class="gstep"><h2>${using ? 'You use M2 now' : 'Switch over'}</h2><p>${using ? 'Tracing, the exercises and the moves all start from the M2 buffer. You can go back at any time.' : 'This changes your edge buffer and the solving moves in the whole Blindfolded part. Your corners, letters, words and setups stay as they are, and you can go back at any time.'}</p>
     <p class="row">${using ? '<button class="ghost" id="muse">Back to Old Pochmann</button>' : '<button class="primary" id="muse">Use M2 for my edges</button>'}<button class="ghost" id="mset">Practise the setups</button></p><p class="bad" id="merr"></p></section>${using ? '<section class="gstep"><h2>Edges only, with M2</h2><div id="stry"></div></section>' : ''}`;
   $('#muse').onclick = async () => { try { await ctx.use(using ? 'op' : 'm2'); ctx.reload(l.id); } catch (e) { $('#merr').textContent = e.message; } };
-  $('#mset').onclick = () => { store.setItem('bldMoves', 'm2'); $('[data-bs=moves]').click(); };
+  $('#mset').onclick = () => { store.setItem('bldMoves', 'm2'); switchTab('bld', 'moves'); };
   if (using) mountSolve($('#stry'), { ctx, pieces: 'edges', done: ok => keep(l.id, { runs: [...(saved()[l.id]?.runs || []), ok ? 1 : 0].slice(-KEEP) }) });
 }
 
@@ -165,7 +168,7 @@ function memory(ctx, box, l) {
   box.innerHTML = `${example ? `<section class="gstep"><h2>An example</h2><div class="rscenes">${scenes.map((s, i) => `<div class="panel"><div class="memo"><div class="mline">${example.slice(2 * i, 2 * i + 2).map(([p, w]) => `<span class="p">${p}<small>${w}</small></span>`).join('')}</div></div><p>${esc(s)}</p></div>`).join('')}</div><p>${esc(after)}</p></section>` : ''}
     <section class="gstep"><h2>Your turn</h2>${tail ? `<p>${esc(tail)}</p>` : ''}<div id="rtry"></div>${example ? '<p class="row"><button class="ghost" id="rdrill">Practise your words for single pairs</button></p>' : ''}</section>`;
   const done = clean => keep(l.id, { runs: [...(saved()[l.id]?.runs || []), clean ? 1 : 0].slice(-KEEP) });
-  if (example) $('#rdrill').onclick = () => { store.setItem('bldPairs', 'drill'); $('[data-bs=pairs]').click(); };
+  if (example) $('#rdrill').onclick = () => { store.setItem('bldPairs', 'drill'); switchTab('bld', 'pairs'); };
   if (l.show === 'blind') mountBlind($('#rtry'), { ctx, done }); else mountRecall($('#rtry'), { sizes: l.sizes, key: 'bldSize:' + l.id, done });
 }
 

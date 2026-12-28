@@ -38,7 +38,7 @@ html.desktop{--titlebar:34px}
 #tabs i{font-style:normal;font-size:12px;color:var(--muted)}
 #nav-mark{position:absolute;left:10px;right:10px;top:0;height:0;border-radius:6px;background:var(--raised);transition:transform .14s var(--ease),height .14s var(--ease)}
 .grow{flex:1}
-#main,.modal-box{scrollbar-width:thin;scrollbar-color:var(--hover) transparent}
+#main,.modal-box,#tabs{scrollbar-width:thin;scrollbar-color:var(--hover) transparent}
 #main{overflow-y:auto;scrollbar-gutter:stable}
 #view{padding:24px 28px 56px;max-width:1500px;margin:0 auto}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
@@ -463,3 +463,11 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .twomodes{margin:0 0 16px}.twoans{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.twoans .isit{border-color:var(--ok)}.twoans .isnot{border-color:var(--bad)}.twoans button{border:1px solid transparent}
 .twoout,.twoown{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;margin:14px 0}.twoown .at{stroke:var(--fg);stroke-width:1.4}.drill .player{justify-content:center}
 @media (max-width:560px){.twocase{grid-template-columns:1fr}}
+#tabs .event{display:grid;gap:2px}#tabs .evbody{display:none}#tabs .event.open .evbody{display:grid;gap:2px;margin-bottom:8px}#tabs .evbody button{padding-left:22px}#tabs .evhead{color:var(--fg);font-weight:600}#tabs .evhead::after{content:"";width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .14s var(--ease)}#tabs .event.open .evhead::after{transform:rotate(45deg)}
+.tset{margin:30px 0 0}.tset .muted{font-size:13px;font-weight:400;margin-left:8px}#tlist .group-head{margin-top:16px}#tlist .group-head h3{margin:0}
+.twins{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.twin{display:flex;gap:12px;align-items:center;text-align:left;padding:8px 12px;background:var(--surface)}.twin span{display:grid;gap:2px}.twin span span{font-size:12px;font-weight:400;white-space:normal}.twin svg{flex:none}
+.tstage{border-top:1px solid var(--line);padding:12px 0}.tstage summary{display:flex;gap:12px;align-items:baseline;cursor:pointer}.tstage summary .muted{font-size:13px}.trow{display:grid;grid-template-columns:48px 130px minmax(0,1fr) 116px;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);margin-top:4px;padding:6px 12px}.trow .body{font-weight:400}.trow.done{opacity:.6}.trow .muted{font-size:12px}.trow .dot{display:inline-block;margin-right:7px}.trow .body .alg{white-space:normal}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}.kinds button{display:grid;gap:4px;justify-items:center;border:1px solid transparent}.kinds .isit{border-color:var(--ok);opacity:1}.kinds .isnot{border-color:var(--bad);opacity:1}
+.named{margin:18px 0}.named svg{flex:none}.named>div{flex:1}.startat{margin:0 0 14px}.startat summary{cursor:pointer}
+@media (max-width:760px){.trow{grid-template-columns:44px minmax(0,1fr) auto}.trow .body{grid-column:1/-1;grid-row:2}#tset{flex-wrap:wrap}#tset button{white-space:nowrap}.chunk.hit{white-space:normal;box-decoration-break:clone;-webkit-box-decoration-break:clone}}
+.evq{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}@media (max-width:560px){.evq{grid-template-columns:1fr}}

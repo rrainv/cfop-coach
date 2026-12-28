@@ -17,21 +17,37 @@
 <div id="app">
   <nav id="tabs" aria-label="Sections">
     <span id="nav-mark" aria-hidden="true"></span>
-    <p>3x3</p>
-    <button data-tab="oll">OLL <i id="n-oll"></i></button>
-    <button data-tab="pll">PLL <i id="n-pll"></i></button>
-    <button data-tab="f2l">F2L <i id="n-f2l"></i></button>
-    <button data-tab="cross">Cross</button>
-    <button data-tab="session">Today</button>
-    <button data-tab="lessons">Lessons</button>
-    <button data-tab="timer">Timer</button>
-    <button data-tab="plan">Study plan</button>
-    <button data-tab="learn">Learn</button>
-    <p>Other events</p>
-    <button data-tab="bld">Blindfolded</button>
-    <button data-tab="fmc">Fewest moves</button>
-    <button data-tab="two">2x2</button>
+    <div class="event" data-event="333"><button class="evhead" data-toggle="333" aria-expanded="false"><span>3x3</span></button><div class="evbody">
+      <button data-tab="oll">OLL <i id="n-oll"></i></button>
+      <button data-tab="pll">PLL <i id="n-pll"></i></button>
+      <button data-tab="f2l">F2L <i id="n-f2l"></i></button>
+      <button data-tab="cross">Cross</button>
+      <button data-tab="session">Today</button>
+      <button data-tab="lessons">Lessons</button>
+      <button data-tab="plan">Study plan</button>
+      <button data-tab="learn">Learn</button>
+    </div></div>
+    <div class="event" data-event="two"><button class="evhead" data-toggle="two" aria-expanded="false"><span>2x2</span></button><div class="evbody">
+      <button data-tab="two" data-sub="library">Library</button>
+      <button data-tab="two" data-sub="plan">Study plan</button>
+      <button data-tab="two" data-sub="lessons">Lessons</button>
+      <button data-tab="two" data-sub="practice">Practice</button>
+      <button data-tab="two" data-sub="solver">Solver</button>
+    </div></div>
+    <div class="event" data-event="bld"><button class="evhead" data-toggle="bld" aria-expanded="false"><span>Blindfolded</span></button><div class="evbody">
+      <button data-tab="bld" data-sub="course">Lessons</button>
+      <button data-tab="bld" data-sub="memo">Memo</button>
+      <button data-tab="bld" data-sub="train">Practice</button>
+      <button data-tab="bld" data-sub="moves">Moves</button>
+      <button data-tab="bld" data-sub="comm">Commutators</button>
+      <button data-tab="bld" data-sub="pairs">Letter pairs</button>
+    </div></div>
+    <div class="event" data-event="fmc"><button class="evhead" data-toggle="fmc" aria-expanded="false"><span>Fewest moves</span></button><div class="evbody">
+      <button data-tab="fmc" data-sub="lessons">Lessons</button>
+      <button data-tab="fmc" data-sub="attempts">Attempts</button>
+    </div></div>
     <div class="grow"></div>
+    <button data-tab="timer">Timer</button>
     <button data-tab="stats">Statistics</button>
     <button data-tab="settings">Settings</button>
     <button id="help" title="Keyboard help (?)">Shortcuts</button>

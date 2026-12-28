@@ -93,7 +93,7 @@ export async function renderToday() {
   draw(sug);
   $('#totimer').onclick = () => switchTab('timer', '3x3'); $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
   $('#view').querySelectorAll('[data-left]').forEach(b => b.onclick = () => {
-    const l = sug.left[+b.dataset.left]; if (l.type === 'fmc') return switchTab('fmc');
+    const l = sug.left[+b.dataset.left]; if (l.type === 'fmc') return switchTab('fmc', 'attempts');
     S.timerSession = { ...S.timerSession, [l.event]: l.session }; switchTab('timer', l.event);
   });
   $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };

@@ -71,5 +71,26 @@ export const LESSONS = [
       { t: 'The side', p: 'Three moves and one side is done. It is on the right, so the whole cube is turned afterwards.', setup: upTo(0), alg: `${SOLVE.steps[0]} ${SOLVE.steps[1]}`, ends: 'side' },
       { t: 'The top', p: 'An Anti-Sune, after one turn of the top.', setup: upTo(2), alg: SOLVE.steps[2], ends: 'top' },
       { t: 'Both layers', p: 'Opposite colours everywhere, so no bar at all. Three moves, and a last turn of the top.', setup: upTo(3), alg: SOLVE.steps[3], ends: 'solved' }],
-    tail: 'After Ortega come methods that solve the whole last layer in one alg, such as CLL with about 40 cases. The app does not teach those yet.' },
+    tail: 'This is a good place to stay for a while. When the 12 cases come without thinking, the next step is a method with one alg instead of two.' },
+
+  { id: 'cll', level: 'One alg after the first step', title: 'CLL', about: 'Solve the first layer, then everything else with one alg.', text: [
+    'Ortega needs two algs after the first side. CLL needs one. The price is that the first layer has to be right, with its neighbours matching, and that there are 40 cases.',
+    'You know the first half of every case already. There are the same seven shapes on top, and each of them comes in six kinds, or four for the H. Look at the shape first. Then compare a few colours to see which kind it is.',
+    'The library shows every shape from one fixed side, and says what only this one has. Learn a shape as a group, so that you see its six kinds next to each other.',
+    'You can mix. When you know the case, use its alg. When you do not, do the top and then both layers, as before.'],
+    cases: [
+      { t: 'A Sune that solves everything', p: 'One of the six Sunes. The alg you know finishes the whole cube.', setup: "R U2 R' U' R U' R'", alg: "R U R' U R U2 R'", ends: 'solved' },
+      { t: 'The same shape, another kind', p: 'The yellow stickers look the same, but the colours next to them do not. With the plain Sune, two corners would stay wrong. This alg finishes it.', setup: "R' F R F' R U R'", alg: "R U' R' F R' F' R", ends: 'solved' }],
+    link: ['library:cll', 'Open the 40 cases'] },
+  { id: 'eg', level: 'One alg after the first step', title: 'EG-1 and EG-2', about: 'One alg, even when the first side has the wrong neighbours.', text: [
+    'EG is CLL for any first side. The side only has to be one colour, as in Ortega, and one alg solves the rest.',
+    'It depends on the layer of that side. When its neighbours match, it is CLL. With a single bar it is EG-1, and with no bar it is EG-2. Each set has 40 cases.',
+    'The tops are the same 40 in all three sets, so you never have to learn to see them again. Every case in the library shows you the two others with the same top.',
+    'For EG-1, look where the bar is before you start. The library shows it in the picture and says it in words.'],
+    link: ['library:eg1', 'Open EG-1'], tail: 'Learn EG-1 before EG-2. After a random first side, a single bar is four times as common as no bar.' },
+  { id: 'onelook', level: 'One alg after the first step', title: 'The whole solve in one look', about: 'Choose the first side by what comes after it.', text: [
+    'The fastest solvers plan the first side and also see the case that follows, all before the timer starts. Then the solve is one long alg.',
+    'Get there in steps. First plan the side so well that you can do it with your eyes closed. Then follow one of the corners that end up on top. Then two of them, and work out the shape.',
+    'Most scrambles have several short first sides. With time to look, compare two and take the one that leaves a case you like.'],
+    link: ['solver', 'See the short sides of a scramble, and the case each one leaves'] },
 ];

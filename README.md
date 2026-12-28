@@ -12,7 +12,8 @@ simulator before it reaches the dataset* (938 algs, 0 unverified, no leading `y`
 - **Solver:** the shortest cross, and the shortest cross plus a first pair, for your own scramble.
 - **Blindfolded:** 16 lessons in your own letters, from tracing and memorising to edges only, corners only, full solves and M2; a finder that names the letter where a failed solve went wrong; memo and recall practice, flips and twists, Old Pochmann and M2 move lists with your own setups, a letter-pair word grid and a commutator finder.
 - **Fewest moves:** nine lessons from the rules to domino reduction, attempts with or without the hour, a draft the app follows line by line on both the normal and the inverse scramble, an insertion finder, and what else the scramble had.
-- **2x2:** nine lessons from the first solve to Ortega, its 12 cases, practice for reading and doing them, and a solver that knows the shortest solution of all 3,674,160 positions, for a scramble or your own cube.
+- **2x2:** a library of all 132 cases of Ortega, CLL, EG-1 and EG-2 with 573 checked algs, the shortest one for every case, and what tells each case apart. A study plan and twelve lessons from the first solve to EG, practice, and a solver that knows the shortest solution of all 3,674,160 positions and names the case on your cube.
+- **Every event has its own group in the menu** that folds open and shut, and the first questions decide where you start in each one.
 - **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits, optional times per step (cross, F2L or every pair, OLL, PLL).
 - **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill, and a commutator finder for corner and edge 3-cycles.
 - **Scrambles:** case-targeted (OLL/PLL/F2L/last layer) and random-state 3x3 (Kociemba two-phase).

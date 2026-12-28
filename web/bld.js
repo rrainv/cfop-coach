@@ -5,7 +5,7 @@ import { ask } from './dialog.js';
 import { mountTools } from './tools.js';
 import { $, esc, api, put, post, S, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
 import { label } from './browse.js';
-import { switchTab } from './app.js';
+import { switchTab, markTab } from './app.js';
 import { bldTrain } from './bld-trace.js';
 import { bldCourse } from './bld-course.js';
 import { showMemo, forgetWords } from './bld-suggest.js';
@@ -47,14 +47,15 @@ function contextOf(ms) {
     method: held ? ['op', 'm2'].find(uses) : undefined, speffz: scheme.corner === ALPHA && scheme.edge === ALPHA };
 }
 export const bldContext = async () => contextOf(await api('/api/bld/methods'));
+const BLD_PAGES = { course: 'lessons', memo: 'memo', train: 'practice', moves: 'moves', comm: 'commutators', pairs: 'letter pairs' };
 export async function renderBld(sub = S.bldSub || 'course', id) {
-  S.bldSub = sub; cancelTimers(); forgetWords(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
+  S.bldSub = S.sub = sub; if (S.tab === 'bld') markTab('bld'); cancelTimers(); forgetWords(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
   const ms = await api('/api/bld/methods'), cfg = ms.setup;
   if (gen !== S.gen) return;
   const L = (kind, k) => k === 'corner' ? cfg.bld_corner_scheme : cfg.bld_edge_scheme;
   const user = (kind, speffz) => L(null, kind)[ALPHA.indexOf(speffz)];
   const opts = kind => [...L(null, kind)].map((u, i) => `<option value="${u}" ${u === cfg[kind === 'corner' ? 'bld_corner_buffer' : 'bld_edge_buffer'] ? 'selected' : ''}>${u}: ${esc(ms.names[kind][ALPHA[i]])}</option>`).join('');
-  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['course', 'Lessons'], ['memo', 'Memo'], ['train', 'Practice'], ['moves', 'Moves'], ['comm', 'Commutators'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
+  $('#view').innerHTML = `<div class="page">${head('Blindfolded: ' + BLD_PAGES[sub])}
     <details class="panel" id="bsetup" style="margin-bottom:16px"><summary><b>Setup</b> <span class="muted">corners buffer ${esc(cfg.bld_corner_buffer)} · edges buffer ${esc(cfg.bld_edge_buffer)} · ${COLS[cfg.bld_top]} top / ${COLS[cfg.bld_front]} front</span></summary>
       <div class="row" style="margin-top:8px"><span class="muted">Presets:</span>${Object.entries(ms.methods).map(([k, v]) => `<button data-preset="${k}">${esc(v.name)}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><label>Corner buffer <select id="bcb">${opts('corner')}</select></label><label>Edge buffer <select id="beb">${opts('edge')}</select></label>
@@ -65,7 +66,6 @@ export async function renderBld(sub = S.bldSub || 'course', id) {
         <button id="bsave">Save lettering</button><button id="breset">Reset to Speffz</button></div><div id="bmsg" class="muted"></div></details>
     <div id="bldbody"></div></div>`;
   const save = async obj => { try { await put('/api/settings', obj); renderBld(sub); } catch (e) { $('#bmsg').textContent = '✗ ' + e.message; $('#bsetup').open = true; } };
-  document.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => b.dataset.bs === 'timer' ? switchTab('timer', '3bld') : renderBld(b.dataset.bs));
   document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { const m = ms.methods[b.dataset.preset]; save({ bld_corner_buffer: user('corner', m.corner), bld_edge_buffer: user('edge', m.edge), bld_method: b.dataset.preset }); });
   $('#bcb').onchange = e => save({ bld_corner_buffer: e.target.value, bld_method: 'custom' }); $('#beb').onchange = e => save({ bld_edge_buffer: e.target.value, bld_method: 'custom' });
   $('#btop').onchange = e => save({ bld_top: e.target.value }); $('#bfront').onchange = e => save({ bld_front: e.target.value });

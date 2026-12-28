@@ -15,12 +15,12 @@ import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
 import { renderLookalikes } from './lookalikes.js';
 import { renderBld } from './bld.js';
 import { renderFmc } from './fmc.js';
-import { renderTwo } from './two.js';
+import { renderTwo, twoSub } from './two.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
 
 // ---------- keyboard help ----------
 function showHelp() {
-  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header><table class="table">${[['/', 'search the cases'], ['Ctrl + 1 to 9, 0', 'jump to a section'], ['← →', 'previous or next case in an open case'], ['Esc', 'close a panel, or leave practice'], ['Space', 'in a drill: you know the case, then you are done. On the timer: hold, release to start, press to stop. With Steps on, press after each step'], ['1 to 4, or A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open the selected case'], ['?', 'this list']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
+  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header><table class="table">${[['/', 'search the cases'], ['Ctrl + 1 to 9, 0', 'jump to an open section of the menu'], ['← →', 'previous or next case in an open case'], ['Esc', 'close a panel, or leave practice'], ['Space', 'in a drill: you know the case, then you are done. On the timer: hold, release to start, press to stop. With Steps on, press after each step'], ['1 to 4, or A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open the selected case'], ['?', 'this list']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
     <p class="muted">Click a case to open it. Its status, flag, copy and drill buttons work without opening it. Rest the pointer on a case or trigger name for a preview.</p>`;
   showModal();
 }
@@ -38,13 +38,24 @@ onConnection(ok => {
 addEventListener('unhandledrejection', e => { if (connected() && e.reason?.name !== 'AbortError') toast(`That did not work: ${e.reason?.message || 'unknown error'}`); });
 
 // ---------- chrome ----------
-function markTab(name) {
+// Each event is a group in the menu that opens and closes. The one you are in opens by itself.
+const openEvents = () => (store.getItem('navOpen') ?? '333').split(',').filter(Boolean);
+function foldEvents() {
+  const open = openEvents();
+  document.querySelectorAll('#tabs .event').forEach(g => { const is = open.includes(g.dataset.event); g.classList.toggle('open', is); g.querySelector('.evhead').setAttribute('aria-expanded', String(is)); });
+}
+const toggleEvent = (id, to) => { const open = openEvents().filter(x => x !== id); store.setItem('navOpen', (to ? [...open, id] : open).join(',')); foldEvents(); markTab(S.tab); };
+export function markTab(name, sub = S.sub) {
   if (name === 'lookalikes') name = S.lookStage || 'oll';
   let on = null;
-  document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const hit = b.dataset.tab === name; b.classList.toggle('on', hit); if (hit) on = b; });
+  document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const hit = b.dataset.tab === name && (!b.dataset.sub || b.dataset.sub === sub); b.classList.toggle('on', hit); if (hit) on = b; });
+  const group = on?.closest('.event');
+  document.querySelectorAll('#tabs .evhead').forEach(h => h.classList.toggle('on', h.parentElement === group && !group.classList.contains('open')));
+  if (group && !group.classList.contains('open')) on = group.querySelector('.evhead');
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), fmc: arg => renderFmc(arg), two: arg => renderTwo(arg), plan: () => renderPlan(), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), two: arg => renderTwo(arg), plan: () => renderPlan(), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const SUBS = { two: twoSub, bld: arg => arg || S.bldSub || 'course', fmc: arg => /^(attempt|result)/.test(arg || '') ? 'attempts' : 'lessons' };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;
@@ -53,14 +64,18 @@ export function switchTab(tab, arg) {
   const keep = remembered[tab] || {};
   S.q = keep.q || ''; S.group = keep.group || ''; S.status = keep.status || '';
   if (tab === 'lookalikes' && arg) S.lookStage = arg;
-  markTab(tab === 'timer' ? { '3bld': 'bld', '2x2': 'two' }[arg] || tab : tab); markSeen(tab);
+  S.sub = SUBS[tab]?.(arg); const group = document.querySelector(`#tabs button[data-tab="${tab}"]`)?.closest('.event');
+  if (group && !group.classList.contains('open')) toggleEvent(group.dataset.event, true);
+  markTab(tab); markSeen(tab);
   const done = (PAGES[tab] || renderBrowse)(arg);
   missed = null; Promise.resolve(done).catch(e => { if (connected()) throw e; missed = [tab, arg]; });
   main.scrollTop = again || PAGES[tab] ? 0 : keep.scroll || 0;
   return done;
 }
 addEventListener('resize', () => markTab(S.tab));
-$('#tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) enter($('#view'), () => switchTab(b.dataset.tab)); else switchTab(b.dataset.tab); };
+$('#tabs').onclick = e => {
+  const fold = e.target.closest('[data-toggle]'); if (fold) { if (e.detail) fold.blur(); return toggleEvent(fold.dataset.toggle, !openEvents().includes(fold.dataset.toggle)); }
+  const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) enter($('#view'), () => switchTab(b.dataset.tab, b.dataset.sub)); else switchTab(b.dataset.tab, b.dataset.sub); };
 $('#help').onclick = e => { if (e.detail) e.currentTarget.blur(); showHelp(); };
 // window buttons exist only in the desktop shell
 function initWindowChrome() {
@@ -75,14 +90,15 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   const typing = e.target.matches?.('input,select,textarea');
   if (!modal.hidden && !typing && box.querySelector('#mnext') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepCase(e.key === 'ArrowLeft' ? -1 : 1); }
+  else if (!modal.hidden && !typing && box.querySelector('[data-step]') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); box.querySelector(`[data-step="${e.key === 'ArrowLeft' ? -1 : 1}"]`).click(); }
   else if (!modal.hidden && !typing && box.querySelector('.cmpc') && ['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(e.key)) {
     const tiles = [...box.querySelectorAll('.cmpc')], i = tiles.indexOf(document.activeElement);
     if (e.key.startsWith('Arrow')) { e.preventDefault(); tiles[i < 0 ? 0 : (i + (e.key === 'ArrowLeft' ? -1 : 1) + tiles.length) % tiles.length].focus(); }
     else if (i >= 0) { e.preventDefault(); tiles[i].click(); }
   }
   else if ((e.ctrlKey || e.metaKey) && /^[0-9]$/.test(e.key)) {
-    e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden)[(+e.key || 10) - 1];
-    if (b && S.data) { if (!modal.hidden) closeModal(); enter($('#view'), () => switchTab(b.dataset.tab)); }
+    e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden && !x.closest('.event:not(.open)'))[(+e.key || 10) - 1];
+    if (b && S.data) { if (!modal.hidden) closeModal(); enter($('#view'), () => switchTab(b.dataset.tab, b.dataset.sub)); }
   }
   else if (e.key === 'Escape' && !e.defaultPrevented && !modal.hidden) closeModal();
   else if (e.key === '/' && !typing && modal.hidden) { e.preventDefault(); $('#q')?.focus(); }
@@ -97,7 +113,7 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);
-  window.__S = S; applySimple();
+  window.__S = S; foldEvents(); applySimple();
   if ((await api('/api/welcome')).needed) { startDots(); renderWelcome(); } else switchTab('oll');
   initWindowChrome(); autoUpdate();
 })();
