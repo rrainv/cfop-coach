@@ -430,3 +430,12 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .taside{margin-top:14px}.taside summary{cursor:pointer;color:var(--muted);margin-bottom:8px}.today>h3{margin-top:30px}.tend{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}.tend label{margin-left:18px;white-space:nowrap}
 @media(max-width:820px){.tgrid,.tcard.lead{grid-template-columns:minmax(0,1fr)}.tend label{display:block;margin:8px 0 0;white-space:normal}}
 @media(max-width:560px){.today .skills{display:block;overflow-x:auto}.today .session-item{flex-wrap:wrap}}
+/* blindfolded course */
+.nlet{font:700 5px var(--mono);text-anchor:middle;fill:#111}.nlet.light{fill:#fff}
+.nring{fill:none;stroke:#111;stroke-width:1.2}.nring.halo{stroke:#fff;stroke-width:2.4}.nring.to{stroke-dasharray:1.7 1.2}
+.bnet svg{max-width:100%;height:auto}.bletter{width:3em;text-align:center;text-transform:uppercase}
+.bcourse .gstep .seg{margin-bottom:12px}.btrace .panel{margin-top:14px}.btrace [data-say]{min-height:3em}
+.bwalk{display:grid;grid-template-columns:330px minmax(0,1fr);gap:28px;align-items:center;margin:8px 0 14px}.bwalk [data-say]{min-height:6em}.bwalk [data-memo]{margin-bottom:14px}.btrace p,.bcourse .center p{margin-inline:auto}
+@media(max-width:900px){.bwalk{grid-template-columns:minmax(0,1fr)}}
+[data-theme=light] .ncell{stroke:rgba(0,0,0,.35);stroke-width:.3}
+@media(max-width:760px){.head .seg{flex-wrap:wrap}}

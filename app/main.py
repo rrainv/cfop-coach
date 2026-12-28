@@ -19,7 +19,7 @@ from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
-from pipeline import bld_moves
+from pipeline import bld_course, bld_moves
 from pipeline import fmc as fmc_mod
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
@@ -1312,7 +1312,7 @@ def _pairs_of(letters: list[str]) -> list[str]:
 @app.get("/api/bld/methods")
 def bld_methods():
     cfg = _settings()
-    return {"current": cfg["bld_method"], "methods": bld_mod.PRESETS, "names": bld_mod.piece_names(),
+    return {"current": cfg["bld_method"], "methods": bld_mod.PRESETS, "names": bld_mod.piece_names(), "cells": bld_course.cells(),
             "setup": {k: cfg[k] for k in ("bld_corner_buffer", "bld_edge_buffer", "bld_corner_scheme", "bld_edge_scheme", "bld_top", "bld_front")}}
 
 
@@ -1678,7 +1678,36 @@ def bld_trace(body: dict = Body(...)):
     given = [x for x in _letters(str(body.get("letters", ""))) if x in mine]
     cube = bld_mod.bld_cube(_moves_only(str(body.get("scramble", ""))), cfg["top"], cfg["front"])
     r = bld_mod.trace(cube, kind, [scheme.to_speffz(kind, x) for x in given], cfg["buffers"], cfg["top"], cfg["front"])
-    return {**r, "next": sorted(scheme.to_user(kind, r["next"])), "given": given}
+    right = [scheme.to_speffz(kind, x) for x in given[:r["wrong"]]]
+    out = {**r, "next": sorted(scheme.to_user(kind, r["next"])), "given": given,
+           "turned": [scheme.to_user(kind, g) for g in bld_course.turned(cube, kind, cfg["buffers"], cfg["top"], cfg["front"], right)]}
+    if r["state"] == "follow":             # you read the next letter off the last place you wrote down
+        out["look"] = bld_course.look_at(cube, kind, right[-1] if right else cfg["buffers"][kind])
+        out["look"]["look"] = scheme.to_user(kind, [out["look"]["look"]])[0]
+    return out
+
+
+@app.get("/api/bld/exercise")
+def bld_exercise(task: str):
+    """A cube with exactly what one lesson of the course is about, and the reason for every letter of its memo."""
+    import random
+    from pipeline import randstate
+    if task not in bld_course.TASKS:
+        raise HTTPException(422, "no such exercise")
+    cfg, kind = _bld_cfg(), task.split("-")[0]
+    hold = (cfg["top"], cfg["front"])
+    if randstate.ready():
+        cube = bld_course.build(task, cfg["buffers"], *hold, random.Random())
+        scr = randstate.scramble_for(bld_course.facelets(cube))
+    else:
+        try:
+            scr = conditioned(bld_course.conditions(task), *hold, cfg["buffers"])["scramble"]
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        cube = bld_mod.bld_cube(scr, *hold)
+    mine = lambda x: x and cfg["scheme"].to_user(kind, [x])[0]
+    steps = [{**s, "letter": mine(s["letter"]), "look": mine(s["look"])} for s in bld_course.walk(cube, kind, cfg["buffers"], *hold)]
+    return {"kind": kind, "scramble": scr, "net": cube.net(), "walk": steps}
 
 
 @app.get("/api/bld/pairs/due")

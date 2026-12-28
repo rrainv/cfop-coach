@@ -7,6 +7,7 @@ import { $, esc, api, put, post, S, startTimer, cancelTimers, onViewKey, head, t
 import { label } from './browse.js';
 import { switchTab } from './app.js';
 import { bldTrain } from './bld-trace.js';
+import { bldCourse } from './bld-course.js';
 import { bldWords } from './bld-words.js';
 
 // ---------- BLD scramble conditions (csTimer-style: constrain parity, targets, cycle breaks, flips, twists) ----------
@@ -30,25 +31,25 @@ export function mountConditions(root, apply) {
 }
 
 // ---------- BLD (3BLD memo trainer, letter-pair drill) ----------
-const fmtPairs = (cycles, kind) => cycles.map(c => c.length ? c.join('').replace(/(..)/g, '$1 ').trim() : '').filter(Boolean).join('  |  ') || '— (all solved)';
+const fmtPairs = (cycles, kind) => cycles.map(c => c.length ? c.join('').replace(/(..)/g, '$1 ').trim() : '').filter(Boolean).join('  |  ') || 'all solved';
 // a twist or flip away from the buffer is solved by two more letters: shoot into the piece, then where that sticker belongs
 const fixText = (pieces, fixes) => !pieces.length ? 'none' : fixes.length ? 'shoot ' + fixes.map(f => f.join('')).join(', ') : 'only the buffer';
 const pairChip = (p, words) => `<span class="p">${p}${words[p] ? `<small>${esc(words[p])}</small>` : ''}</span>`;
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWX', COLS = { W: 'White', Y: 'Yellow', G: 'Green', B: 'Blue', R: 'Red', O: 'Orange' };
-export async function renderBld(sub = S.bldSub || 'memo') {
+export async function renderBld(sub = S.bldSub || 'course') {
   S.bldSub = sub; cancelTimers(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
   const ms = await api('/api/bld/methods'), cfg = ms.setup;
   if (gen !== S.gen) return;
   const L = (kind, k) => k === 'corner' ? cfg.bld_corner_scheme : cfg.bld_edge_scheme;
   const user = (kind, speffz) => L(null, kind)[ALPHA.indexOf(speffz)];
-  const opts = kind => [...L(null, kind)].map((u, i) => `<option value="${u}" ${u === cfg[kind === 'corner' ? 'bld_corner_buffer' : 'bld_edge_buffer'] ? 'selected' : ''}>${u} — ${esc(ms.names[kind][ALPHA[i]])}</option>`).join('');
-  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['memo', 'Memo'], ['train', 'Practice'], ['moves', 'Moves'], ['comm', 'Commutators'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
+  const opts = kind => [...L(null, kind)].map((u, i) => `<option value="${u}" ${u === cfg[kind === 'corner' ? 'bld_corner_buffer' : 'bld_edge_buffer'] ? 'selected' : ''}>${u}: ${esc(ms.names[kind][ALPHA[i]])}</option>`).join('');
+  $('#view').innerHTML = `<div class="page">${head('Blindfolded', `<div class="seg">${[['course', 'Lessons'], ['memo', 'Memo'], ['train', 'Practice'], ['moves', 'Moves'], ['comm', 'Commutators'], ['pairs', 'Letter pairs'], ['timer', 'Timer']].map(([k, l]) => `<button class="${k === sub ? 'on' : ''}" data-bs="${k}">${l}</button>`).join('')}</div>`)}
     <details class="panel" id="bsetup" style="margin-bottom:16px"><summary><b>Setup</b> <span class="muted">corners buffer ${esc(cfg.bld_corner_buffer)} · edges buffer ${esc(cfg.bld_edge_buffer)} · ${COLS[cfg.bld_top]} top / ${COLS[cfg.bld_front]} front</span></summary>
       <div class="row" style="margin-top:8px"><span class="muted">Presets:</span>${Object.entries(ms.methods).map(([k, v]) => `<button data-preset="${k}">${esc(v.name)}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><label>Corner buffer <select id="bcb">${opts('corner')}</select></label><label>Edge buffer <select id="beb">${opts('edge')}</select></label>
         <label>Top <select id="btop">${Object.entries(COLS).map(([k, v]) => `<option value="${k}" ${k === cfg.bld_top ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>Front <select id="bfront">${Object.entries(COLS).map(([k, v]) => `<option value="${k}" ${k === cfg.bld_front ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
-      <div style="margin-top:8px" class="muted">Your lettering: type the letter you use for each Speffz position (A…X in order, 24 different letters from A–Z).</div>
+      <div style="margin-top:8px" class="muted">Your lettering: type the letter you use for each Speffz position (A…X in order, 24 different letters from A to Z).</div>
       <div class="row" style="margin-top:4px"><label>Corners <input id="bcs" class="alg" style="width:15em" maxlength="24" value="${esc(cfg.bld_corner_scheme)}"></label><label>Edges <input id="bes" class="alg" style="width:15em" maxlength="24" value="${esc(cfg.bld_edge_scheme)}"></label>
         <button id="bsave">Save lettering</button><button id="breset">Reset to Speffz</button></div><div id="bmsg" class="muted"></div></details>
     <div id="bldbody"></div></div>`;
@@ -57,11 +58,17 @@ export async function renderBld(sub = S.bldSub || 'memo') {
   document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { const m = ms.methods[b.dataset.preset]; save({ bld_corner_buffer: user('corner', m.corner), bld_edge_buffer: user('edge', m.edge), bld_method: b.dataset.preset }); });
   $('#bcb').onchange = e => save({ bld_corner_buffer: e.target.value, bld_method: 'custom' }); $('#beb').onchange = e => save({ bld_edge_buffer: e.target.value, bld_method: 'custom' });
   $('#btop').onchange = e => save({ bld_top: e.target.value }); $('#bfront').onchange = e => save({ bld_front: e.target.value });
-  $('#bsave').onclick = () => { const c = $('#bcs').value.toUpperCase(), ed = $('#bes').value.toUpperCase(); if (new Set(c).size !== 24 || new Set(ed).size !== 24 || /[^A-Z]/.test(c + ed)) { $('#bmsg').textContent = '✗ each scheme needs exactly 24 different letters A–Z'; return; }
+  $('#bsave').onclick = () => { const c = $('#bcs').value.toUpperCase(), ed = $('#bes').value.toUpperCase(); if (new Set(c).size !== 24 || new Set(ed).size !== 24 || /[^A-Z]/.test(c + ed)) { $('#bmsg').textContent = '✗ each scheme needs exactly 24 different letters A to Z'; return; }
     const ci = cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer), ei = cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer);   // keep the same physical buffers
     save({ bld_corner_scheme: c, bld_edge_scheme: ed, bld_corner_buffer: c[ci], bld_edge_buffer: ed[ei] }); };
   $('#breset').onclick = () => save({ bld_corner_scheme: ALPHA, bld_edge_scheme: ALPHA, bld_corner_buffer: ALPHA[cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer)], bld_edge_buffer: ALPHA[cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer)] });
-  if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
+  // the learner's own setup, for the lessons and the tracing exercises
+  const scheme = { corner: cfg.bld_corner_scheme, edge: cfg.bld_edge_scheme }, buffer = { corner: cfg.bld_corner_buffer, edge: cfg.bld_edge_buffer };
+  const plain = (kind, u) => ALPHA[scheme[kind].indexOf(u)], names = (kind, u) => ms.names[kind][plain(kind, u)];
+  const held = cfg.bld_top === 'W' && cfg.bld_front === 'G', uses = m => plain('corner', buffer.corner) === ms.methods[m].corner && plain('edge', buffer.edge) === ms.methods[m].edge;
+  const ctx = { scheme, buffer, names, place: (kind, u) => names(kind, u).split(' ')[0], cell: (kind, u) => ms.cells[kind][plain(kind, u)], top: cfg.bld_top, front: cfg.bld_front,
+    method: held ? ['op', 'm2'].find(uses) : undefined, speffz: scheme.corner === ALPHA && scheme.edge === ALPHA };
+  if (sub === 'course') bldCourse(ctx); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
 }
 // letter pairs: drill the ones that are due, or write and import words for any pair
 function bldPairTabs(view = store.getItem('bldPairs') || 'drill') {
@@ -91,8 +98,8 @@ async function bldMemo() {
   off = onViewKey(key);
   $('#mdone').onclick = e => { e.target.blur(); advance(); };
   $('#mnew').onclick = () => { cancelTimers(); bldMemo(); };
-  const show = (m, words = {}) => `<div class="memo"><div>Corners: ${m.corner_pairs.map(p => pairChip(p, words)).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div>
-    <div>Edges: ${m.edge_pairs.map(p => pairChip(p, words)).join('') || '—'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div></div>
+  const show = (m, words = {}) => `<div class="memo"><div>Corners: ${m.corner_pairs.map(p => pairChip(p, words)).join('') || 'none'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div>
+    <div>Edges: ${m.edge_pairs.map(p => pairChip(p, words)).join('') || 'none'} <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div></div>
     <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${fixText(m.corner_twists, m.corner_fixes)} · flipped edges: ${fixText(m.edge_flips, m.edge_fixes)}</div>`;
   $('#mmoves').onclick = async () => {
     try {
@@ -206,7 +213,7 @@ async function bldPairs() {
   if (gen !== S.gen) return;
   let i = 0, revealed = false;
   const step = () => {
-    if (i >= list.length) { body.innerHTML = '<div class="drill"><h3>Session complete 🎉</h3><button class="primary" id="again">More pairs</button></div>'; $('#again').onclick = bldPairs; return; }
+    if (i >= list.length) { body.innerHTML = '<div class="drill"><h3>That was the last pair</h3><button class="primary" id="again">More pairs</button></div>'; $('#again').onclick = bldPairs; return; }
     const p = list[i]; revealed = false;
     body.innerHTML = `<div class="drill"><div class="muted">${i + 1}/${list.length} ${p.due ? '· due for review' : '· new pair'}</div><div class="pairc">${p.pair}</div>
       <div id="prev" class="panel" hidden><div>Your image: <input id="pw" value="${esc(p.word)}" placeholder="type your word/image" style="width:60%"></div></div>
@@ -216,7 +223,7 @@ async function bldPairs() {
     let off, rated = false;
     const rate = async r => { if (rated) return; rated = true; off(); const w = $('#pw').value; if (w !== p.word) await put('/api/bld/word/' + p.pair, { word: w }); await post('/api/review', { stage: 'bld', case_id: p.pair, rating: r, total_ms: performance.now() - t0 }); i++; step(); };
     const onKey = e => { if (e.target.matches?.('input')) { if (e.key === 'Escape') e.target.blur(); return; }
-      if (e.key === ' ' && !revealed) { e.preventDefault(); revealed = true; $('#prev').hidden = false; $('#prate').hidden = false; $('#phint').textContent = 'Rate 1–4'; }
+      if (e.key === ' ' && !revealed) { e.preventDefault(); revealed = true; $('#prev').hidden = false; $('#prate').hidden = false; $('#phint').textContent = 'Rate 1 to 4'; }
       else if (revealed && '1234'.includes(e.key) && e.key) rate(+e.key); else if (e.key === 'Escape') { off(); renderBld('pairs'); } };
     off = onViewKey(onKey);
     $('#prate').onclick = e => e.target.dataset.r && rate(+e.target.dataset.r); $('#pquit').onclick = () => { off(); renderBld('memo'); };

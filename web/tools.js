@@ -5,12 +5,18 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const get = u => request(u).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
 const q = encodeURIComponent;
 
-export function netSvg(net, width = 260) {
+/** `over`: extra marks by square, for example { U5: { text: "B", ring: "on" } }. */
+export function netSvg(net, width = 260, over = {}) {
   const at = { U: [1, 0], L: [0, 1], F: [1, 1], R: [2, 1], B: [3, 1], D: [1, 2] };
   const s = 10, face = 3 * s + 3;
   const cells = Object.entries(at).flatMap(([f, [fx, fy]]) => [...net[f]].map((c, i) =>
-    `<rect x="${fx * face + (i % 3) * s}" y="${fy * face + Math.floor(i / 3) * s}" width="${s - .8}" height="${s - .8}" rx="1.4" fill="var(--c-${c})"/>`));
-  return `<svg width="${width}" viewBox="0 0 ${4 * face - 3} ${3 * face - 3}" role="img" aria-label="Scrambled cube">${cells.join('')}</svg>`;
+    `<rect x="${fx * face + (i % 3) * s}" y="${fy * face + Math.floor(i / 3) * s}" width="${s - .8}" height="${s - .8}" rx="1.4" class="ncell" fill="var(--c-${c})"/>`));
+  const marks = Object.entries(over).map(([sq, m]) => {
+    const [fx, fy] = at[sq[0]], i = +sq[1], x = fx * face + (i % 3) * s, y = fy * face + Math.floor(i / 3) * s;
+    const ring = cls => `<rect class="nring ${cls}" x="${x + .4}" y="${y + .4}" width="${s - 1.6}" height="${s - 1.6}" rx="1.2"/>`;
+    return `${m.ring ? ring('halo') + ring(m.ring) : ''}${m.text ? `<text class="nlet${'BR'.includes(net[sq[0]][i]) ? ' light' : ''}" x="${x + s / 2 - .4}" y="${y + s / 2 + 1.5}">${m.text}</text>` : ''}`;
+  });
+  return `<svg width="${width}" viewBox="0 0 ${4 * face - 3} ${3 * face - 3}" role="img" aria-label="Unfolded cube">${cells.join('')}${marks.join('')}</svg>`;
 }
 
 let audio = null, beat = 0;

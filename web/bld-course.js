@@ -1,0 +1,180 @@
+// The blindfolded course: a list of lessons, each with an example you step through and exercises on short scrambles.
+import { $, esc, api, S, head } from './core.js';
+import { store } from './store.js';
+import { appear } from './motion.js';
+import { mountPlayer } from './cube3d.js';
+import { netSvg } from './tools.js';
+import { LESSONS } from './bld-text.js';
+import { mountTrace, reason, labels, rings, pairsHtml, hold } from './bld-trace.js';
+
+const saved = () => { try { return JSON.parse(store.getItem('bldCourse') || '{}'); } catch { return {}; } };
+const keep = (id, patch) => { const all = saved(); all[id] = { ...all[id], ...patch }; store.setItem('bldCourse', JSON.stringify(all)); };
+const KEEP = 5;
+const TAB = { 'edge-new': 'Edges', 'corner-new': 'Corners', 'edge-turned': 'Edges', 'corner-turned': 'Corners' };
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+/** `ctx`: letters, buffers, names and picture squares of the learner's own setup (see bld.js). */
+export function bldCourse(ctx, id) {
+  const l = LESSONS.find(x => x.id === id);
+  $('#bsetup').hidden = !!l; $('#main').scrollTop = 0;
+  return l ? lesson(ctx, l) : list(ctx);
+}
+
+function list(ctx) {
+  const done = saved(), next = LESSONS.find(l => !done[l.id]);
+  let level = '';
+  const state = l => {
+    const runs = done[l.id]?.runs || [];
+    if (runs.length === 1) return runs[0] ? 'Traced once, no mistakes' : 'Traced once';
+    if (runs.length) return `${runs.filter(Boolean).length} of your last ${runs.length} without a mistake`;
+    return done[l.id] ? 'Opened' : l === next ? 'Up next' : '';
+  };
+  $('#bldbody').innerHTML = `<p>From your first letter to a whole scramble. The lessons use your own buffers and letters, which you can change under Setup.</p>
+    ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}`;
+  $('#bldbody').onclick = e => { const b = e.target.closest('[data-l]'); if (b) bldCourse(ctx, b.dataset.l); };
+}
+
+async function lesson(ctx, l) {
+  const body = $('#bldbody'), gen = S.gen, method = ctx.method || 'other', next = LESSONS[LESSONS.indexOf(l) + 1];
+  const table = ctx.method && (l.show === 'swap' || l.id === 'whole') ? await api('/api/bld/table?method=' + ctx.method) : null;
+  if (gen !== S.gen) return;
+  if (!saved()[l.id]) keep(l.id, {});
+  const fill = t => esc(t).replace('{eb}', `<b>${ctx.buffer.edge}</b>`).replace('{cb}', `<b>${ctx.buffer.corner}</b>`).replace('{ebp}', ctx.place('edge', ctx.buffer.edge)).replace('{cbp}', ctx.place('corner', ctx.buffer.corner))
+    .replace('{parity}', `<span class="alg">${esc(table?.parity || '')}</span>`);
+  const text = [...l.text.all, ...(l.text[method] || []), ...(ctx.speffz ? l.text.speffz || [] : [])];
+  body.onclick = null;
+  body.innerHTML = `<div class="rlesson bcourse">${head(esc(l.title), '<button id="cback">All lessons</button>')}${text.map(t => `<p>${fill(t)}</p>`).join('')}<div id="cbody"></div>
+    <p class="row rfoot"><span class="grow"></span>${next ? `<button id="cnext">Next: ${esc(next.title)}</button>` : '<button id="cnext">All lessons</button>'}</p></div>`;
+  $('#cback').onclick = () => bldCourse(ctx); $('#cnext').onclick = () => bldCourse(ctx, next?.id);
+  const box = $('#cbody');
+  if (l.show === 'swap') swap(ctx, box, table);
+  else if (l.show === 'letters') naming(ctx, box);
+  else practice(ctx, box, l);
+}
+
+// ---- lesson 1: watch one letter. Only the buffer's piece and the target's are coloured.
+function swap(ctx, box, table) {
+  if (!table) return;
+  let kind = 'edge';
+  box.innerHTML = `<section class="gstep"><h2>Watch one letter</h2><div class="row"><div class="seg" id="wk"><button data-v="edge">Edges</button><button data-v="corner">Corners</button></div><label>Letter <select id="wl"></select></label></div>
+    <div id="wplay"></div><p class="muted" id="wsay"></p></section>`;
+  const play = () => {
+    const row = table[kind].find(r => r.letter === $('#wl').value), at = letter => [...ctx.place(kind, letter)].sort().join('');
+    const pieces = [at(ctx.buffer[kind]), at(row.letter)];
+    // white on top and green in front: which side each colour belongs to
+    const side = { W: 'U', Y: 'D', G: 'F', B: 'B', R: 'R', O: 'L' };
+    const paint = state => {
+      const home = new Map();
+      state.forEach(([p, , c]) => home.set(String(p), (home.get(String(p)) || '') + side[c]));
+      return state.map(([p, n, c]) => { const h = [...home.get(String(p))].sort().join(''); return [p, n, h.length === 1 || pieces.includes(h) ? c : 'X']; });
+    };
+    mountPlayer($('#wplay'), { setup: 'z2', alg: row.alg, size: 220, paint });
+    $('#wsay').textContent = row.setup ? `Setup ${row.setup}, then the swap, then the setup undone. The piece in the buffer and the piece at ${row.letter} trade places.` : ctx.method === 'm2' && kind === 'edge' && row.alg !== 'M2' ? `${row.letter} is in the middle layer itself, so it has its own sequence instead of a setup.` : `No setup needed. The piece in the buffer and the piece at ${row.letter} trade places directly.`;
+  };
+  const load = () => {
+    box.querySelectorAll('#wk button').forEach(b => b.classList.toggle('on', b.dataset.v === kind));
+    const rows = table[kind];
+    $('#wl').innerHTML = rows.map(r => `<option>${esc(r.letter)}</option>`).join('');
+    $('#wl').value = (rows.find(r => r.setup.split(' ').length === 1 && r.setup) || rows[0]).letter;
+    play();
+  };
+  $('#wk').onclick = e => { const v = e.target.dataset.v; if (v && v !== kind) { kind = v; load(); } };
+  $('#wl').onchange = e => { e.target.blur(); play(); };
+  load();
+}
+
+// ---- lesson 2: name the ringed sticker of a solved cube
+async function naming(ctx, box) {
+  const gen = S.gen, net = await api('/api/tools/draw?scramble=&top=BLD');
+  if (gen !== S.gen || !box.isConnected) return;
+  let kind = 'edge', want = '', before = '';
+  box.innerHTML = `<section class="gstep"><h2>Your letters</h2><div class="seg" id="nk"><button data-v="edge">Edges</button><button data-v="corner">Corners</button></div><div id="nmap" class="bnet"></div></section>
+    <section class="gstep"><h2>Name the sticker</h2><div class="center"><div id="nnet" class="bnet"></div><p id="nsay" aria-live="polite"></p>
+    <div class="row center"><input id="nin" class="bletter" maxlength="1" autocomplete="off" aria-label="Letter of the ringed sticker"><button id="nshow">Show it</button></div></div></section>`;
+  const say = (t, tone = 'muted') => { $('#nsay').className = tone; $('#nsay').textContent = t; };
+  const ask = (t = 'Which letter has the ringed sticker?', tone) => {
+    do want = pick([...ctx.scheme[kind]]); while (want === before);
+    before = want; $('#nnet').innerHTML = netSvg(net, 330, rings(ctx, kind, want)); say(t, tone);
+  };
+  const load = () => {
+    box.querySelectorAll('#nk button').forEach(b => b.classList.toggle('on', b.dataset.v === kind));
+    $('#nmap').innerHTML = netSvg(net, 400, labels(ctx, kind)); ask();
+  };
+  $('#nk').onclick = e => { const v = e.target.dataset.v; if (v && v !== kind) { kind = v; load(); } };
+  $('#nin').oninput = e => {
+    const ch = e.target.value.toUpperCase(); e.target.value = '';
+    if (!/^[A-Z]$/.test(ch)) return;
+    if (ch === want) ask(`${ch} is right. And this one?`, 'good');
+    else say(ctx.scheme[kind].includes(ch) ? `${ch} is ${ctx.names(kind, ch)}. Try again.` : `You do not use the letter ${ch}.`, 'bad');
+  };
+  $('#nshow').onclick = () => { say(`It is ${want}: ${ctx.names(kind, want)}.`); $('#nin').focus(); };
+  load();
+}
+
+// ---- tracing: one example with the reasons, then your turn
+function practice(ctx, box, l) {
+  let task = l.tasks[0];
+  box.innerHTML = `${l.tasks.length > 1 ? `<div class="seg" id="ptask">${l.tasks.map(t => `<button data-v="${t}">${TAB[t]}</button>`).join('')}</div>` : ''}
+    ${task === 'whole' ? '' : '<section class="gstep"><h2>An example</h2><div id="pwalk"></div></section>'}
+    <section class="gstep"><h2>Your turn</h2>${l.text.tail ? `<p>${esc(l.text.tail)}</p>` : ''}<div id="ptry"></div></section>`;
+  const gen = S.gen, live = el => gen === S.gen && el.isConnected;
+  const record = clean => keep(l.id, { runs: [...(saved()[l.id]?.runs || []), clean ? 1 : 0].slice(-KEEP) });
+  const failed = (el, e, again) => { if (!live(el)) return; el.innerHTML = `<p class="bad">${esc(e.message)}</p><button>Try again</button>`; el.querySelector('button').onclick = again; };
+
+  const example = async () => {
+    const el = $('#pwalk'), mine = task;
+    try { const r = await api('/api/bld/exercise?task=' + task); if (live(el) && mine === task) walk(ctx, el, r, example); } catch (e) { failed(el, e, example); }
+  };
+  const turn = async (focus = false) => {
+    const el = $('#ptry'), mine = task;
+    const again = () => turn(true);
+    try {
+      if (task !== 'whole') {
+        const r = await api('/api/bld/exercise?task=' + task);
+        if (live(el) && mine === task) mountTrace(el, { ...r, ctx, focus, again, done: x => record(x.clean) });
+        return;
+      }
+      const sc = await api('/api/bld/scramble'), net = await api(`/api/tools/draw?scramble=${encodeURIComponent(sc.scramble)}&top=BLD`);
+      if (!live(el)) return;
+      const part = (kind, more) => mountTrace(el, { scramble: sc.scramble, net, kind, ctx, again, ...more });
+      part('edge', { focus, follow: { label: 'Now the corners', go: first => part('corner', { focus: true, done: x => {
+        record(first.clean && x.clean);
+        x.say(`Edges ${first.letters.length} letters, corners ${x.letters.length}. ${x.letters.length % 2 ? 'Both odd: this scramble has parity.' : 'Both even: no parity.'}`);
+      } }) } });
+    } catch (e) { failed(el, e, () => turn(focus)); }
+  };
+  const load = () => { box.querySelectorAll('#ptask button').forEach(b => b.classList.toggle('on', b.dataset.v === task)); if ($('#pwalk')) example(); turn(); };
+  if ($('#ptask')) $('#ptask').onclick = e => { const v = e.target.dataset.v; if (v && v !== task) { task = v; load(); } };
+  load();
+}
+
+/** An example, one letter per step: where to look, what is there, and where it belongs. */
+function walk(ctx, el, r, another) {
+  const { kind, walk: steps } = r, things = kind === 'edge' ? 'edges' : 'corners';
+  let at = 0;
+  el.innerHTML = `<div class="bwalk"><div class="bnet" data-net></div><div><p class="muted" data-count></p><p data-say></p><div class="memo" data-memo></div>
+    <div class="row"><button data-by="-1">Back</button><button class="primary" data-by="1">Next</button><button class="ghost" data-more>Another example</button></div></div></div>
+    <details class="muted"><summary>Scramble, to follow on your own cube</summary><p class="alg">${esc(r.scramble)}</p><p>${hold(ctx)}</p></details>`;
+  const say = i => {
+    const s = steps[i], prev = steps[i - 1];
+    if (!s) return prev.closes || prev.turned ? `That closes the cycle, and every other piece is solved or in your letters. The ${things} are done.`
+      : `Look at ${prev.letter}: that is the piece that belongs in the buffer. It gets no letter. The ${things} are done.`;
+    if (s.why === 'follow') return reason(ctx, kind, s);
+    if (s.turned) return `The cycles are done, but the piece at ${s.letter} is in its own place the wrong way round. Start on it with ${s.letter}.`;
+    return !prev ? `The buffer already holds its own piece. ${s.letter} is unsolved, so begin there.`
+      : `Look at ${prev.letter}: that is the piece that belongs in the buffer, so this cycle is closed. ${s.letter} is still unsolved. Start the next cycle there.`;
+  };
+  const show = () => {
+    const s = steps[at], prev = steps[at - 1];
+    el.querySelector('[data-net]').innerHTML = netSvg(r.net, 330, { ...labels(ctx, kind), ...(s ? rings(ctx, kind, s.look || (prev && !prev.closes && !s.turned ? prev.letter : null), s.letter, true) : {}) });
+    el.querySelector('[data-count]').textContent = s ? `Letter ${at + 1} of ${steps.length}` : 'Finished';
+    el.querySelector('[data-say]').textContent = say(at);
+    el.querySelector('[data-memo]').innerHTML = pairsHtml(steps.slice(0, at + (s ? 1 : 0)).map(x => x.letter).join(''));
+    el.querySelector('[data-by="-1"]').disabled = !at; el.querySelector('[data-by="1"]').disabled = !s;
+  };
+  el.onclick = e => {
+    if (e.target.closest('[data-more]')) return another();
+    const b = e.target.closest('[data-by]'); if (b) { at = Math.max(0, Math.min(steps.length, at + +b.dataset.by)); show(); }
+  };
+  show(); appear(el);
+}
