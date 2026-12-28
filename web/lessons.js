@@ -6,18 +6,20 @@ import { startQuiz } from './practice-screens.js';
 import { run } from './coach.js';
 import { guideRows, f2lGuideRows, renderGuide } from './guides.js';
 import { switchTab } from './app.js';
+import { routeRow, renderRoute } from './route.js';
 
 const STATE = { new: 'not tried', missed: 'missed', done: 'solved', fast: 'on target' };
 
 export async function renderLessons(open) {
   const gen = S.gen;
   if (open?.startsWith('guide:')) return renderGuide(open.slice(6));
+  if (open?.startsWith('route')) return renderRoute(open.slice(6));
   if (open) return renderLesson(open);
   $('#view').innerHTML = `<div class="page">${head('Lessons')}</div>`;
   const { lessons, next } = await api('/api/lessons');
   if (gen !== S.gen) return;
   $('#view').innerHTML = `<div class="page">${head('Lessons')}
-    <h2>Start here</h2>${guideRows()}
+    ${routeRow()}<h2>Guides</h2>${guideRows()}
     <h2>First two layers</h2>${f2lGuideRows()}
     <h2>The cases, one situation at a time</h2><p class="muted">One situation at a time. A case counts once you have solved it on your cube; it is on target at ${lessons[0].target} s or less.</p>
     ${lessons.map((l, i) => `<button class="lesson-row${l.id === next ? ' next' : ''}" data-lesson="${l.id}">

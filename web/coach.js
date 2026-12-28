@@ -29,7 +29,7 @@ export async function renderCoach() {
   const measured = p.skills.some(s => s.confidence !== 'none'), worst = [...p.skills].filter(s => s.cost).sort((a, b) => b.cost - a.cost)[0];
   const cases = review.filter(i => i.stage !== 'cross'), fresh = cases.filter(i => i.kind === 'new'), level = store.getItem('level');
   // someone who just set up starts with a guide or their first cases; measuring makes sense once there is something to measure
-  const guide = { new: ['guide:first-solve', 'Your first solve', 'The whole cube, step by step.'], beginner: ['guide:two-look', '2-look last layer', 'What to look for, and the 16 algs in one place.'] }[level];
+  const guide = { new: ['route', 'From your first solve to CFOP', 'One step at a time, on your own cube.'], beginner: ['guide:two-look', '2-look last layer', 'What to look for, and the 16 algs in one place.'] }[level];
   const starting = !measured && !Object.values(S.user).some(s => s.reps) && (guide || fresh.length);
   const first = !starting ? '' : `<div class="panel first"><h3 style="margin-top:0">Start here</h3>
     ${guide ? `<p><b>${guide[1]}</b><br><span class="muted">${guide[2]}</span></p>` : ''}

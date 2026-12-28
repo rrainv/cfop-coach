@@ -8,7 +8,7 @@ import { switchTab } from './app.js';
 import { store } from './store.js';
 
 const LEVELS = [
-  ['new', 'I cannot solve it on my own yet', 'You start with a guide that takes you through a whole solve.', []],
+  ['new', 'I cannot solve it on my own yet', 'You start with a route that takes you to your first solve, on your own cube.', []],
   ['beginner', 'I can solve it with a beginner method', 'You start with 2-look: 16 algs that finish every cube.', []],
   ['twolook', 'I know 2-look OLL and PLL, or most of it', 'You tick what is missing and go on to the full sets.', ['oll-2look', 'pll-2look']],
   ['some', 'I know part of full OLL or PLL', 'You tick what you know and get a plan for the rest.', ['oll-2look', 'pll-2look']],
@@ -48,7 +48,7 @@ export async function renderWelcome(again = false) {
   async function choose(id) {
     if (answer.level !== id) { answer.level = id; known.clear(); const marked = again && ['twolook', 'some'].includes(id) ? [...knownNow()] : [];
       (marked.length ? marked : LEVELS.find(l => l[0] === id)[3].flatMap(p => presets.find(x => x.id === p).cases)).forEach(k => known.add(k)); }
-    if (id === 'new') return await save({ first: 'pll' }) && leave('lessons', 'guide:moves');
+    if (id === 'new') return await save({ first: 'pll' }) && leave('lessons', 'route');
     if (id === 'all') return await save({}) && leave('session');
     step = path()[1]; draw();
   }

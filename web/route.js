@@ -1,0 +1,165 @@
+// From a mixed-up cube to CFOP: the lessons, practice for one step, and solving your own cube along with the app.
+import { $, esc, api, post, S, cancelTimers, head, onViewKey } from './core.js';
+import { FIRST, THEN, LESSONS, SHEET } from './route-text.js';
+import { mountPlayer } from './cube3d.js';
+import { STAGES, only } from './step-paint.js';
+import { chunksHtml } from './cases.js';
+import { mountOwnCube } from './own-cube.js';
+import { store } from './store.js';
+import { switchTab } from './app.js';
+
+const go = (tab, arg) => switchTab(tab, arg), route = (id = '') => go('lessons', id ? `route:${id}` : 'route');
+const ticked = () => (store.getItem('routeDone') || '').split(',').filter(Boolean);
+const tick = (id, on) => store.setItem('routeDone', (on ? [...new Set([...ticked(), id])] : ticked().filter(x => x !== id)).join(','));
+const upNext = () => LESSONS.find(l => !ticked().includes(l.id));
+const gentle = () => store.getItem('routeGentle') === '1';
+const lessonOf = stage => FIRST.find(l => l.stage === stage);
+
+/** The cube with its moves, and next to it how it has to look afterwards. */
+function withAfter(el, setup, alg, { size = 230, below = false } = {}) {
+  el.className = 'rboth'; el.innerHTML = '<div></div><figure><div></div><figcaption></figcaption></figure>';
+  const [now, fig] = el.children;
+  mountPlayer(now, { setup, alg, size }); mountPlayer(fig.firstChild, { setup: `${setup} ${alg}`, alg: '', bare: true, size: 150, below });
+  fig.lastChild.textContent = below ? 'Afterwards, seen from below' : 'Afterwards';
+}
+const SIDE = { R: 'right side', L: 'left side', U: 'top', D: 'bottom', F: 'front', B: 'back' };
+/** Moves in words, for people who have only just met the letters. */
+const inWords = alg => alg.split(' ').map(m => `${m}: ${m[0] === 'y' ? 'turn the whole cube' : `the ${SIDE[m[0]]}, ${m[1] === '2' ? 'a half turn' : m[1] === "'" ? 'a quarter turn anticlockwise' : 'a quarter turn clockwise'}`}`).join('. ') + '. As if you were looking straight at that side.';
+const goalPicture = (el, l, size) => mountPlayer(el, { setup: l.stage === 'daisy' ? 'F2 R2 B2 L2' : '', alg: '', bare: true, size, below: l.below, paint: only(l.stage) });
+
+// ---- the way there
+export function routeRow() {
+  const l = upNext(), n = ticked().length;
+  return `<button class="lesson-row next" data-guide="first-solve"><span class="n"></span><span class="t"><b>From your first solve to CFOP</b><span class="muted">Start with a mixed-up cube. No experience needed.</span></span>
+    <span class="p muted">${l ? n ? `Next: ${esc(l.title)}` : '' : 'All ticked'}</span></button>`;
+}
+export function renderRoute(id) {
+  cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
+  if (id === 'solve') return renderSolve();
+  const l = LESSONS.find(x => x.id === id);
+  if (l) return renderLesson(l);
+  const next = upNext(), kept = saved();
+  const rows = list => list.map(x => `<button class="lesson-row rrow${x === next ? ' next' : ''}" data-l="${x.id}">${x.stage ? `<span class="thumb" data-thumb="${x.id}"></span>` : '<span></span>'}
+    <span class="t"><b>${esc(x.title)}</b><span class="muted">${esc(x.about)}</span></span><span class="p muted">${ticked().includes(x.id) ? 'I can do this' : x === next ? 'Up next' : ''}</span></button>`).join('');
+  $('#view').innerHTML = `<div class="page">${head('From your first solve to CFOP', '<button id="rback">All lessons</button>')}
+    <p>First you learn to solve the cube with a few algs. Then you replace one part at a time with a faster one, so nothing you learn is wasted.</p>
+    <div class="panel along"><div><b>Solve it together</b><p class="muted">Take a mixed-up cube and follow along. The app tells you what to look for and shows every move, and you check your cube against the picture.</p></div>
+      <button class="primary" data-l="solve">${kept ? 'Carry on with your solve' : 'Start solving'}</button></div>
+    <h2>Your first solve</h2>${rows(FIRST)}
+    <h2>From there to CFOP</h2><p class="muted">Take these in order, whenever you feel like more. You can solve the cube at every point on the way.</p>${rows(THEN)}</div>`;
+  $('#view').querySelectorAll('[data-thumb]').forEach(el => goalPicture(el, lessonOf(el.dataset.thumb), 64));
+  $('#rback').onclick = () => go('lessons');
+  $('#view').onclick = e => { const b = e.target.closest('[data-l]'); if (b) route(b.dataset.l); };
+}
+
+// ---- one lesson
+const LINKS = { timer: ['timer', '3x3'], cross: ['cross'], f2l: ['f2l'], lessons: ['lessons'], plan: ['plan'] };
+function renderLesson(l) {
+  const next = LESSONS[LESSONS.indexOf(l) + 1];
+  $('#view').innerHTML = `<div class="page rlesson">${head(esc(l.title), '<button id="rback">The whole route</button>')}
+    <div class="${l.goal ? 'rtop' : ''}"><div><p>${esc(l.about)}</p>${l.text.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      ${l.goal ? `<figure class="panel"><div id="rgoal"></div><figcaption><b>When this step is done</b><br>${esc(l.goal)}</figcaption></figure>` : ''}</div>
+    ${l.sheet ? sheet() : ''}
+    ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
+    ${l.slips ? `<section class="gstep"><h2>It does not look like the picture?</h2>${l.slips.map(s => `<p>${esc(s)}</p>`).join('')}</section>` : ''}
+    ${l.stage ? `<section class="gstep"><h2>Practise only this step</h2><p>Take a solved cube, and the app gives you a scramble that ends right where this step begins.</p><button id="rpractise">Give me one</button><div id="rtry"></div></section>` : ''}
+    ${l.links ? `<p class="row">${l.links.map(([to, t]) => `<button data-to="${to}">${esc(t)}</button>`).join('')}</p>` : ''}
+    <p class="row rfoot"><label><input type="checkbox" id="rdone" ${ticked().includes(l.id) ? 'checked' : ''}> I can do this</label><span class="grow"></span>
+      ${next ? `<button class="primary" id="rnext">Next: ${esc(next.title)}</button>` : ''}</p></div>`;
+  if (l.goal) goalPicture($('#rgoal'), l, 170);
+  $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case], stage = l.stage || c.stage; mountPlayer(el, { ...c, size: 190, paint: only(stage), below: false }); });
+  $('#rback').onclick = () => route();
+  $('#rdone').onchange = e => tick(l.id, e.target.checked);
+  if (next) $('#rnext').onclick = () => route(next.id);
+  $('#view').onclick = e => { const to = e.target.dataset.to; if (to) to.startsWith('guide:') ? go('lessons', to) : go(...LINKS[to]); };
+  if (l.stage) $('#rpractise').onclick = practise.bind(null, l);
+}
+const sheet = () => `<div class="wide"><table class="table"><tr><th>Step</th><th>When</th><th>Moves</th></tr>${SHEET.map(([n, w, a, extra]) => `<tr><td>${esc(n)}</td><td class="muted">${esc(w)}${extra ? '. You can do without it' : ''}</td><td>${chunksHtml({ alg: a })}</td></tr>`).join('')}</table></div>`;
+
+async function practise(l) {
+  const gen = S.gen, b = $('#rpractise'); b.disabled = true; b.textContent = 'One moment';
+  let r; try { r = await api(`/api/beginner/practice?stage=${l.stage}${gentle() ? '&gentle=1' : ''}`); } catch (e) { r = null; }
+  if (gen !== S.gen || !$('#rtry')) return;
+  b.disabled = false; b.textContent = r ? 'Another one' : 'Try again';
+  if (!r) { $('#rtry').innerHTML = '<p class="muted">That did not work.</p>'; return; }
+  $('#rtry').innerHTML = `<div class="panel"><p>Hold your solved cube with yellow on top and green in front, and scramble it:</p><div class="scrline">${chunksHtml({ alg: r.setup })}</div>
+    <div class="rnow"></div><p>Now do this step. ${r.steps.length > 1 ? `The app needs ${r.steps.length} parts for it.` : ''}</p><button data-how>Show me how</button></div>`;
+  mountPlayer($('#rtry .rnow'), { setup: r.setup, alg: '', bare: true, size: 170 });
+  $('#rtry [data-how]').onclick = e => {
+    let setup = r.setup; e.target.remove();
+    const box = document.createElement('div'); $('#rtry .panel').append(box);
+    r.steps.forEach((s, i) => { const d = document.createElement('div'); d.className = 'rpart'; d.innerHTML = `<p>${r.steps.length > 1 ? `<b>${i + 1}.</b> ` : ''}${esc(s.say)}</p><div></div>`; box.append(d); mountPlayer(d.lastChild, { setup, alg: s.alg, size: 150 }); setup += ` ${s.alg}`; });
+  };
+}
+
+// ---- solving along. What is kept is only where the cube came from and how far you are; the steps are computed again.
+const saved = () => { try { return JSON.parse(store.getItem('routeSolve') || 'null'); } catch { return null; } };
+const keep = x => x ? store.setItem('routeSolve', JSON.stringify(x)) : store.removeItem('routeSolve');
+async function renderSolve() {
+  const kept = saved(); if (kept) { const gen = S.gen; try { const r = await post('/api/beginner/walk', kept.from); if (gen !== S.gen) return; if (r.steps && kept.at <= r.steps.length) return follow(r, kept); } catch { if (gen !== S.gen) return; } }
+  $('#view').innerHTML = `<div class="page">${head('Solve it together', '<button id="rback">The whole route</button>')}
+    <h2 class="first">What does your cube look like now?</h2>
+    <div class="choices"><button class="choice" data-how="own"><b>It is mixed up</b><span class="muted">Enter its colours, and the app solves exactly your cube with you. Takes about three minutes.</span></button>
+      <button class="choice" data-how="scramble"><b>It is solved</b><span class="muted">You get a scramble to do first.</span></button></div>
+    <label><input type="checkbox" id="rgentle" ${gentle() ? 'checked' : ''}> Keep it to the fewest algs: one Sune and one U perm, repeated</label></div>`;
+  $('#rback').onclick = () => route();
+  $('#rgentle').onchange = e => store.setItem('routeGentle', e.target.checked ? '1' : '0');
+  $('#view').onclick = async e => {
+    const how = e.target.closest('[data-how]')?.dataset.how; if (!how) return;
+    $('#view').onclick = null;
+    if (how === 'own') return ownCube();
+    const gen = S.gen, { scramble } = await api('/api/scramble'); if (gen !== S.gen) return;
+    $('#view').innerHTML = `<div class="page">${head('Solve it together', '<button id="rback">Back</button>')}<h2 class="first">Scramble your cube</h2><p>Hold it with yellow on top and green in front, and do these moves. Afterwards it has to look like the picture on the right.</p>
+      <div class="panel"><div id="rpic"></div></div><p class="row"><button class="primary" id="rgo">It looks like this</button><button data-to="guide:moves">How are moves written?</button></p></div>`;
+    withAfter($('#rpic'), '', scramble);
+    $('#rback').onclick = () => route('solve');
+    $('#view').onclick = x => { if (x.target.dataset.to) go('lessons', x.target.dataset.to); };
+    $('#rgo').onclick = () => begin({ scramble, gentle: gentle() });
+  };
+}
+function ownCube() {
+  $('#view').innerHTML = `<div class="page">${head('The colours of your cube', '<button id="rback">Back</button>')}<div id="own"></div></div>`;
+  $('#rback').onclick = () => route('solve');
+  mountOwnCube($('#own'), faces => begin({ faces, gentle: gentle() }));
+}
+/** Starts a solve; gives back what is wrong with the cube, if anything is. */
+async function begin(from) {
+  const gen = S.gen, r = await post('/api/beginner/walk', from);
+  if (gen !== S.gen || r.problem) return r;
+  const now = { from, at: 0 }; if (r.steps.length) keep(now); follow(r, now);
+}
+function follow(r, now) {
+  const { steps } = r, starts = steps.reduce((all, s) => [...all, `${all.at(-1)} ${s.alg}`], [r.setup]);
+  const move = d => { now.at = Math.max(0, Math.min(steps.length, now.at + d)); keep(now.at < steps.length ? now : null); draw(); $('#main').scrollTop = 0; };
+  const stop = () => { keep(null); route('solve'); };
+  const draw = () => {
+    const s = steps[now.at], stage = s?.stage, here = steps.filter(x => x.stage === stage), at = s ? here.indexOf(s) + 1 : 0, l = s && lessonOf(stage);
+    const lastOne = s && at === here.length, present = STAGES.filter(x => steps.some(y => y.stage === x));
+    const bar = `<ol class="rbar">${present.map(x => `<li class="${!s || present.indexOf(x) < present.indexOf(stage) ? 'done' : x === stage ? 'now' : ''}">${esc(lessonOf(x).title.replace(/^The /, '').replace(/^./, c => c.toUpperCase()))}</li>`).join('')}</ol>`;
+    const top = head('Solve it together', '<button id="rback">The whole route</button><button id="rstop">Start over</button>');
+    if (!s) {
+      $('#view').innerHTML = `<div class="page">${top}${bar}<h2>Your cube is solved</h2><p>That was the whole method. Do it a few more times with the app, and try to see what comes next before you read it.</p>
+        <p class="row"><button class="primary" id="ragain">Solve another one</button><button id="rlearn">Read the lessons</button><button class="ghost" data-move="-1">One step back</button></p></div>`;
+      $('#ragain').onclick = stop; $('#rlearn').onclick = () => { keep(null); route(); };
+    } else {
+      const hide = store.getItem('routeTry') === '1';
+      $('#view').innerHTML = `<div class="page">${top}${bar}<h2>${esc(l.title)}${here.length > 1 ? ` <span class="muted">${at} of ${here.length}</span>` : ''}</h2>
+        ${at === 1 ? `<p class="muted">${esc(l.about)} <button class="ghost sm" data-l="${l.id}">Open the lesson</button></p>` : ''}
+        <div class="panel"><div id="rsay"></div><div id="rplay"></div></div>
+        <p id="rcmp">${lastOne ? `<b>This finishes the step.</b> ${esc(l.goal)}` : 'Do the moves on your cube, then compare it with the picture.'}</p>
+        <p class="row"><button data-move="-1" ${now.at ? '' : 'disabled'}>Back</button><button class="primary" data-move="1">Mine looks like this</button><button class="ghost" id="roff">Mine looks different</button>
+          <span class="grow"></span><label><input type="checkbox" id="rtryfirst" ${hide ? 'checked' : ''}> Let me try first</label></p><div id="rhelp"></div></div>`;
+      const reveal = () => { $('#rsay').innerHTML = `<p>${esc(s.say)}</p>${stage === 'daisy' ? `<p class="muted">${esc(inWords(s.alg))} <button class="ghost sm" data-guide="moves">More about the letters</button></p>` : stage === 'cross' && s.alg[0] === 'y' ? '<p class="muted">y turns the whole cube, so that another side is in front. Yellow stays on top.</p>' : ''}`; withAfter($('#rplay'), starts[now.at], s.alg, { below: l.below }); };
+      if (hide) { $('#rsay').innerHTML = '<p>This is your cube now. What would you do?</p>'; mountPlayer($('#rplay'), { setup: starts[now.at], alg: '', bare: true, size: 230 });
+        const b = document.createElement('button'); b.textContent = 'Show me'; $('#rsay').append(b);
+        const cmp = $('#rcmp').innerHTML; $('#rcmp').textContent = 'Decide on your moves, then press Show me and do the ones you see there. That way your cube and the app stay together.';
+        $('#view [data-move="1"]').hidden = true; b.onclick = () => { $('#rcmp').innerHTML = cmp; $('#view [data-move="1"]').hidden = false; reveal(); }; } else reveal();
+      $('#rtryfirst').onchange = e => { store.setItem('routeTry', e.target.checked ? '1' : '0'); draw(); };
+      $('#roff').onclick = () => { $('#rhelp').innerHTML = `<div class="panel"><p>Usually one move went the other way. Undo the moves of this step if you still know them, or go one step back and compare again.</p><p>If you are lost, enter the colours your cube has now. You carry on from there, and nothing you did is wasted.</p><p class="row"><button id="rown">Enter my cube</button></p></div>`; $('#rown').onclick = ownCube; $('#rhelp').scrollIntoView({ block: 'nearest' }); };
+    }
+    $('#rback').onclick = () => route(); $('#rstop').onclick = stop;
+    $('#view').onclick = e => { const { move: m, l: id, guide } = e.target.dataset; if (guide) go('lessons', `guide:${guide}`); else if (m) { e.target.blur(); move(+m); } else if (id) route(id); };
+    cancelTimers(); onViewKey(e => { if (e.target.closest?.('input,select')) return; if (e.key === 'ArrowRight' && s) move(1); else if (e.key === 'ArrowLeft' && now.at) move(-1); });
+  };
+  draw();
+}

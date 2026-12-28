@@ -1,0 +1,188 @@
+"""The beginner route: the app solves any cube the way the lessons teach it, and every step says what is true."""
+import os, random, tempfile
+
+os.environ.setdefault("CFOP_DB", os.path.join(tempfile.mkdtemp(), "t.db"))
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import beginner as b, main
+from pipeline.cube import Cube
+from tests.test_player import node, pytestmark  # noqa: F401
+
+c = TestClient(main.app)
+RNG = random.Random(7)
+SCRAMBLES = [" ".join(RNG.choice("RLUDFB") + RNG.choice(["", "2", "'"]) for _ in range(25)) for _ in range(90)]
+
+
+def scrambled(s):
+    return Cube.solved().apply(s)
+
+
+def done(cube, stage):
+    """What must be true once a stage is over, written without the solver's own helpers."""
+    m = {(p, n): k for p, n, k in cube.stickers}
+    centre = {n: k for (p, n), k in m.items() if p == n}
+    sides = [n for n in centre if not n[1]]
+    up = lambda p: m[p, (0, 1, 0)]
+    if stage == "daisy":
+        return all(up((n[0], 1, n[2])) == "W" for n in sides)
+    fits = lambda ps: all(k == centre[n] for (p, n), k in m.items() if ps(p))
+    row = lambda n: [m[(n[0] or i, 1, n[2] or i), n] for i in (-1, 0, 1)]
+    return {
+        "cross": lambda: fits(lambda p: p[1] == -1 and 0 in p),
+        "corners": lambda: fits(lambda p: p[1] == -1),
+        "middle": lambda: cube.f2l_solved(),
+        "top-cross": lambda: cube.f2l_solved() and all(up((n[0], 1, n[2])) == "Y" for n in sides),
+        "top": lambda: cube.u_layer_solved_below(),
+        "last-corners": lambda: cube.u_layer_solved_below() and all(row(n)[0] == row(n)[2] for n in sides),
+        "last-edges": lambda: cube.is_solved(),
+    }[stage]()
+
+
+@pytest.mark.parametrize("gentle", [False, True])
+def test_it_solves_everything_stage_by_stage(gentle):
+    for s in SCRAMBLES:
+        cube, steps = scrambled(s), b.walk(scrambled(s), gentle)
+        for i, step in enumerate(steps):
+            cube = cube.apply(step["alg"])
+            assert cube._centre_normal("Y") == (0, 1, 0), "yellow stays on top the whole time"
+            if i + 1 == len(steps) or steps[i + 1]["stage"] != step["stage"]:
+                assert done(cube, step["stage"]), (s, step)
+        assert cube.is_solved()
+        order = [b.STAGES.index(x["stage"]) for x in steps]
+        assert order == sorted(order)
+
+
+def test_the_last_layer_needs_only_the_algs_that_are_taught():
+    most = {}
+    for s in SCRAMBLES:
+        for gentle in (False, True):
+            by = {}
+            for step in b.walk(scrambled(s), gentle):
+                by.setdefault(step["stage"], []).append(step.get("name"))
+            for stage, names in by.items():
+                most[stage, gentle] = max(most.get((stage, gentle), 0), len(names))
+            used = {n for st in ("top", "last-edges") for n in by.get(st, []) if n}
+            assert used <= ({"Sune", "Ua"} if gentle else {"Sune", "Anti-Sune", "Ua", "Ub", "H", "Z"})
+    assert most["top-cross", False] <= 3 and most["top", False] <= 2 and most["top", True] <= 3
+    assert most["last-corners", False] <= 2 and most["last-edges", False] <= 2          # the alg, then lining up the top
+
+
+def test_a_solved_cube_needs_nothing():
+    assert b.walk(Cube.solved()) == [] and b.walk(Cube.solved().apply("U"))[0]["alg"] == "U'"
+
+
+def test_the_words_name_the_piece_that_goes_in():
+    for s in SCRAMBLES[:40]:
+        cube = scrambled(s)
+        for step in b.walk(scrambled(s)):
+            after = cube.apply(step["alg"])
+            if step.get("piece") and not step.get("stuck"):
+                home = lambda x: b.at_home(x, step["piece"]) if step["stage"] != "daisy" else b.petal(x, step["piece"])
+                assert not home(cube) and home(after), step
+                assert all(b.COLOUR[k] in step["say"] for k in step["piece"]), step
+            cube = after
+
+
+def test_your_own_colours():
+    for s in SCRAMBLES[:30]:
+        faces = scrambled(s).net()
+        r = c.post("/api/beginner/walk", json={"faces": faces}).json()
+        assert not r.get("problem")
+        cube = Cube.solved().apply(r["setup"])
+        assert cube.net() == faces                                   # the picture starts as your cube
+        assert cube.apply(" ".join(x["alg"] for x in r["steps"])).is_solved()
+
+
+def change(faces, *spots):
+    out = {k: list(v) for k, v in faces.items()}
+    for (f, i), k in spots:
+        out[f][i] = k
+    return {k: "".join(v) for k, v in out.items()}
+
+
+def test_a_wrong_sticker_is_explained():
+    good = Cube.solved().net()
+    problem = lambda faces: c.post("/api/beginner/walk", json={"faces": faces}).json()
+    r = problem(change(good, (("F", 0), "R")))
+    assert "9" in r["problem"] and "red" in r["problem"]
+    r = problem(change(good, (("F", 1), "B"), (("B", 7), "G")))      # the counts are right, but two pieces are there twice
+    assert set(r["marks"]) == {"F1", "U7", "B1", "U1", "B7", "D7", "F7", "D1"}
+    r = problem(change(good, (("F", 1), "Y"), (("U", 7), "G")))
+    assert "edge" in r["problem"] and "flipped" in r["problem"]
+    r = problem(change(good, (("U", 8), "G"), (("F", 2), "O"), (("R", 0), "Y")))
+    assert "corner" in r["problem"] and "twisted" in r["problem"]
+    r = problem(change(good, (("U", 8), "O"), (("F", 2), "G"), (("R", 0), "Y")))
+    assert r["marks"]                                                # a mirrored corner does not exist
+    assert "swapped" in problem(change(good, (("F", 1), "O"), (("R", 1), "G")))["problem"]
+    assert problem(change(good, (("F", 1), "B"), (("B", 1), "G")))["problem"].count("swapped") == 1
+    for bad in ({}, {"faces": {"U": "YYY"}}, {"scramble": "hello"}, {"faces": change(good, (("F", 4), "R"))}):
+        assert c.post("/api/beginner/walk", json=bad).status_code == 422, bad
+
+
+@pytest.mark.parametrize("stage", b.STAGES)
+def test_practising_one_stage(stage):
+    r = c.get("/api/beginner/practice", params={"stage": stage}).json()
+    cube, i = Cube.solved().apply(r["setup"]), b.STAGES.index(stage)
+    assert i == 0 or done(cube, b.STAGES[i - 1])
+    assert not done(cube, stage) and r["steps"] and {x["stage"] for x in r["steps"]} == {stage}
+    for step in r["steps"]:
+        cube = cube.apply(step["alg"])
+    assert done(cube, stage)
+    assert c.get("/api/beginner/practice", params={"stage": "nope"}).status_code == 404
+
+
+# ---------------- what the lessons say ----------------
+@pytest.fixture(scope="module")
+def text():
+    return node("const g = await import(web + '/route-text.js'); console.log(JSON.stringify(g))", None)
+
+
+def test_the_lessons_and_the_solver_use_the_same_algs(text):
+    assert [text[k] for k in ("INSERT", "TO_RIGHT", "TO_LEFT", "CROSS", "SUNE", "ANTI", "AB")] == [b.INSERT, b.TO_RIGHT, b.TO_LEFT, b.CROSS, b.SUNE, b.ANTI, b.AB]
+    assert {"Ua": text["UA"], "Ub": text["UB"], "H": text["H"], "Z": text["Z"]} == b.EDGES
+    assert [x["stage"] for x in text["FIRST"] if x.get("stage")] == b.STAGES
+    assert {a for _, _, a, *_ in text["SHEET"]} == {b.INSERT, b.TO_RIGHT, b.TO_LEFT, b.CROSS, b.SUNE, b.ANTI, b.AB, *b.EDGES.values()}
+
+
+def test_every_case_does_what_it_says(text):
+    petals = lambda q: sum(b.petal(q, "W" + k) for k in "GOBR")
+    shape = lambda q: (b._next(q, "top-cross", False) or {}).get("say", "")
+    n = 0
+    for lesson in text["LESSONS"]:
+        for case in lesson.get("cases", []):
+            stage, n = case.get("stage") or lesson["stage"], n + 1
+            before = Cube.solved().apply(case["setup"]); after = before.apply(case["alg"])
+            good = {"done": lambda: done(after, stage) and not done(before, stage),
+                    "petal": lambda: petals(before) == 3 and petals(after) == 4,
+                    "up": lambda: b._next(before, "corners", False).get("stuck") and "corner" in b._next(after, "corners", False)["say"] and not b._next(after, "corners", False).get("stuck"),
+                    "out": lambda: b._next(before, "middle", False).get("stuck") and not b._next(after, "middle", False).get("stuck"),
+                    "line": lambda: "yellow L" in shape(before) and "line" in shape(after),
+                    "ell": lambda: "Only the yellow centre" in shape(before) and "yellow L" in shape(after),
+                    "one": lambda: len(b._yellow(before, True)) == (0 if case["t"].startswith("No") else 2) and len(b._yellow(after, True)) == 1,
+                    "headlights": lambda: "No side" in b._next(before, "last-corners", False)["say"] and "headlights" in b._next(after, "last-corners", False)["say"]}[case["ends"]]
+            assert good(), (lesson["id"], case["t"])
+            if case["ends"] in ("line", "ell", "one", "done") and stage in b.STAGES[4:]:
+                assert b._next(before, stage, False)["alg"] == case["alg"], case["t"]       # shown in the hold the text asks for
+    assert n >= 28
+
+
+def test_the_numbers_in_the_second_half(text):
+    from statistics import mean
+    from pipeline.cross import _table
+    say = {x["id"]: " ".join([x["about"], *x["text"]]) for x in text["THEN"]}
+    turns = [sum(sum(m[0] not in "xyz" for m in x["alg"].split()) for x in b.walk(scrambled(s)) if x["stage"] in ("corners", "middle")) for s in SCRAMBLES]
+    assert 74 < mean(turns) < 87 and "about 80 turns" in say["pairs"]
+    far = [d for d in _table() if d != 255]
+    assert max(far) == 8 and round(mean(far)) == 6 and "eight turns" in say["real-cross"]
+    from app.presets import CROSS_ALGS, CROSS_CASES, TWO_LOOK_PLL
+    known = {"oll:45", "oll:27", "oll:26", "pll:Ua", "pll:Ub", "pll:H", "pll:Z"}
+    two = set(CROSS_ALGS + CROSS_CASES + TWO_LOOK_PLL)
+    assert known < two and len(two) == 16 and "7 of the 16" in say["two-look"] and "Nine" in say["two-look"]
+
+
+def test_grey_stickers_follow_the_step():
+    got = node("globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: {} }; const c = await import(web + '/cube3d.js'), r = await import(web + '/step-paint.js'); "
+               "console.log(JSON.stringify(data.map(s => r.only(s)(c.solved()).filter(x => x[2] !== 'X').length)))", b.STAGES)
+    assert got == [14, 14, 26, 34, 38, 42, 50, 54]

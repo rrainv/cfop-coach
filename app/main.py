@@ -28,7 +28,7 @@ from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
-from . import trigger_ideas, upgrades, coach, lookahead, steps as steps_mod, cstimer, lookalikes, queue, stats as st_mod, updater
+from . import trigger_ideas, upgrades, beginner, coach, lookahead, steps as steps_mod, cstimer, lookalikes, queue, stats as st_mod, updater
 from . import builder, plan as plan_mod
 from .presets import presets
 from .db import connect, row_to_state
@@ -1350,6 +1350,36 @@ def bld_commutator(kind: str, first: str, second: str, buffer: str | None = None
     names = bld_mod.piece_names()[kind]
     return {"kind": kind, "buffer": letters[0], "first": letters[1], "second": letters[2],
             "pieces": [names[x] for x in speffz], "results": results}
+
+
+# ---------------- the beginner route ----------------
+@app.post("/api/beginner/walk")
+def beginner_walk(body: dict = Body(...)):
+    """Every step to solve a cube the beginner's way: from a ``scramble``, or from the ``faces`` of your own cube."""
+    faces, gentle = body.get("faces"), bool(body.get("gentle"))
+    if faces is not None:
+        if not beginner.valid_faces(faces):
+            raise HTTPException(422, "six faces with nine colours each, yellow on top and green in front")
+        if wrong := beginner.problem(faces):
+            return wrong
+        cube = beginner.from_faces(faces)
+    else:
+        moves = str(body.get("scramble", "")).strip()
+        if not moves:
+            raise HTTPException(422, "a scramble or the faces of a cube")
+        cube = Cube.solved().apply(_moves_only(moves)).held()
+    try:
+        steps = beginner.walk(cube, gentle)
+    except beginner.Stuck as e:
+        return {"problem": str(e), "marks": []}
+    return {"setup": beginner.setup_for(cube, steps), "steps": steps}
+
+
+@app.get("/api/beginner/practice")
+def beginner_practice(stage: str, gentle: bool = False):
+    if stage not in beginner.STAGES:
+        raise HTTPException(404, "unknown stage")
+    return beginner.practice(stage, gentle)
 
 
 # ---------------- timer tools ----------------

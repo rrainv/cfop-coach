@@ -51,7 +51,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function draw(canvas, stickers, cam, moving) {
   const css = getComputedStyle(document.documentElement), colour = c => css.getPropertyValue(`--c-${c}`).trim();
   const size = canvas.clientWidth || 220, ratio = window.devicePixelRatio || 1;
-  if (canvas.width !== Math.round(size * ratio)) canvas.width = canvas.height = Math.round(size * ratio);
+  if (canvas.height !== Math.round(size * ratio) || canvas.width !== canvas.height) canvas.width = canvas.height = Math.round(size * ratio);
   const g = canvas.getContext('2d');
   g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size);
   const { yaw: a, tilt: e } = cam;
@@ -84,15 +84,15 @@ const SPEEDS = [['900', 'Slow'], ['420', 'Normal'], ['190', 'Fast']];
 let speed = '900';                                       // kept while the app is open
 
 /** Puts a player in `host`: the cube after `setup`, then `alg` one move at a time. Drag the cube to look around it.
- *  `bare` leaves the buttons out, for a drill that plays the moves itself. */
-export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false }) {
-  const moves = parse(alg), start = apply(solved(), setup), states = moves.reduce((all, m) => [...all, turn(all[all.length - 1], m)], [start]);
+ *  `bare` leaves the buttons out, for a drill that plays the moves itself. `paint` can grey out stickers; `below` looks up at the bottom. */
+export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false, paint = s => s, below = false }) {
+  const moves = parse(alg), start = paint(apply(solved(), setup)), states = moves.reduce((all, m) => [...all, turn(all[all.length - 1], m)], [start]);
   host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="Cube"></canvas>
     <div class="pside"${bare ? ' hidden' : ''}><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
       <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">‹ Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next ›</button>
       <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
-  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: Math.PI / 5, tilt: .52 };
+  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: Math.PI / 5, tilt: below ? -.6 : .52 };
   let at = 0, frame = 0, playing = false, pace = 0, ended = null, hidden = false;
   const wait = () => pace || +speed;
   const show = moving => {

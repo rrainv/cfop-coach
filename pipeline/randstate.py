@@ -38,14 +38,18 @@ def _invert(moves: str) -> str:
 
 
 def random_state_scramble(max_len: int = 21) -> dict:
-    cubie, solver = _load()
+    cubie, _ = _load()
     cc = cubie.CubieCube()
     cc.randomize()
     facelets = cc.to_facelet_cube().to_string()
-    sol = solver.solve(facelets, max_len, 2)
-    moves = sol[:sol.index("(")].strip()
-    scr = _invert(moves)
+    scr = scramble_for(facelets, max_len)
     return {"scramble": scr, "facelets": facelets, "length": len(scr.split())}
+
+
+def scramble_for(facelets: str, max_len: int = 21) -> str:
+    """A short scramble that ends in exactly this cube."""
+    sol = _load()[1].solve(facelets, max_len, 2)
+    return _invert(sol[:sol.index("(")].strip())
 
 
 def verify(scramble: str, facelets: str) -> bool:

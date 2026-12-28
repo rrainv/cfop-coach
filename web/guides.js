@@ -1,4 +1,4 @@
-// Guides for people who are starting: how moves are written, a first solve, 2-look, and the words cubers use.
+// Guides for people who are starting: how moves are written, 2-look, recognition, and the words cubers use.
 import { $, esc, S, caseOf, cancelTimers, head, onViewKey, toast } from './core.js';
 import { GUIDES, F2L_GUIDES, FIRST_LOOK, LOPSIDED, LEANING } from './guide-text.js';
 import { WORDS } from './glossary.js';
@@ -27,6 +27,7 @@ const openHtml = s => `<div class="gopen"><span class="muted">Moves for each ope
 
 export function renderGuide(id) {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
+  if (id === 'first-solve') return switchTab('lessons', 'route');
   const back = '<button id="gback">All lessons</button>', done = () => { $('#gback').onclick = () => switchTab('lessons'); };
   if (id === 'words') {
     $('#view').innerHTML = `<div class="page">${head('Words cubers use', back)}<p class="muted">Dotted words anywhere in the app show the same explanation when you point at them.</p>
