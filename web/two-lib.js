@@ -6,6 +6,7 @@ import { applyFocus } from './cases.js';
 import { copyText, label } from './browse.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { mountPlayer } from './cube3d.js';
+import { twoCorner } from './two-pic.js';
 import { S2, SETS, setName, twoData, twoState, saveTwo, algsFor, activeFor, fullName, algHtml, picOf, viewTwo, movesWord, odds } from './two-data.js';
 
 const F = { q: '', shape: '', status: '' };
@@ -94,6 +95,7 @@ function panel(id) {
     <div data-under="${use}"></div>
     <h3>How to recognise it</h3><dl class="recog precog"><div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div><div><dt>${c.kind === 'both' ? `What only this ${esc(c.group)} has` : 'What to look for'}</dt><dd>${esc(c.clue)}</dd></div>
       ${c.odds ? `<div><dt>How often</dt><dd>${esc(odds(c))}</dd></div>` : ''}</dl>
+    ${c.angles ? `<details class="sides"><summary>The same case from the other sides</summary><div class="twins">${c.angles.map((x, i) => `<div class="twin flat">${twoCorner(x.net, 64)}<span><b>From the ${['right', 'back', 'left'][i]}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div></details>` : ''}
     <h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
     ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${algHtml(x)}<div class="muted same">${esc(meta(x))}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
     <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>

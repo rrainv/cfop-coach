@@ -148,6 +148,15 @@ def _twins(net: dict, other: dict) -> list[dict]:
     return [n for n in (two._faces(two.play(other, u)) for u in SPIN) if two._twists(n) == want]
 
 
+def angles(c: dict, others: list[dict]) -> list[dict]:
+    """The same case seen from the right, the back and the left, each with the clue that works from there."""
+    out = []
+    for y in WHOLE[1:]:
+        net = two._faces(two.play(c["net"], y))
+        out.append({"turn": y, "net": net, "clue": clue(net, [n for o in others for n in _twins(net, o["net"])])})
+    return out
+
+
 # ---------------- all of it ----------------
 WORDS = {"F": "in front", "B": "at the back", "L": "on the left", "R": "on the right"}
 
@@ -229,6 +238,7 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
                           "setup": start, "net": net, "key": key, "odds": counts[key], "algs": _algs(start, algs)})
         for c in found:
             c["clue"] = clue(c["net"], [n for o in found if o["shape"] == c["shape"] and o is not c for n in _twins(c["net"], o["net"])])
+            c["angles"] = angles(c, [o for o in found if o["shape"] == c["shape"] and o is not c])
             c["hold"] = holds[c["shape"]]
             if sid == "eg1":
                 c["hold"] += f" The bar of the bottom layer is {WORDS[two.bars(c['net'], 1)[0]]}."
@@ -286,6 +296,42 @@ def check(cid: str, alg: str) -> dict | None:
                      if _does(c, join(c["setup"], y, u, alg))), None)
         got = None if turn is None else (turn, "")
     return got and {"turn": got[0], "last": got[1], "moves": len([m for m in alg.split() if m[0] not in "xyz"])}
+
+
+CORNER = {"URF": "front right", "UFL": "front left", "UBR": "back right", "ULB": "back left"}
+
+
+def travels(alg: str) -> dict[str, str]:
+    """Where each corner of the top layer is after the alg, for the ones that stay on top."""
+    before, after, out = two.net(""), two.net(alg), {}
+    for c in CORNER:
+        piece = {before[f][two._ROWS[f].index(c)] for f in c}
+        to = next(x for x in two.CORNERS if {after[f][two._ROWS[f].index(x)] for f in x} == piece)
+        if to in CORNER:
+            out[c] = to
+    return out
+
+
+def simple(alg: str) -> bool:
+    """Only R, U and F: the corner at the bottom back left never moves, so the bottom layer ends where it began."""
+    return all(m[0] in "RUF" for m in alg.split())
+
+
+def last_turn(cid: str, alg: str, rng) -> dict:
+    """A CLL case, held so that the alg starts at once, and the turn of the top that is left over at the end."""
+    c = by_id()[cid]
+    if c["set"] != "cll":
+        raise KeyError(cid)
+    known = check(cid, alg) if alg and simple(alg) else None
+    a = {"alg": alg, **known} if known else next((a for a in c["algs"] if simple(a["alg"]) and a["last"] in SPIN), None)
+    if not a:
+        raise KeyError(cid)
+    setup = join(rng.choice(SPIN), c["setup"], a["turn"])
+    last = next(u for u in SPIN if two.solved(Cube.solved().apply(join(setup, a["alg"], u))))
+    way = travels(a["alg"])
+    start = next(x for x in CORNER if x in way)
+    home = travels(last)[way[start]] if last else way[start]
+    return {"kind": "turn", "case": cid, "setup": setup, "alg": a["alg"], "last": last, "from": CORNER[start], "to": CORNER[way[start]], "home": CORNER[home]}
 
 
 def drill(cid: str, rng) -> dict:

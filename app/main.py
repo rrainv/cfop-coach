@@ -23,7 +23,7 @@ from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_course, bld_library, bld_mistakes, bld_recall, bld_moves
 from pipeline import fmc as fmc_mod, fmc_library, fmc_tasks
 from pipeline import two as two_mod
-from pipeline import two_cases
+from pipeline import two_cases, two_tasks
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
@@ -941,6 +941,25 @@ def _practice_days(since) -> int:
                 for r in con.execute(f"SELECT ts FROM {t} WHERE ts>=?", (since.isoformat(),))})
 
 
+OTHER = {"two": "two", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
+
+
+@app.get("/api/events/overview")
+def events_overview():
+    """Your cases in the other events: how many you know and are learning, what is due, and the reviews of the last week."""
+    from datetime import timedelta
+    week, out = (_now() - timedelta(days=7)).isoformat(), []
+    for event, stage in OTHER.items():
+        states = {"two": two_states, "bld": bld_states, "fmc": fmc_states}[event]()
+        due = sorted((s["due"], i) for i, s in states.items() if s["due"] and s["status"] not in ("unseen", "suspended") and datetime.fromisoformat(s["due"]) <= _now())
+        if due and event == "bld":                                              # another buffer has other cases
+            mine = {c["id"] for c in bld_library_all()["cases"]}
+            due = [d for d in due if d[1] in mine]
+        out.append({"event": event, "known": sum(s["status"] in queue.KNOWN for s in states.values()), "learning": sum(s["status"] in queue.SHAKY for s in states.values()),
+                    "due": [i for _, i in due], "reviews": con.execute("SELECT COUNT(*) n FROM review_log WHERE stage=? AND ts>=?", (stage, week)).fetchone()["n"]})
+    return out
+
+
 @app.get("/api/progress")
 def progress():
     """The last seven days, and how many cases a week you have been learning. Only counts, no scores."""
@@ -954,7 +973,8 @@ def progress():
             "SELECT time_ms,penalty FROM solves WHERE event='3x3' AND penalty!='DNF' AND ts>=? AND ts<?", (a.isoformat(), b.isoformat()))]
         return round(sum(t) / len(t) / 1000, 2) if len(t) >= 5 else None                 # fewer say nothing
     recent, earlier = mean(week, now), mean(before, week)
-    learned = con.execute("SELECT stage,case_id,ts FROM milestones ORDER BY ts").fetchall()
+    everything = con.execute("SELECT stage,case_id,ts FROM milestones ORDER BY ts").fetchall()
+    learned = [r for r in everything if r["stage"] not in OTHER.values()]                  # the pace is that of the 3x3 plan
     pace = None
     if learned:
         age = (now - datetime.fromisoformat(learned[0]["ts"])).days
@@ -963,6 +983,7 @@ def progress():
         pace = {"per_week": round(sum(r["ts"] >= since.isoformat() for r in learned) / weeks, 2), "weeks": weeks}
     return {"week": {"days": _practice_days(week), "reviews": con.execute("SELECT COUNT(*) n FROM review_log WHERE ts>=?", (week.isoformat(),)).fetchone()["n"],
                      "learned": keys(r for r in learned if r["ts"] >= week.isoformat()),
+                     "elsewhere": {e: n for e, s in OTHER.items() if (n := sum(r["stage"] == s and r["ts"] >= week.isoformat() for r in everything))},
                      "slipped": keys(con.execute("SELECT DISTINCT l.stage,l.case_id FROM review_log l JOIN case_state s ON s.stage=l.stage AND s.case_id=l.case_id "
                                                  "WHERE l.ts>=? AND l.rating=1 AND l.stage IN ('oll','pll','f2l') AND s.status!='mastered'", (week.isoformat(),))),
                      "solve": {"now": recent, "before": earlier} if recent and earlier else None},
@@ -1624,6 +1645,37 @@ def two_drill(case: str):
         raise HTTPException(404, "unknown case")
 
 
+@app.get("/api/two/task")
+def two_task(kind: str, case: str = "", alg: str = ""):
+    """An exercise: a first side, a first layer, the top that follows, or the last turn after a CLL alg."""
+    if kind not in two_tasks.KINDS:
+        raise HTTPException(422, "unknown exercise")
+    try:
+        return two_cases.last_turn(case, alg, random.Random()) if kind == "turn" else two_tasks.make(kind, random.Random())
+    except (KeyError, ValueError):
+        raise HTTPException(404, "no exercise for this case")
+
+
+@app.post("/api/two/task")
+def two_task_check(body: dict = Body(...)):
+    """Checks your first side or layer. Without moves it shows the shortest ones."""
+    if body.get("kind") not in ("side", "layer", "cancel"):
+        raise HTTPException(422, "unknown exercise")
+    return two_tasks.check(body["kind"], _two_moves(body.get("scramble")), _two_moves(body.get("text"), False))
+
+
+def _two_moves(text, needed: bool = True) -> str:
+    try:
+        moves = " ".join(parse_moves(_moves_only(str(text or "").replace("’", "'"))))
+    except (HTTPException, ValueError):
+        raise HTTPException(422, "The app cannot read these moves. Write them like R U' F2.")
+    if needed and not moves:
+        raise HTTPException(422, "Type a scramble first.")
+    if len(moves.split()) > 200 or any(t[0] in "MESrludfb" for t in parse_moves(moves)):
+        raise HTTPException(422, "A 2x2 only has turns of its six sides, and x, y and z for the whole cube.")
+    return moves
+
+
 @app.post("/api/two/solve")
 def two_solve(body: dict = Body(...)):
     """The shortest solutions for a scramble (white on top, green in front) or for the colours of a real cube."""
@@ -1631,12 +1683,7 @@ def two_solve(body: dict = Body(...)):
         if body.get("faces"):
             faces = {k: str(v) for k, v in dict(body["faces"]).items()}
         else:
-            moves = _moves_only(str(body.get("scramble", "")))
-            if not moves:
-                raise HTTPException(422, "Type a scramble first.")
-            if len(moves.split()) > 200 or any(t[0] in "MESrludfb" for t in parse_moves(moves)):
-                raise HTTPException(422, "A 2x2 only has turns of its six sides, and x, y and z for the whole cube.")
-            faces = two_mod.net(f"z2 {moves}")
+            faces = two_mod.net(f"z2 {_two_moves(body.get('scramble'))}")
         firsts = two_mod.first_faces(faces)
         for f in firsts:                                                    # what comes after this side, by name
             f["case"] = two_cases.which(two_mod._faces(two_mod.play(faces, two_cases.join(f["alg"], f["over"]))))

@@ -15,13 +15,13 @@ import { startQuiz, startDrill } from './practice-screens.js';
 import { startLookalikes } from './lookalikes.js';
 import { bldScrambleUrl, mountConditions, bldContext } from './bld.js';
 import { mountFinder } from './bld-solve.js';
-import { weekHtml, mapHtml } from './progress.js';
+import { weekHtml, mapHtml, eventsTable } from './progress.js';
 
 export async function renderStats() {
   const gen = S.gen; $('#view').innerHTML = head('Statistics');
-  const [s, { week }] = await Promise.all([api('/api/stats'), api('/api/progress')]);
+  const [s, { week }, events] = await Promise.all([api('/api/stats'), api('/api/progress'), api('/api/events/overview')]);
   if (gen !== S.gen) return;
-  $('#view').innerHTML = `${head('Statistics')}${weekHtml(week)}${mapHtml()}<h3>Solve history</h3><div id="hist"></div><h3>Your last layer, on average</h3><table class="table"><tr><th>OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
+  $('#view').innerHTML = `${head('Statistics')}${weekHtml(week)}${eventsTable(events)}${mapHtml()}<h3>Solve history</h3><div id="hist"></div><h3>Your last layer, on average</h3><table class="table"><tr><th>OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
     <p class="muted">An estimate: how often each case comes up, times how long it takes you. Cases you have no times for count with the targets and two-look times from Settings.</p>
     <h3>Cases you mix up</h3><div id="conf" class="muted">loading…</div>
     <h3>Where learning saves the most</h3><table class="table"><tr><th>Case</th><th>Saved per solve</th><th>Weight</th></tr>

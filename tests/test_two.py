@@ -177,6 +177,8 @@ def test_every_lesson_example_ends_where_it_says():
                     "top": lambda: done(after, "D") and done(after, "U") and not done(before, "U"),
                     "one": lambda: done(after, "D") and count(after) == 1 and count(before) != 1,
                     "two": lambda: done(after, "D") and count(after) == 2 and count(before) == 0 and before["R"][1] == "Y",
+                    "neighbours": lambda: done(before, "D") and two.layer(before, 1) != "solved" and two.layer(after, 1) == "solved" and done(after, "D"),
+                    "kept": lambda: done(after, "D") and done(after, "U") and not done(before, "U") and two.bars(before, 1) == two.bars(after, 1),
                     "side": lambda: done(after, "D") and not any(done(before, f) for f in "UDFBRL"),
                     "bar": lambda: two.layer(before, 0) == "none" and two.bars(after, 0) and two.layer(after, 1) == two.layer(before, 1) == "solved" and done(after, "U"),
                     "matched": lambda: two.bars(before, 0) == ["F"] and two.layer(after, 0) == two.layer(after, 1) == "solved" and done(after, "U"),
@@ -219,9 +221,37 @@ def test_a_bar_appears_after_one_swap_from_any_side():
     assert two.bars(two.net(f"{one} U'"), 0) == ["R"] and two.layer(two.net(f"{one} U' R2 B2 R F R' B2 R F' R"), 0) == "solved"
 
 
+def test_the_new_lessons_say_what_is_true():
+    from pipeline import two_cases as tc
+    sune = "R U R' U R U2 R'"
+    assert tc.travels(sune)["URF"] == "ULB"
+    start = two.net("z2 U R2 F R F' U2 F U' F U2 F'")                         # three of four: where the green ones are, move by move
+    assert start["D"].count("G") == 3
+    one, two_, end = (two.net(f"z2 U R2 F R F' U2 F U' F U2 F' {a}") for a in ("F'", "F' R2", "F' R2 F"))
+    assert one["R"][0] + one["R"][2] == "GG" and two_["R"][1] + two_["R"][3] == "GG" and end["R"] == "GGGG"
+    pairs = two.net("z2 F U R F2 R2 F U F2 R2 F' U2")
+    assert pairs["F"].count("G") == 2 and pairs["B"].count("G") == 2
+    red = two.net("z2 R2 F' U2 F' R2 F R F2 R2 F2 R2")
+    assert red["R"][0] == red["R"][1] == "R" or red["R"].count("R") == 2
+    for y in ("", "y", "y2", "y'"):                                             # hold it any way you like
+        assert two.layer(two.net(f"R U' R F2 R' U R' {y} R2 F2 R2"), 1) == "solved"
+    first, turned = two.net("R U2 R' U' R U' R'"), two.net("R U2 R' U' R U' R' U")
+    assert first["U"][2] == "Y" and turned["U"][0] == "Y" and first["U"].count("Y") == 1
+    same = {c["id"]: len({n for n in range(4) if two._twists(two._faces(two.play(two.net(c["setup"]), ("", "U", "U2", "U'")[n]))) == two._twists(two.net(c["setup"]))}) for c in two.cases() if c["kind"] == "top"}
+    assert same.pop("h") == 2 and set(same.values()) == {1}
+
+
+def test_every_alg_of_the_app_for_the_top_keeps_the_bottom_layer():
+    for c in two.cases():
+        if c["kind"] == "top":
+            for a in c["algs"]:
+                n = two.net(a["alg"])
+                assert set(n["D"]) == {"W"} and len(two.bars(n, 1)) == 4, (c["id"], a["alg"])
+
+
 def test_words_have_no_dashes():
     from pathlib import Path
-    for f in ("two-text", "two", "two-cube"):
+    for f in ("two-text", "two", "two-cube", "two-tasks", "two-lib"):
         assert not set("–—") & set((Path(__file__).parent.parent / "web" / f"{f}.js").read_text(encoding="utf-8"))
 
 

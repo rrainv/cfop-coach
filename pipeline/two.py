@@ -380,8 +380,18 @@ def _whole(p: int, o: int) -> list[str]:
     return [f for f, at in _STICKERS.items() if len({CORNERS[piece[i]][(k - turn[i]) % 3] for i, k in at}) == 1]
 
 
-def first_faces(faces: dict[str, str], most: int = 6, deep: int = 5) -> list[dict]:
-    """The shortest ways to a side of one colour, and the top that each of them leaves."""
+def has_layer(faces: dict[str, str], side: str) -> bool:
+    """Is this whole layer solved, with its neighbours matching?"""
+    end = _faces(play(faces, _OVER[side])) if _OVER[side] else faces
+    return len(set(end["D"])) == 1 and layer_done(end)
+
+
+def layer_done(faces: dict[str, str]) -> bool:
+    return len(bars(faces, 1)) == 4
+
+
+def first_faces(faces: dict[str, str], most: int = 6, deep: int = 5, layers: bool = False) -> list[dict]:
+    """The shortest ways to a side of one colour, and the top that each of them leaves. ``layers``: the neighbours have to match too."""
     perm, twist = _tables()
     front, seen, out = [(*_at(faces), -1, [])], set(), []
     for n in range(deep + 1):
@@ -389,6 +399,8 @@ def first_faces(faces: dict[str, str], most: int = 6, deep: int = 5) -> list[dic
             for f in _whole(p, o):
                 alg = " ".join(path)
                 end = _faces(play(faces, _clean([alg, _OVER[f]])))
+                if layers and not layer_done(end):
+                    continue
                 top = shape(end)
                 if not any(x["colour"] == end["D"][0] and x["top"] == top for x in out):
                     out.append({"alg": alg, "moves": n, "over": _OVER[f], "colour": end["D"][0], "top": top})

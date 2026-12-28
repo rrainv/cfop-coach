@@ -42,7 +42,7 @@ def test_every_link_leads_to_a_page_that_exists(ladder):
     ids = lambda name: set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
     lessons = {"two": ids("two-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js")}
     menu = {(t, s) for t, s in re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', read("index.html"))}
-    more = {("fmc", "practice:block"), ("fmc", "practice:count"), ("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name")}
+    more = {("fmc", "practice:block"), ("fmc", "practice:count"), ("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name"), ("two", "practice:side")}
     for l in ladder["L"].values():
         for what, why, button, tab, *arg in (w for x in l["levels"] for w in x["work"]):
             arg = arg[0] if arg else ""

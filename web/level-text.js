@@ -27,13 +27,16 @@ export const LADDER = {
     { goal: 'You solve the 2x2 without looking anything up.', work: [['Your first solve', 'Three steps, and algs you may know from the 3x3.', 'Open the lessons', 'two', 'lesson:cube']] },
     { goal: 'You solve with Ortega.', work: [
       ['A side instead of a layer', 'The first step gets shorter, because the sides do not have to match.', 'Open the lesson', 'two', 'lesson:face'],
+      ['A short first side', 'Most scrambles have a side within three moves. Learn to find it.', 'Practise', 'two', 'practice:side'],
       ['The 12 cases of Ortega', 'The smallest set that finishes every cube quickly.', 'Open your plan', 'two', 'plan']] },
     { goal: 'You know what the next step will be before you finish this one.', work: [
       ['See it before you start', 'The first side is short enough to plan all of it.', 'Open the lesson', 'two', 'lesson:look'],
+      ['No pause between the steps', 'The bottom layer can be read before the top alg.', 'Open the lesson', 'two', 'lesson:flow'],
       ['Read the bars at once', 'The last step has five cases, so the time is in the seeing.', 'Practise reading', 'two', 'practice:bars']] },
     { goal: 'You solve the first layer and finish with one alg.', work: [
       ['CLL', '40 cases that replace two steps. Learn one shape at a time.', 'Open your plan', 'two', 'plan'],
-      ['Which kind is it', 'The kinds of one shape look alike, so train the difference.', 'Practise', 'two', 'practice:name']] },
+      ['Which kind is it', 'The kinds of one shape look alike, so train the difference.', 'Practise', 'two', 'practice:name'],
+      ['The last turn', 'An alg moves the corners the same way every time, so you can know the end before you start.', 'Open the lesson', 'two', 'lesson:auf']] },
     { goal: 'Any first side will do, and you know the case before you start.', work: [
       ['EG-1, then EG-2', 'They let you take the shortest side, whatever is below it. EG-1 comes up more often.', 'Open the lesson', 'two', 'lesson:eg'],
       ['The whole solve in one look', 'There is no time left to think during the solve.', 'Open the lesson', 'two', 'lesson:onelook']] }] },

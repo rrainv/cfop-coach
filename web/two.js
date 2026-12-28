@@ -12,6 +12,7 @@ import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
 import { S2, SETS, setName, twoData, twoState, activeFor, algHtml, picOf, fullName, isDue } from './two-data.js';
 import { twoCorner } from './two-pic.js';
+import { TASKS, renderTask } from './two-tasks.js';
 
 const go = (arg = '') => switchTab('two', arg);
 const KINDS = { top: 'The top', bars: 'Both layers' };
@@ -92,11 +93,12 @@ function mountCases(el, list) {
 // ---- practice
 const MODES = [['alg', 'Do the alg'], ['name', 'Which kind'], ['top', 'Name the top'], ['bars', 'Read the bars']];
 async function renderPractice(el, want) {
-  const mode = MODES.some(m => m[0] === want) ? want : store.getItem('twoMode') || 'alg', gen = S.gen; await twoData();
+  const mode = MODES.some(m => m[0] === want) || TASKS[want] ? want : store.getItem('twoMode') || 'alg', gen = S.gen; await twoData();
   if (gen !== S.gen) return;
   store.setItem('twoMode', mode);
-  el.innerHTML = `<div class="seg twomodes">${MODES.map(([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div class="panel drill" id="tq"></div>`;
-  return mode === 'alg' ? algDrill($('#tq')) : mode === 'name' ? kinds($('#tq')) : quiz($('#tq'), S2.cases.filter(c => c.set === 'ortega' && c.kind === mode), mode);
+  const tab = ([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`;
+  el.innerHTML = `<div class="twokinds"><div><span class="muted">Cases</span><div class="seg wrapseg">${MODES.map(tab).join('')}</div></div><div><span class="muted">The whole solve</span><div class="seg wrapseg">${Object.entries(TASKS).map(([k, t]) => tab([k, t[0]])).join('')}</div></div></div><div class="panel drill" id="tq"></div>`;
+  return TASKS[mode] ? renderTask($('#tq'), mode) : mode === 'alg' ? algDrill($('#tq')) : mode === 'name' ? kinds($('#tq')) : quiz($('#tq'), S2.cases.filter(c => c.set === 'ortega' && c.kind === mode), mode);
 }
 function quiz(el, list, mode) {
   let last = null, done = false;
@@ -140,7 +142,7 @@ function kinds(el) {
     const answer = said => {
       if (done) return; done = true;
       el.querySelectorAll('[data-say]').forEach(b => { b.disabled = true; b.classList.toggle('isit', b.dataset.say === c.id); b.classList.toggle('isnot', b.dataset.say === said && said !== c.id); });
-      el.querySelector('[data-out]').innerHTML = `<p><b>${said === c.id ? `Yes, ${esc(c.name)}.` : `It is ${esc(c.name)}.`}</b> ${esc(c.hold)}</p><p>${esc(c.clue)}</p><p class="row center"><button class="ghost" data-behind>See the back</button><button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
+      el.querySelector('[data-out]').innerHTML = `<p><b>${said === c.id ? `Yes, ${esc(c.name)}.` : `It is ${esc(c.name)}.`}</b> ${esc(c.hold)}</p><p>${esc(c.clue)}</p>${turn ? `<p class="muted">From the side you were looking at: ${esc(c.angles.find(a => a.turn[1] === turn[1]).clue)}</p>` : ''}<p class="row center"><button class="ghost" data-behind>See the back</button><button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
       let back = false; el.querySelector('[data-behind]').onclick = e => { back = !back; view.look(back); e.currentTarget.textContent = back ? 'See the front' : 'See the back'; };
       el.querySelector('[data-next]').onclick = ask; el.querySelector('[data-open]').onclick = () => openTwo(c.id);
     };

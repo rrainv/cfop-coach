@@ -12,6 +12,7 @@ import { run, skillRows } from './coach.js';
 import { keyName } from './picker.js';
 import { appear } from './motion.js';
 import { fmt } from './timer.js';
+import { eventsToday, wireEvents } from './progress.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
 const GO = { drill: 'Start', look: 'Start', coach: 'Start', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer' };
@@ -44,7 +45,7 @@ const leftHtml = left => !left.length ? '' : `<h3>Where you left off</h3>${left.
 
 export async function renderToday() {
   const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;
-  const [sug, p, review, today, study] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan')]);
+  const [sug, p, review, today, study, events] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/events/overview')]);
   if (gen !== S.gen) return;
   const measured = p.skills.some(s => s.confidence !== 'none'), level = store.getItem('level'), guide = LEVEL[level];
   const firsts = review.filter(i => i.kind === 'new' && i.stage !== 'cross');
@@ -59,7 +60,7 @@ export async function renderToday() {
     box.innerHTML = starting ? start : !r.on ? '' : `${r.choices.length ? `<p class="muted trule">${esc(r.rule)} Pick one, or do something else.</p><div class="tgrid">${r.choices.map(card).join('')}</div>` : `<p>${none}</p>`}${asideHtml(r.aside)}`;
     wire(r);
   };
-  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices"></div>${leftHtml(sug.left)}
+  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices"></div>${leftHtml(sug.left)}${eventsToday(events)}
     <h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p>'}
     <p class="row"><button id="check">${measured ? 'Run the check-up again' : 'Start check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
@@ -90,7 +91,7 @@ export async function renderToday() {
       appear(host);
     });
   }
-  draw(sug);
+  draw(sug); wireEvents($('#view'), events);
   $('#totimer').onclick = () => switchTab('timer', '3x3'); $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
   $('#view').querySelectorAll('[data-left]').forEach(b => b.onclick = () => {
     const l = sug.left[+b.dataset.left]; if (l.type === 'fmc') return switchTab('fmc', 'attempts');

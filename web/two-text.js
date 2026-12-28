@@ -1,6 +1,6 @@
 // 2x2: what each lesson says and shows. No page code here: tests/test_two.py runs every example on the simulator.
 export const undo = alg => alg.split(' ').reverse().map(m => m.endsWith('2') ? m : m.endsWith("'") ? m[0] : `${m}'`).join(' ');
-export const INSERT = "R U R' U'", ANTI = "R U2 R' U' R U' R'", SWAP = "R' U R' F2 R F' R' F2 R2";
+export const INSERT = "R U R' U'", SUNE = "R U R' U R U2 R'", ANTI = "R U2 R' U' R U' R'", SWAP = "R' U R' F2 R F' R' F2 R2";
 const times = (alg, n) => Array(n).fill(alg).join(' ');
 const from = (alg, rest) => ({ setup: undo(alg), alg, ...rest });
 /** One whole solve, held with white on top and green in front, step by step. */
@@ -24,6 +24,17 @@ export const LESSONS = [
       { t: 'White looks to the front', p: 'The same four moves backwards.', setup: INSERT, alg: undo(INSERT), ends: 'layer' },
       { t: 'White is on top', p: 'The four moves three times. Longer than it has to be, but there is nothing new to learn.', ...from(times(INSERT, 3), { ends: 'layer' }) }],
     tail: 'A white corner that sits in the bottom layer the wrong way round comes up with the same four moves. Then it is one of the three above.' },
+  { id: 'odd', level: 'Your first solve', title: 'When a corner is in an odd place', about: 'Shorter ways out of the positions that hold you up.', text: [
+    'Most corners go in with one of the two short ways from the last lesson. Three positions of a corner take longer, and sometimes all four are in the layer but in the wrong order.',
+    'For a single corner the idea is always the same: bring it to the top with its white sticker looking to a side, not up. Then it goes in as usual.'],
+    cases: [
+      { t: 'White on top', p: 'The first four moves turn the white sticker to the right side. The last three are the ones you know. That is seven moves instead of twelve.', ...from("R U2 R' U' R U R'", { ends: 'layer' }) },
+      { t: 'In its place, white looks to the front', p: 'The corner comes up with the right side, waits on top, and goes in from the front.', setup: times(INSERT, 2), alg: "R U' R' F' U' F", ends: 'layer' },
+      { t: 'In its place, white looks to the right', p: 'The same idea, with one other turn of the top on each side.', setup: "U R U' R' U R U' R'", alg: "R U2 R' F' U2 F", ends: 'layer' },
+      { t: 'All white, but no side matches', p: 'All four corners show white underneath, and no two neighbours fit. Three half turns put them right. You can hold the cube any way you like.', setup: "R U' R F2 R' U R'", alg: 'R2 F2 R2', ends: 'neighbours' },
+      { t: 'All white, and one side matches', p: 'Hold the matching side at the back. The two corners in front have changed places, and this puts them right.', setup: "F2 U R2 U2 F2 U R2 y2", alg: "F R' U2 F2 R' F", ends: 'neighbours' }],
+    link: ['practice:layer', 'Practise first layers'],
+    tail: 'You do not have to learn these by heart. Taking the corner out with R U R\' and putting it in again always works.' },
   { id: 'top', level: 'Your first solve', title: 'Yellow on top', about: 'One alg, the Anti-Sune, up to four times.', text: [
     'White is at the bottom and stays there. Now all four corners on top should show yellow upwards. Where they sit does not matter yet.',
     'Count the yellow corners on top. With one, turn the top until it is at the back right. With none or two, turn the top until the back right corner shows yellow on the right side. Then do the Anti-Sune, and look again.'],
@@ -48,6 +59,17 @@ export const LESSONS = [
       { t: 'Three moves', p: 'Two corners join on the way, and the last turn completes the side. Look at the bottom afterwards.', setup: "z2 R U2 F2 U R' U' F U F2 U' F2", alg: "F2 U F' z", ends: 'side' },
       { t: 'Also three', p: 'A different colour. The side ends up on another face of the cube, so you turn the whole cube at the end.', setup: "z2 U2 R' U R2 F U' F U2 R' U F'", alg: 'U2 F R x', ends: 'side' }],
     link: ['solver', 'See short first sides for your own scramble'] },
+  { id: 'short', level: 'Ortega', title: 'Finding a short first side', about: 'What to look for, and how short it can be.', text: [
+    'The app has counted every position of the 2x2. In 77 of 100 there is a side within three moves. Four moves are enough for all but a few, and five are always enough. So if your side takes seven moves, there was a shorter one.',
+    'Start with what is there. Look for two corners of one colour that lie next to each other on a side, or for three on one side. Do this for all six colours, because the best start is often not white.',
+    'Then ask how the missing corners get there without breaking what you have. Move the finished part out of the way, bring the missing corner to its place, and move the part back.',
+    'When two ways are equally short, take the one with turns you can do without changing your grip.'],
+    cases: [
+      { t: 'Two pairs', p: 'Two green corners are together in front and two at the back. One turn sets up the first pair, and a half turn of the top joins them.', setup: "z2 F U R F2 R2 F U F2 R2 F' U2", alg: "F U2 x'", ends: 'side' },
+      { t: 'Three of four', p: 'Three green corners are at the bottom. The first turn puts two of them on the right side, the second takes them to the back, and the third brings the other two.', setup: "z2 U R2 F R F' U2 F U' F U2 F'", alg: "F' R2 F z", ends: 'side' },
+      { t: 'Only one pair', p: 'Two red corners are together on the right side. Even so, three moves are enough.', setup: "z2 R2 F' U2 F' R2 F R F2 R2 F2 R2", alg: "F2 R' F x2", ends: 'side' }],
+    link: ['practice:side', 'Find first sides on a scramble'],
+    tail: 'A whole first layer, with the neighbours matching, costs about one move more. In 71 of 100 positions it takes four moves or fewer. This matters when you learn CLL.' },
   { id: 'tops', level: 'Ortega', title: 'The seven tops', about: 'With one side done and held at the bottom, the top is one of seven.', text: [
     'Hold the finished side at the bottom. The top wants the opposite colour, which is yellow when white is at the bottom. In the pictures it is always yellow.',
     'First count the yellow corners on top: none, one or two. Then look at the others. Two of them looking the same way are headlights.',
@@ -72,6 +94,16 @@ export const LESSONS = [
       { t: 'The top', p: 'An Anti-Sune, after one turn of the top.', setup: upTo(2), alg: SOLVE.steps[2], ends: 'top' },
       { t: 'Both layers', p: 'Opposite colours everywhere, so no bar at all. Three moves, and a last turn of the top.', setup: upTo(3), alg: SOLVE.steps[3], ends: 'solved' }],
     tail: 'This is a good place to stay for a while. When the 12 cases come without thinking, the next step is a method with one alg instead of two.' },
+  { id: 'flow', level: 'Ortega', title: 'No pause between the steps', about: 'The bottom layer can be read before you do the top.', text: [
+    'After the first side you look for the top. Then you do the alg, stop, and look again for the bars. The second pause is not needed, because half of the answer is there from the start.',
+    'The algs for the top leave the bottom layer as it is. A bar that is there before the alg is on the same side after it. So read the bottom layer first: finished, one bar or no bar.',
+    'Then do the top alg slowly enough to watch the upper row. When it ends you only have to read one layer, and together the two give you the case.',
+    'Go slower than you can at first. A slow alg without a stop is faster than a quick one with a pause after it.'],
+    cases: [
+      { t: 'The bar stays in front', p: 'Look at the lower row in front before you play it. The two equal colours are still there at the end. Now there is a bar above them too.', setup: `F2 U R2 U2 F2 U R2 ${undo("F R U R' U' F'")}`, alg: "F R U R' U' F'", ends: 'kept' },
+      { t: 'No bar stays no bar', p: 'Opposite colours next to each other in the lower row, before and after.', setup: `R2 F2 R2 ${undo(ANTI)}`, alg: ANTI, ends: 'kept' }],
+    link: ['practice:flow', 'Practise both steps together'],
+    tail: 'A few other algs in the library do change the bottom layer. Try yours once on a cube whose bottom layer is solved. It should still be solved at the end.' },
 
   { id: 'cll', level: 'One alg after the first step', title: 'CLL', about: 'Solve the first layer, then everything else with one alg.', text: [
     'Ortega needs two algs after the first side. CLL needs one. The price is that the first layer has to be right, with its neighbours matching, and that there are 40 cases.',
@@ -82,12 +114,39 @@ export const LESSONS = [
       { t: 'A Sune that solves everything', p: 'One of the six Sunes. The alg you know finishes the whole cube.', setup: "R U2 R' U' R U' R'", alg: "R U R' U R U2 R'", ends: 'solved' },
       { t: 'The same shape, another kind', p: 'The yellow stickers look the same, but the colours next to them do not. With the plain Sune, two corners would stay wrong. This alg finishes it.', setup: "R' F R F' R U R'", alg: "R U' R' F R' F' R", ends: 'solved' }],
     link: ['library:cll', 'Open the 40 cases'] },
+  { id: 'angles', level: 'One alg after the first step', title: 'The same case from another side', about: 'Know the case where it lies, then turn the top.', text: [
+    'The library shows every case from one side. In a solve it lies any way it likes, and turning the top until it looks right costs time.',
+    'The shape is easy from everywhere, because you know it from Ortega. For the kind you compare a few colours, and which ones you can see depends on the side you look from. So learn a second and a third pair of stickers for the cases you meet often.',
+    'Work in this order. First name the shape. Then find the corner that the picture starts from, for example the yellow one of a Sune. Then compare the colours the clue names. Only now turn the top, and go straight on with the alg.',
+    'The panel of every case has its clue from all four sides.'],
+    cases: [
+      { t: 'As in the library', p: 'The yellow corner is at the front left, and the alg starts right away.', setup: undo(SUNE), alg: SUNE, ends: 'solved' },
+      { t: 'The same case, turned', p: 'Now the yellow corner is at the back left. One turn of the top brings it to the front left.', setup: `${undo(SUNE)} U`, alg: `U' ${SUNE}`, ends: 'solved' }],
+    link: ['practice:name', 'Practise the kinds from every side'],
+    tail: 'The H looks the same from two sides, so there you have to check the colours before you choose the turn.' },
+  { id: 'auf', level: 'One alg after the first step', title: 'The last turn', about: 'Know the final turn of the top before the alg begins.', text: [
+    'After a CLL alg the top often needs one more turn. If you look for it only at the end, you stop just before the finish.',
+    'An alg always moves the corners in the same way. With the Sune, the corner at the front right ends up at the back left, every time. So choose one corner for each alg and remember where it goes.',
+    'Before you start, see where that corner belongs. Its two side colours are the same as those of the corner below its home. Compare that with where the alg takes it, and you know the last turn.'],
+    cases: [
+      { t: 'No turn is left', p: 'The corner at the front right belongs at the back left. The Sune takes it there, and the cube is solved.', setup: undo(SUNE), alg: SUNE, ends: 'solved' },
+      { t: 'A half turn is left', p: 'The same alg, but here the corner at the front right is above its own place already. The alg takes it to the back left, so U2 brings it home.', setup: undo(`${SUNE} U2`), alg: `${SUNE} U2`, ends: 'solved' }],
+    link: ['practice:turn', 'Say the last turn'],
+    tail: 'This works for the last step of Ortega too, and for PLL on the 3x3.' },
   { id: 'eg', level: 'One alg after the first step', title: 'EG-1 and EG-2', about: 'One alg, even when the first side has the wrong neighbours.', text: [
     'EG is CLL for any first side. The side only has to be one colour, as in Ortega, and one alg solves the rest.',
     'It depends on the layer of that side. When its neighbours match, it is CLL. With a single bar it is EG-1, and with no bar it is EG-2. Each set has 40 cases.',
     'The tops are the same 40 in all three sets, so you never have to learn to see them again. Every case in the library shows you the two others with the same top.',
     'For EG-1, look where the bar is before you start. The library shows it in the picture and says it in words.'],
     link: ['library:eg1', 'Open EG-1'], tail: 'Learn EG-1 before EG-2. After a random first side, a single bar is four times as common as no bar.' },
+  { id: 'cancel', level: 'One alg after the first step', title: 'Going straight into the alg', about: 'When the first step ends as the alg begins, turns disappear.', text: [
+    'When you know the case before the first step is over, you can join the two. If the first step ends with a turn of the right side and the alg starts with one, they become one turn, or none.',
+    'Two turns that undo each other, such as R\' and R, both go. Then look at what meets now, because it can happen again.',
+    'It only works when no turn of the top is needed in between. If there is one, see if the last corner can go in from the front instead of the right, or if the case has another alg that starts differently.'],
+    cases: [
+      { t: 'Ten moves become seven', p: `The layer ends with R U2 R', and then comes the Sune, ${SUNE}. The R' and the R go, and U2 and U become U'.`, setup: undo(`R U2 R' ${SUNE}`), alg: "R U' R' U R U2 R'", ends: 'solved' },
+      { t: 'Two turns become one', p: "The layer ends with F' U' F, and the alg is F R U R' U' F'. In the middle, F and F are F2.", setup: undo("F' U' F F R U R' U' F'"), alg: "F' U' F2 R U R' U' F'", ends: 'solved' }],
+    link: ['practice:cancel', 'Practise joining them'] },
   { id: 'onelook', level: 'One alg after the first step', title: 'The whole solve in one look', about: 'Choose the first side by what comes after it.', text: [
     'The fastest solvers plan the first side and also see the case that follows, all before the timer starts. Then the solve is one long alg.',
     'Get there in steps. First plan the side so well that you can do it with your eyes closed. Then follow one of the corners that end up on top. Then two of them, and work out the shape.',
