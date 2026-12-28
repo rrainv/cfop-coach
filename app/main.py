@@ -28,7 +28,7 @@ from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
-from . import trigger_ideas, upgrades, coach, cstimer, queue, stats as st_mod, updater
+from . import trigger_ideas, upgrades, coach, cstimer, lookalikes, queue, stats as st_mod, updater
 from . import builder, plan as plan_mod
 from .presets import presets
 from .db import connect, row_to_state
@@ -199,15 +199,18 @@ def set_state(stage: str, case_id: str, body: dict = Body(...)):
     return _state_of(stage, case_id)
 
 
+def _mixed_up(stage: str, a: str, b: str) -> None:
+    con.execute("INSERT INTO confusion(stage,a,b,count,last_ts) VALUES(?,?,?,1,?) "
+                "ON CONFLICT(stage,a,b) DO UPDATE SET count=count+1,last_ts=excluded.last_ts",
+                (stage, min(a, b), max(a, b), _now().isoformat()))
+
+
 def _log_review(body: dict, rating) -> None:
     con.execute("INSERT INTO review_log(stage,case_id,rating,recog_ms,exec_ms,total_ms,auf_ok,ts) VALUES(?,?,?,?,?,?,?,?)",
                 (body["stage"], str(body["case_id"]), int(rating), body.get("recog_ms"), body.get("exec_ms"),
                  body.get("total_ms"), body.get("auf_ok"), _now().isoformat()))
     if body.get("confused_with") is not None:
-        a, b = str(body["case_id"]), str(body["confused_with"])
-        con.execute("INSERT INTO confusion(stage,a,b,count,last_ts) VALUES(?,?,?,1,?) "
-                    "ON CONFLICT(stage,a,b) DO UPDATE SET count=count+1,last_ts=excluded.last_ts",
-                    (body["stage"], min(a, b), max(a, b), _now().isoformat()))
+        _mixed_up(body["stage"], str(body["case_id"]), str(body["confused_with"]))
 
 
 @app.post("/api/review")
@@ -294,7 +297,7 @@ def session(new_n: int | None = None):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks")
 ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written these; later ones may be missing
 
 
@@ -474,6 +477,27 @@ def import_backup(body: dict = Body(...)):
 @app.get("/api/confusions")
 def confusions():
     return [dict(r) for r in con.execute("SELECT stage,a,b,count,last_ts FROM confusion ORDER BY count DESC LIMIT 30")]
+
+
+@app.get("/api/lookalikes")
+def lookalike_sets():
+    looks = [dict(r) for r in con.execute("SELECT stage,shown,said,ms FROM looks ORDER BY id")]
+    return lookalikes.ordered(looks, [dict(r) for r in con.execute("SELECT * FROM confusion")], _states())
+
+
+@app.post("/api/lookalikes")
+def lookalike_answer(body: dict = Body(...)):
+    stage, shown, said = str(body.get("stage")), str(body.get("shown")), str(body.get("said"))
+    _key(stage, shown); _key(stage, said)
+    try:
+        ms = float(body.get("ms"))
+    except (TypeError, ValueError):
+        raise HTTPException(422, "ms must be a number")
+    con.execute("INSERT INTO looks(stage,shown,said,ms,ts) VALUES(?,?,?,?,?)", (stage, shown, said, ms, _now().isoformat()))
+    if shown != said:
+        _mixed_up(stage, shown, said)
+    con.commit()
+    return {"ok": True}
 
 
 @app.get("/api/stats")

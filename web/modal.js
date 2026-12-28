@@ -8,6 +8,7 @@ import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, slotNow, setupOf, turnOf
 import { label, renderGrid, copyText, refresh } from './browse.js';
 import { switchTab } from './app.js';
 import { startDrill, pick } from './practice-screens.js';
+import { startLookalikes } from './lookalikes.js';
 import { mountPlayer, playback } from './cube3d.js';
 import { term } from './glossary.js';
 import { mountForget, cueOf } from './forget.js';
@@ -122,13 +123,14 @@ export function stepCase(by) {
 /** Side by side: a whole group, or the cases in `ids` under the name `group`. */
 export function openCompare(stage, group, ids) {
   const cs = S.data.stages[stage].filter(c => ids ? ids.map(String).includes(String(c.id)) : c.group === group);
-  const rules = new Set(cs.map(c => recognition(stage, c, activeAlg(stage, c)).check)), one = rules.size === 1 && cs.length > 1;   // one rule for all: say it once
-  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Lookalikes: ${esc(group)}</h2><span class="muted nm">${cs.length} cases, each held for your alg</span></div><div class="grow"></div>${CLOSE}</header>
+  const rules = new Set(cs.map(c => recognition(stage, c, activeAlg(stage, c)).check)), one = rules.size === 1 && cs.length > 1, drill = stage !== 'f2l' && cs.length > 1 && cs.length < 7;   // one rule for all: say it once
+  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Lookalikes: ${esc(group)}</h2><span class="muted nm">${cs.length} cases, each held for your alg</span></div><div class="grow"></div>${drill ? '<button id="cmpdrill">Drill these</button>' : ''}${CLOSE}</header>
     ${one ? `<p class="cmprule">${tokenize([...rules][0])}</p>` : ''}<div class="cmp">${cs.map(c => { const a = activeAlg(stage, c), r = recognition(stage, c, a); return `<div class="panel cmpc" tabindex="0" data-open="${esc(c.id)}">
       <b>${stage.toUpperCase()} ${esc(c.id)}</b> <span class="muted">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span>
       <div class="row" style="flex-wrap:nowrap">${diagram(stage, c, a, 92, 'top')}${diagram(stage, c, a, 92, 'held')}</div>
       <div class="muted" style="font-size:12px">${one ? '' : tokenize(r.check)}</div><div>${chunksHtml(a)}</div></div>`; }).join('')}</div>`;
   box.querySelectorAll('.cmpc').forEach(el => el.onclick = e => { if (!e.target.closest('.ref')) { S.stack = []; S.modalKey = [stage, el.dataset.open]; renderModal(); } });
+  if (drill) $('#cmpdrill').onclick = () => { const tab = S.tab; closeModal(); startLookalikes(stage, cs.map(c => String(c.id)), group, tab === 'lookalikes' ? undefined : ['Leave the drill', () => switchTab(tab)]); };
   showModal(); applyFocus(box);
 }
 /** The way back to a case panel, for practice started from it: [button text, function]. */

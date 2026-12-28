@@ -71,7 +71,7 @@ export function renderBrowse() {
       <div class="seg" id="sortby" aria-label="Order the cases by">${[['shape', 'By shape'], ['number', stage === 'pll' ? 'By name' : 'By number']].map(([v, t]) => `<button data-v="${v}" class="${sortOf(stage) === v ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="seg" id="vm"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>
       <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
-        ${stage !== 'f2l' ? '<button id="quizBtn">Recognition quiz</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Case and pre-AUF quiz</button>' : ''}
+        ${stage !== 'f2l' ? '<button id="quizBtn">Recognition quiz</button><button id="lookBtn">Lookalike drills</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Case and pre-AUF quiz</button>' : ''}
         <button id="drillShown"></button>
         ${stage === 'pll' ? `<label class="opt"><input type="checkbox" data-pref="pllTwo" ${store.getItem('pllTwo') !== '0' ? 'checked' : ''}>Show two sides only</label>` : ''}
         ${stage === 'f2l' ? `<label class="opt"><input type="checkbox" data-pref="f2lAny" ${store.getItem('f2lAny') === '1' ? 'checked' : ''}>Drill random slots</label>` : ''}</div></details></div>
@@ -101,6 +101,7 @@ export function renderBrowse() {
   const ids = () => shown(stage).map(c => String(c.id));
   $('#drillShown').onclick = () => startDrill(ids().sort(() => Math.random() - .5).slice(0, 40).map(id => pick(stage, id, 'from your filter')));
   $('#quizBtn')?.addEventListener('click', () => startQuiz(stage, null, false, ids()));
+  $('#lookBtn')?.addEventListener('click', () => switchTab('lookalikes', stage));
   $('#quizAuf')?.addEventListener('click', () => startQuiz(stage, null, true, ids()));
   const grid = $('#grid');
   grid.onclick = onGridClick;

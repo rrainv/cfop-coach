@@ -11,6 +11,7 @@ import { renderLessons } from './lessons.js';
 import { renderWelcome, startDots, markSeen } from './welcome.js';
 import { applyColours } from './colours.js';
 import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
+import { renderLookalikes } from './lookalikes.js';
 import { renderBld } from './bld.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
 
@@ -25,11 +26,12 @@ export function applySimple() { const simple = !!S.settings?.simple_mode; docume
 
 // ---------- chrome ----------
 function markTab(name) {
+  if (name === 'lookalikes') name = S.lookStage || 'oll';
   let on = null;
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const hit = b.dataset.tab === name; b.classList.toggle('on', hit); if (hit) on = b; });
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { session: () => renderCoach(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), plan: () => renderPlan(), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const PAGES = { session: () => renderCoach(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), plan: () => renderPlan(), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;
@@ -37,6 +39,7 @@ export function switchTab(tab, arg) {
   cancelTimers(); S.tab = tab; S.slot = null; const view = $('#view'); view.onclick = view.onchange = null;
   const keep = remembered[tab] || {};
   S.q = keep.q || ''; S.group = keep.group || ''; S.status = keep.status || '';
+  if (tab === 'lookalikes' && arg) S.lookStage = arg;
   markTab(tab === 'timer' && arg === '3bld' ? 'bld' : tab); markSeen(tab);
   const done = (PAGES[tab] || renderBrowse)(arg);
   main.scrollTop = again || PAGES[tab] ? 0 : keep.scroll || 0;

@@ -5,6 +5,7 @@ import { WORDS } from './glossary.js';
 import { mountPlayer } from './cube3d.js';
 import { activeAlg, chunksHtml, applyFocus, diagram, tokenize } from './cases.js';
 import { openCase, openCompare } from './modal.js';
+import { startLookalikes } from './lookalikes.js';
 import { startDrill } from './practice-screens.js';
 import { ollSvg, ollCorner, rotateMask } from './svg.js';
 import { telling } from './reading.js';
@@ -94,11 +95,13 @@ function renderReading(g, back, done) {
       <div class="landrow">${LEANING.map(fig).join('')}</div></section>
     <section class="gstep"><h2>Then turn once</h2><p>When two lookalikes have algs that start from the same position, turn right away and check on the way. With the usual algs a T always goes with its two yellow corners on the right, and by the time it is there you know which one it is. When the algs start from different positions, decide first. Each case says which kind it is, for the algs you use.</p></section>
     <section class="gstep"><h2>The other shapes</h2><div class="shapes">${rest.map((s, i) => `<article class="panel shape">${top(s)}<div><b>${esc(s.name)}</b> <span class="muted">${s.ids.map(n => `OLL ${n}`).join(', ')}</span><p class="muted">${esc(s.look)}</p><p>${tokenize(s.rule)}</p>
-      <button class="sm" data-shape-at="${i}">${s.ids.length > 1 ? 'Compare them' : 'Open'}</button></div></article>`).join('')}</div></section></div>`;
+      <button class="sm" data-shape-at="${i}">${s.ids.length > 1 ? 'Compare them' : 'Open'}</button>${s.ids.length > 1 ? `<button class="sm" data-drill-at="${i}">Drill them</button>` : ''}</div></article>`).join('')}</div></section></div>`;
   done();
   $('#view').onclick = e => {
     const b = e.target.closest('[data-open]'), s = rest[e.target.dataset.shapeAt];
+    const d = rest[e.target.dataset.drillAt];
     if (b) openCase(...b.dataset.open.split(':'));
+    else if (d) startLookalikes('oll', d.ids, d.name, ['Back to the lesson', () => switchTab('lessons', 'guide:reading')]);
     else if (s) s.ids.length > 1 ? openCompare('oll', s.name, s.ids) : openCase('oll', String(s.ids[0]));
   };
 }

@@ -24,3 +24,17 @@ export function telling(mask) {
   const sides = [['F', mask.slice(15, 18)], ['R', [...mask.slice(12, 15)].reverse().join('')]], lop = sides.filter(([, s]) => LOPSIDED.includes(s));
   return (lop.length ? lop : sides.filter(([, s]) => s.includes('1'))).map(([f]) => f);
 }
+
+// ---------- a round of lookalikes ----------
+const shuffle = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/** Every case from all four sides, as often as each other, and never the same picture twice running. */
+export function dealRound(ids, rnd = Math.random) {
+  const all = ids.flatMap(id => [0, 1, 2, 3].map(r => ({ id, r }))), spare = Math.max(0, 12 / ids.length - 4);
+  const more = ids.flatMap(id => shuffle([0, 1, 2, 3], rnd).slice(0, spare).map(r => ({ id, r }))), same = (a, b) => a && b && a.id === b.id && a.r === b.r;
+  for (;;) { const deal = shuffle([...all, ...more], rnd); if (!deal.some((x, i) => same(x, deal[i - 1]))) return deal; }
+}
+const turned = (top, r) => { for (; r > 0; r--) top = spin(top); return top; };
+/** The turn that puts a lookalike's top in the same position as the one on screen. */
+export const twinTurn = (shown, twin) => Math.max(0, [0, 1, 2, 3].findIndex(r => turned(twin.slice(0, 9), r) === shown.slice(0, 9)));
+/** Which of these algs starts with the top where yours does, or -1. */
+export const sameStart = (mask, others) => others.findIndex(m => m.slice(0, 9) === mask.slice(0, 9));

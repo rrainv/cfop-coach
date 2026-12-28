@@ -121,14 +121,18 @@ export function recognition(stage, c, alg) {
     ['Where your alg starts', r.land.length === 1 ? 'It looks the same from every side, so start from any of them.' : `With ${at.front} in front and ${at.right} on the right.`]],
     spot: r.spot, check: r.rule, land: r.land, note: '' };
 }
+/** A case after `r` clockwise turns of the top, seen from the top, front and right. `mark` outlines the telling stickers. */
+export function landed(stage, c, alg, r, { size = 112, mark = true, spin = 0 } = {}) {
+  if (stage === 'oll') { const m = rotateMask(alg.exec_mask || c.algs[0].exec_mask, r); return ollCorner(m, mark ? { turn: 0, flap: null, mark: telling(m) } : undefined, size); }
+  const f = turnFace(c.view, c.bl, r, spin); return pllCorner(f.view, f.bl, undefined, size);
+}
 /** The ways a case can land, each with the turn that brings it to your alg. Folded away when you can turn while you look. */
 export function landings(stage, c, alg, rec = recognition(stage, c, alg)) {
   if (rec.land.length < 2) return '';
-  const pic = r => { if (stage === 'oll') { const m = rotateMask(alg.exec_mask || c.algs[0].exec_mask, r); return ollCorner(m, { turn: 0, flap: null, mark: telling(m) }, 112); } const f = turnFace(c.view, c.bl, r); return pllCorner(f.view, f.bl, undefined, 112); };
   const cap = t => t[0].toUpperCase() + t.slice(1);
   return `<details class="lands"${rec.early ? '' : ' open'}><summary>Every way it can land</summary>
     <p class="muted">You see the top, the front (F) and the right (R). The turn under each picture brings it to your alg.${stage === 'pll' ? ' Green and blue are opposite colours, and so are red and orange. Any other two are neighbours.' : ''}</p>
-    <div class="landrow">${rec.land.map(p => `<figure>${pic(p.r[0])}<b class="alg">${turnsTo(p.r, stage === 'pll' ? alg.pre_auf || '' : '').map(turnWord).join(' or ')}</b>
+    <div class="landrow">${rec.land.map(p => `<figure>${landed(stage, c, alg, p.r[0])}<b class="alg">${turnsTo(p.r, stage === 'pll' ? alg.pre_auf || '' : '').map(turnWord).join(' or ')}</b>
       <figcaption><span>F: ${esc(p.front)}</span><span>R: ${esc(p.right)}</span>${p.also ? `<span class="muted">${esc(cap(p.also))}</span>` : ''}</figcaption></figure>`).join('')}</div></details>`;
 }
 

@@ -360,3 +360,5 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .cmprule{max-width:68ch;margin:0 0 14px}.cmprule,.recog dd,.shape p{white-space:pre-line}
 .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}.shape{display:flex;gap:14px;align-items:flex-start}.shape>svg{flex:none}.shape p{margin:6px 0}
 @media(max-width:560px){.phero>*{min-width:0}.pfigs svg{flex:0 1 150px;min-width:0;height:auto}.phero .bigalg .alg,.psetup .alg{white-space:normal}.psetup{flex-wrap:wrap}}
+.quiz.still button{animation:none}.landrow.two{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.landrow.two svg{max-width:100%;height:auto}.drill #lres{text-align:left;display:grid;gap:10px;justify-items:start;margin-top:12px}.drill #lres svg{margin:0}
+@media(max-width:560px){.session-item{flex-wrap:wrap}.drill #lres{grid-template-columns:minmax(0,1fr)}}

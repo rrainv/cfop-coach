@@ -11,6 +11,7 @@ import { label, setStatus } from './browse.js';
 import { openCase } from './modal.js';
 import { switchTab } from './app.js';
 import { startQuiz, startDrill } from './practice-screens.js';
+import { startLookalikes } from './lookalikes.js';
 import { bldScrambleUrl, mountConditions } from './bld.js';
 import { weekHtml, mapHtml } from './progress.js';
 
@@ -25,8 +26,8 @@ export async function renderStats() {
     ${s.top_roi.map(r => `<tr><td><span class="ref" tabindex="0" data-ref="${r.stage.toUpperCase()}:${esc(r.case_id)}">${r.stage.toUpperCase()} ${esc(r.case_id)}</span></td><td>−${r.gain_ms} ms</td><td>${r.priority}</td></tr>`).join('')}</table>`;
   renderHistory($('#hist'));
   $('#view').onclick = e => { const b = e.target.closest('[data-case]'); if (b) openCase(...b.dataset.case.split(':')); };
-  api('/api/confusions').then(rows => { if (gen !== S.gen) return; $('#conf').innerHTML = rows.length ? `<table class="table"><tr><th>Pair</th><th>Mix-ups</th><th></th></tr>${rows.map(r => `<tr><td>${r.stage.toUpperCase()} ${esc(r.a)} ↔ ${esc(r.b)}</td><td>${r.count}</td><td><button data-pair="${r.stage}|${esc(r.a)}|${esc(r.b)}">Isolate</button></td></tr>`).join('')}</table>` : 'No mix-ups yet. The recognition quiz finds them.';
-    $('#conf').onclick = e => { const p = e.target.dataset.pair?.split('|'); if (p) startQuiz(p[0], [p[1], p[2]]); }; });
+  api('/api/confusions').then(rows => { if (gen !== S.gen) return; $('#conf').innerHTML = rows.length ? `<table class="table"><tr><th>Pair</th><th>Mix-ups</th><th></th></tr>${rows.map(r => `<tr><td>${r.stage.toUpperCase()} ${esc(r.a)} ↔ ${esc(r.b)}</td><td>${r.count}</td><td><button data-pair="${r.stage}|${esc(r.a)}|${esc(r.b)}">Drill these two</button></td></tr>`).join('')}</table>` : 'No mix-ups yet. The recognition quiz finds them.';
+    $('#conf').onclick = e => { const p = e.target.dataset.pair?.split('|'); if (p) p[0] === 'f2l' ? startQuiz(p[0], [p[1], p[2]]) : startLookalikes(p[0], [p[1], p[2]], `${p[0].toUpperCase()} ${p[1]} and ${p[2]}`, ['Back to Statistics', () => switchTab('stats')]); }; });
 }
 
 // ---------- Timer (3x3 / OLL / PLL / F2L / 3BLD with memo+exec split) ----------

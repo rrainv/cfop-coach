@@ -4,6 +4,7 @@ import { $, esc, api, put, S, stateOf, toast } from './core.js';
 import { store } from './store.js';
 import { algsOf } from './cases.js';
 import { startQuiz } from './practice-screens.js';
+import { startLookalikes } from './lookalikes.js';
 import { backTo, closeModal } from './modal.js';
 
 const cueKey = (stage, id) => `cue:${stage}:${id}`;
@@ -21,6 +22,6 @@ export async function mountForget(host, stage, c, done) {
     ${mixed.length ? `<h3>You mixed it up with ${mixed.map(esc).join(', ')}</h3><p><button data-mix="${esc(mixed[0])}">Quiz just these two</button></p>` : ''}
     ${queued ? '<p class="muted">It is already in your practice queue.</p>' : '<h3>Practise it again</h3><p><button id="fqueue">Put it back in the queue</button></p>'}</div>`;
   $('#fsave').onclick = () => { const v = $('#fcue').value.trim(); v ? store.setItem(cueKey(stage, id), v) : store.removeItem(cueKey(stage, id)); toast(v ? 'Cue saved' : 'Cue removed'); done(false); };
-  const mix = host.querySelector('[data-mix]'); if (mix) mix.onclick = () => { const back = backTo(stage, id); closeModal(); startQuiz(stage, [id, mix.dataset.mix], false, null, back); };
+  const mix = host.querySelector('[data-mix]'); if (mix) mix.onclick = () => { const back = backTo(stage, id); closeModal(); stage === 'f2l' ? startQuiz(stage, [id, mix.dataset.mix], false, null, back) : startLookalikes(stage, [id, mix.dataset.mix], `${stage.toUpperCase()} ${id} and ${mix.dataset.mix}`, back); };
   const q = $('#fqueue'); if (q) q.onclick = async () => { await put(`/api/state/${stage}/${id}`, { status: 'shaky' }); toast('It comes up in your next session'); done(true); };
 }
