@@ -1,11 +1,12 @@
-// Memo practice on real scrambles: trace one letter at a time (any new cycle is accepted), or spot the flips and twists.
+// Memo practice on real scrambles: recall, trace one letter at a time (any new cycle is accepted), or spot the flips and twists.
 import { store } from './store.js';
 import { appear } from './motion.js';
 import { netSvg } from './tools.js';
 import { showMemo } from './bld-suggest.js';
+import { mountRecall, mountBlind } from './bld-recall.js';
 import { $, esc, api, post, S, onViewKey } from './core.js';
 
-const MODES = [['edge', 'Trace edges'], ['corner', 'Trace corners'], ['spot', 'Spot flips and twists']];
+const MODES = [['edge', 'Trace edges'], ['corner', 'Trace corners'], ['spot', 'Spot flips and twists'], ['recall', 'Recall letters'], ['blind', 'Recall a cube']];
 const enc = encodeURIComponent;
 
 // ---- shared with the lessons
@@ -110,7 +111,9 @@ export function bldTrain(ctx) {
     const mine = ++asked, box = $('#tbody');
     onViewKey(() => {});
     body.querySelectorAll('#tmode button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
-    $('#textra').hidden = mode === 'spot';
+    $('#textra').hidden = !['edge', 'corner'].includes(mode);
+    if (mode === 'recall') return mountRecall(box, { sizes: [2, 4, 6, 'whole'], key: 'bldSize' });
+    if (mode === 'blind') return mountBlind(box, { ctx });
     box.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
     // spotting needs something to spot; tracing can ask for at least one extra cycle
     const want = mode === 'spot' ? (Math.random() < .5 ? { flips_min: 1 } : { twists_min: 1 }) : extra ? { [`${mode}_breaks_min`]: 1 } : {};

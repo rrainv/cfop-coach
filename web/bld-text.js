@@ -36,4 +36,24 @@ export const LESSONS = [
       'Count your letters, including the two for each flipped or twisted piece. The edges and the corners are always both even or both odd. If one is odd and the other even, a letter is missing or there is one too many. That makes the count a free check.'],
     op: ['Both odd is called parity. After the edges, two pieces are still swapped, and one extra algorithm between the edges and the corners puts them right: {parity}'],
     m2: ['Both odd is called parity. After the edges, the middle layer is still off, and one extra algorithm between the edges and the corners puts it right: {parity}'] } },
+  { id: 'words', level: 'Memorising', title: 'Letters into pictures', about: 'Two letters make a word, two words make a scene.', show: 'recall', sizes: [2, 4], did: 'Recalled', text: {
+    all: ['Twenty loose letters are hard to keep. Ten things you can see are not. So take the letters two at a time and turn each pair into a word for something you can picture.',
+      'A good word is a thing or a person, not an idea, and it begins with the first letter of the pair. That way AB and BA never get mixed up. The word itself matters less than using the same one every time.',
+      'Then join two words into one small scene. The first does something to the second, so the scene also tells you which came first. Four letters are now one picture.',
+      'The words under the letters are yours from Letter pairs, or ideas from your list. Click one to choose another.'],
+    example: [['CT', 'cat'], ['BX', 'box'], ['MP', 'map'], ['FR', 'fire']],
+    scenes: ['The cat rips open the box.', 'The map falls into the fire.'],
+    after: 'Eight letters, two scenes. To get them back, look at each scene and read off who does what: cat, box, map, fire.' } },
+  { id: 'recall', level: 'Memorising', title: 'Memorise, hide, recall', about: 'What to keep as pictures, what to keep as sounds, and in which order.', show: 'recall', sizes: [4, 6, 'whole'], did: 'Recalled', text: {
+    all: ['You memorise the corners first and the edges last, but you solve the edges first. The edges only have to last for a short while, the corners have to wait until the end.',
+      'So give the corners the strong pictures. Put each scene in a place you know well, such as your front door, then the hall, then the kitchen. To recall them, walk the same way again.',
+      'The edges can be pictures too. Many people keep some of them as sounds instead: say the letters as short syllables, over and over, and start solving at once while they still ring. Try both and keep what holds.',
+      'If a single letter is left at the end, it means parity. Keep it as one picture of its own, or as a sound at the very end.',
+      'Go over everything once more before you hide it. The second look is quick and saves more solves than a faster first one.'],
+    tail: 'Start with four pairs. Once they come back most of the time, take six, then a whole scramble.' } },
+  { id: 'blind', level: 'Memorising', title: 'Straight from the cube', about: 'Trace and memorise at the same time, without writing anything down.', show: 'blind', did: 'Recalled', text: {
+    all: ['Until now the letters stood in front of you. In a solve you read them off the cube and keep them as you go.',
+      'Trace two letters, stop, and make the word. Trace two more, make the word, and join the two into a scene. Only then go on. Tracing everything first and memorising afterwards means doing it twice.',
+      'Remember which pieces you have visited, or you will miss a new cycle. Touching each piece with a finger as you pass it helps.',
+      'You can start a new cycle on any piece you like, and any order that works counts as right here.'] } },
 ];

@@ -5,6 +5,7 @@ const known = new Map(), picked = new Map();                 // pair -> { mine, 
 export const forgetWords = () => { known.clear(); picked.clear(); };
 const pairsOf = letters => letters.match(/.{1,2}/g) || [];
 const all = p => { const k = known.get(p); return k ? [...new Set([k.mine, ...k.ideas].filter(Boolean))] : []; };
+export const wordOf = p => word(p);
 const word = p => picked.get(p) ?? all(p)[0] ?? '';
 
 /** Shows letters in pairs with a word under each full pair. `back` is called after a click, to return to the typing. */
@@ -33,7 +34,9 @@ export async function showMemo(host, letters, { empty = 'no letters yet', back }
   };
   draw();
   const missing = full.filter(p => !known.has(p));
-  if (!missing.length) return;
-  try { Object.entries(await api('/api/bld/options?pairs=' + missing.join(','))).forEach(([p, o]) => known.set(p, o)); } catch { return; }
+  const some = () => full.some(word);                       // tells the caller whether there was any word to show
+  if (!missing.length) return some();
+  try { Object.entries(await api('/api/bld/options?pairs=' + missing.join(','))).forEach(([p, o]) => known.set(p, o)); } catch { return true; }
   if (host.isConnected && host.dataset.l === letters) draw();
+  return some();
 }

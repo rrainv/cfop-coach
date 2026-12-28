@@ -142,7 +142,7 @@ def test_the_lessons_only_ask_for_exercises_that_exist_and_keep_to_the_apps_word
     tasks = {t for group in re.findall(r"tasks: \[(.*?)\]", text) for t in re.findall(r"'([\w-]+)'", group)}
     assert tasks - {"whole"} == set(course.TASKS)
     assert set(re.findall(r"\{(\w+)\}", text)) <= {"eb", "cb", "ebp", "cbp", "parity"}
-    for name in ("bld-text.js", "bld-course.js", "bld-trace.js", "bld-pieces.js", "bld-suggest.js", "bld.js"):
+    for name in ("bld-text.js", "bld-course.js", "bld-trace.js", "bld-pieces.js", "bld-suggest.js", "bld-recall.js", "bld.js"):
         assert not re.search("[\u2013\u2014]", (Path(__file__).parent.parent / "web" / name).read_text("utf-8")), name
 
 

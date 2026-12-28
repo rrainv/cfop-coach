@@ -19,7 +19,7 @@ from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
-from pipeline import bld_course, bld_moves
+from pipeline import bld_course, bld_recall, bld_moves
 from pipeline import fmc as fmc_mod
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
@@ -1713,6 +1713,25 @@ def bld_exercise(task: str, example: bool = False):
         for place in (p for f in out["pieces"]["frames"] for p in f):
             place["letters"], place["to"] = cfg["scheme"].to_user(kind, place["letters"]), mine(place["to"])
     return out
+
+
+@app.get("/api/bld/recall")
+def bld_recall_set(size: str = "4"):
+    """Letters to memorise, in your own lettering."""
+    import random
+    if size != "whole" and size not in map(str, bld_recall.SIZES):
+        raise HTTPException(422, "no such size")
+    cfg = _bld_cfg()
+    parts = bld_recall.build(size if size == "whole" else int(size), cfg["buffers"], cfg["top"], cfg["front"], random.Random())
+    return {"parts": [{"kind": p["kind"], "pairs": bld_recall.pairs(cfg["scheme"].to_user(p["kind"], p["letters"]))} for p in parts]}
+
+
+@app.post("/api/bld/recall")
+def bld_recall_check(body: dict = Body(...)):
+    want, got = body.get("want"), body.get("got", [])
+    if not all(isinstance(x, list) and len(x) <= 40 and all(isinstance(p, str) for p in x) for x in (want, got)):
+        raise HTTPException(422, "want and got are lists of letter pairs")
+    return bld_recall.compare(want, got)
 
 
 @app.get("/api/bld/pairs/due")

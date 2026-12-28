@@ -7,6 +7,7 @@ import { netSvg } from './tools.js';
 import { LESSONS } from './bld-text.js';
 import { mountTrace, reason, labels, rings, hold } from './bld-trace.js';
 import { showMemo } from './bld-suggest.js';
+import { mountRecall, mountBlind } from './bld-recall.js';
 import { piecesHtml, waitingAt, story } from './bld-pieces.js';
 
 const saved = () => { try { return JSON.parse(store.getItem('bldCourse') || '{}'); } catch { return {}; } };
@@ -27,11 +28,11 @@ function list(ctx) {
   let level = '';
   const state = l => {
     const runs = done[l.id]?.runs || [];
-    if (runs.length === 1) return runs[0] ? 'Traced once, no mistakes' : 'Traced once';
+    if (runs.length === 1) return `${l.did || 'Traced'} once${runs[0] ? ', no mistakes' : ''}`;
     if (runs.length) return `${runs.filter(Boolean).length} of your last ${runs.length} without a mistake`;
     return done[l.id] ? 'Opened' : l === next ? 'Up next' : '';
   };
-  $('#bldbody').innerHTML = `<p>From your first letter to a whole scramble. The lessons use your own buffers and letters, which you can change under Setup.</p>
+  $('#bldbody').innerHTML = `<p>From your first letter to a whole scramble in your head. The lessons use your own buffers and letters, which you can change under Setup.</p>
     ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="n">${LESSONS.indexOf(l) + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}`;
   $('#bldbody').onclick = e => { const b = e.target.closest('[data-l]'); if (b) bldCourse(ctx, b.dataset.l); };
 }
@@ -51,6 +52,7 @@ async function lesson(ctx, l) {
   const box = $('#cbody');
   if (l.show === 'swap') swap(ctx, box, table);
   else if (l.show === 'letters') naming(ctx, box);
+  else if (l.show === 'recall' || l.show === 'blind') memory(ctx, box, l);
   else practice(ctx, box, l);
 }
 
@@ -111,6 +113,16 @@ async function naming(ctx, box) {
   };
   $('#nshow').onclick = () => { say(`It is ${want}: ${ctx.names(kind, want)}.`); $('#nin').focus(); };
   load();
+}
+
+// ---- memorising: a worked example where there is one, then your turn
+function memory(ctx, box, l) {
+  const { example, scenes, after, tail } = l.text;
+  box.innerHTML = `${example ? `<section class="gstep"><h2>An example</h2><div class="rscenes">${scenes.map((s, i) => `<div class="panel"><div class="memo"><div class="mline">${example.slice(2 * i, 2 * i + 2).map(([p, w]) => `<span class="p">${p}<small>${w}</small></span>`).join('')}</div></div><p>${esc(s)}</p></div>`).join('')}</div><p>${esc(after)}</p></section>` : ''}
+    <section class="gstep"><h2>Your turn</h2>${tail ? `<p>${esc(tail)}</p>` : ''}<div id="rtry"></div>${example ? '<p class="row"><button class="ghost" id="rdrill">Practise your words for single pairs</button></p>' : ''}</section>`;
+  const done = clean => keep(l.id, { runs: [...(saved()[l.id]?.runs || []), clean ? 1 : 0].slice(-KEEP) });
+  if (example) $('#rdrill').onclick = () => { store.setItem('bldPairs', 'drill'); $('[data-bs=pairs]').click(); };
+  if (l.show === 'blind') mountBlind($('#rtry'), { ctx, done }); else mountRecall($('#rtry'), { sizes: l.sizes, key: 'bldSize:' + l.id, done });
 }
 
 // ---- tracing: one example with the reasons, then your turn
