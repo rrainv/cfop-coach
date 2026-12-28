@@ -12,6 +12,7 @@ PAGES = {"pll.html": "https://speedcubedb.com/a/3x3/PLL", "f2l.html": "https://s
          "zz_f2l.html": "https://docs.google.com/spreadsheets/d/1eva73qzgmnsqMsLZ89Uqc-UURb0MPWgRppTf-KmAgRs/htmlview/sheet?headers=true&gid=55147438"}
 PAGES |= {f"two_2x2_{n}.html": f"https://speedcubedb.com/a/2x2/{n}" for n in ("CLL", "EG1", "EG2", "OrtegaOLL", "OrtegaPBL")}
 PAGES |= {f"pyra_{n}.html": f"https://speedcubedb.com/a/Pyraminx/{n}" for n in ("L3E", "L4E")}
+PAGES["skewb_SarahsAdvanced.html"] = "https://speedcubedb.com/a/Skewb/SarahsAdvanced"
 EXPERT = "http://algs.expertcuber.by/data/f2l_{}.json"                  # 22 small files, kept together as expert_f2l.json
 
 
