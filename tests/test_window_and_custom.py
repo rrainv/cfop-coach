@@ -86,3 +86,10 @@ def test_every_event_stands_apart_from_the_3x3_pages():
         if title: name = title; groups[name] = []
         else: groups[name].append(tab)
     assert groups == {"3x3": ["oll", "pll", "f2l", "cross", "session", "lessons", "timer", "plan", "learn"], "Other events": ["bld", "fmc"]}
+
+
+def test_the_desktop_build_packs_every_data_file_the_app_ships():
+    from pathlib import Path
+    root = Path(__file__).parent.parent
+    script = (root / "build_desktop.ps1").read_text(encoding="utf-8")
+    assert [f.name for f in sorted((root / "data").glob("*.json")) if f"data\\{f.name};data" not in script] == []
