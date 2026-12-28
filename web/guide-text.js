@@ -28,6 +28,52 @@ export const GUIDES = [
   { id: 'two-look', title: '2-look last layer', about: 'Ten algs for the top colour and six for the rest. They finish every cube.', steps: [] },
   { id: 'reading', title: 'Recognising every OLL', about: 'Two questions settle most lookalikes, from any angle. Then the shapes, one by one.', steps: [] },
 ];
+// ---- F2L: rules and example solves (tests/test_f2l_guides.py recomputes all of it).
+// `solves`: the pair that goes in, as its two colours. `open`: moves each open pair would take. `shows`: only a demonstration.
+const undo = alg => alg.split(' ').reverse().map(m => m.endsWith('2') ? m : m.endsWith("'") ? m[0] : `${m}'`).join(' ');
+const from = (alg, rest) => ({ setup: undo(alg), alg, ...rest });
+const solve = (scramble, steps) => { let so = scramble; return steps.map(s => { if (!s.alg) return s; const step = { ...s, setup: so }; so += ` ${s.alg}`; return step; }); };
+const TURN = { scramble: "B' R2 F L2 D2 B' R2 D U L2 F2 B D' R2 F2 B' D2 U' B D", cross: "D' F' D B L2" };
+export const F2L_GUIDES = [
+  { id: 'no-turns', title: 'Solving without turning the cube', about: 'One look at the edge tells you whether you need to turn the cube.', steps: [
+    { t: 'Why it matters', p: 'When you turn the whole cube, every piece you had already spotted is somewhere else. You also pause to do it. So it is worth knowing when you can stay where you are.' },
+    { t: 'All four slots are within reach', ...from("R U R' R' U' R L' U' L L U L'", { shows: 'four inserts' }), p: "R opens the front right slot, and R' the back right one. L' opens the front left slot, and L the back left one. Here is the plainest insert for each: front right, back right, front left, back left." },
+    { t: 'The colour on top of the edge decides', ...from("R U R'", { solves: 'GO' }), p: 'Find the edge of your pair in the top layer and look at the sticker on top. If it has the colour of your front or back centre, R, L and U are enough, whichever slot it belongs to. If it has the colour of your left or right centre, they are never enough. For an edge down in a slot, the front or back centre colour has to be on its front or back side instead.' },
+    { t: 'Wrong colour, front slot: use F', ...from("F' U' F", { solves: 'GO' }), p: "The front slots also open with F. For the front right slot that is F' to open and F to close, for the front left slot F and then F'. With F these pairs are about as short as the others: 6.8 moves on average instead of 6.7." },
+    { t: 'Wrong colour, back slot: leave it for later', ...from("R2 F R F' R", { solves: 'BO' }), p: 'These are the awkward ones, because F does not reach the back. R, L and U never change which colour is on top, so it does not fix itself, but another pair with F in it can flip the edge on the way. If it is all you have left, look it up in the case finder. This is one of the short ones.' },
+    { t: 'One turn changes every edge on top', setup: `${TURN.scramble} ${TURN.cross}`, alg: "y'", shows: 'three wrong edges become right', p: 'After a quarter turn of the whole cube, your front and back centres have the other two colours. Every edge on top that was wrong is now right, and every right one is wrong. So if most of them are wrong after the cross, turn the cube once, before the first pair, and then stay there. Here three pairs have their edge on top, and all three are wrong. The example solve with one turn starts from this position.' },
+  ] },
+  { id: 'next-pair', title: 'Choosing the next pair', about: 'What to look for first, with the average solution length for each. Counted over every position, in R, U, F and L moves.', steps: [
+    { t: 'Both pieces on top', p: 'Start with pairs that have both pieces in the top layer. They take 7.1 moves on average, and you can see both pieces. With a piece stuck in another slot it is 7.6, and part of it is hidden.' },
+    { t: 'White on a side, not on top', ...from("U R U' R'", { solves: 'GO' }), p: 'A corner with white on a side takes 6.8 moves on average, a corner with white on top 7.7. White on top first has to be turned to a side.' },
+    { t: 'For a back slot, check the edge', p: 'With the front or back centre colour on top of the edge, a back slot takes 6.8 moves on average. With the other colour it is 8.1. For the front slots it makes almost no difference, because you can use F there.' },
+    { t: 'Equally good? Take the back slot', p: 'What is left to find then belongs in front, where you can see the slots without tilting the cube.' },
+    { t: 'Look for the pair your moves leave alone', ...from("R U2 R'", { solves: 'GO', setup: "L' U2 L R U2 R'" }), p: 'Some pairs are the same case before and after an insert. You can plan those while your hands are still busy. Here the green and orange pair goes in, and the green and red pair ends up exactly where it was. The drill What stays the same trains this.', drill: 'stays' },
+    { t: 'Turn slower than you can', p: 'Watch the next pair, not the one you are solving. If you have to stop and search after every pair, slow your turning down until you no longer stop. The drill Follow the next pair trains this without a cube in your hands.', drill: 'follow' },
+  ] },
+  { id: 'solve-plain', title: 'Example solve: only R, U and L', about: 'Four pairs in 15 moves. Two of them can be planned one pair ahead.', scramble: "U L2 B2 R' F' B2 R' L' F' B2 U2 L2 D F2 L D R' U2 F' B2", steps: solve("U L2 B2 R' F' B2 R' L' F' B2 U2 L2 D F2 L D R' U2 F' B2", [
+    { t: 'The cross', alg: "D L' D' L' F' R'", shows: 'cross', p: 'The cross takes 6 moves. After it, every edge you can use has its front or back colour where it should be, so R, U and L will do.' },
+    { t: 'Blue and red', alg: "L U L'", solves: 'BR', open: { BR: 3, GO: 6, GR: 11, BO: 6 }, p: 'Both pieces are on top and it goes straight in. It is by far the shortest, and it fills the back left slot. The blue and orange pair does not change at all, so it can be your next one.' },
+    { t: 'Blue and orange', alg: "L' U L R' U2 R", solves: 'BO', open: { GO: 6, GR: 8, BO: 6 }, p: 'As short as green and orange, but it goes in the back right slot, so it comes first. Its corner is stuck in the front left slot. The first three moves bring it out, the last three put the pair in. That also frees the green and orange edge, which was stuck in the back right slot.' },
+    { t: 'Green and orange', alg: "R U2 R'", solves: 'GO', open: { GO: 3, GR: 3 }, p: 'Two pairs are left, and both are plain inserts. This one goes in the front right slot and leaves the green and red pair exactly where it is.' },
+    { t: 'Green and red', alg: "L' U2 L", solves: 'GR', open: { GR: 3 }, p: 'You already knew this one was coming, so there is nothing to search for. It goes in the front left slot.' },
+  ]) },
+  { id: 'solve-f', title: 'Example solve: one insert with F', about: 'Four pairs in 13 moves. One edge has the wrong colour on top, and F takes care of it.', scramble: "U F B L' F2 R2 L2 D B' R D2 F L' U' D2 F2 B D F' B2", steps: solve("U F B L' F2 R2 L2 D B' R D2 F L' U' D2 F2 B D F' B2", [
+    { t: 'The cross', alg: "D L' R F' L2 D", shows: 'cross', p: 'The cross takes 6 moves. After it, green and red is the only pair whose edge is the wrong way round.' },
+    { t: 'Blue and red', alg: "L U2 L'", solves: 'BR', open: { BR: 3, GR: 7, BO: 8, GO: 4 }, p: 'The shortest one, and it goes in the back left slot. The blue and orange edge was stuck there, so it comes out as well.' },
+    { t: 'Green and orange', alg: "U2 R U' R'", solves: 'GO', open: { GR: 8, BO: 8, GO: 4 }, p: 'The other two would take 8 moves each, so take this one, in the front right slot. It also moves the green and red pieces, and now they are 3 moves away.' },
+    { t: 'Green and red', alg: "F U F'", solves: 'GR', open: { GR: 3, BO: 8 }, p: 'Red is on top of the edge, so R, L and U can not do it. It belongs in the front left slot, and F opens that one too. No cube turn.' },
+    { t: 'Blue and orange', alg: "R' U' R", solves: 'BO', open: { BO: 3 }, p: 'It needed 8 moves before the last insert, and 3 now. It goes in the back right slot.' },
+  ]) },
+  { id: 'solve-turn', title: 'Example solve: one turn that pays off', about: 'Four pairs in 19 moves after one cube turn. Choosing the same way without the turn takes 31.', scramble: TURN.scramble, steps: solve(TURN.scramble, [
+    { t: 'The cross', alg: TURN.cross, shows: 'cross', p: 'The cross takes 5 moves. Three pairs now have their edge in the top layer. Each of those edges shows orange or red on top while you hold green in front, so all three are wrong.' },
+    { t: 'Turn the cube once', alg: "y'", shows: 'turn', p: 'Now red is in front and orange at the back, so all three are right. The fourth edge sits in a slot, was right before, and still is. From here on R, U and L are enough.' },
+    { t: 'Blue and orange', alg: "L U' L'", solves: 'BO', open: { BO: 3, BR: 6, GO: 6, GR: 8 }, p: 'A plain insert. The way you hold the cube now, this pair belongs in the back left slot.' },
+    { t: 'Green and orange', alg: "L' U' L R' U' R", solves: 'GO', open: { BR: 6, GO: 6, GR: 6 }, p: 'All three take 6 moves, so take the one for the back right slot. Its edge is stuck in the front left slot. The first three moves bring it out, the last three put the pair in.' },
+    { t: 'Green and red', alg: "R U2 R'", solves: 'GR', open: { BR: 6, GR: 3 }, p: 'Another plain insert, into the front right slot.' },
+    { t: 'Blue and red', alg: "L' U L U2 L' U L", solves: 'BR', open: { BR: 7 }, p: 'The last one takes 7 moves, in the front left slot. Nothing is left to choose.' },
+  ]) },
+];
 /** First look of 2-look OLL: only the yellow edges count. */
 export const FIRST_LOOK = [
   { id: 'line', name: 'Line', hold: 'left to right', oll: '45' },

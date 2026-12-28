@@ -4,7 +4,7 @@ import { chunksHtml, applyFocus, diagram } from './cases.js';
 import { openCase } from './modal.js';
 import { startQuiz } from './practice-screens.js';
 import { run } from './coach.js';
-import { guideRows, renderGuide } from './guides.js';
+import { guideRows, f2lGuideRows, renderGuide } from './guides.js';
 import { switchTab } from './app.js';
 
 const STATE = { new: 'not tried', missed: 'missed', done: 'solved', fast: 'on target' };
@@ -18,7 +18,8 @@ export async function renderLessons(open) {
   if (gen !== S.gen) return;
   $('#view').innerHTML = `<div class="page">${head('Lessons')}
     <h2>Start here</h2>${guideRows()}
-    <h2>First two layers</h2><p class="muted">One situation at a time. A case counts once you have solved it on your cube; it is on target at ${lessons[0].target} s or less.</p>
+    <h2>First two layers</h2>${f2lGuideRows()}
+    <h2>The cases, one situation at a time</h2><p class="muted">One situation at a time. A case counts once you have solved it on your cube; it is on target at ${lessons[0].target} s or less.</p>
     ${lessons.map((l, i) => `<button class="lesson-row${l.id === next ? ' next' : ''}" data-lesson="${l.id}">
       <span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.look)}</span></span>
       <span class="p"><span class="progress"><i style="width:${Math.round(100 * l.done / l.total)}%"></i></span><span class="muted">${l.done} of ${l.total}${l.id === next ? ', up next' : ''}</span></span></button>`).join('')}</div>`;

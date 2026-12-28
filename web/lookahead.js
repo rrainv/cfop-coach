@@ -17,7 +17,7 @@ const secs = ms => `${(ms / 1000).toFixed(1)} s`;
 const slotName = s => SLOTS.find(([k]) => k === s)[1].toLowerCase();
 const sw = c => `<i class="sw" style="background:var(--c-${c})"></i>`;
 const pairName = s => `${COLOUR[PAIR[s][0]]} and ${COLOUR[PAIR[s][1]]}`;
-const pairHtml = s => `<span class="pairtag">${sw(PAIR[s][0])}${sw(PAIR[s][1])}</span> ${pairName(s)}`;
+export const pairHtml = s => `<span class="pairtag">${sw(PAIR[s][0])}${sw(PAIR[s][1])}</span> ${pairName(s)}`;
 const count = a => a.split(' ').length;
 const speedNow = () => SPEEDS.some(([v]) => v === store.getItem('lookSpeed')) ? store.getItem('lookSpeed') : '420';
 const speedHtml = () => `<div class="seg" id="aspeed" aria-label="Speed">${SPEEDS.map(([v, t]) => `<button data-v="${v}" class="${v === speedNow() ? 'on' : ''}">${t}</button>`).join('')}</div>`;
@@ -33,7 +33,7 @@ export async function renderLookahead(modeHtml, wireMode, redraw) {
   $('#ahead').addEventListener('click', e => { const d = e.target.dataset.go; if (d) start(d, redraw).catch(() => toast('The drill could not be loaded')); });
 }
 
-async function start(drill, leave) {
+export async function start(drill, leave) {
   const gen = S.gen, deal = await api(`/api/f2l/lookahead/${drill}`), log = [];
   if (gen !== S.gen) return;
   const out = () => { cancelTimers(); leave(); };

@@ -1,11 +1,13 @@
 // Guides for people who are starting: how moves are written, a first solve, 2-look, and the words cubers use.
-import { $, esc, S, caseOf, cancelTimers, head, onViewKey } from './core.js';
-import { GUIDES, FIRST_LOOK, LOPSIDED, LEANING } from './guide-text.js';
+import { $, esc, S, caseOf, cancelTimers, head, onViewKey, toast } from './core.js';
+import { GUIDES, F2L_GUIDES, FIRST_LOOK, LOPSIDED, LEANING } from './guide-text.js';
 import { WORDS } from './glossary.js';
 import { mountPlayer } from './cube3d.js';
 import { activeAlg, chunksHtml, applyFocus, diagram, tokenize } from './cases.js';
 import { openCase, openCompare } from './modal.js';
 import { startLookalikes } from './lookalikes.js';
+import { start as startLookahead, pairHtml } from './lookahead.js';
+import { PAIR } from './f2l-places.js';
 import { startDrill } from './practice-screens.js';
 import { ollSvg, ollCorner, rotateMask } from './svg.js';
 import { telling } from './reading.js';
@@ -13,9 +15,15 @@ import { store } from './store.js';
 import { switchTab } from './app.js';
 
 const opened = () => (store.getItem('guidesOpened') || '').split(',').filter(Boolean);
-export const guideRows = () => `${GUIDES.map(g => `<button class="lesson-row" data-guide="${g.id}"><span class="n"></span><span class="t"><b>${esc(g.title)}</b><span class="muted">${esc(g.about)}</span></span>
-  <span class="p muted">${opened().includes(g.id) ? 'opened' : ''}</span></button>`).join('')}
+const rows = list => list.map(g => `<button class="lesson-row" data-guide="${g.id}"><span class="n"></span><span class="t"><b>${esc(g.title)}</b><span class="muted">${esc(g.about)}</span></span>
+  <span class="p muted">${opened().includes(g.id) ? 'opened' : ''}</span></button>`).join('');
+export const f2lGuideRows = () => rows(F2L_GUIDES);
+export const guideRows = () => `${rows(GUIDES)}
   <button class="lesson-row" data-guide="words"><span class="n"></span><span class="t"><b>Words cubers use</b><span class="muted">AUF, trigger, headlights and the rest, in plain language.</span></span><span></span></button>`;
+
+// the pairs still open in an example solve, shortest first, with the one that goes in marked
+const slotOfPair = c => Object.keys(PAIR).find(s => PAIR[s] === c);
+const openHtml = s => `<div class="gopen"><span class="muted">Moves for each open pair</span>${Object.entries(s.open).sort((a, b) => a[1] - b[1]).map(([c, n]) => `<span class="${c === s.solves ? 'now' : ''}">${pairHtml(slotOfPair(c))} <b>${n}</b></span>`).join('')}</div>`;
 
 export function renderGuide(id) {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
@@ -25,15 +33,17 @@ export function renderGuide(id) {
       <dl class="words">${Object.values(WORDS).sort((a, b) => a[0].localeCompare(b[0])).map(([name, what, use, slip]) => `<dt>${esc(name)}</dt><dd>${esc(what)}</dd><dd class="muted">${esc(use)}</dd>${slip ? `<dd class="muted">Usual slip: ${esc(slip)}</dd>` : ''}`).join('')}</dl></div>`;
     return done();
   }
-  const g = GUIDES.find(x => x.id === id) || GUIDES[0];
+  const list = F2L_GUIDES.some(x => x.id === id) ? F2L_GUIDES : GUIDES, g = list.find(x => x.id === id) || GUIDES[0];
   if (!opened().includes(g.id)) store.setItem('guidesOpened', [...opened(), g.id].join(','));
   if (g.id === 'two-look') return renderTwoLook(g, back, done);
   if (g.id === 'reading') return renderReading(g, back, done);
-  const next = GUIDES[GUIDES.indexOf(g) + 1];
+  const next = list[list.indexOf(g) + 1];
   $('#view').innerHTML = `<div class="page">${head(esc(g.title), back)}<p>${esc(g.about)}</p>
-    ${g.steps.map((s, i) => `<section class="gstep"><h2>${esc(s.t)}</h2><p>${esc(s.p)}</p>${s.alg ? `<div data-step="${i}"></div>` : ''}</section>`).join('')}
+    ${g.scramble ? `<div class="panel gscr"><b>Follow along on your own cube</b><p>Hold yellow on top and green in front, and scramble it:</p><div>${chunksHtml({ alg: g.scramble })}</div></div>` : ''}
+    ${g.steps.map((s, i) => `<section class="gstep"><h2>${esc(s.t)}</h2><p>${esc(s.p)}</p>${s.open ? openHtml(s) : ''}${s.alg ? `<div data-step="${i}"></div>` : ''}${s.drill ? `<p><button data-ahead="${s.drill}">Start that drill</button></p>` : ''}</section>`).join('')}
     ${next ? `<p><button class="primary" id="gnext">Next: ${esc(next.title)}</button></p>` : ''}</div>`;
   $('#view').querySelectorAll('[data-step]').forEach(el => mountPlayer(el, { ...g.steps[+el.dataset.step], size: 200 }));
+  $('#view').onclick = e => { const d = e.target.dataset.ahead; if (d) startLookahead(d, () => switchTab('lessons', 'guide:' + g.id)).catch(() => toast('The drill could not be loaded')); };
   if (next) $('#gnext').onclick = () => switchTab('lessons', 'guide:' + next.id);
   done();
 }

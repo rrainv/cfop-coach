@@ -388,3 +388,4 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .topmap button{background:var(--raised);border:2px solid transparent}.topmap button.on{border-color:var(--fg)}.topmap button.yes{border-color:var(--ok);opacity:1}.topmap button.no{border-color:var(--bad);opacity:1}
 .drill.ahead .quiz button.on{border-color:var(--fg)}.drill.ahead .quiz button.yes{border-color:var(--ok)}.drill.ahead .quiz button.no{border-color:var(--bad)}
 .drill #ares{text-align:left;display:grid;gap:10px;justify-items:start;margin-top:12px}.drill #ares p{margin:0}
+.gopen{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 12px}.gopen>span:not(.muted){padding:4px 10px;border-radius:8px;border:1px solid var(--line)}.gopen>span.now{border-color:var(--fg)}.gscr{padding:12px 16px;margin:0 0 14px}.gscr p{margin:4px 0}.gscr .alg{white-space:normal;line-height:1.8}
