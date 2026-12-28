@@ -30,6 +30,7 @@ low-priority process (30+ min); until then scrambles are random-move and labelle
 ## Licence and data
 GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3). 
 **Credit:** the PLL and F2L algorithms and their order come from [SpeedCubeDB](https://speedcubedb.com), and every case links to its page there.
+The F2L case finder also uses algs from [Expert F2L](http://algs.expertcuber.by/) by Viktor Danilov and the ZZ sheet by Brant Holbein.
 Thank you to the people who run it and submit algs. This project is not affiliated with SpeedCubeDB. The pages were fetched for personal
 use (robots.txt: `ai-train=no, use=reference`); the raw pages are not included in this repository.
 csTimer (GPLv3) was only a source of ideas; no code was copied.

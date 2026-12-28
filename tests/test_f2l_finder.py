@@ -114,3 +114,13 @@ def test_the_board_colours_each_piece_as_the_cube_does():
         pieces = list(at.values())
         for i, kind in enumerate(("corner", "edge")):
             assert got[kind, slot, key.split(".")[i]] in pieces, (slot, key, kind)
+
+
+def test_algs_cubers_picked_are_in_and_named():
+    slots = json.loads((main.ROOT / "data/f2l_finder.json").read_text("utf-8"))["slots"]
+    every = [(s, x) for s, keys in slots.items() for e in keys.values() for x in e["solutions"]]
+    names = (main.ROOT / "web/finder.js").read_text("utf-8")
+    for source in ("expert", "zz"):
+        assert {s for s, x in every if x["source"] == source} == {"FR", "FL", "BR", "BL"}, source
+        assert f"{source}: 'From" in names
+    assert not any(c in x["alg"] for _, x in every for c in "w3")                   # Rw is written r, so the wide switch catches it

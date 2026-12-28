@@ -72,7 +72,7 @@ function picturesHtml(slot) {
 export const picture = (e, size, turn = 0) => f2lCorner(e.view, e.sides, { turn, flaps: e.flaps.filter(([f]) => f === (turn + 2) % 4 || f === (turn + 3) % 4) }, size);
 
 // ---- the answer
-const FROM = { library: 'From SpeedCubeDB', speedcubedb: 'From SpeedCubeDB, advanced F2L', search: 'Found by search, so try it slowly first' };
+const FROM = { library: 'From SpeedCubeDB', speedcubedb: 'From SpeedCubeDB, advanced F2L', expert: 'From Expert F2L by Viktor Danilov', zz: 'From the ZZ sheet by Brant Holbein', search: 'Found by search, so try it slowly first' };
 function about(s, slot) {
   const toks = s.alg.split(' '), has = r => toks.some(t => r.test(t)), out = [`${toks.filter(t => !/^[xyz]/.test(t)).length} moves`];
   if (has(/^[xyz]/)) out.push('turns the cube');

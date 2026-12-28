@@ -7,6 +7,7 @@ from a search over short R U F L sequences, and from taking a stuck piece out fi
     python -m pipeline.f2l_finder        (about half a minute)"""
 from __future__ import annotations
 
+import html
 import json
 import re
 from collections import defaultdict
@@ -179,7 +180,8 @@ def _start(alg: str) -> bytes | None:
 
 
 def _listed(alg: str, source: str, place: int, found: dict) -> None:
-    alg = re.sub(r"\s+", " ", re.sub(r"[()]", "", alg).replace("2'", "2")).strip()
+    alg = re.sub(r"\s+", " ", re.sub(r"[()]", "", alg).replace("’", "'").replace("2'", "2").replace("3'", "").replace("3", "'")).strip()
+    alg = re.sub(r"([RLFBUD])w", lambda m: m[1].lower(), alg)           # Rw and r are the same turn
     state = _start(alg)
     if state is None or any(state[i] != i for i in CROSS):
         return
@@ -193,6 +195,21 @@ def _listed(alg: str, source: str, place: int, found: dict) -> None:
                 c = cost(text, place)
                 if text not in found[slot, key] or found[slot, key][text][0] > c:
                     found[slot, key][text] = (c, source)
+
+
+def _cubers() -> list[tuple[str, str, int]]:
+    """(alg, source, rank there) from the sheets cubers made: Viktor Danilov's Expert F2L and Brant Holbein's ZZ F2L."""
+    raw, out = bundle_root() / "data/raw", []
+    for case in json.loads((raw / "expert_f2l.json").read_text("utf-8")):
+        for slot in ("fr", "fl", "br", "bl"):
+            for group in case.get(slot) or []:
+                out += [(a["alg"], "expert", 0 if a["isGood"] else 1) for c in group["cases"] for a in c["algs"] if "+" not in a["alg"]]
+    for cell in re.findall(r'<td class="s[^"]*"[^>]*>(.*?)</td>', (raw / "zz_f2l.html").read_text("utf-8"), re.S):
+        for place, line in enumerate(re.split(r"<br\s*/?>", cell) if "<img" not in cell else []):
+            line = html.unescape(re.sub(r"<.*?>", "", line)).replace("(CO)", "").strip()
+            if re.fullmatch(r"[RUFLDBMESrufldbxyzw'’2 ]+", line) and len(line.split()) > 2:
+                out.append((line, "zz", place))
+    return out
 
 
 # ---- the picture
@@ -271,6 +288,12 @@ def build() -> dict:
         for algs in c.algs.values():
             for place, alg in enumerate(algs[:6]):
                 _listed(alg, "speedcubedb", place, found)
+    for c in parse_page((bundle_root() / "data/raw/FRUF.html").read_text("utf-8")):
+        for algs in c.algs.values():                                    # these start after an F, so that turn goes in front
+            for place, alg in enumerate(algs[:4]):
+                _listed(f"F {alg}", "speedcubedb", place, found)
+    for alg, source, place in _cubers():
+        _listed(alg, source, place, found)
     empty: dict = defaultdict(dict)
     with Pool(6) as pool:
         for full, spare in pool.imap_unordered(_search, sorted(TURN.keys() - {f + s for f in "DB" for s in ("", "'", "2")})):
@@ -308,7 +331,7 @@ def build() -> dict:
         out[slot][key] = {"solutions": [{"alg": a, "source": src} for _, _, a, src in keep], "setup": inverse(plain[2]),
                           "empty": [{"alg": a, "slot": s} for _, a, s in spare], **_picture(slot, key),
                           **({"case": case_at[slot, key]} if (slot, key) in case_at else {})}
-    return {"source": "SpeedCubeDB (F2L and Advanced F2L), and a search with the app's own simulator", "slots": out}
+    return {"source": "SpeedCubeDB, Viktor Danilov's Expert F2L, Brant Holbein's ZZ F2L, and a search with the app's own simulator", "slots": out}
 
 
 if __name__ == "__main__":
