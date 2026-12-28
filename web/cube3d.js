@@ -57,17 +57,19 @@ function draw(canvas, stickers, cam, moving) {
   const { yaw: a, tilt: e } = cam;
   const right = [Math.cos(a), 0, -Math.sin(a)], eye = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
   const up = [-Math.sin(a) * Math.sin(e), Math.cos(e), -Math.cos(a) * Math.sin(e)];
-  const at = v => { const k = 14 / (14 - dot(v, eye)); return [size / 2 + dot(v, right) * k * size / 5.9, size / 2 - dot(v, up) * k * size / 5.9]; };
+  const small = cam.two, span = small ? 4.1 : 5.9;       // a 2x2: only the corners, moved together
+  const at = v => { const k = 14 / (14 - dot(v, eye)); return [size / 2 + dot(v, right) * k * size / span, size / 2 - dot(v, up) * k * size / span]; };
   const painted = new Map(stickers.map(s => [`${s[0]}|${s[1]}`, s[2]])), quads = [];
   for (const x of ALL) for (const y of ALL) for (const z of ALL) {
-    const p = [x, y, z], turning = moving && moving.layers.includes(p[moving.axis]);
+    if (small && !(x && y && z)) continue;
+    const p = [x, y, z], mid0 = small ? p.map(q => q / 2) : p, turning = moving && moving.layers.includes(p[moving.axis]);
     const place = v => turning ? spin(v, moving.axis, moving.angle) : v;
     for (const [n] of FACES) {
       const axis = n.findIndex(Boolean), c = painted.get(`${p}|${n}`), normal = place(n);
       if (!c && !moving) continue;                       // inner faces only show while a layer turns
-      const mid = place(p.map((q, i) => q + n[i] / 2));
+      const mid = place(mid0.map((q, i) => q + n[i] / 2));
       if (dot(normal, eye) - dot(normal, mid) / 14 <= 0.001) continue;
-      const corner = r => SQUARE[axis].map(q => at(place(p.map((k, i) => k + n[i] / 2 + q[i] * r))));
+      const corner = r => SQUARE[axis].map(q => at(place(mid0.map((k, i) => k + n[i] / 2 + q[i] * r))));
       quads.push([dot(mid, eye), corner(.5), c && corner(.43), c]);
     }
   }
@@ -84,15 +86,15 @@ const SPEEDS = [['900', 'Slow'], ['420', 'Normal'], ['190', 'Fast']];
 let speed = '900';                                       // kept while the app is open
 
 /** Puts a player in `host`: the cube after `setup`, then `alg` one move at a time. Drag the cube to look around it.
- *  `bare` leaves the buttons out, for a drill that plays the moves itself. `paint` can grey out stickers; `below` looks up at the bottom. */
-export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false, paint = s => s, below = false }) {
-  const moves = parse(alg), start = paint(apply(solved(), setup)), states = moves.reduce((all, m) => [...all, turn(all[all.length - 1], m)], [start]);
+ *  `two` shows a 2x2. `bare` leaves the buttons out, for a drill that plays the moves itself. `paint` can grey out stickers; `below` looks up at the bottom. */
+export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false, paint = s => s, below = false, two = false }) {
+  const moves = parse(alg), start = paint(apply(two ? solved().filter(s => !s[0].includes(0)) : solved(), setup)), states = moves.reduce((all, m) => [...all, turn(all[all.length - 1], m)], [start]);
   host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="Cube"></canvas>
     <div class="pside"${bare ? ' hidden' : ''}><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
       <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">‹ Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next ›</button>
       <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
-  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: Math.PI / 5, tilt: below ? -.6 : .52 };
+  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: Math.PI / 5, tilt: below ? -.6 : .52, two };
   let at = 0, frame = 0, playing = false, pace = 0, ended = null, hidden = false;
   const wait = () => pace || +speed;
   const show = moving => {

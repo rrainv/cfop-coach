@@ -15,6 +15,7 @@ import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
 import { renderLookalikes } from './lookalikes.js';
 import { renderBld } from './bld.js';
 import { renderFmc } from './fmc.js';
+import { renderTwo } from './two.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
 
 // ---------- keyboard help ----------
@@ -43,7 +44,7 @@ function markTab(name) {
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const hit = b.dataset.tab === name; b.classList.toggle('on', hit); if (hit) on = b; });
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), fmc: arg => renderFmc(arg), plan: () => renderPlan(), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: () => renderBld(), fmc: arg => renderFmc(arg), two: arg => renderTwo(arg), plan: () => renderPlan(), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;
@@ -52,7 +53,7 @@ export function switchTab(tab, arg) {
   const keep = remembered[tab] || {};
   S.q = keep.q || ''; S.group = keep.group || ''; S.status = keep.status || '';
   if (tab === 'lookalikes' && arg) S.lookStage = arg;
-  markTab(tab === 'timer' && arg === '3bld' ? 'bld' : tab); markSeen(tab);
+  markTab(tab === 'timer' ? { '3bld': 'bld', '2x2': 'two' }[arg] || tab : tab); markSeen(tab);
   const done = (PAGES[tab] || renderBrowse)(arg);
   missed = null; Promise.resolve(done).catch(e => { if (connected()) throw e; missed = [tab, arg]; });
   main.scrollTop = again || PAGES[tab] ? 0 : keep.scroll || 0;

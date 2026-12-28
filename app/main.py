@@ -21,6 +21,7 @@ from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scr
 from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_course, bld_mistakes, bld_recall, bld_moves
 from pipeline import fmc as fmc_mod
+from pipeline import two as two_mod
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
@@ -652,6 +653,8 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
     import random
     from pipeline import randstate, scrambles as sc
     rng = random.Random()
+    if event == "2x2":
+        return {"event": event, "scramble": two_mod.scramble(rng), "random_state": True}
     try:
         if event == "oll":
             r = sc.oll_scramble(case or sc.weighted_case("oll", rng), rng)
@@ -859,7 +862,7 @@ def _keep_noes(noes: list[dict]) -> None:
 def _left_off() -> list[dict]:
     """The fewest moves attempt you are in the middle of, and the session you last timed in."""
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','2x2') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -1472,6 +1475,39 @@ def bld_commutator(kind: str, first: str, second: str, buffer: str | None = None
 
 
 # ---------------- fewest moves ----------------
+@app.get("/api/two/cases")
+def two_cases():
+    """The seven tops and the five pairs of layers, each held for its first alg."""
+    return {"cases": two_mod.cases()}
+
+
+@app.get("/api/two/drill")
+def two_drill(case: str):
+    import random
+    try:
+        return two_mod.drill(case, random.Random())
+    except KeyError:
+        raise HTTPException(404, "unknown case")
+
+
+@app.post("/api/two/solve")
+def two_solve(body: dict = Body(...)):
+    """The shortest solutions for a scramble (white on top, green in front) or for the colours of a real cube."""
+    try:
+        if body.get("faces"):
+            faces = {k: str(v) for k, v in dict(body["faces"]).items()}
+        else:
+            moves = _moves_only(str(body.get("scramble", "")))
+            if not moves:
+                raise HTTPException(422, "Type a scramble first.")
+            if len(moves.split()) > 200 or any(t[0] in "MESrludfb" for t in parse_moves(moves)):
+                raise HTTPException(422, "A 2x2 only has turns of its six sides, and x, y and z for the whole cube.")
+            faces = two_mod.net(f"z2 {moves}")
+        return {**two_mod.solve_faces(faces), "net": faces, "faces": two_mod.first_faces(faces)}
+    except two_mod.Problem as e:
+        raise HTTPException(422, str(e))
+
+
 def _fmc_scramble(body: dict) -> str:
     scramble = _moves_only(str(body.get("scramble", "")).strip())
     if not scramble:

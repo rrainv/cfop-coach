@@ -459,3 +459,7 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .memo .mark{border-bottom:2px solid var(--fg)}#mqp{display:inline-flex;gap:4px}
 .recall+[data-more] .panel{margin-top:14px}
 @media (max-width:760px){.algrow{flex-wrap:wrap}.algrow .ralg{flex:1 0 100%}.algrow .acts{opacity:1}}
+.twocase{display:grid;grid-template-columns:140px minmax(0,1fr);gap:6px 22px;align-items:start;padding:16px 0;border-top:1px solid var(--line)}.twocase h3{margin:4px 0 6px}.twocase p{margin:0 0 6px;max-width:68ch}.twocase .algrow{margin:4px -10px}
+.twomodes{margin:0 0 16px}.twoans{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.twoans .isit{border-color:var(--ok)}.twoans .isnot{border-color:var(--bad)}.twoans button{border:1px solid transparent}
+.twoout,.twoown{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;margin:14px 0}.twoown .at{stroke:var(--fg);stroke-width:1.4}.drill .player{justify-content:center}
+@media (max-width:560px){.twocase{grid-template-columns:1fr}}

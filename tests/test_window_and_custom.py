@@ -85,7 +85,7 @@ def test_every_event_stands_apart_from_the_3x3_pages():
     for title, tab in re.findall(r'<p>(.*?)</p>|data-tab="(\w+)"', nav):
         if title: name = title; groups[name] = []
         else: groups[name].append(tab)
-    assert groups == {"3x3": ["oll", "pll", "f2l", "cross", "session", "lessons", "timer", "plan", "learn"], "Other events": ["bld", "fmc"]}
+    assert groups == {"3x3": ["oll", "pll", "f2l", "cross", "session", "lessons", "timer", "plan", "learn"], "Other events": ["bld", "fmc", "two"]}
 
 
 def test_the_desktop_build_packs_every_data_file_the_app_ships():

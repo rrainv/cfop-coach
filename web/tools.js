@@ -1,3 +1,4 @@
+import { twoNet } from './two-cube.js';
 import { showMemo } from './bld-suggest.js';
 import { request } from './net.js';
 import { store } from './store.js';
@@ -35,7 +36,12 @@ export const pairsUrl = (scramble, held, color, slot) => `/api/tools/pairs?scram
 export const pairRows = (r, color) => r.slots.map(s => `<div class="pairrow"><b>${PAIR_COLOURS[color][s.slot]} pair</b><span class="muted">${s.length === null ? 'none found in time' : s.length + ' moves, ' + s.slot}</span>
   ${s.solutions.map(x => `<div class="alg">${esc(x) || '(already done)'}</div>`).join('')}</div>`).join('');
 
+const two = cur => request('/api/two/solve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scramble: cur.scramble }) }).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
 export const TOOLS = {
+  picture2: { label: 'Picture', async render(el, cur) { el.innerHTML = `${twoNet((await two(cur)).net)}<div class="muted">White top, green front</div>`; } },
+  short2: { label: 'Shortest', async render(el, cur) {
+    el.innerHTML = '<button data-show>Show the shortest solution</button>';
+    el.firstChild.onclick = async () => { const r = await two(cur); el.innerHTML = `<p class="muted">${r.moves} moves. White top, green front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(s)}</div>`).join('')}</div>`; }; } },
   picture: { label: 'Picture', async render(el, cur) {
     el.innerHTML = `${netSvg(await get(`/api/tools/draw?scramble=${q(cur.scramble)}&top=${cur.top}`))}<div class="muted">${{ W: 'White top, green front', BLD: 'Held the way you memorise' }[cur.top] || 'Yellow top, green front'}</div>`; } },
   cross: { label: 'Cross', async render(el, cur) {
@@ -70,8 +76,8 @@ export const TOOLS = {
 /** csTimer-style panel under the timer. Remembers which tool is open, per event. */
 export function mountTools(root, event, ids) {
   const key = 'tool:' + event;
-  let open = store.getItem(key) ?? 'picture', cur = null;
-  if (open && !ids.includes(open)) open = 'picture';
+  let open = store.getItem(key) ?? ids[0], cur = null;
+  if (open && !ids.includes(open)) open = ids[0];
   root.innerHTML = `<div class="seg">${ids.map(i => `<button data-tool="${i}">${TOOLS[i].label}</button>`).join('')}<button data-tool="">Off</button></div><div class="tool-body"></div>`;
   const body = root.querySelector('.tool-body');
   async function draw(chosen) {

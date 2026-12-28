@@ -33,7 +33,7 @@ export async function renderStats() {
 }
 
 // ---------- Timer (3x3 / OLL / PLL / F2L / 3BLD with memo+exec split) ----------
-const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pll: 'PLL (case scrambles)', ll: 'OLL → PLL (full last layer)', f2l: 'F2L (single pair)', '3bld': '3BLD (memo + exec)' };
+const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pll: 'PLL (case scrambles)', ll: 'OLL → PLL (full last layer)', f2l: 'F2L (single pair)', '3bld': '3BLD (memo + exec)', '2x2': '2x2' };
 // step times are chosen per session, so solves with extra presses never mix with your normal ones by accident
 const stepPrefs = () => { try { return JSON.parse(store.getItem('timerSteps') || '{}'); } catch { return {}; } };
 const stepsOf = session => STEPS[stepPrefs()[session]] ? { kind: stepPrefs()[session], names: STEPS[stepPrefs()[session]].names } : null;
@@ -51,8 +51,8 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   // a failed blindfolded solve can be read back
   const why = ev !== '3bld' ? {} : { after: last => `<div id="twhy"><button class="ghost" data-why="${esc(last.scramble || '')}">Not solved? Find the mistake</button></div>` };
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
-  S.mounted = mountTimer($('#tmount'), { ...why, hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: ev === '3x3',
-    top: ev === '3x3' ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ev === '3x3' ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
+  S.mounted = mountTimer($('#tmount'), { ...why, hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: ev === '3x3' || ev === '2x2',
+    top: ev === '3x3' || ev === '2x2' ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === '2x2' ? ['picture2', 'short2'] : ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ev === '3x3' ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
     scramble: async () => { const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
       return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });
 }
@@ -91,7 +91,7 @@ export function renderCross() {
 }
 
 // ---------- Solve history (graphs, sessions, csTimer import) ----------
-const HIST_EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3bld': '3BLD', 'bld-memo': 'BLD memo checks' };
+const HIST_EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3bld': '3BLD', 'bld-memo': 'BLD memo checks', '2x2': '2x2' };
 async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSession || 'main') {
   S.histEvent = ev; S.histSession = session;
   const gen = S.gen;
