@@ -22,6 +22,7 @@ from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_course, bld_mistakes, bld_recall, bld_moves
 from pipeline import fmc as fmc_mod
 from pipeline import two as two_mod
+from pipeline import two_cases
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
@@ -90,7 +91,9 @@ def _with_slots(st: dict) -> dict:
     if not st["custom_algs"]:
         return st
     case = CASES.get(f"{st['stage']}:{st['case_id']}")
-    if case and st["stage"] == "f2l":
+    if st["stage"] == "two":
+        st["custom_info"] = [two_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
+    elif case and st["stage"] == "f2l":
         st["custom_slots"] = []
         for alg in st["custom_algs"]:
             r = verify_f2l_alg(case["setup"], alg)
@@ -148,7 +151,7 @@ def _key(stage: str, case_id: str) -> str:
     key = f"{stage}:{case_id}"
     if stage == "bld" and re.fullmatch(r"[A-Z]{2}", case_id) and case_id[0] != case_id[1]:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
-    if key not in CASES:
+    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id()):
         raise HTTPException(404, f"unknown case {key}")
     return key
 
@@ -165,6 +168,8 @@ def state():
 
 def _learned(stage: str, case_id: str) -> None:
     """The first time a case went from being learned to known. One marked as known from the start is no progress."""
+    if stage not in ("oll", "pll", "f2l"):
+        return
     con.execute("INSERT OR IGNORE INTO milestones(stage,case_id,ts) VALUES(?,?,?)", (stage, case_id, _now().isoformat()))
 
 
@@ -259,7 +264,10 @@ def review(body: dict = Body(...)):
 @app.post("/api/custom_alg/{stage}/{case_id}")
 def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     key = _key(stage, case_id)
-    c, alg = CASES[key], body.get("alg", "")
+    alg = body.get("alg", "")
+    if stage == "two":
+        return _own_two(case_id, str(alg))
+    c = CASES[key]
     if stage == "oll":
         r = verify_alg(c["fixed_setup"], alg)
     elif stage == "pll":
@@ -284,7 +292,8 @@ def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if body.get("alg") not in st["custom_algs"]:
         raise HTTPException(404, "not one of your algs")
     own = [a for a in st["custom_algs"] if a != body["alg"]]
-    gone, active = len(CASES[key]["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
+    case = CASES.get(key) or two_cases.by_id()[case_id]
+    gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
     active = 0 if active == gone else active - (active > gone)
     with con:
         con.execute("UPDATE case_state SET custom_algs=?, active_alg=? WHERE stage=? AND case_id=?", (json.dumps(own), active, stage, case_id))
@@ -1474,18 +1483,56 @@ def bld_commutator(kind: str, first: str, second: str, buffer: str | None = None
             "pieces": [names[x] for x in speffz], "results": results}
 
 
-# ---------------- fewest moves ----------------
+# ---------------- 2x2 ----------------
 @app.get("/api/two/cases")
-def two_cases():
-    """The seven tops and the five pairs of layers, each held for its first alg."""
-    return {"cases": two_mod.cases()}
+def two_library():
+    """Every case of the 2x2 with its algs, clue and picture."""
+    return two_cases.load()
+
+
+@app.get("/api/two/states")
+def two_states():
+    """What you know of the 2x2. A case that is not listed was never touched."""
+    rows = con.execute("SELECT * FROM case_state WHERE stage='two'").fetchall()
+    return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if r["case_id"] in two_cases.by_id()}
+
+
+@app.post("/api/two/known")
+def two_known(body: dict = Body(...)):
+    """Marks several cases as known. What you already know better stays as it is."""
+    ids = [str(i) for i in body.get("ids") or []]
+    for i in ids:
+        _key("two", i)
+    have = two_states()
+    for i in ids:
+        if have.get(i, {}).get("status") not in queue.KNOWN:
+            set_state("two", i, {"status": "comfortable"})
+    return two_states()
+
+
+def _own_two(case_id: str, alg: str) -> dict:
+    try:
+        moves = " ".join(parse_moves(alg))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    if not moves or len(moves.split()) > 60 or any(m[0] in "MES" for m in moves.split()):
+        raise HTTPException(422, "A 2x2 has no middle layers. Type moves like R U R'.")
+    if not two_cases.check(case_id, moves):
+        raise HTTPException(422, "This alg does not solve the case from any angle.")
+    _ensure(f"two:{case_id}")
+    cur = _state_of("two", case_id)["custom_algs"]
+    if moves not in cur:
+        cur.append(moves)
+    with con:
+        con.execute("UPDATE case_state SET custom_algs=? WHERE stage='two' AND case_id=?", (json.dumps(cur), case_id))
+    return {"alg": moves, "custom_algs": cur}
 
 
 @app.get("/api/two/drill")
 def two_drill(case: str):
     import random
     try:
-        return two_mod.drill(case, random.Random())
+        return two_cases.drill(case, random.Random())
     except KeyError:
         raise HTTPException(404, "unknown case")
 
@@ -1503,7 +1550,10 @@ def two_solve(body: dict = Body(...)):
             if len(moves.split()) > 200 or any(t[0] in "MESrludfb" for t in parse_moves(moves)):
                 raise HTTPException(422, "A 2x2 only has turns of its six sides, and x, y and z for the whole cube.")
             faces = two_mod.net(f"z2 {moves}")
-        return {**two_mod.solve_faces(faces), "net": faces, "faces": two_mod.first_faces(faces)}
+        firsts = two_mod.first_faces(faces)
+        for f in firsts:                                                    # what comes after this side, by name
+            f["case"] = two_cases.which(two_mod._faces(two_mod.play(faces, two_cases.join(f["alg"], f["over"]))))
+        return {**two_mod.solve_faces(faces), "net": faces, "faces": firsts, "case": two_cases.which(faces)}
     except two_mod.Problem as e:
         raise HTTPException(422, str(e))
 

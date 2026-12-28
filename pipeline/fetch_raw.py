@@ -10,6 +10,7 @@ RAW = Path(__file__).resolve().parent.parent / "data" / "raw"
 PAGES = {"pll.html": "https://speedcubedb.com/a/3x3/PLL", "f2l.html": "https://speedcubedb.com/a/3x3/F2L",
          "AdvancedF2L.html": "https://speedcubedb.com/a/3x3/AdvancedF2L", "FRUF.html": "https://speedcubedb.com/a/3x3/FRUF",
          "zz_f2l.html": "https://docs.google.com/spreadsheets/d/1eva73qzgmnsqMsLZ89Uqc-UURb0MPWgRppTf-KmAgRs/htmlview/sheet?headers=true&gid=55147438"}
+PAGES |= {f"two_2x2_{n}.html": f"https://speedcubedb.com/a/2x2/{n}" for n in ("CLL", "EG1", "EG2", "OrtegaOLL", "OrtegaPBL")}
 EXPERT = "http://algs.expertcuber.by/data/f2l_{}.json"                  # 22 small files, kept together as expert_f2l.json
 
 
