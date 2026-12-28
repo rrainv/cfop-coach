@@ -1,9 +1,10 @@
 // Shared state and small helpers used by every screen.
 import { blocked } from './dialog.js';
+import { request } from './net.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export { esc } from './html.js';
-export const api = (u, o) => fetch(u, o).then(r => r.ok ? r.json() : r.json().then(e => Promise.reject(new Error(e.detail || r.status))));
+export const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().then(e => Promise.reject(new Error(e.detail || r.status))));
 export const put = (u, b) => api(u, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 export const post = (u, b) => api(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 

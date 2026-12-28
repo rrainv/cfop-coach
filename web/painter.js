@@ -1,4 +1,5 @@
 // "Paint" a trigger: drag across the moves of an alg, name the selection, save it.
+import { request } from './net.js';
 import { parseMoves, chunkAlg, triggers, setTriggers } from './triggers.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -26,7 +27,7 @@ export function mountPainter(root, alg, onSaved) {
   tokens.onkeydown = e => { const t = at(e); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (e.shiftKey && a >= 0) b = +t.dataset.i; else a = b = +t.dataset.i; draw(); } };
   $('.save').onclick = async () => {
     const list = [...triggers(), { id: '', name: $('.nm').value, moves: range().join(' '), color: $('.co').value }];
-    const res = await fetch('/api/triggers', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) });
+    const res = await request('/api/triggers', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) });
     const body = await res.json();
     if (!res.ok) { $('.err').textContent = body.detail; return; }
     setTriggers(body); onSaved(body);

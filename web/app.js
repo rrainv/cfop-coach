@@ -2,8 +2,9 @@
 import { renderPlan } from './plan.js';
 import { store, loadStore } from './store.js';
 import { setTriggers, triggers } from './triggers.js';
+import { onConnection, connected } from './net.js';
 import { enter } from './motion.js';
-import { $, api, S, cancelTimers } from './core.js';
+import { $, api, S, cancelTimers, toast } from './core.js';
 import { renderBrowse } from './browse.js';
 import { modal, box, stepCase, showModal, closeModal, CLOSE } from './modal.js';
 import { renderCoach } from './coach.js';
@@ -24,6 +25,16 @@ function showHelp() {
 
 export function applySimple() { const simple = !!S.settings?.simple_mode; document.querySelector('[data-tab=learn]').hidden = simple; if (simple && S.tab === 'learn') switchTab('oll'); else markTab(S.tab); }
 
+// ---------- when something fails ----------
+let missed = null;                                            // the page that could not load while the server was gone
+onConnection(ok => {
+  const bar = $('#offline'); bar.hidden = ok;
+  if (!ok) { bar.textContent = 'The app has lost its connection to the part that stores your data. Until it is back, buttons may not work and nothing is saved. Trying again. If this stays, close the app and open it again.'; return; }
+  if (!S.data) return location.reload();                       // it was still starting
+  toast('Connected again'); const page = missed; missed = null; if (page && page[0] === S.tab) switchTab(...page);
+});
+addEventListener('unhandledrejection', e => { if (connected() && e.reason?.name !== 'AbortError') toast(`That did not work: ${e.reason?.message || 'unknown error'}`); });
+
 // ---------- chrome ----------
 function markTab(name) {
   if (name === 'lookalikes') name = S.lookStage || 'oll';
@@ -42,6 +53,7 @@ export function switchTab(tab, arg) {
   if (tab === 'lookalikes' && arg) S.lookStage = arg;
   markTab(tab === 'timer' && arg === '3bld' ? 'bld' : tab); markSeen(tab);
   const done = (PAGES[tab] || renderBrowse)(arg);
+  missed = null; Promise.resolve(done).catch(e => { if (connected()) throw e; missed = [tab, arg]; });
   main.scrollTop = again || PAGES[tab] ? 0 : keep.scroll || 0;
   return done;
 }

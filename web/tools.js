@@ -1,7 +1,8 @@
+import { request } from './net.js';
 import { store } from './store.js';
 // Timer tools, after csTimer's tool panel: scramble picture, cross solutions, BLD memo, metronome.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const get = u => fetch(u).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
+const get = u => request(u).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
 const q = encodeURIComponent;
 
 export function netSvg(net, width = 260) {

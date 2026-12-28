@@ -1511,4 +1511,12 @@ def bld_words():
     return {r["pair"]: r["word"] for r in con.execute("SELECT * FROM bld_words WHERE word!=''")}
 
 
-app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")
+class WebFiles(StaticFiles):
+    """The browser asks each time whether a file changed, so an update never runs half old and half new."""
+    def file_response(self, *args, **kwargs):
+        r = super().file_response(*args, **kwargs)
+        r.headers["cache-control"] = "no-cache"
+        return r
+
+
+app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")
