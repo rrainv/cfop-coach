@@ -85,20 +85,27 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPEEDS = [['900', 'Slow'], ['420', 'Normal'], ['190', 'Fast']];
 let speed = '900';                                       // kept while the app is open
 
+/** What the player needs to know of a puzzle. The Pyraminx brings its own, in pyra3d.js. */
+const CUBE = { label: 'Cube', start: two => two ? solved().filter(s => !s[0].includes(0)) : solved(), parse, turn, apply, draw, hide: state => state.map(s => [s[0], s[1], 'X']), cam: { yaw: Math.PI / 5, tilt: .52 },
+  move(m, on) {
+    const [axis, layers, dir] = MOVES[m[0]], turns = m[1] === '2' ? 2 : 1, way = (m[1] === "'" ? 1 : -1) * dir * (on ? 1 : -1);
+    return { turns, at: t => ({ axis, layers, angle: way * turns * Math.PI / 2 * t }) };
+  } };
+
 /** Puts a player in `host`: the cube after `setup`, then `alg` one move at a time. Drag the cube to look around it.
  *  `two` shows a 2x2. `bare` leaves the buttons out, for a drill that plays the moves itself. `paint` can grey out stickers; `below` looks up at the bottom. */
-export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false, paint = s => s, below = false, two = false }) {
-  const moves = parse(alg), start = paint(apply(two ? solved().filter(s => !s[0].includes(0)) : solved(), setup)), states = moves.reduce((all, m) => [...all, turn(all[all.length - 1], m)], [start]);
-  host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="Cube"></canvas>
+export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false, paint = s => s, below = false, two = false, puzzle: P = CUBE }) {
+  const moves = P.parse(alg), start = paint(P.apply(P.start(two), setup)), states = moves.reduce((all, m) => [...all, P.turn(all[all.length - 1], m)], [start]);
+  host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="${P.label}"></canvas>
     <div class="pside"${bare ? ' hidden' : ''}><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
       <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">‹ Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next ›</button>
       <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
-  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: Math.PI / 5, tilt: below ? -.6 : .52, two };
+  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: P.cam.yaw, tilt: below ? -.6 : P.cam.tilt, two };
   let at = 0, frame = 0, playing = false, pace = 0, ended = null, hidden = false;
   const wait = () => pace || +speed;
   const show = moving => {
-    draw(canvas, hidden ? states[at].map(s => [s[0], s[1], 'X']) : states[at], cam, moving);
+    P.draw(canvas, hidden ? P.hide(states[at]) : states[at], cam, moving);
     host.querySelectorAll('[data-at]').forEach((b, i) => { b.classList.toggle('done', i < at); b.classList.toggle('now', !!moving && i === moving.index); });
     play.textContent = playing ? 'Pause' : at === moves.length ? 'Play again' : 'Play';
   };
@@ -107,12 +114,12 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
     cancelAnimationFrame(frame);
     const index = Math.min(at, to), m = moves[index];
     if (still() || !m) { at = to; show(); if (then) setTimeout(then, wait()); return; }
-    const [axis, layers, dir] = MOVES[m[0]], turns = m[1] === '2' ? 2 : 1, way = (m[1] === "'" ? 1 : -1) * dir * (to > at ? 1 : -1);
+    const { turns, at: part } = P.move(m, to > at);
     const time = Math.min(wait() * .75, 520) * (turns === 2 ? 1.4 : 1), t0 = performance.now();
     const step = now => {
       if (!canvas.isConnected) return stop();
       const t = Math.min(1, (now - t0) / time), eased = t * t * (3 - 2 * t);
-      if (t < 1) { show({ axis, layers, angle: way * turns * Math.PI / 2 * eased, index }); frame = requestAnimationFrame(step); return; }
+      if (t < 1) { show({ ...part(eased), index }); frame = requestAnimationFrame(step); return; }
       at = to; show(); then?.();
     };
     frame = requestAnimationFrame(step);
@@ -139,6 +146,6 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
     play: (ms = 0, then = null) => { pace = +ms; ended = then; playing = true; run(); },
     restart: () => { stop(); at = 0; show(); },
     cover: on => { hidden = on; show(); },               // every sticker grey
-    look: back => { cam.yaw = Math.PI / 5 + (back ? Math.PI : 0); cam.tilt = .52; if (!playing) show(); },
+    look: back => { cam.yaw = P.cam.yaw + (back ? Math.PI : 0); cam.tilt = P.cam.tilt; if (!playing) show(); },
   };
 }

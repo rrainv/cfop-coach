@@ -17,6 +17,7 @@ import { renderLookalikes } from './lookalikes.js';
 import { renderBld, bldSub } from './bld.js';
 import { renderFmc, fmcSub } from './fmc.js';
 import { renderTwo, twoSub } from './two.js';
+import { renderPyra, pyraSub } from './pyra.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
 
 // ---------- keyboard help ----------
@@ -55,8 +56,8 @@ export function markTab(name, sub = S.sub) {
   if (group && !group.classList.contains('open')) on = group.querySelector('.evhead');
   if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), two: arg => renderTwo(arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
-const SUBS = { two: twoSub, bld: bldSub, fmc: fmcSub };
+const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const SUBS = { two: twoSub, pyra: pyraSub, bld: bldSub, fmc: fmcSub };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;

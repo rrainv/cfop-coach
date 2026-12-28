@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 
-SCR_EVENT = {"333": "3x3", "333ni": "3bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "444wca": "4x4"}
+SCR_EVENT = {"333": "3x3", "333ni": "3bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "444wca": "4x4"}
 
 
 def _time_to_ms(tok: str) -> float:

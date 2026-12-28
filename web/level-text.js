@@ -1,5 +1,5 @@
 // The ladder: the same five levels for every event. The limits are rounded from public WCA results: the best averages (for
-// Blindfolded the best single) at 74 competitions in 42 countries between June and November 2026. The third level begins at the slowest
+// Blindfolded the best single) at 74 to 90 competitions between June and November 2026. The third level begins at the slowest
 // quarter, the fourth at the middle, the fifth at the fastest tenth. tests/test_levels.py checks every link.
 export const LEVELS = ['First solve', 'Basics', 'Improving', 'Advanced', 'Expert'];
 // limits: slower than the first is level 2, and so on. work: [what, why now, button, where it leads].
@@ -40,6 +40,24 @@ export const LADDER = {
     { goal: 'Any first side will do, and you know the case before you start.', work: [
       ['EG-1, then EG-2', 'They let you take the shortest side, whatever is below it. EG-1 comes up more often.', 'Open the lesson', 'two', 'lesson:eg'],
       ['The whole solve in one look', 'There is no time left to think during the solve.', 'Open the lesson', 'two', 'lesson:onelook']] }] },
+  pyra: { name: 'Pyraminx', unit: 'seconds', ask: 'Your usual average', limits: [14, 9.5, 4], timer: 'pyra', levels: [
+    { goal: 'You solve the Pyraminx without looking anything up.', work: [['Your first solve', 'One side without algs, and one alg for the rest.', 'Open the lessons', 'pyra', 'lesson:pieces']] },
+    { goal: 'You finish with one alg after the first layer.', work: [
+      ['The five cases of the last three edges', 'One look and one alg instead of up to four rounds.', 'Open the lesson', 'pyra', 'lesson:five'],
+      ['A short layer', 'Most layers can be shorter than the first one you see.', 'Practise layers', 'pyra', 'practice:layer'],
+      ['Turning without stops', 'At this level most of the time is in the pauses. Do each alg until your hands know it.', 'Practise the algs', 'pyra', 'practice:alg']] },
+    { goal: 'You leave one edge out and solve the last four together.', work: [
+      ['The V', 'It saves the moves and the look for the third edge.', 'Open the lesson', 'pyra', 'lesson:v'],
+      ['The last four edges', '30 new cases with short algs. Begin with the group of eight.', 'Open your plan', 'pyra', 'plan'],
+      ['Reading by the yellow edge', 'It cuts the cases you have to tell apart to a dozen.', 'Open the lesson', 'pyra', 'lesson:yellow']] },
+    { goal: 'You know every case, and you plan more than the V.', work: [
+      ['Where the last edge goes', 'Knowing it before you start takes away most of the pause.', 'Practise following it', 'pyra', 'practice:next'],
+      ['A short V every time', 'Nine of ten scrambles have one in four moves or fewer.', 'Practise the V', 'pyra', 'practice:v'],
+      ['The last turn', 'You can know it before the alg begins.', 'Practise it', 'pyra', 'practice:turn']] },
+    { goal: 'You see the case before you start the clock.', work: [
+      ['One look', 'The V and the case after it, both planned.', 'Open the lesson', 'pyra', 'lesson:one'],
+      ['More than one way in', 'Compare the short starts of a scramble and what each one leaves.', 'Open the solver', 'pyra', 'solver'],
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'pyra', 'library']], later: 'Special cases with an easy end, where the V is not even finished, are not in the app yet.' }] },
   bld: { name: 'Blindfolded', unit: 'seconds', shown: 'or a number of seconds', ask: 'A usual time for a solve that worked', limits: [150, 80, 25], timer: '3bld', levels: [
     { goal: 'You solve a cube with your eyes closed, however long it takes.', work: [
       ['From one letter to a full solve', 'Tracing, memorising and solving, one after another.', 'Open the lessons', 'bld', 'course']] },

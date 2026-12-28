@@ -24,6 +24,8 @@ from pipeline import bld_course, bld_library, bld_mistakes, bld_recall, bld_move
 from pipeline import fmc as fmc_mod, fmc_library, fmc_tasks
 from pipeline import two as two_mod
 from pipeline import two_cases, two_tasks
+from pipeline import pyra as pyra_mod
+from pipeline import pyra_cases, pyra_tasks
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
@@ -98,6 +100,8 @@ def _with_slots(st: dict) -> dict:
         st["custom_info"] = [{"alg": fmc_library.own(st["case_id"], alg)} for alg in st["custom_algs"]]
     elif st["stage"] == "two":
         st["custom_info"] = [two_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
+    elif st["stage"] == "pyra":
+        st["custom_info"] = [pyra_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif case and st["stage"] == "f2l":
         st["custom_slots"] = []
         for alg in st["custom_algs"]:
@@ -158,7 +162,7 @@ def _key(stage: str, case_id: str) -> str:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
     if stage == "bldalg" and bld_library.exists(case_id) or stage == "fmcalg" and case_id in fmc_library.by_id():
         return key
-    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id()):
+    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id()):
         raise HTTPException(404, f"unknown case {key}")
     return key
 
@@ -274,6 +278,8 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     alg = body.get("alg", "")
     if stage == "two":
         return _own_two(case_id, str(alg))
+    if stage == "pyra":
+        return _own_pyra(case_id, str(alg))
     if stage == "bldalg":
         return _own_checked("bldalg", bld_library, case_id, str(alg))
     if stage == "fmcalg":
@@ -303,7 +309,7 @@ def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if body.get("alg") not in st["custom_algs"]:
         raise HTTPException(404, "not one of your algs")
     own = [a for a in st["custom_algs"] if a != body["alg"]]
-    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else two_cases.by_id()[case_id])
+    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else two_cases.by_id()[case_id])
     gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
     active = 0 if active == gone else active - (active > gone)
     with con:
@@ -675,6 +681,8 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
     rng = random.Random()
     if event == "2x2":
         return {"event": event, "scramble": two_mod.scramble(rng), "random_state": True}
+    if event == "pyra":
+        return {"event": event, "scramble": pyra_mod.scramble(rng), "random_state": True}
     try:
         if event == "oll":
             r = sc.oll_scramble(case or sc.weighted_case("oll", rng), rng)
@@ -882,7 +890,7 @@ def _keep_noes(noes: list[dict]) -> None:
 def _left_off() -> list[dict]:
     """The fewest moves attempt you are in the middle of, and the session you last timed in."""
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','2x2') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','2x2','pyra') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -941,7 +949,7 @@ def _practice_days(since) -> int:
                 for r in con.execute(f"SELECT ts FROM {t} WHERE ts>=?", (since.isoformat(),))})
 
 
-OTHER = {"two": "two", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
+OTHER = {"two": "two", "pyra": "pyra", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
 
 
 @app.get("/api/events/overview")
@@ -950,7 +958,7 @@ def events_overview():
     from datetime import timedelta
     week, out = (_now() - timedelta(days=7)).isoformat(), []
     for event, stage in OTHER.items():
-        states = {"two": two_states, "bld": bld_states, "fmc": fmc_states}[event]()
+        states = {"two": two_states, "pyra": pyra_states, "bld": bld_states, "fmc": fmc_states}[event]()
         due = sorted((s["due"], i) for i, s in states.items() if s["due"] and s["status"] not in ("unseen", "suspended") and datetime.fromisoformat(s["due"]) <= _now())
         if due and event == "bld":                                              # another buffer has other cases
             mine = {c["id"] for c in bld_library_all()["cases"]}
@@ -1627,12 +1635,16 @@ def _own_two(case_id: str, alg: str) -> dict:
         raise HTTPException(422, "A 2x2 has no middle layers. Type moves like R U R'.")
     if not two_cases.check(case_id, moves):
         raise HTTPException(422, "This alg does not solve the case from any angle.")
-    _ensure(f"two:{case_id}")
-    cur = _state_of("two", case_id)["custom_algs"]
+    return _add_own("two", case_id, moves)
+
+
+def _add_own(stage: str, case_id: str, moves: str) -> dict:
+    _ensure(f"{stage}:{case_id}")
+    cur = _state_of(stage, case_id)["custom_algs"]
     if moves not in cur:
         cur.append(moves)
     with con:
-        con.execute("UPDATE case_state SET custom_algs=? WHERE stage='two' AND case_id=?", (json.dumps(cur), case_id))
+        con.execute("UPDATE case_state SET custom_algs=? WHERE stage=? AND case_id=?", (json.dumps(cur), stage, case_id))
     return {"alg": moves, "custom_algs": cur}
 
 
@@ -1689,6 +1701,89 @@ def two_solve(body: dict = Body(...)):
             f["case"] = two_cases.which(two_mod._faces(two_mod.play(faces, two_cases.join(f["alg"], f["over"]))))
         return {**two_mod.solve_faces(faces), "net": faces, "faces": firsts, "case": two_cases.which(faces)}
     except two_mod.Problem as e:
+        raise HTTPException(422, str(e))
+
+
+# ---------------- Pyraminx ----------------
+@app.get("/api/pyra/cases")
+def pyra_library():
+    """Every case of the Pyraminx with its algs, clue and picture."""
+    return pyra_cases.load()
+
+
+@app.get("/api/pyra/states")
+def pyra_states():
+    """What you know of the Pyraminx. A case that is not listed was never touched."""
+    rows = con.execute("SELECT * FROM case_state WHERE stage='pyra'").fetchall()
+    return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if r["case_id"] in pyra_cases.by_id()}
+
+
+@app.post("/api/pyra/known")
+def pyra_known(body: dict = Body(...)):
+    """Marks several cases as known. What you already know better stays as it is."""
+    return _mark_known("pyra", body, pyra_states)
+
+
+def _own_pyra(case_id: str, alg: str) -> dict:
+    moves = _pyra_moves(alg)
+    if not pyra_mod.length(moves) or not pyra_cases.check(case_id, moves):
+        raise HTTPException(422, "This alg does not solve the case from any angle.")
+    return _add_own("pyra", case_id, moves)
+
+
+def _pyra_moves(text, needed: bool = True) -> str:
+    try:
+        moves = " ".join(pyra_mod.parse(str(text or "")))
+    except ValueError:
+        raise HTTPException(422, "The app cannot read these moves. A Pyraminx turns with U, L, R and B, and its tips with small letters, such as R U' l.")
+    if needed and not moves:
+        raise HTTPException(422, "Type some moves first.")
+    if len(moves.split()) > 200:
+        raise HTTPException(422, "That is too long.")
+    return moves
+
+
+@app.get("/api/pyra/drill")
+def pyra_drill(case: str):
+    import random
+    try:
+        return pyra_cases.drill(case, random.Random())
+    except KeyError:
+        raise HTTPException(404, "unknown case")
+
+
+@app.get("/api/pyra/task")
+def pyra_task(kind: str, case: str = "", alg: str = ""):
+    """An exercise: a V, a layer or a top, where the last edge goes, or the last turn after an alg."""
+    if kind not in pyra_tasks.KINDS:
+        raise HTTPException(422, "unknown exercise")
+    try:
+        return pyra_tasks.last_turn(case, alg, random.Random()) if kind == "turn" else pyra_tasks.make(kind, random.Random())
+    except (KeyError, ValueError):
+        raise HTTPException(404, "no exercise for this case")
+
+
+@app.post("/api/pyra/task")
+def pyra_task_check(body: dict = Body(...)):
+    """Checks your start. Without moves it shows the shortest ones."""
+    if body.get("kind") not in pyra_tasks.FIND:
+        raise HTTPException(422, "unknown exercise")
+    return pyra_tasks.check(body["kind"], _pyra_moves(body.get("scramble")), _pyra_moves(body.get("text"), False))
+
+
+@app.post("/api/pyra/solve")
+def pyra_solve(body: dict = Body(...)):
+    """The shortest solutions for a scramble (green in front, yellow at the bottom) or for the colours of a real one."""
+    try:
+        if body.get("faces"):
+            net, start = {k: str(v) for k, v in dict(body["faces"]).items()}, ""
+        else:
+            start = _pyra_moves(body.get("scramble"))
+            net = pyra_mod.net(start)
+        r = pyra_mod.solve(net)
+        return {**r, "net": net, "start": start or pyra_mod.undo(f"{r['solutions'][0]} {r['tips']}"), "cases": pyra_cases.which(net),
+                "ways": pyra_tasks.ways(net)}
+    except pyra_mod.Problem as e:
         raise HTTPException(422, str(e))
 
 

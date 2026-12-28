@@ -25,7 +25,7 @@ def ladder():
 
 
 def test_every_event_has_the_same_five_levels(ladder):
-    assert len(ladder["names"]) == 5 and set(ladder["L"]) == {"333", "two", "bld", "fmc"}
+    assert len(ladder["names"]) == 5 and set(ladder["L"]) == {"333", "two", "pyra", "bld", "fmc"}
     for e, l in ladder["L"].items():
         assert len(l["levels"]) == 5 and l["limits"] == sorted(l["limits"], reverse=True) and len(l["limits"]) == 3
         assert ladder["at"][e] == [-1, -1, 1, 1, 2, 2, 2, 3, 3, 3, 4]
@@ -40,9 +40,9 @@ def test_ranges_are_readable(ladder):
 
 def test_every_link_leads_to_a_page_that_exists(ladder):
     ids = lambda name: set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
-    lessons = {"two": ids("two-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js")}
+    lessons = {"two": ids("two-text.js"), "pyra": ids("pyra-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js")}
     menu = {(t, s) for t, s in re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', read("index.html"))}
-    more = {("fmc", "practice:block"), ("fmc", "practice:count"), ("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name"), ("two", "practice:side")}
+    more = {("fmc", "practice:block"), ("fmc", "practice:count"), ("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name"), ("two", "practice:side")} | {("pyra", f"practice:{k}") for k in ("alg", "layer", "v", "next", "turn")}
     for l in ladder["L"].values():
         for what, why, button, tab, *arg in (w for x in l["levels"] for w in x["work"]):
             arg = arg[0] if arg else ""
@@ -57,7 +57,7 @@ def test_every_link_leads_to_a_page_that_exists(ladder):
 
 def test_every_start_leads_to_a_lesson():
     text = read("events.js")
-    for event, name in (("two", "two-text.js"), ("bld", "bld-text.js"), ("fmc", "fmc-text.js")):
+    for event, name in (("two", "two-text.js"), ("pyra", "pyra-text.js"), ("bld", "bld-text.js"), ("fmc", "fmc-text.js")):
         ids = set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
         by_level = re.search(rf"BY_LEVEL = .*?{event}: \[(.*?)\]", text).group(1)
         assert set(re.findall(r"'([\w-]+)'", by_level)) <= ids

@@ -1,0 +1,28 @@
+// The cases of one event and what you know of them, for events that keep to the common shape (Pyraminx, and more to come).
+import { api, put } from './core.js';
+
+const KNOWN = ['comfortable', 'mastered'], FRESH = { status: 'unseen', comfort: 3, active_alg: 0, custom_algs: [], reps: 0 };
+/** `stage` names the addresses: /api/<stage>/cases and /api/<stage>/states. */
+export function dataOf(stage) {
+  const D = {
+    stage, cases: null, by: {}, states: {}, redraw: null,
+    async load() {
+      if (!D.cases) {
+        const [lib, states] = await Promise.all([api(`/api/${stage}/cases`), api(`/api/${stage}/states`)]);
+        Object.assign(D, { cases: lib.cases, by: Object.fromEntries(lib.cases.map(c => [c.id, c])), states });
+      }
+      return D;
+    },
+    async reload() { D.states = await api(`/api/${stage}/states`); },
+    state: id => D.states[id] || FRESH,
+    known: id => KNOWN.includes(D.state(id).status),
+    async save(id, patch) { return D.states[id] = await put(`/api/state/${stage}/${id}`, patch); },
+    due: id => { const s = D.state(id); return !!s.due && s.status !== 'suspended' && s.status !== 'unseen' && new Date(s.due) <= new Date(); },
+    /** Every alg of a case, your own last. */
+    algs: c => [...c.algs, ...D.state(c.id).custom_algs.map((alg, i) => ({ alg, custom: true, turn: '', last: '', moves: 0, ...D.state(c.id).custom_info?.[i] }))],
+    activeIndex: c => Math.min(D.state(c.id).active_alg, D.algs(c).length - 1),
+    active: c => D.algs(c)[D.activeIndex(c)],
+  };
+  return D;
+}
+export const movesWord = n => `${n} move${n === 1 ? '' : 's'}`;

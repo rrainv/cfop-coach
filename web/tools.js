@@ -1,4 +1,5 @@
 import { twoNet } from './two-cube.js';
+import { pyraNet } from './pyra3d.js';
 import { showMemo } from './bld-suggest.js';
 import { request } from './net.js';
 import { store } from './store.js';
@@ -36,8 +37,13 @@ export const pairsUrl = (scramble, held, color, slot) => `/api/tools/pairs?scram
 export const pairRows = (r, color) => r.slots.map(s => `<div class="pairrow"><b>${PAIR_COLOURS[color][s.slot]} pair</b><span class="muted">${s.length === null ? 'none found in time' : s.length + ' moves, ' + s.slot}</span>
   ${s.solutions.map(x => `<div class="alg">${esc(x) || '(already done)'}</div>`).join('')}</div>`).join('');
 
-const two = cur => request('/api/two/solve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scramble: cur.scramble }) }).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
+const solve = (event, cur) => request(`/api/${event}/solve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scramble: cur.scramble }) }).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
+const two = cur => solve('two', cur), pyra = cur => solve('pyra', cur);
 export const TOOLS = {
+  pictureP: { label: 'Picture', async render(el, cur) { el.innerHTML = `${pyraNet((await pyra(cur)).net)}<div class="muted">Yellow at the bottom, green in front</div>`; } },
+  shortP: { label: 'Shortest', async render(el, cur) {
+    el.innerHTML = '<button data-show>Show the shortest solution</button>';
+    el.firstChild.onclick = async () => { const r = await pyra(cur); el.innerHTML = `<p class="muted">${r.moves} moves${r.tips ? ' and the tips' : ''}. Yellow at the bottom, green in front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(`${s} ${r.tips}`.trim())}</div>`).join('')}</div>`; }; } },
   picture2: { label: 'Picture', async render(el, cur) { el.innerHTML = `${twoNet((await two(cur)).net)}<div class="muted">White top, green front</div>`; } },
   short2: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
