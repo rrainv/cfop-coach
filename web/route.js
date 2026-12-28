@@ -24,8 +24,8 @@ function withAfter(el, setup, alg, { size = 230, below = false } = {}) {
 }
 const SIDE = { R: 'right side', L: 'left side', U: 'top', D: 'bottom', F: 'front', B: 'back' };
 /** Moves in words, for people who have only just met the letters. */
-const inWords = alg => alg.split(' ').map(m => `${m}: ${m[0] === 'y' ? 'turn the whole cube' : `the ${SIDE[m[0]]}, ${m[1] === '2' ? 'a half turn' : m[1] === "'" ? 'a quarter turn anticlockwise' : 'a quarter turn clockwise'}`}`).join('. ') + '. As if you were looking straight at that side.';
-const goalPicture = (el, l, size) => mountPlayer(el, { setup: l.stage === 'daisy' ? 'F2 R2 B2 L2' : '', alg: '', bare: true, size, below: l.below, paint: only(l.stage) });
+const inWords = alg => alg === 'z2' ? 'z2: turn the whole cube over, like a wheel seen from the front. The front stays in front.' : alg.split(' ').map(m => `${m}: ${m[0] === 'y' ? 'turn the whole cube, with the top staying on top' : `the ${SIDE[m[0]]}, ${m[1] === '2' ? 'a half turn' : m[1] === "'" ? 'a quarter turn anticlockwise' : 'a quarter turn clockwise'}`}`).join('. ') + '. As if you were looking straight at that side.';
+const goalPicture = (el, l, size) => mountPlayer(el, { setup: l.stage === 'cross' ? 'z2' : '', alg: '', bare: true, size, below: l.below, paint: only(l.stage) });
 
 // ---- the way there
 export function routeRow() {
@@ -101,7 +101,7 @@ async function renderSolve() {
     <h2 class="first">What does your cube look like now?</h2>
     <div class="choices"><button class="choice" data-how="own"><b>It is mixed up</b><span class="muted">Enter its colours, and the app solves exactly your cube with you. Takes about three minutes.</span></button>
       <button class="choice" data-how="scramble"><b>It is solved</b><span class="muted">You get a scramble to do first.</span></button></div>
-    <label><input type="checkbox" id="rgentle" ${gentle() ? 'checked' : ''}> Keep it to the fewest algs: one Sune and one U perm, repeated</label></div>`;
+    <label><input type="checkbox" id="rgentle" ${gentle() ? 'checked' : ''}> Keep it to the fewest algs: only one U perm for the last edges, repeated</label></div>`;
   $('#rback').onclick = () => route();
   $('#rgentle').onchange = e => store.setItem('routeGentle', e.target.checked ? '1' : '0');
   $('#view').onclick = async e => {
@@ -144,14 +144,14 @@ function follow(r, now) {
     } else {
       const hide = store.getItem('routeTry') === '1';
       $('#view').innerHTML = `<div class="page">${top}${bar}<h2>${esc(l.title)}${here.length > 1 ? ` <span class="muted">${at} of ${here.length}</span>` : ''}</h2>
-        ${at === 1 ? `<p class="muted">${esc(l.about)} <button class="ghost sm" data-l="${l.id}">Open the lesson</button></p>` : ''}
+        <p class="muted">${esc(l.about)} <button class="ghost sm" data-l="${l.id}">Open the lesson</button></p>
         <div class="panel"><div id="rsay"></div><div id="rplay"></div></div>
-        <p id="rcmp">${lastOne ? `<b>This finishes the step.</b> ${esc(l.goal)}` : 'Do the moves on your cube, then compare it with the picture.'}</p>
+        <p id="rcmp">${s.over ? 'Turn your cube the same way, then compare it with the picture.' : lastOne ? `<b>This finishes the step.</b> ${esc(l.goal)}` : 'Do the moves on your cube, then compare it with the picture.'}</p>
         <p class="row"><button data-move="-1" ${now.at ? '' : 'disabled'}>Back</button><button class="primary" data-move="1">Mine looks like this</button><button class="ghost" id="roff">Mine looks different</button>
           <span class="grow"></span><label><input type="checkbox" id="rtryfirst" ${hide ? 'checked' : ''}> Let me try first</label></p><div id="rhelp"></div></div>`;
-      const reveal = () => { $('#rsay').innerHTML = `<p>${esc(s.say)}</p>${stage === 'daisy' ? `<p class="muted">${esc(inWords(s.alg))} <button class="ghost sm" data-guide="moves">More about the letters</button></p>` : stage === 'cross' && s.alg[0] === 'y' ? '<p class="muted">y turns the whole cube, so that another side is in front. Yellow stays on top.</p>' : ''}`; withAfter($('#rplay'), starts[now.at], s.alg, { below: l.below }); };
+      const reveal = () => { $('#rsay').innerHTML = `<p>${esc(s.say)}</p>${stage === 'cross' ? `<p class="muted">${esc(inWords(s.alg))} <button class="ghost sm" data-guide="moves">More about the letters</button></p>` : ''}`; withAfter($('#rplay'), starts[now.at], s.alg, { below: l.below }); };
       if (hide) { $('#rsay').innerHTML = '<p>This is your cube now. What would you do?</p>'; mountPlayer($('#rplay'), { setup: starts[now.at], alg: '', bare: true, size: 230 });
-        const b = document.createElement('button'); b.textContent = 'Show me'; $('#rsay').append(b);
+        const b = document.createElement('button'); b.textContent = 'Show me'; b.dataset.show = ''; $('#rsay').append(b);
         const cmp = $('#rcmp').innerHTML; $('#rcmp').textContent = 'Decide on your moves, then press Show me and do the ones you see there. That way your cube and the app stay together.';
         $('#view [data-move="1"]').hidden = true; b.onclick = () => { $('#rcmp').innerHTML = cmp; $('#view [data-move="1"]').hidden = false; reveal(); }; } else reveal();
       $('#rtryfirst').onchange = e => { store.setItem('routeTry', e.target.checked ? '1' : '0'); draw(); };
@@ -159,7 +159,7 @@ function follow(r, now) {
     }
     $('#rback').onclick = () => route(); $('#rstop').onclick = stop;
     $('#view').onclick = e => { const { move: m, l: id, guide } = e.target.dataset; if (guide) go('lessons', `guide:${guide}`); else if (m) { e.target.blur(); move(+m); } else if (id) route(id); };
-    cancelTimers(); onViewKey(e => { if (e.target.closest?.('input,select')) return; if (e.key === 'ArrowRight' && s) move(1); else if (e.key === 'ArrowLeft' && now.at) move(-1); });
+    cancelTimers(); onViewKey(e => { if (e.target.closest?.('input,select')) return; if (e.key === 'ArrowRight' && s) $('#rsay button[data-show]') ? $('#rsay button[data-show]').click() : move(1); else if (e.key === 'ArrowLeft' && now.at) move(-1); });
   };
   draw();
 }

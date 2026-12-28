@@ -1,20 +1,20 @@
 """Solves a cube the way the beginner route teaches it, one explained step at a time.
 
-Layer by layer for the first two layers, then a last layer with few algs: the yellow cross, Sune and Anti-Sune,
-headlights with an Ab perm, and one U, H or Z perm. The gentler version keeps only the Sune and one U perm, repeated.
-Yellow is on top from start to end, so nothing has to be learned the other way up. tests/test_beginner.py checks it."""
+The white cross is worked out without algs, with white on top where you can see it. Then the cube is turned over once and
+yellow stays on top: corners, middle layer, and a last layer with few algs: the yellow cross, the Anti-Sune repeated,
+headlights with an Ab perm, and one U, H or Z perm. The gentler version keeps only one U perm, repeated.
+tests/test_beginner.py checks it."""
 from __future__ import annotations
 
 import random
 
 from pipeline.algs import _inv
-from pipeline.cross import _EDGE_LOCS, _IDX, _T, MOVES
 from pipeline.cube import Cube
 
-STAGES = ["daisy", "cross", "corners", "middle", "top-cross", "top", "last-corners", "last-edges"]
+STAGES = ["cross", "corners", "middle", "top-cross", "top", "last-corners", "last-edges"]
 COLOUR = {"Y": "yellow", "W": "white", "G": "green", "B": "blue", "O": "orange", "R": "red"}
 INSERT, TO_RIGHT, TO_LEFT = "R U R' U'", "U R U' R' U' F' U F", "U' L' U L U F U' F'"
-CROSS, SUNE, ANTI = "F R U R' U' F'", "R U R' U R U2 R'", "R U2 R' U' R U' R'"
+CROSS, ANTI = "F R U R' U' F'", "R U2 R' U' R U' R'"
 AB = "R2 B2 R F R' B2 R F' R"                                     # the usual Ab perm without tilting the cube first
 EDGES = {"Ua": "R U' R U R U R U' R' U' R2", "Ub": "R2 U R U R' U' R' U' R' U R'",
          "H": "M2 U M2 U2 M2 U M2", "Z": "M' U' M2 U' M2 U' M' U2 M2"}
@@ -49,10 +49,6 @@ def at_home(cube: Cube, piece: str) -> bool:
     return all(at[n, n] == c for c, (_, n) in _where(cube, piece).items())
 
 
-def petal(cube: Cube, piece: str) -> bool:
-    return _where(cube, piece)["W"][1] == UP
-
-
 def _names(piece: str) -> str:
     words = [COLOUR[c] for c in piece]
     return " and ".join(words) if len(words) == 2 else f"{words[0]}, {words[1]} and {words[2]}"
@@ -62,58 +58,79 @@ def _join(*parts: str) -> str:
     return " ".join(p for p in parts if p)
 
 
-def _petal_moves(cube: Cube) -> tuple[str, str]:
-    """The shortest way to add one petal and keep the ones that are there: (moves, the piece)."""
-    edges = ["WG", "WO", "WB", "WR"]
-    start = [_IDX[_where(cube, e)["W"]] for e in edges]
-    top = [i for i, loc in enumerate(_EDGE_LOCS) if loc[1] == UP]
-    have = sum(s in top for s in start)
-    # the sides you can see come first, so that you rarely turn the back or the bottom
-    order = sorted(MOVES, key=lambda m: ("FRLUBD".index(m[0]), m[1:] == "2"))
-
-    def search(state, left, last):
-        if left == 0:
-            return [] if sum(s in top for s in state) > have else None
-        for m in order:
-            if m[0] != last and (rest := search([_T[m][s] for s in state], left - 1, m[0])) is not None:
-                return [m, *rest]
-        return None
-
-    for n in range(1, 7):
-        if (found := search(start, n, "")) is not None:
-            after = cube.apply(found)
-            return " ".join(found), next(e for e, s in zip(edges, start) if s not in top and petal(after, e))
-    raise AssertionError("a petal is never more than a few turns away")
+OVER = "z2"                                                        # white to the other side, and green stays in front
 
 
-def _daisy(cube: Cube):
-    if all(petal(cube, "W" + c) for c in "GOBR") or all(at_home(cube, "W" + c) for c in "GOBR"):
-        return None
-    alg, piece = _petal_moves(cube)
-    place, side = _where(cube, piece)["W"]
-    now = {1: "on top, but with white on the side", 0: "in the middle layer", -1: "at the bottom"}[place[1]]
-    how = "This takes it out and puts it in the right way round." if place[1] == 1 or (place[1] == -1 and side[1] == 0) else "Turn it up."
-    clear = " The top turns first, so that no finished petal is in the way." if alg[0] == "U" else ""
-    return {"piece": piece, "alg": alg, "say": f"The {_names(piece)} edge is {now}. {how}{clear}"}
+def _whole(alg: str) -> int:
+    return sum(m[0] not in "xyz" for m in alg.split())
+
+
+def _cross_edge(cube: Cube, c: str) -> dict:
+    """How the white edge with colour ``c`` gets to its place on top, with every finished edge back where it was."""
+    piece, home = "W" + c, next(n for n in SIDES if _at(cube)[n, n] == c)
+    (place, white), (_, other) = (_where(cube, piece)[k] for k in "W" + c)
+    name, colour = _names(piece), COLOUR[c]
+    if place[1] == 0:                                               # in the middle layer: the side its colour is on brings it up
+        held = cube.apply(HOLD[other])
+        turn = "F'" if _where(held, piece)["W"][0][0] == 1 else "F"
+        shift = next(t for t in AUF if at_home(held.apply(_join(t, turn, _inv(t) if t else "")), piece))
+        alg = _join(HOLD[other], shift, turn, _inv(shift) if shift else "")
+        if not shift:
+            return {"alg": alg, "say": f"The {name} edge is in the middle layer, with {colour} on its own side. Hold {colour} in front. One turn brings the edge up, with white on top."}
+        return {"alg": alg, "say": f"The {name} edge is in the middle layer, with {colour} in front. That is not its own side, so turn the top until the place for {colour} is above it. Bring the edge up, then turn the top back."}
+    if place[1] == 1 and white == UP:                               # on top, but beside the wrong centre
+        held = cube.apply(HOLD[home])
+        side = {RIGHT: "R", LEFT: "L", BACK: "B"}[tuple(_add(_where(held, piece)["W"][0], (0, -1, 0)))]
+        down = next(t for t in ("D", "D'", "D2") if at_home(held.apply(f"{side}2 {t} F2"), piece))
+        return {"alg": _join(HOLD[home], f"{side}2 {down} F2"), "say": f"The {name} edge is on top, but not above {colour}. Hold {colour} in front. Turn the edge down to the bottom, turn the bottom until it is below {colour}, and bring it up again."}
+    if place[1] == 1:                                               # on top with white on the side
+        held = cube.apply(HOLD[white])
+        shift = next(t for t in AUF if at_home(held.apply(_join("F", t, "R", _inv(t) if t else "")), piece))
+        alg = _join(HOLD[white], "F", shift, "R", _inv(shift) if shift else "")
+        clear = f"Turn the top until the place for {colour} is above the right side, bring the edge up, and turn the top back." if shift else "Then the right side brings it up."
+        return {"alg": alg, "say": f"The {name} edge is on top, but white is on its side. Hold that white sticker in front. Turn the front once, so that the edge goes to the middle layer on the right. {clear}"}
+    held = cube.apply(HOLD[home])
+    if white[1] == -1:                                              # at the bottom, white underneath
+        down = next(t for t in ("", "D", "D'", "D2") if at_home(held.apply(_join(t, "F2")), piece))
+        return {"alg": _join(HOLD[home], down, "F2"), "say": f"The {name} edge is at the bottom, with white underneath. Hold {colour} in front. "
+                + (f"Turn the bottom until the edge is below {colour}, then turn the front twice." if down else f"The edge is already below {colour}, so turn the front twice.")}
+    best = None                                                     # at the bottom, white on the side
+    for side, back, front in (("R", "R'", "F'"), ("L'", "L", "F")):
+        for down in ("", "D", "D'", "D2"):
+            up = held.apply(_join(down, side, front))
+            if not at_home(up, piece):
+                continue
+            beside = "W" + _at(held)[(RIGHT, RIGHT) if side == "R" else (LEFT, LEFT)]
+            alg = _join(HOLD[home], down, side, front, back if at_home(held, beside) else "")
+            if best is None or _whole(alg) < _whole(best[0]):
+                best = alg, down, "right" if side == "R" else "left", at_home(held, beside)
+    alg, down, word, restore = best
+    say = f"The {name} edge is at the bottom, with white on the side. Two turns of the front would leave it wrong. Hold {colour} in front. "
+    say += f"Turn the bottom until the edge is below the {word} side. " if down else f"The edge is below the {word} side. "
+    say += f"The {word} side brings it to the middle layer, and the front brings it up."
+    return {"alg": alg, "say": say + (f" Then turn the {word} side back, because it took a finished edge along." if restore else "")}
 
 
 def _cross(cube: Cube):
-    at, best = _at(cube), None
-    if all(at_home(cube, "W" + c) for c in "GOBR"):
-        return None
-    for n in SIDES:
-        c = at[n, n]
-        if at_home(cube, "W" + c):
-            continue
-        held = cube.apply(HOLD[n])
-        turn = next(t for t in AUF if _where(held.apply(t), "W" + c)[c] == (_add(UP, FRONT), FRONT))
-        if best is None or AUF.index(turn) < AUF.index(best[0]):
-            best = turn, n, c
-    turn, n, c = best
-    line = "Turn the top until" if turn else "Here"
-    return {"piece": "W" + c, "alg": _join(HOLD[n], turn, "F2"),
-            "say": f"Hold the {COLOUR[c]} centre in front. {line} the {COLOUR[c]} side of the white and {COLOUR[c]} petal "
-                   f"{'sits' if turn else 'already sits'} right above it. Then turn the front twice, and white goes to the bottom."}
+    edges = ["W" + c for c in "GOBR"]
+    done = [e for e in edges if at_home(cube, e)]
+    white_up = _at(cube)[UP, UP] == "W"
+    if len(done) == 4:
+        return {"alg": OVER, "over": True, "say": "All four white edges match their sides, so the white cross is finished. Turn the whole cube over: white goes to the bottom, yellow comes to the top, and green stays in front."
+                if _at(cube)[FRONT, FRONT] == "G" else "All four white edges match their sides, so the white cross is finished. Turn the whole cube over: white goes to the bottom and yellow comes to the top."} if white_up else None
+    if not white_up:
+        return {"alg": OVER, "over": True, "say": "You start with white, so turn the whole cube over. White comes to the top, and the side in front stays in front."}
+    fit = lambda t: sum(at_home(cube.apply(t), e) for e in edges)
+    turn = max(AUF, key=lambda t: (fit(t), -AUF.index(t)))
+    if fit(turn) > len(done):
+        n = fit(turn)
+        if n == 4:
+            say = "There is a whole white cross on top. Turn the top until every edge matches the side below it."
+        else:
+            say = f"There are white edges on top already. Turn the top until {'two of them match the sides' if n == 2 else 'one of them matches the side' if n == 1 else 'three of them match the sides'} below."
+        return {"alg": turn, "say": say}
+    steps = [{"piece": e, **_cross_edge(cube, e[1])} for e in edges if e not in done]
+    return min(steps, key=lambda s: (_whole(s["alg"]), len(s["alg"].split())))
 
 
 def _corners(cube: Cube):
@@ -194,28 +211,20 @@ def _top_cross(cube: Cube):
             else "A yellow L. Hold it at the back and left. This time you get a line."}
 
 
-def _top(cube: Cube, gentle: bool):
+def _top(cube: Cube):
     up = _yellow(cube, True)
     if len(up) == 4:
         return None
     if len(up) == 3:
         raise Stuck("One corner is twisted, and turning can't do that. Most likely a sticker was entered wrong, so compare once more. If every sticker is right, twist one yellow corner by hand until it fits.")
-    spot = (-1, 1, 1)
-    side, say = {1: (UP, "One yellow corner on top. Hold it at the front left"), 0: (LEFT, "No yellow corner on top. Hold the cube so that the front left corner shows yellow on the left"),
-                 2: (FRONT, "Two yellow corners on top. Hold the cube so that the front left corner shows yellow in front")}[len(up)]
-    holds = [h for h in HOLD.values() if _at(cube.apply(h)).get((spot, side)) == "Y"]
-    if not holds:
+    spot = (1, 1, -1), UP if len(up) == 1 else RIGHT                # the corner at the back right decides how to hold it
+    hold = next((h for h in HOLD.values() if _at(cube.apply(h))[spot] == "Y"), None)
+    if hold is None:
         raise Stuck("One corner is twisted, and turning can't do that. Compare the stickers once more.")
-    held = _at(cube.apply(holds[0]))
-    if len(up) == 1 and held[(1, 1, 1), FRONT] != "Y":
-        if held[(1, 1, 1), RIGHT] != "Y":
-            raise Stuck("One corner is twisted, and turning can't do that. Compare the stickers once more.")
-        if not gentle:
-            back = next(h for h in HOLD.values() if _at(cube.apply(h))[(1, 1, -1), UP] == "Y")
-            return {"name": "Anti-Sune", "alg": _join(back, ANTI), "say": "One yellow corner on top. With it at the front left, the corner next to it would show yellow on the right, not in front. So this is the Anti-Sune: hold the yellow corner at the back right."}
-    ends = len(up) == 1 and held[(1, 1, 1), FRONT] == "Y"
-    say += ". The corner next to it shows yellow in front, so one Sune finishes the top." if ends else ". Do the Sune, then count again."
-    return {"name": "Sune", "alg": _join(holds[0], SUNE), "say": say}
+    say = {1: "One yellow corner on top. Hold it at the back right", 0: "No yellow corner on top. Turn the cube until the back right corner shows yellow on the right side",
+           2: "Two yellow corners on top. Turn the cube until the back right corner shows yellow on the right side"}[len(up)]
+    ends = len(_yellow(cube.apply(_join(hold, ANTI)), True)) == 4
+    return {"name": "Anti-Sune", "alg": _join(hold, ANTI), "say": f"{say} and do the Anti-Sune. " + ("This time it finishes the top." if ends else {0: "Then you have two.", 2: "Then you have one.", 1: "Then you have one again, and the next round finishes it."}[len(up)])}
 
 
 def _row(at: dict, n) -> list[str]:
@@ -267,8 +276,8 @@ def _last_edges(cube: Cube, gentle: bool):
 
 
 def _next(cube: Cube, stage: str, gentle: bool):
-    return {"daisy": _daisy, "cross": _cross, "corners": _corners, "middle": _middle, "top-cross": _top_cross,
-            "top": lambda c: _top(c, gentle), "last-corners": _last_corners, "last-edges": lambda c: _last_edges(c, gentle)}[stage](cube)
+    return {"cross": _cross, "corners": _corners, "middle": _middle, "top-cross": _top_cross,
+            "top": _top, "last-corners": _last_corners, "last-edges": lambda c: _last_edges(c, gentle)}[stage](cube)
 
 
 def walk(cube: Cube, gentle: bool = False, first: str = STAGES[0], last: str = STAGES[-1]) -> list[dict]:
@@ -276,8 +285,6 @@ def walk(cube: Cube, gentle: bool = False, first: str = STAGES[0], last: str = S
     out, stages = [], STAGES[STAGES.index(first):STAGES.index(last) + 1]
     if cube.is_solved() and first == STAGES[0]:
         return out
-    if first == STAGES[0] and all(at_home(cube, "W" + c) for c in "GOBR"):
-        stages = stages[2:]                                          # the cross is there already: no daisy
     for stage in stages:
         for _ in range(16):
             step = _next(cube, stage, gentle)

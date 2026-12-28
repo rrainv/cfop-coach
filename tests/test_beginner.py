@@ -25,12 +25,10 @@ def done(cube, stage):
     centre = {n: k for (p, n), k in m.items() if p == n}
     sides = [n for n in centre if not n[1]]
     up = lambda p: m[p, (0, 1, 0)]
-    if stage == "daisy":
-        return all(up((n[0], 1, n[2])) == "W" for n in sides)
     fits = lambda ps: all(k == centre[n] for (p, n), k in m.items() if ps(p))
     row = lambda n: [m[(n[0] or i, 1, n[2] or i), n] for i in (-1, 0, 1)]
     return {
-        "cross": lambda: fits(lambda p: p[1] == -1 and 0 in p),
+        "cross": lambda: centre[0, -1, 0] == "W" and fits(lambda p: p[1] == -1 and 0 in p),
         "corners": lambda: fits(lambda p: p[1] == -1),
         "middle": lambda: cube.f2l_solved(),
         "top-cross": lambda: cube.f2l_solved() and all(up((n[0], 1, n[2])) == "Y" for n in sides),
@@ -46,7 +44,7 @@ def test_it_solves_everything_stage_by_stage(gentle):
         cube, steps = scrambled(s), b.walk(scrambled(s), gentle)
         for i, step in enumerate(steps):
             cube = cube.apply(step["alg"])
-            assert cube._centre_normal("Y") == (0, 1, 0), "yellow stays on top the whole time"
+            assert abs(cube._centre_normal("Y")[1]) == 1 and (step["stage"] == "cross" or cube._centre_normal("Y")[1] == 1), "yellow stays on top after the cross"
             if i + 1 == len(steps) or steps[i + 1]["stage"] != step["stage"]:
                 assert done(cube, step["stage"]), (s, step)
         assert cube.is_solved()
@@ -64,9 +62,32 @@ def test_the_last_layer_needs_only_the_algs_that_are_taught():
             for stage, names in by.items():
                 most[stage, gentle] = max(most.get((stage, gentle), 0), len(names))
             used = {n for st in ("top", "last-edges") for n in by.get(st, []) if n}
-            assert used <= ({"Sune", "Ua"} if gentle else {"Sune", "Anti-Sune", "Ua", "Ub", "H", "Z"})
-    assert most["top-cross", False] <= 3 and most["top", False] <= 2 and most["top", True] <= 3
+            assert used <= ({"Anti-Sune", "Ua"} if gentle else {"Anti-Sune", "Ua", "Ub", "H", "Z"})
+    assert most["top-cross", False] <= 3 and most["top", False] <= 4 and most["last-edges", True] <= 4
     assert most["last-corners", False] <= 2 and most["last-edges", False] <= 2          # the alg, then lining up the top
+
+
+def test_the_cross_is_built_edge_by_edge_with_white_on_top():
+    """No daisy: every edge goes straight to its own side, and nothing that is finished gets lost."""
+    longest, total = 0, 0
+    for s in SCRAMBLES:
+        cube, steps = scrambled(s), [x for x in b.walk(scrambled(s)) if x["stage"] == "cross"]
+        assert steps[0]["alg"] == steps[-1]["alg"] == "z2"
+        for step in steps:
+            before = {e for e in ("WG", "WO", "WB", "WR") if b.at_home(cube, e)}
+            cube = cube.apply(step["alg"])
+            after = {e for e in ("WG", "WO", "WB", "WR") if b.at_home(cube, e)}
+            if step.get("piece"):
+                assert before < after and cube._centre_normal("W") == (0, 1, 0) and b._whole(step["alg"]) <= 4, step
+            longest = max(longest, b._whole(step["alg"]))
+        total += sum(b._whole(x["alg"]) for x in steps)
+    assert longest <= 4 and total / len(SCRAMBLES) < 11
+
+
+def test_a_cross_that_is_there_already():
+    assert [x["alg"] for x in b.walk(Cube.solved().apply("R U R' U'"), last="cross")] == []
+    steps = b.walk(Cube.solved().apply("D"), last="cross")               # turned one place too far
+    assert [x["alg"] for x in steps] == ["z2", "U'", "z2"] and "whole white cross" in steps[1]["say"]
 
 
 def test_a_solved_cube_needs_nothing():
@@ -79,8 +100,7 @@ def test_the_words_name_the_piece_that_goes_in():
         for step in b.walk(scrambled(s)):
             after = cube.apply(step["alg"])
             if step.get("piece") and not step.get("stuck"):
-                home = lambda x: b.at_home(x, step["piece"]) if step["stage"] != "daisy" else b.petal(x, step["piece"])
-                assert not home(cube) and home(after), step
+                assert not b.at_home(cube, step["piece"]) and b.at_home(after, step["piece"]), step
                 assert all(b.COLOUR[k] in step["say"] for k in step["piece"]), step
             cube = after
 
@@ -140,14 +160,14 @@ def text():
 
 
 def test_the_lessons_and_the_solver_use_the_same_algs(text):
-    assert [text[k] for k in ("INSERT", "TO_RIGHT", "TO_LEFT", "CROSS", "SUNE", "ANTI", "AB")] == [b.INSERT, b.TO_RIGHT, b.TO_LEFT, b.CROSS, b.SUNE, b.ANTI, b.AB]
+    assert [text[k] for k in ("INSERT", "TO_RIGHT", "TO_LEFT", "CROSS", "ANTI", "AB")] == [b.INSERT, b.TO_RIGHT, b.TO_LEFT, b.CROSS, b.ANTI, b.AB]
     assert {"Ua": text["UA"], "Ub": text["UB"], "H": text["H"], "Z": text["Z"]} == b.EDGES
     assert [x["stage"] for x in text["FIRST"] if x.get("stage")] == b.STAGES
-    assert {a for _, _, a, *_ in text["SHEET"]} == {b.INSERT, b.TO_RIGHT, b.TO_LEFT, b.CROSS, b.SUNE, b.ANTI, b.AB, *b.EDGES.values()}
+    assert {a for _, _, a, *_ in text["SHEET"]} == {b.INSERT, b.TO_RIGHT, b.TO_LEFT, b.CROSS, b.ANTI, b.AB, *b.EDGES.values()}
 
 
 def test_every_case_does_what_it_says(text):
-    petals = lambda q: sum(b.petal(q, "W" + k) for k in "GOBR")
+    home = lambda q: sum(b.at_home(q, "W" + k) for k in "GOBR")
     shape = lambda q: (b._next(q, "top-cross", False) or {}).get("say", "")
     n = 0
     for lesson in text["LESSONS"]:
@@ -155,15 +175,15 @@ def test_every_case_does_what_it_says(text):
             stage, n = case.get("stage") or lesson["stage"], n + 1
             before = Cube.solved().apply(case["setup"]); after = before.apply(case["alg"])
             good = {"done": lambda: done(after, stage) and not done(before, stage),
-                    "petal": lambda: petals(before) == 3 and petals(after) == 4,
+                    "edge": lambda: home(after) == home(before) + 1 and b._next(before, "cross", False)["alg"] == case["alg"],
                     "up": lambda: b._next(before, "corners", False).get("stuck") and "corner" in b._next(after, "corners", False)["say"] and not b._next(after, "corners", False).get("stuck"),
                     "out": lambda: b._next(before, "middle", False).get("stuck") and not b._next(after, "middle", False).get("stuck"),
                     "line": lambda: "yellow L" in shape(before) and "line" in shape(after),
                     "ell": lambda: "Only the yellow centre" in shape(before) and "yellow L" in shape(after),
-                    "one": lambda: len(b._yellow(before, True)) == (0 if case["t"].startswith("No") else 2) and len(b._yellow(after, True)) == 1,
+                    "round": lambda: len(b._yellow(before, True)) == (0 if case["t"].startswith("No") else 2) and len(b._yellow(after, True)) == (2 if case["t"].startswith("No") else 1),
                     "headlights": lambda: "No side" in b._next(before, "last-corners", False)["say"] and "headlights" in b._next(after, "last-corners", False)["say"]}[case["ends"]]
             assert good(), (lesson["id"], case["t"])
-            if case["ends"] in ("line", "ell", "one", "done") and stage in b.STAGES[4:]:
+            if case["ends"] in ("line", "ell", "round", "done") and stage in b.STAGES[3:]:
                 assert b._next(before, stage, False)["alg"] == case["alg"], case["t"]       # shown in the hold the text asks for
     assert n >= 28
 
@@ -177,12 +197,37 @@ def test_the_numbers_in_the_second_half(text):
     far = [d for d in _table() if d != 255]
     assert max(far) == 8 and round(mean(far)) == 6 and "eight turns" in say["real-cross"]
     from app.presets import CROSS_ALGS, CROSS_CASES, TWO_LOOK_PLL
-    known = {"oll:45", "oll:27", "oll:26", "pll:Ua", "pll:Ub", "pll:H", "pll:Z"}
+    known = {"oll:45", "oll:26", "pll:Ua", "pll:Ub", "pll:H", "pll:Z"}
     two = set(CROSS_ALGS + CROSS_CASES + TWO_LOOK_PLL)
-    assert known < two and len(two) == 16 and "7 of the 16" in say["two-look"] and "Nine" in say["two-look"]
+    assert known < two and len(two) == 16 and "6 of the 16" in say["two-look"] and "Ten" in say["two-look"]
 
 
 def test_grey_stickers_follow_the_step():
     got = node("globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: {} }; const c = await import(web + '/cube3d.js'), r = await import(web + '/step-paint.js'); "
                "console.log(JSON.stringify(data.map(s => r.only(s)(c.solved()).filter(x => x[2] !== 'X').length)))", b.STAGES)
-    assert got == [14, 14, 26, 34, 38, 42, 50, 54]
+    assert got == [14, 26, 34, 38, 42, 50, 54]
+
+
+def test_the_antisune_rounds_and_what_shows_the_last_one(text):
+    """Counts every one of the 27 ways the top corners can lie, held by the back right corner as the lesson says."""
+    seen, todo = {}, [Cube.solved()]
+    key = lambda q: tuple(sorted((p, n) for p, n, k in q.stickers if k == "Y" and 0 not in p))
+    while todo:
+        q = todo.pop()
+        for h in b.HOLD.values():
+            r = q.apply(h).apply(b.ANTI)
+            if key(r) not in seen:
+                seen[key(r)] = r; todo.append(r)
+    rounds = []
+    for q in seen.values():
+        n = 0
+        while (step := b._top(q)):
+            held = q.apply(step["alg"][:step["alg"].index("R")])
+            count = len(b._yellow(q, True))
+            q, n = q.apply(step["alg"]), n + 1
+            assert len(b._yellow(q, True)) in {0: (2,), 2: (1,), 1: (1, 4)}[count]      # none, two, one, done
+            last = len(b._yellow(held, True)) == 1 and ((-1, 1, 1), (0, 0, 1)) in key(held)
+            assert last == (b._top(q) is None)                       # the clue in "The last round"
+        rounds.append(n)
+    assert len(rounds) == 27 and max(rounds) == 4 and rounds.count(2) + rounds.count(3) > 13
+    assert "four rounds at most" in " ".join(next(x for x in text["FIRST"] if x["id"] == "top")["text"])

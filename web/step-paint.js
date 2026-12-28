@@ -9,8 +9,8 @@ export function only(stage) {
     const pieces = {}; for (const [p, , c] of stickers) (pieces[p] ||= []).push(c);
     return stickers.map(([p, n, c]) => {
       const cs = pieces[p], edge = cs.length === 2, top = cs.includes('Y');
-      const show = cs.length === 1 || level === every || (cs.includes('W') && (edge || level >= 2)) || (!top && level >= 3)
-        || (top && level >= 4 && c === 'Y' && (edge || level >= 5)) || (top && level >= 6 && !edge);
+      const show = cs.length === 1 || level === every || (cs.includes('W') && (edge || level >= 1)) || (!top && level >= 2)
+        || (top && level >= 3 && c === 'Y' && (edge || level >= 4)) || (top && level >= 5 && !edge);
       return [p, n, show ? c : 'X'];
     });
   };
