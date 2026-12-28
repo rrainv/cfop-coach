@@ -345,3 +345,13 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .quiz{display:grid !important;grid-template-columns:1fr 1fr}.quiz button{text-align:left}
 .drill #qres{text-align:left;display:grid;gap:10px;justify-items:start}.drill #qres .recog{margin:0}
 .quiz button.yes,.quiz button.no{opacity:1;border-color:var(--ok)}.quiz button.no{border-color:var(--bad)}
+
+/* ---------- better F2L ---------- */
+.uphands{gap:16px;margin:10px 0 4px}
+.uprow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 20px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.uprow .pic{background:none;border:0;padding:0}
+.ways{display:grid;grid-template-columns:92px minmax(0,1fr) 170px;gap:6px 14px;align-items:baseline}.wt{grid-column:1/-1}
+.upacts{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:104px}
+.both{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.idea{display:grid;grid-template-columns:minmax(120px,auto) minmax(0,1fr) 150px auto auto;gap:10px;align-items:center;padding:6px 0}
+@media (max-width:900px){.both,.ways{grid-template-columns:1fr}.idea{grid-template-columns:1fr auto auto}}

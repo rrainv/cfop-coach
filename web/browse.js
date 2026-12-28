@@ -7,6 +7,7 @@ import { activeAlg, setView, SLOTS, slotNow, setupOf, chunksHtml, applyFocus, di
 import { box, openCase, openCompare } from './modal.js';
 import { startQuiz, startDrill, pick } from './practice-screens.js';
 import { switchTab } from './app.js';
+import { f2lMode, modeHtml, wireMode, renderUpgrades } from './f2l.js';
 
 // ---------- browse ----------
 function matches(stage, c) {
@@ -61,10 +62,12 @@ export function renderGrid() {
 }
 export function renderBrowse() {
   const stage = S.tab, cases = S.data.stages[stage];
+  const redraw = () => switchTab(stage);
+  if (stage === 'f2l' && f2lMode() === 'better') return renderUpgrades(redraw);
   const groups = [...new Set(cases.map(c => c.group))];
   $('#view').innerHTML = `
     <div class="bar">
-    <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>
+    <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>${stage === 'f2l' ? modeHtml() : ''}
       <div class="seg" id="sortby" aria-label="Order the cases by">${[['shape', 'By shape'], ['number', stage === 'pll' ? 'By name' : 'By number']].map(([v, t]) => `<button data-v="${v}" class="${sortOf(stage) === v ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="seg" id="vm"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>
       <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
@@ -85,6 +88,7 @@ export function renderBrowse() {
     <div id="strip" class="strip"></div>
     <div id="grid"></div>`;
   $('#q').oninput = e => { S.q = e.target.value; clearTimeout(renderBrowse.typing); renderBrowse.typing = setTimeout(() => { if ($('#grid')) renderGrid(); }, 90); };
+  if (stage === 'f2l') wireMode(redraw);
   $('#slots')?.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; store.setItem('f2lSlot', v); $('#slots').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); });
   document.querySelectorAll('[data-pref]').forEach(box => box.onchange = () => store.setItem(box.dataset.pref, box.checked ? '1' : '0'));
   $('#fg').onchange = e => { S.group = e.target.value; renderGrid(); };
@@ -134,5 +138,5 @@ async function fillStrip() {
   el.onclick = e => e.target.dataset.go && switchTab(e.target.dataset.go);
 }
 
-function updateCounts() { for (const st of ['oll', 'pll', 'f2l']) $('#n-' + st).textContent = S.data.stages[st].filter(c => ['learning', 'shaky'].includes(stateOf(st, c.id).status)).length || ''; }
+export function updateCounts() { for (const st of ['oll', 'pll', 'f2l']) $('#n-' + st).textContent = S.data.stages[st].filter(c => ['learning', 'shaky'].includes(stateOf(st, c.id).status)).length || ''; }
 export async function refresh() { S.user = await api('/api/state'); if ($('#grid')) renderGrid(); }

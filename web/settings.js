@@ -31,7 +31,7 @@ export async function renderSettings(jump) {
     ${section('Getting started', 'What you know and how you turn.', `<div class="field"><span>Set up again<small>Answer the first questions once more and get a new plan. Times and reviews stay.</small></span><button id="setupagain">Set up again</button></div>`)}
     ${SETTING_SECTIONS.map(([t, n, fields]) => section(t, n, fields.map(f => fieldHtml(cfg, f)).join(''))).join('')}
     ${section('Triggers', 'Move groups that are highlighted in every alg, including your own. The longest match wins.', `<div id="trows">${triggers().map(triggerRow).join('')}</div>
-      <div class="row" style="margin-top:10px"><button id="tadd">Add trigger</button><button class="primary" id="tsave">Save triggers</button><div class="grow"></div><button class="ghost" id="treset">Restore built-in triggers</button></div><p class="bad" id="terr"></p>
+      <div class="row" style="margin-top:10px"><button id="tadd">Add trigger</button><button class="primary" id="tsave">Save triggers</button><div class="grow"></div><button class="ghost" id="treset">Restore built-in triggers</button></div><p class="bad" id="terr"></p><div id="ideas"></div>
       <h3>Or paint one from an alg</h3><input id="pfrom" class="mv" style="width:100%" placeholder="Paste or type an alg, for example R U R' U R U2 R'"><div id="spainter"></div>`, 'triggers')}
     ${section('Updates', 'New versions come from the project page on GitHub.', `<div class="field"><span id="upstate">Version <b id="upver"></b><small id="upmsg"></small></span>
       <span class="row"><button id="upcheck">Check for updates</button><button class="primary" id="upgo" hidden></button></span></div>${fieldHtml(cfg, UPDATE_FIELD)}`, 'updates')}
@@ -54,13 +54,28 @@ export async function renderSettings(jump) {
   $('#setupagain').onclick = () => renderWelcome(true);
   $('#trows').onclick = e => { if (e.target.dataset.remove !== undefined) e.target.closest('.trow').remove(); };
   $('#tadd').onclick = () => { $('#trows').insertAdjacentHTML('beforeend', triggerRow({ id: '', name: '', moves: '', color: '#8ab4a8' })); $('#trows').lastElementChild.querySelector('.nm').focus(); };
-  const saved = (list, msg) => { setTriggers(list); S.focus.clear(); $('#trows').innerHTML = list.map(triggerRow).join(''); $('#terr').textContent = ''; toast(msg); };
+  const saved = (list, msg) => { setTriggers(list); S.focus.clear(); $('#trows').innerHTML = list.map(triggerRow).join(''); $('#terr').textContent = ''; toast(msg); showIdeas(); };
   $('#pfrom').oninput = e => mountPainter($('#spainter'), e.target.value, list => { saved(list, 'Trigger saved'); e.target.value = ''; $('#spainter').innerHTML = ''; });
   $('#tsave').onclick = async () => {
     const list = [...document.querySelectorAll('.trow')].map(r => ({ id: r.dataset.id, name: r.querySelector('.nm').value, moves: r.querySelector('.mv').value, color: r.querySelector('.co').value }));
     try { saved(await put('/api/triggers', list), 'Triggers saved'); } catch (err) { $('#terr').textContent = err.message; }
   };
   $('#treset').onclick = async () => { if (await ask({ title: 'Restore the built-in triggers?', body: 'Your own triggers are replaced.' })) saved(await api('/api/triggers', { method: 'DELETE' }), 'Built-in triggers restored'); };
+  const drawIdeas = ideas => {
+    const host = $('#ideas'); if (!host) return;
+    host.innerHTML = ideas.length ? `<h3>Found in your algs</h3><p class="muted">Groups of moves that keep coming back in the algs you use. Add one if your hands already do it as one motion.</p>${ideas.map(i => `<div class="idea" data-moves="${esc(i.moves)}">
+      <span class="alg">${esc(i.moves)}</span><span class="muted">In ${i.cases.length} of your algs: ${i.cases.slice(0, 5).map(k => esc(k.replace(':', ' ').toUpperCase().replace(/^PLL .*/, () => 'PLL ' + k.slice(4)))).join(', ')}${i.cases.length > 5 ? ' and more' : ''}</span>
+      <input class="nm" value="${esc(i.name)}" placeholder="Give it a name" maxlength="30" aria-label="Name for ${esc(i.moves)}"><button class="sm" data-idea="add">Add</button><button class="ghost sm" data-idea="no">No thanks</button></div>`).join('')}` : '';
+  };
+  const showIdeas = () => api('/api/trigger_ideas').then(drawIdeas).catch(() => {});
+  $('#ideas').onclick = async e => {
+    const b = e.target.closest('[data-idea]'), row = e.target.closest('.idea'); if (!b) return;
+    if (b.dataset.idea === 'no') return drawIdeas(await post('/api/trigger_ideas/no', { moves: row.dataset.moves }));
+    const name = row.querySelector('.nm').value.trim(); if (!name) return row.querySelector('.nm').focus();
+    const used = triggers().map(t => t.color), color = ['#2dd4bf', '#a78bfa', '#f06ba8', '#ef6b6b', '#3cc5d6', '#9bd16b', '#c9a0dc'].find(c => !used.includes(c)) || '#8ab4a8';
+    try { saved(await put('/api/triggers', [...triggers(), { id: '', name, moves: row.dataset.moves, color }]), 'Trigger added'); } catch (err) { $('#terr').textContent = err.message; }
+  };
+  showIdeas();
   wireUpdates();
   $('#export').onclick = exportBackup;
   $('#import').onclick = () => $('#importFile').click();

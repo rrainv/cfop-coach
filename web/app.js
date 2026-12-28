@@ -34,7 +34,7 @@ const remembered = {};                                        // filters and scr
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;
   if ($('#grid')) remembered[S.tab] = { q: S.q, group: S.group, status: S.status, scroll: main.scrollTop };
-  cancelTimers(); S.tab = tab; const view = $('#view'); view.onclick = view.onchange = null;
+  cancelTimers(); S.tab = tab; S.slot = null; const view = $('#view'); view.onclick = view.onchange = null;
   const keep = remembered[tab] || {};
   S.q = keep.q || ''; S.group = keep.group || ''; S.status = keep.status || '';
   markTab(tab === 'timer' && arg === '3bld' ? 'bld' : tab); markSeen(tab);
@@ -68,7 +68,7 @@ document.addEventListener('keydown', e => {
     if (b && S.data) { if (!modal.hidden) closeModal(); enter($('#view'), () => switchTab(b.dataset.tab)); }
   }
   else if (e.key === 'Escape' && !e.defaultPrevented && !modal.hidden) closeModal();
-  else if (e.key === '/' && !e.target.matches?.('input,select,textarea')) { e.preventDefault(); $('#q')?.focus(); }
+  else if (e.key === '/' && !typing && modal.hidden) { e.preventDefault(); $('#q')?.focus(); }
   else if (e.key === '?' && !e.target.matches?.('input,select,textarea')) showHelp();
 });
 document.addEventListener('visibilitychange', () => document.hidden && [...S.timers].forEach(h => h.stop()));

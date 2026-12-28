@@ -7,7 +7,7 @@ simulator before it reaches the dataset* (938 algs, 0 unverified, no leading `y`
   or a quick check) and how you like to turn, then builds a study plan. Guides cover notation, a first solve and 2-look, with a cube that plays every move.
 - **Learn:** OLL/PLL/F2L case browser with 2D and 2-sided diagrams, colour-coded triggers, lookalike comparator, 3-part recognition cues,
   recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, and a staged study plan you can rearrange build from the cases you already know, or share as a file. Case lists by shape or by number.
-- **Coach:** a check-up, a skill profile, Today sessions aimed at what costs you most, and seven F2L lessons grouped by what you see.
+- **Coach:** a check-up, a skill profile, Today sessions aimed at what costs you most, seven F2L lessons grouped by what you see, and a page of F2L cases where an alg beats solving by hand, with what it saves.
 - **Progress:** a map of all cases, the last seven days in plain numbers, and a goal date compared with your own pace. No streaks, no scores.
 - **Solver:** the shortest cross, and the shortest cross plus a first pair, for your own scramble.
 - **Blindfolded:** memo and tracing practice, flips and twists, Old Pochmann and M2 move lists with your own setups, a letter-pair word grid and a commutator finder.

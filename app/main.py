@@ -28,7 +28,7 @@ from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
-from . import coach, cstimer, queue, stats as st_mod, updater
+from . import trigger_ideas, upgrades, coach, cstimer, queue, stats as st_mod, updater
 from . import builder, plan as plan_mod
 from .presets import presets
 from .db import connect, row_to_state
@@ -309,6 +309,15 @@ def _solve_times() -> list[float]:
     return [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in rows]
 
 
+def _front_alg(cid: str) -> dict:
+    """Your alg for an F2L case in the front-right slot. The choice is kept per slot, by the alg itself."""
+    case, st = CASES[f"f2l:{cid}"], _state_of("f2l", cid)
+    front = [case["algs"][i] for i in case["slots"]["FR"]["algs"]]
+    want = get_prefs().get(f"f2lAlg:{cid}:FR")
+    own = [{"alg": a, "slot_rot": 0, "own": True} for a in st["custom_algs"]]
+    return next((a for a in front + own if a["alg"] == want), front[0])
+
+
 def _with_scramble(item: dict) -> dict:
     """Every attempt starts from a real scramble, held yellow on top and green in front."""
     import random
@@ -324,9 +333,7 @@ def _with_scramble(item: dict) -> dict:
         state = _state_of(skill, cid) if con.execute("SELECT 1 FROM case_state WHERE stage=? AND case_id=?", (skill, cid)).fetchone() else {}
         algs = [a["alg"] for a in case["algs"]] + list(state.get("custom_algs") or [])
         chosen = min(state.get("active_alg") or 0, len(algs) - 1)
-        if skill == "f2l" and (chosen >= len(case["algs"]) or case["algs"][chosen]["slot_rot"] != 0):
-            chosen = next(i for i, a in enumerate(case["algs"]) if a["slot_rot"] == 0)
-        extra = {"scramble": r["scramble"], "alg": algs[chosen],
+        extra = {"scramble": r["scramble"], "alg": _front_alg(cid)["alg"] if skill == "f2l" else algs[chosen],
                  "title": f"{coach.NAMES[skill]} {cid}"}
     return {**item, **extra, "hold": "Yellow on top, green in front"}
 
@@ -366,6 +373,23 @@ def _lessons() -> list[dict]:
             for l in lessons_mod.LESSONS]
 
 
+@app.get("/api/f2l/upgrades")
+def f2l_upgrades():
+    prefs = get_prefs()
+    avoid = {name for name, key in (("wide", "f2lWide"), ("slices", "f2lSlices")) if prefs.get(key) == "0"}
+    seconds = {str(a["case_id"]): a["time_ms"] / 1000 for a in _attempts() if a["skill"] == "f2l"}
+    return upgrades.overview(CASES, _states(), seconds, avoid)
+
+
+@app.get("/api/f2l/upgrades/{group}/practice")
+def f2l_upgrade_practice(group: str):
+    """One attempt per case of the technique, in the order shown, with the alg being taught."""
+    found = next((g for g in f2l_upgrades()["groups"] if g["id"] == group), None)
+    if not found:
+        raise HTTPException(404, "unknown technique")
+    return [{**_with_scramble({"skill": "f2l", "case_id": r["case_id"], "reason": found["title"]}), "alg": r["alg"]} for r in found["cases"]]
+
+
 @app.get("/api/lessons")
 def lesson_list():
     ls = _lessons()
@@ -377,13 +401,14 @@ def lesson(lesson_id: str):
     found = next((l for l in _lessons() if l["id"] == lesson_id), None)
     if not found:
         raise HTTPException(404, "unknown lesson")
-    states, steps = _states(), []
+    steps = []
     for cid in found["cases"]:
-        case, st = CASES[f"f2l:{cid}"], states[f"f2l:{cid}"]
-        front = [a for a in case["algs"] if a["slot_rot"] == 0]
-        chosen = case["algs"][min(st["active_alg"], len(case["algs"]) - 1)] if st["active_alg"] < len(case["algs"]) else None
-        alg = chosen if chosen and chosen["slot_rot"] == 0 else front[0]      # lessons are taught in the front-right slot
-        parts = lessons_mod.split(case["setup"], alg["alg"], alg.get("pre_auf", ""))
+        case, alg = CASES[f"f2l:{cid}"], _front_alg(cid)                       # lessons are taught in the front-right slot
+        parts = next((p for t in dict.fromkeys((alg.get("pre_auf", ""), "", "U", "U2", "U'"))
+                      if (p := lessons_mod.split(case["setup"], alg["alg"], t))), None)
+        if parts is None:                                                      # an own alg for another slot
+            alg = next(a for a in case["algs"] if a["slot_rot"] == 0)
+            parts = lessons_mod.split(case["setup"], alg["alg"], alg["pre_auf"])
         steps.append({"case_id": cid, "alg": alg["alg"], "pre_auf": alg.get("pre_auf", ""), **parts, "state": found["cases"][cid]})
     return {**found, "steps": steps}
 
@@ -1065,6 +1090,37 @@ def reset_triggers():
     with con:
         con.execute("DELETE FROM settings WHERE key='triggers'")
     return default_triggers()
+
+
+def _algs_in_use() -> dict[str, str]:
+    """The alg for every case you know or are learning, and for the next few in your plan."""
+    states = _states()
+    soon = set(queue.lineup(states)[1][:8])
+    out = {}
+    for key, st in states.items():
+        if st["status"] == "suspended" or (st["status"] == "unseen" and key not in soon):
+            continue
+        algs = [a["alg"] for a in CASES[key]["algs"]]
+        if key.startswith("f2l:"):                      # chosen per slot, by the alg itself
+            out[key] = _front_alg(key[4:])["alg"]
+        else:
+            algs += st["custom_algs"]
+            out[key] = algs[min(st["active_alg"], len(algs) - 1)]
+    return out
+
+
+@app.get("/api/trigger_ideas")
+def get_trigger_ideas():
+    return trigger_ideas.suggest(_algs_in_use(), [t["moves"] for t in _triggers()], _setting("trigger_no") or [])
+
+
+@app.post("/api/trigger_ideas/no")
+def refuse_trigger_idea(body: dict = Body(...)):
+    moves = " ".join(parse_moves(str(body.get("moves", ""))[:200]))
+    if moves:
+        with con:
+            _put_setting("trigger_no", sorted({*(_setting("trigger_no") or []), moves}))
+    return get_trigger_ideas()
 
 
 # ---------------- BLD ----------------

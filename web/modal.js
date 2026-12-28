@@ -147,6 +147,6 @@ function returnFocus() {
 }
 export function closeModal() {
   S.stack = []; pop.hidden = true; modal.classList.add('closing'); $('#app').inert = false;
-  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); Promise.resolve($('#grid') && refresh()).then(returnFocus); }, 120);   // the list redraws first
+  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); Promise.resolve($('#grid') ? refresh() : $('#upgrades') && switchTab(S.tab)).then(returnFocus); }, 120);   // the list redraws first
 }
 modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });
