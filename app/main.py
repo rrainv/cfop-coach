@@ -19,6 +19,7 @@ from fsrs import Card, Rating, Scheduler
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_moves
+from pipeline import fmc as fmc_mod
 from pipeline import lessons as lessons_mod
 from pipeline.bld_scramble import RANGES, conditioned
 from pipeline.slots import slot_of_turn
@@ -1350,6 +1351,106 @@ def bld_commutator(kind: str, first: str, second: str, buffer: str | None = None
     names = bld_mod.piece_names()[kind]
     return {"kind": kind, "buffer": letters[0], "first": letters[1], "second": letters[2],
             "pieces": [names[x] for x in speffz], "results": results}
+
+
+# ---------------- fewest moves ----------------
+def _fmc_scramble(body: dict) -> str:
+    scramble = _moves_only(str(body.get("scramble", "")).strip())
+    if not scramble:
+        raise HTTPException(422, "a scramble")
+    return scramble
+
+
+def _fmc_text(body: dict, key: str, most: int = 20000) -> str:
+    text = str(body.get(key, ""))
+    if len(text) > most:
+        raise HTTPException(422, "that is too long")
+    return text
+
+
+@app.get("/api/fmc/scramble")
+def fmc_scramble():
+    import random
+    from pipeline import randstate
+    return fmc_mod.scramble(random.Random(), randstate.ready())
+
+
+@app.post("/api/fmc/draft")
+def fmc_draft(body: dict = Body(...)):
+    """What every line of a draft does to the cube, and the solution it adds up to."""
+    return fmc_mod.draft(_fmc_scramble(body), _fmc_text(body, "draft").split("\n")[:300])
+
+
+@app.post("/api/fmc/check")
+def fmc_check(body: dict = Body(...)):
+    return fmc_mod.check(_fmc_scramble(body), _fmc_text(body, "solution", 2000))
+
+
+@app.post("/api/fmc/insertions")
+def fmc_insertions(body: dict = Body(...)):
+    try:
+        return fmc_mod.insertions(_fmc_scramble(body), _fmc_text(body, "skeleton", 2000))
+    except fmc_mod.Unreadable as e:
+        return {"why": str(e), "left": ""}
+
+
+@app.post("/api/fmc/review")
+def fmc_review(body: dict = Body(...)):
+    """What else the scramble had: short 2x2x2 blocks, short EOs, and a whole solution by the computer."""
+    s = _fmc_scramble(body)
+    return {"blocks": fmc_mod.blocks(s)[:8], "starts": fmc_mod.starts(s), "chain": fmc_mod.chain(s)}
+
+
+@app.get("/api/fmc/current")
+def fmc_current():
+    r = con.execute("SELECT value FROM settings WHERE key='fmc_current'").fetchone()
+    return json.loads(r["value"]) if r else {}
+
+
+@app.put("/api/fmc/current")
+def fmc_keep(body: dict = Body(...)):
+    """The attempt you are in the middle of. An empty one clears it."""
+    text = json.dumps(body)
+    if len(text) > 25000:
+        raise HTTPException(422, "that is too long")
+    with con:
+        con.execute("DELETE FROM settings WHERE key='fmc_current'")
+        if body:
+            con.execute("INSERT INTO settings(key,value) VALUES('fmc_current',?)", (text,))
+    return {"ok": True}
+
+
+def _fmc_results() -> dict:
+    """Every attempt, latest first; best single, the mean of the last three and the best mean of three in a row."""
+    rows = con.execute("SELECT id,scramble,time_ms,penalty,extra,ts FROM solves WHERE event='fmc' ORDER BY id").fetchall()
+    all_ = []
+    for r in rows:
+        x = json.loads(r["extra"])
+        all_.append({"id": r["id"], "scramble": r["scramble"], "time_ms": r["time_ms"], "ts": r["ts"], "clock": bool(x.get("clock")),
+                     "solution": x.get("solution", ""), "draft": x.get("draft", ""), "moves": None if r["penalty"] == "DNF" else x.get("moves")})
+    n = [a["moves"] for a in all_]
+    means = [round(sum(t) / 3, 2) for t in (n[i:i + 3] for i in range(len(n) - 2)) if None not in t]
+    last = n[-3:]
+    return {"attempts": all_[::-1], "best": min((x for x in n if x is not None), default=None),
+            "mean": round(sum(last) / 3, 2) if len(last) == 3 and None not in last else None, "best_mean": min(means, default=None)}
+
+
+@app.get("/api/fmc/attempts")
+def fmc_attempts():
+    return _fmc_results()
+
+
+@app.post("/api/fmc/attempts")
+def fmc_hand_in(body: dict = Body(...)):
+    """Checks a solution the way a judge does and keeps it, solved or not."""
+    scramble, solution, draft = _fmc_scramble(body), _fmc_text(body, "solution", 2000), _fmc_text(body, "draft")
+    r = fmc_mod.check(scramble, solution)
+    extra = {"moves": r["moves"], "solution": solution, "draft": draft, "clock": bool(body.get("clock"))}
+    with con:
+        cur = con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,splits,extra,ts) VALUES('fmc','main',?,?,?,'[]',?,?)",
+                          (scramble, float(body.get("time_ms") or 0), "" if r["ok"] else "DNF", json.dumps(extra), _now().isoformat()))
+    results = _fmc_results()
+    return {"id": cur.lastrowid, **r, **{k: results[k] for k in ("best", "mean", "best_mean")}}
 
 
 # ---------------- the beginner route ----------------

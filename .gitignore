@@ -13,3 +13,4 @@ data/seed/oll_trainer_v4.html
 *.zip
 data/cross_distances.bin
 data/xcross_*.bin
+data/fmc_*.bin
