@@ -268,3 +268,37 @@ def test_the_summary_is_that_of_every_window_sorted_afresh(seed):
         each = [stats.ao(eff[i - n:i]) for i in range(n, len(eff) + 1)]
         assert got[f"ao{n}"] == (each[-1] if each else None)
         assert got[f"best_ao{n}"] == min((v for v in each if v is not None), default=None)
+
+
+def test_text_import_knows_hours_and_never_stops_on_one_line():
+    from app.cstimer import parse_text
+    got = parse_text("1. 12.34\n2. DNF(1:02:03.45)\n3. 1:02:03.45\n4. 0.50+\n5. DNF(1:2:3:4)\n6. 11.0")
+    assert [(s["time_ms"], s["penalty"]) for s in got] == [(12340, ""), (3723450, "DNF"), (3723450, ""), (0, "DNF"), (11000, "")]
+
+
+def test_a_failed_commit_does_not_keep_the_lock():
+    import sqlite3, threading
+    import pytest
+    from app.db import LockedConnection
+
+    class Broken:
+        fails = 1
+
+        def commit(self):
+            if self.fails:
+                self.fails -= 1
+                raise sqlite3.OperationalError("disk I/O error")
+
+        def rollback(self):
+            pass
+    con = LockedConnection(Broken())
+    with pytest.raises(sqlite3.OperationalError):
+        with con:
+            pass
+    done = threading.Event()
+
+    def other():
+        with con:
+            done.set()
+    threading.Thread(target=other, daemon=True).start()
+    assert done.wait(3)

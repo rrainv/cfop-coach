@@ -78,8 +78,12 @@ class LockedConnection:
 
     def __enter__(self):
         self._lock.acquire()
-        if not self._depth:                  # another thread's write that is waiting for its commit is not ours to undo
-            self._con.commit()
+        try:
+            if not self._depth:              # another thread's write that is waiting for its commit is not ours to undo
+                self._con.commit()
+        except BaseException:
+            self._lock.release()             # __exit__ is not called when this fails
+            raise
         self._depth += 1
         return self
 
@@ -88,7 +92,11 @@ class LockedConnection:
             self._depth -= 1
             if not self._depth:              # one inside another is part of the outer one
                 if exc_type is None:
-                    self._con.commit()
+                    try:
+                        self._con.commit()
+                    except BaseException:
+                        self._con.rollback()
+                        raise
                 else:
                     self._con.rollback()
         finally:

@@ -89,8 +89,10 @@ export function mountTimer(root, opts) {
     $('#tSteps').innerHTML = ''; $('#tAfter').innerHTML = '';
     if (opts.event === '3bld') $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
     if (opts.lookBack) lookBack(st.last, 'The solve you just did');
-    if (opts.after && st.cur) $('#tAfter').innerHTML += await opts.after(st.last, st.cur);
-    await refreshList();
+    try {
+      if (opts.after && st.cur) $('#tAfter').innerHTML += await opts.after(st.last, st.cur);
+      await refreshList();
+    } catch (e) { if (!st.dead) $('#tAfter').innerHTML += `<p class="bad">The time is saved, but the list could not be loaded: ${esc(e.message)}</p>`; }
     if (!st.dead) await newScramble(true);            // the next scramble is ready before you reach for the cube
   }
   // ---- a solve that is over: its steps, and the shortest cross for its scramble. The scramble on top is already the next one.
@@ -191,9 +193,11 @@ export function mountTimer(root, opts) {
   $('#tPrev').onclick = () => { if (free() && history.length) { stopLoop(); st.insp0 = 0; show(history.pop()); } };
   $('#tCopy').onclick = () => st.cur && navigator.clipboard?.writeText(st.cur.scramble).catch(() => {});
   $('#tType').onclick = async () => {
+    if (st.state === 'running' || st.state === 'saving') return;
     const v = await ask({ title: 'Add a time', body: 'Seconds, or m:ss.cc', input: '' }); if (!v) return;
     const m = v.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); if (!m || (m[1] && +m[2] >= 60) || !(+m[2] || +m[1])) return ask({ title: 'That is not a time', body: 'Use something like 14.52 or 1:02.30.', actions: [{ label: 'OK', value: true, kind: 'primary' }] });
     const ms = Math.round(((+(m[1] || 0)) * 60 + +m[2]) * 1000);
+    stopLoop(); clearTimeout(st.armTimer); st.insp0 = 0; st.state = 'idle';       // an inspection that was running is over
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: ms, penalty: '', splits: [], extra: { typed: true } };
     const r = await send('POST', '/api/solves', body); st.last = { id: r.id, ...body };
     clock.textContent = fmt(ms); $('#tAfter').innerHTML = ''; if (opts.lookBack) lookBack(st.last, 'The solve you just did');

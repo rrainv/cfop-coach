@@ -47,8 +47,9 @@ def make_router(con, scramble, now, clock=time.time) -> APIRouter:
 
     @api.get("/api/mbld/current")
     def current():
-        a = load()
-        return {"attempt": seen(a) if a else None}
+        with con:
+            a = load()
+            return {"attempt": seen(a) if a else None}
 
     @api.put("/api/mbld/current")
     def put_current(body: dict = Body(...)):
@@ -56,12 +57,17 @@ def make_router(con, scramble, now, clock=time.time) -> APIRouter:
             n = body["count"]
             if type(n) is not int or not 2 <= n <= MOST:
                 raise HTTPException(422, f"choose from 2 to {MOST} cubes")
-            if load():
-                raise HTTPException(409, "an attempt is already open")
             a = {"phase": "ready", "started": None, "stopped_ms": None, "limit_ms": mbld.limit_ms(n), "at": 0, "mark_ms": 0,
                  "cubes": [{"scramble": scramble(), "memo_ms": 0, "exec_ms": 0, "done": False, "ok": None, "plus2": False} for _ in range(n)]}
-            save(a)
-            return {"attempt": seen(a)}
+            with con:                                      # the scrambles are made before, so that nobody waits for them
+                if load():
+                    raise HTTPException(409, "an attempt is already open")
+                save(a)
+                return {"attempt": seen(a)}
+        with con:                                          # read, change and write as one step: a finish in between would be undone
+            return change(body)
+
+    def change(body):
         a = seen(open_attempt())
         del a["elapsed_ms"]
         phase = body.get("phase", a["phase"])

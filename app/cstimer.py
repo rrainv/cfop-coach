@@ -9,10 +9,10 @@ SCR_EVENT = {"333": "3x3", "333ni": "3bld", "333fm": "fmc", "333oh": "3x3-oh", "
 
 
 def _time_to_ms(tok: str) -> float:
-    m = re.fullmatch(r"(?:(\d+):)?(\d+(?:\.\d+)?)", tok)
+    m = re.fullmatch(r"(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)", tok)
     if not m:
         raise ValueError(f"bad time {tok!r}")
-    return round(((int(m.group(1)) * 60) if m.group(1) else 0) * 1000 + float(m.group(2)) * 1000, 1)
+    return round((int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + float(m.group(3))) * 1000, 1)
 
 
 def parse_text(text: str) -> list[dict]:
@@ -29,13 +29,19 @@ def parse_text(text: str) -> list[dict]:
         pen = ""
         if tok.upper().startswith("DNF"):
             m = re.search(r"\(([\d:.]+)\)", line)
-            out.append({"time_ms": _time_to_ms(m.group(1)) if m else 0.0, "penalty": "DNF", "scramble": None, "note": note, "ts": None})
+            try:
+                ms = _time_to_ms(m.group(1)) if m else 0.0
+            except ValueError:
+                ms = 0.0
+            out.append({"time_ms": ms, "penalty": "DNF", "scramble": None, "note": note, "ts": None})
             continue
         if tok.endswith("+"):
             tok, pen = tok[:-1], "+2"
         try:
             ms = _time_to_ms(tok)
         except ValueError:
+            continue
+        if pen and ms <= 2000:                                   # the time shown has the 2 seconds in it
             continue
         out.append({"time_ms": ms - (2000 if pen else 0), "penalty": pen, "scramble": None, "note": note, "ts": None})
     return out
