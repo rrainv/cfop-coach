@@ -392,6 +392,8 @@ await (await import('./start_tour_run.mjs')).run(app, out);
   P.againEvent = [sent.map(x => x.case_id === first), seen, box.innerHTML.includes('5 cases practised')];
   hooks.length = 0;
   globalThis.gone = null;
+}
+
 // My solve, step by step: a solve is split, a wrong word is named, the texts stay
 {
   store.setItem('crossPage', 'solve'); await app.switchTab('cross'); await wait(100);

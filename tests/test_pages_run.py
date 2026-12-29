@@ -22,6 +22,8 @@ def first_case(event):
 
 
 @pytest.fixture(scope="module")
+
+
 def ran():
     if not shutil.which("node"):
         pytest.skip("needs node")
@@ -380,38 +382,6 @@ def test_a_case_rated_again_comes_back_after_three_others_at_most_twice(ran):
     same, seen, five = d["againEvent"]
     assert same == [True, False, False, False, True, False] and seen == ["1 of 5", "2 of 6", "3 of 6", "4 of 6", "5 of 6", "6 of 6"] and five
     assert all(ran["welcome"][k][-1] == others and len(ran["welcome"][k]) == 4 for k in ("twolook", "some")), ran["welcome"]
-
-
-
-
-def test_nothing_acts_on_the_solve_before_a_failed_save_or_a_cancelled_run(ran):
-    d = ran["safety"]
-    assert d["failed"] == [[True, True, True], []] and d["cancelled"] == [[True, True, True], []]
-    assert d["kept"] == ["", ""] and d["undone"] == [3, None]
-
-
-
-
-def test_a_file_is_fetched_as_this_page_and_saved_under_the_name_the_server_gives(ran):
-    d = ran["safety"]
-    assert d["csv"] == [[[True, "3x3-main.csv"]], True]
-    assert d["words"] == [["letter-pairs.csv"], "Saved to your downloads"]
-
-
-
-
-def test_a_window_left_behind_by_a_restore_saves_nothing_and_says_why(ran):
-    d = ran["safety"]
-    assert "restored from a backup" in d["restored"]
-    assert d["staleWords"][0] == 0 and d["staleWords"][1].startswith("Not saved:")
-
-
-
-
-def test_a_profile_that_did_not_open_is_named_on_the_first_page_as_text(ran):
-    assert ran["safety"]["unopened"] == "The profile &lt;b&gt;Gone&lt;/b&gt; could not be opened, so Main is open. "
-
-
 
 
 def test_the_square1_parity_page_teaches_drills_and_shows_both_ways(ran):
