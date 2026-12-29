@@ -271,3 +271,17 @@ def test_the_moving_cube_has_the_colours_you_filled_in():
     for d, stickers in zip(data, got):
         at = {(tuple(p), tuple(n)): c for p, n, c in stickers}
         assert two._faces(Cube([(p, n, at.get((p, n), c)) for p, n, c in Cube.solved().stickers])) == d["faces"]
+
+
+@needs_node
+def test_every_lesson_has_an_exercise_and_the_first_solve_says_what_went_wrong():
+    """Every lesson of the 2x2 has "Now do it" with pages that exist, the first solve has "It does not look like the
+    picture?" as well, and the only other link left is the one to the move notation."""
+    from pipeline import two_cases, two_tasks
+    g = node("const g = await import(web + '/two-text.js'); console.log(JSON.stringify(g))", None)
+    pages = {"solver", *(f"library:{c['set']}" for c in two_cases.load()["cases"]), *(f"practice:{m}" for m in ("alg", "name", "top", "bars", *two_tasks.KINDS))}
+    for x in g["LESSONS"]:
+        assert x.get("doit") and all(d[0] in pages and d[1] and d[2] for d in x["doit"]), x["id"]
+        assert x.get("link", [""])[0] in ("", "guide:moves"), x["id"]
+        if x["level"] == "Your first solve":
+            assert x.get("slips"), x["id"]
