@@ -315,9 +315,13 @@ def review(body: dict = Body(...)):
     row = row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?",
                                    (body["stage"], str(body["case_id"]))).fetchone())
     rating = Rating(rating)
-    # The quiz only asks for the name. That says nothing about the alg, so it never starts or finishes learning a case.
+    # The quiz only asks for the name. That says nothing about the alg, so it never starts or finishes learning a case, and a
+    # right name does not put off the next review of the alg. A case you know and no longer recognise does count as missed.
     quiz = bool(body.get("quiz"))
-    if quiz and row["status"] in ("unseen", "learning"):
+    if quiz and (row["status"] in ("unseen", "learning") or rating != Rating.Again):
+        if row["status"] not in ("unseen", "learning") and body.get("recog_ms") is not None:
+            seen = {**row["telemetry"], "recog_ms": [*row["telemetry"].get("recog_ms", []), float(body["recog_ms"])][-50:]}
+            con.execute("UPDATE case_state SET telemetry=? WHERE stage=? AND case_id=?", (json.dumps(seen), body["stage"], str(body["case_id"])))
         _log_review(body, rating)
         con.commit()
         return _state_of(body["stage"], str(body["case_id"]))

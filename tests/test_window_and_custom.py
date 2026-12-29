@@ -68,6 +68,16 @@ def test_naming_a_case_in_the_quiz_does_not_start_or_finish_learning_it():
     assert any({str(r["a"]), str(r["b"])} == {"14", "15"} for r in c.get("/api/confusions").json())
 
 
+def test_a_right_name_does_not_put_off_the_review_of_the_alg():
+    """Naming a case is not doing it: the date, the count of reviews and the card stay, the time to recognise is kept."""
+    for _ in range(3):
+        c.post("/api/review", json={"stage": "pll", "case_id": "Rb", "rating": 3})
+    was = c.put("/api/state/pll/Rb", json={"status": "comfortable"}).json()
+    now = c.post("/api/review", json={"stage": "pll", "case_id": "Rb", "rating": 4, "recog_ms": 800, "quiz": True}).json()
+    assert {k: now[k] for k in ("due", "reps", "fsrs", "status")} == {k: was[k] for k in ("due", "reps", "fsrs", "status")}
+    assert now["telemetry"]["recog_ms"][-1] == 800
+
+
 def test_the_quiz_can_shake_a_known_case_but_only_a_drill_brings_it_back():
     c, _ = _set("16", status="comfortable")
     say = lambda **k: c.post("/api/review", json={"stage": "oll", "case_id": "16", **k}).json()["status"]

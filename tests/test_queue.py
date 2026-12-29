@@ -94,7 +94,7 @@ def test_cross_endpoints():
 
 def test_bld_scramble_has_enough_moves():
     r = c.get("/api/scramble?event=3bld").json()
-    assert len(r["scramble"].split()) >= 20
+    assert len(r["scramble"].split()) >= 15          # the way to a random position is mostly 18 to 21 turns, now and then fewer
 
 
 def test_case_scramble_endpoints():
