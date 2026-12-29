@@ -704,3 +704,4 @@ dialog.tour::backdrop{background:transparent}
 .sturn{white-space:nowrap;margin-right:6px}.sturn i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .scrline.lines{white-space:pre-line;font-size:13.5px}
 .nobreak{white-space:nowrap}
+.fsteps td{vertical-align:top}.fsteps code{font-family:var(--mono)}.fsteps td:last-child{white-space:nowrap}

@@ -8,7 +8,7 @@ import { store } from './store.js';
 import { switchTab } from './app.js';
 import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
-import { EO_SIDES, undo, movesOf, mono, startsHtml, showChain, insertionsHtml, plays } from './fmc-show.js';
+import { EO_SIDES, undo, movesOf, mono, startsHtml, showChain, insertionsHtml, lookBack, plays } from './fmc-show.js';
 import { fmcData } from './fmc-data.js';
 import { renderFmcLib } from './fmc-lib.js';
 import { fmcPlan } from './fmc-plan.js';
@@ -231,7 +231,7 @@ async function renderResult(id) {
     <p>Scramble: ${mono(a.scramble)}</p>
     ${a.solution ? `<div class="panel" id="fmine"></div>` : ''}<p id="fnote"></p>
     ${a.draft.trim() ? `<details><summary>Your draft</summary><pre class="alg">${esc(a.draft)}</pre></details>` : ''}
-    <div id="fins"></div><div id="frev"><h2>What else was there</h2><p class="muted">Looking. The first time takes a few seconds.</p></div>
+    <div id="fsteps"></div><div id="fins"></div><div id="frev"><h2>What else was there</h2><p class="muted">Looking. The first time takes a few seconds.</p></div>
     <p class="row rfoot"><button class="primary" id="fagain">Back to fewest moves</button><span class="grow"></span><button class="ghost" id="fdel">Delete this attempt</button></p></div>`;
   $('#fback').onclick = $('#fagain').onclick = () => go('attempts');
   $('#fdel').onclick = async () => {
@@ -249,4 +249,5 @@ async function renderResult(id) {
   if (gen !== S.gen) return;
   $('#frev').innerHTML = `<h2>What else was there</h2><p>The app looked for short starts on both sides. Pick one and see where it takes you.</p>${startsHtml(r)}<div id="fchain"></div>`;
   showChain($('#fchain'), a.scramble, r.chain);
+  if (a.draft.trim() || a.solution) await lookBack($('#fsteps'), a, r.chain, () => gen === S.gen).catch(() => { if (gen === S.gen) $('#fsteps').innerHTML = `<h2>Your steps</h2>${failed}`; });
 }

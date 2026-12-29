@@ -11,6 +11,41 @@ export function startsHtml(r) {
   return `<h3>2x2x2 blocks</h3><div class="wide"><table class="table"><tr><th>Moves</th><th></th><th>Side</th><th>Corner</th></tr>${r.blocks.slice(0, 5).map(b => `<tr><td>${b.moves}</td><td>${mono(b.alg || 'there already')}</td><td class="muted">${side(b.inverse)}</td><td class="muted">${[...b.at].map(f => ({ U: 'top', D: 'bottom', F: 'front', B: 'back', R: 'right', L: 'left' }[f])).join(', ')}</td></tr>`).join('')}</table></div>
     <h3>All edges the right way (EO)</h3><div class="wide"><table class="table"><tr><th>Moves</th><th></th><th>Side</th><th>Without quarter turns of</th></tr>${[...r.starts].sort((a, b) => a.moves - b.moves).map(x => `<tr><td>${x.moves}</td><td>${mono(x.best[0].alg || 'good already')}</td><td class="muted">${side(x.inverse)}</td><td class="muted">${EO_SIDES[x.axis]}</td></tr>`).join('')}</table></div>`;
 }
+const STEP = { eo: x => `All edges good for ${EO_SIDES[x.what]}`, dr: x => `Domino for ${EO_SIDES[x.what]}`, htr: () => 'Half turns are enough', end: () => 'Solved', block: x => x.what, skeleton: x => x.what };
+/** What else there was for one step of an attempt. */
+function other(x) {
+  const top = x.best[0]; if (!top) return '';
+  const way = b => `${mono(b.alg)}${b.inverse ? ' on the inverse scramble' : ''}${x.goal === 'eo' ? `, for ${EO_SIDES[b.axis]}` : ''}`;
+  if (top.moves >= x.used) return 'The app found nothing shorter.';
+  const same = x.goal === 'eo' && top.axis !== x.what ? x.best.find(b => b.axis === x.what) : null;
+  return `${movesOf(top.moves)}: ${way(top)}.${top.moves < top.alg.split(' ').length ? ' The rest cancels.' : ''}${same && same.moves < x.used ? ` For ${EO_SIDES[x.what]}, ${same.moves}: ${mono(same.alg)}${same.inverse ? ' on the inverse scramble' : ''}.` : ''}`;
+}
+/** Every step of an attempt with what else there was, and how short a solution the app still finds from there. `from` is what it finds
+ * from the scramble, `on` says whether the page is still open. */
+export async function lookBack(host, a, from, on) {
+  const r = await post('/api/fmc/steps', { scramble: a.scramble, draft: a.draft, solution: a.solution });
+  if (!on() || !r.rows.length) return;
+  const named = (x, i) => r.own ? x.first === x.last ? `Line ${x.first + 1}` : `Lines ${x.first + 1} to ${x.last + 1}` : `Step ${i + 1}`;
+  const how = r.own ? '' : `There was no draft to read, so the app cut your solution where something was finished.${r.inverse ? ' Its steps show on the inverse scramble, so they stand in brackets.' : ''}${r.turned ? ' Wide moves and turns of the cube are written as the turns they come to.' : ''} `;
+  host.innerHTML = `<h2>Your steps</h2><p>${how}The last column is the shortest whole solution the app finds from there, and yours counts as well. Where the number goes up, a shorter way was lost.</p>
+    <div class="wide"><table class="table fsteps"><tr><th>Step</th><th>Moves</th><th>A shorter way for this step</th><th>From here</th></tr>
+    <tr><td>The scramble</td><td></td><td></td><td data-on="-1"></td></tr>${r.rows.map((x, i) => `<tr><td><b>${named(x, i)}</b><div>${mono(x.text)}</div><div class="muted">${esc(x.goal ? STEP[x.goal](x) : 'Nothing finished yet')}</div></td><td>${x.used}</td><td>${other(x)}</td><td data-on="${i}"><span class="muted">Looking</span></td></tr>`).join('')}</table></div>
+    ${r.stopped === null ? '' : `<p class="muted">The app stopped at line ${r.stopped + 1}, because it could not read it or it goes past 80 moves.</p>`}<p data-most aria-live="polite"></p><div data-film></div><p class="muted">The app looks through EO, domino and half turns, and through insertions when six pieces or fewer are left. A person can find shorter ones, above all with blocks.</p>`;
+  host.onclick = e => { const b = e.target.closest('[data-film-of]'); if (!b) return; const film = host.querySelector('[data-film]'); film.className = 'panel'; mountPlayer(film, { setup: `z2 ${a.scramble}`, alg: b.dataset.filmOf, size: 210 }); film.scrollIntoView({ block: 'nearest' }); };
+  const found = [from], shorter = (x, y) => y && (!x || y.moves < x.moves) ? y : x;
+  const show = () => {
+    // what is found later was there earlier as well, and so was the solution you handed in
+    const best = found.map((_, i) => found.slice(i).reduce(shorter, r.end && i <= r.end.from + 1 ? r.end : null));
+    best.forEach((b, i) => { host.querySelector(`[data-on="${i - 1}"]`).innerHTML = b ? `${b.moves} <button class="sm" data-film-of="${esc(b.solution)}">Show</button>` : '<span class="muted">Not found</span>'; });
+    return best;
+  };
+  show();
+  for (const x of r.rows) {
+    found.push(await post('/api/fmc/onward', { scramble: a.scramble, normal: x.normal, inverse: x.inverse }).catch(() => null)); if (!on()) return; show();
+  }
+  const best = show(), cost = r.rows.map((x, i) => best[i + 1] && best[i] ? best[i + 1].moves - best[i].moves : 0), most = Math.max(...cost), at = cost.indexOf(most);
+  host.querySelector('[data-most]').textContent = most > 0 ? `The number goes up most at ${named(r.rows[at], at).toLowerCase()}, by ${movesOf(most)}.` : 'The number never goes up.';
+}
 const CHAIN = ['All edges the right way', 'Domino reduction', 'Down to half turns', 'The finish'];
 /** The solution the app found step by step. `host` gets the cube that plays it. */
 export function showChain(host, scramble, c) {

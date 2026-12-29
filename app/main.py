@@ -26,7 +26,7 @@ from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scr
 from app import alg_moves
 from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_course, bld_library, bld_mistakes, bld_recall, bld_moves
-from pipeline import fmc as fmc_mod, fmc_library, fmc_tasks
+from pipeline import fmc as fmc_mod, fmc_library, fmc_review as fmc_look, fmc_tasks
 from pipeline import two as two_mod
 from pipeline import two_cases, two_tasks
 from pipeline import pyra as pyra_mod
@@ -776,10 +776,10 @@ def lookalike_sets():
 @app.post("/api/rounds")
 @_atomic
 def finished_round(body: dict = Body(...)):
-    """A finished round of lookalikes or a speed round. It never touches the review schedule. Answers with the round of the
+    """A finished round of lookalikes, a speed round, or one timed try of an alg. It never touches the review schedule. Answers with the round of the
     same cases before it and, for lookalikes, the day the set comes back."""
     kind, stage, ids = body.get("kind"), body.get("stage"), body.get("ids")
-    if kind not in ("look", "speed") or not isinstance(stage, str) or not isinstance(ids, list) or not 1 <= len(ids) <= 12:
+    if kind not in ("look", "speed", "timed") or not isinstance(stage, str) or not isinstance(ids, list) or not 1 <= len(ids) <= (1 if kind == "timed" else 12):
         raise HTTPException(422, "need kind, stage and ids")
     ids = [str(i) for i in ids]
     for i in ids:
@@ -2627,6 +2627,24 @@ def fmc_review(body: dict = Body(...)):
     """What else the scramble had: short 2x2x2 blocks, short EOs, and a whole solution by the computer."""
     s = _fmc_scramble(body)
     return {"blocks": fmc_mod.blocks(s)[:8], "starts": fmc_mod.starts(s), "chain": fmc_mod.chain(s)}
+
+
+@app.post("/api/fmc/steps")
+def fmc_steps(body: dict = Body(...)):
+    """The steps of a finished attempt, each with the shortest ways there were for it."""
+    try:
+        return fmc_look.steps(_fmc_scramble(body), _fmc_text(body, "draft").split("\n")[:300], _fmc_text(body, "solution", 2000))
+    except fmc_mod.Unreadable:
+        return {"own": False, "rows": []}
+
+
+@app.post("/api/fmc/onward")
+def fmc_onward(body: dict = Body(...)):
+    """The shortest solution the app finds from one point of a draft."""
+    try:
+        return fmc_look.onward(_fmc_scramble(body), _fmc_text(body, "normal", 2000), _fmc_text(body, "inverse", 2000))
+    except fmc_mod.Unreadable as e:
+        raise HTTPException(422, str(e)) from e
 
 
 @app.get("/api/fmc/current")

@@ -416,15 +416,18 @@ def _run(state, moves):
     return state
 
 
-def chain(scramble: str) -> dict:
-    """A whole solution through EO, DR and HTR: the best one over six ways to hold the cube and both directions."""
+def chain(scramble: str, normal=(), inverse_side=()) -> dict:
+    """A whole solution through EO, DR and HTR: the best one over six ways to hold the cube and both directions. ``normal`` and
+    ``inverse_side`` are moves that are done already: they stay, and what cancels with them is not counted."""
     best = None
-    base = plain(parse_moves(scramble))
+    base = [*undo(inverse_side), *plain(parse_moves(scramble)), *normal]
     dr_far = _dr_far()
     for inverse in (False, True):
         start = undo(base) if inverse else base
         for (axis, target), names in FRAMES.items():
             s0 = _cubies(rename(start, names))
+            done = rename([*inverse_side] if inverse else [*normal], names)               # what the new moves follow
+            other = rename(undo(normal) if inverse else undo(inverse_side), names)         # and what comes after them
             tries = []
             for a in eos(s0, 1, 80):
                 s1 = _run(s0, a)
@@ -435,14 +438,14 @@ def chain(scramble: str) -> dict:
                     for c in htrs(s2, 0, 4):
                         s3 = _run(s2, c)
                         d = ends(s3)[0]
-                        total = len(cancel([*a, *b, *c, *d]))
+                        total = len(cancel([*done, *a, *b, *c, *d, *other]))
                         if best is None or total < best[0]:
                             back = _back(names)
                             best = total, inverse, axis, target, [rename(x, back) for x in (a, b, c, d)]
     total, inverse, axis, target, parts = best
     whole = cancel([m for p in parts for m in p])
     return {"moves": total, "inverse": inverse, "eo": axis, "dr": target, "steps": [" ".join(p) for p in parts],
-            "solution": " ".join(undo(whole) if inverse else whole)}
+            "solution": " ".join(cancel([*normal, *(undo(whole) if inverse else whole), *undo(inverse_side)]))}
 
 
 # ---------------- 2x2x2 blocks: exact distances ----------------

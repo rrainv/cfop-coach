@@ -146,7 +146,7 @@ export const LESSONS = [
     'Up to minute 45: take the two or three best ones further, until you have a skeleton. Once you have any complete solution, write it out clearly. Now you can not come away with nothing.',
     'Up to minute 55: insertions, first into the best skeleton, then into the second.',
     'The last 5 minutes: write the solution out in one line, scramble a cube fresh from the paper, and do exactly what you wrote. If it does not work and there is no time to find out why, hand in the longer one that does.',
-    'Afterwards, look at what you missed. One short block or one better insertion that you understand is worth more than another attempt.'] },
+    'Afterwards, open the attempt and look at your steps: the app says at which one the moves went, if you wrote a draft with one step per line. One short block or one better insertion that you understand is worth more than another attempt.'] },
   { id: 'practise', level: 'Going further', title: 'How to practise', about: 'A full attempt takes an hour. Most of what you learn fits in ten minutes.', text: [
     'Take one step out and repeat it. Ten scrambles on which you only look for the shortest block teach you more about blocks than one whole attempt. The same goes for turning the edges, for the domino and for insertions. The practice page gives you a scramble for each step and compares your answer with the shortest one it finds.',
     'Do some attempts without the clock, over a day or two if you like. Without time pressure you find out what you could do. With the clock you find out what you do.',
