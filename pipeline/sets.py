@@ -1,4 +1,4 @@
-"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, CLS, OLLCP, ZBLL, VLS, ZBLS, ELL, the Roux sets), read from their data files.
+"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, CLS, OLLCP, ZBLL, 1LLL, VLS, ZBLS, ELL, the Roux sets), read from their data files.
 
 Each file that exists is loaded, the others are left out. `check` plays an alg on the simulator from the case and says what
 turn it needs, `drill` gives a scramble for a solved cube, and `picture` is the case with the stickers that do not count greyed."""
@@ -14,8 +14,8 @@ from .oh_cases import TURNS, _homes, held, pair_done, play, top_done
 from .paths import bundle_root
 
 FILES = ("coll_cases.json", "slot_cases.json", "cls_cases.json", "ollcp_cases.json", "zbll_cases.json", "vls_cases.json", "zbls_cases.json", "ell_cases.json",
-         "roux_cases.json", "sbls_cases.json")
-ORDER = ("coll", "wv", "sv", "cls", "ollcp", "zbll", "vls", "zbls", "ell", "cmll", "eo4a", "sbls")
+         "roux_cases.json", "sbls_cases.json", "lll_cases.json")
+ORDER = ("coll", "wv", "sv", "cls", "ollcp", "zbll", "1lll", "vls", "zbls", "ell", "cmll", "eo4a", "sbls")
 FOLDER: Path | None = None                       # the tests point this at packs of their own
 SLOT_SETS = ("wv", "sv", "cls", "vls", "zbls", "sbls")          # seen from the front right, the slot in view
 BLOCK_SETS = ("cmll", "eo4a", "sbls")              # Roux: the cube is held by its two blocks, not by its centres
@@ -34,11 +34,39 @@ def load() -> dict:
         path = folder / name
         if not path.exists():
             continue
-        for c in json.loads(path.read_text("utf-8"))["cases"]:
+        rows = json.loads(path.read_text("utf-8"))["cases"]
+        for c in _whole_layer(rows) if name == "lll_cases.json" else rows:
             if c["id"] in out:
                 raise ValueError(f"two cases are called {c['id']}")
             out[c["id"]] = c
     return out
+
+
+# as in pipeline/ollcp_cases.py, which tests/test_lll.py holds this to
+SWAP_NAME = {"none": "corners in place", "front": "front corners swapped", "right": "right corners swapped",
+             "back": "back corners swapped", "left": "left corners swapped", "diagonal": "diagonal corners swapped"}
+
+
+def _whole_layer(rows: list):
+    """The cases of 1LLL, whose file is kept small: [OLL, corner swap, number, ways, moves of OLL then PLL, algs].
+    Their clues are made when a case is shown (`clue`)."""
+    # written out here and not with parse_moves: this runs the first time any set is read, and the algs are the builder's own
+    for oll, swap, n, ways, _, algs in rows:
+        algs = [{"alg": alg, "turn": turn, "last": last, "moves": sum(t[0] not in "xyz" for t in alg.split()),
+                 "shortest": False, "from": source} for alg, turn, last, source in algs]
+        a = algs[0]
+        undone = " ".join(t if t.endswith("2") else t[:-1] if t.endswith("'") else t + "'"
+                          for t in reversed(f"{a['turn']} {a['alg']} {a['last']}".split()))
+        yield {"id": f"1lll-{oll}-{n}", "set": "1lll", "group": f"OLL {oll}", "name": f"OLL {oll}, {SWAP_NAME[swap]}, {n}",
+               "clue": "", "odds": [ways, 62208], "setup": undone, "algs": algs}
+
+
+def clue(c: dict) -> str:
+    """The words to recognise a case by."""
+    if c["clue"]:
+        return c["clue"]
+    from . import lll_cases
+    return lll_cases.clue(lll_cases.state_after(c["setup"]))
 
 
 def by_id() -> dict:
@@ -119,12 +147,12 @@ GOALS = {
     "cmll": lambda s: _home(s, _blocks()) and _home(s, _corners()),
     "ollcp": lambda s: top_done(s) and _home(s, _corners()),
     "wv": top_done, "sv": top_done, "cls": top_done, "vls": top_done,
-    "zbll": lambda s: s == nxn.solved(3), "ell": lambda s: s == nxn.solved(3),
+    "zbll": lambda s: s == nxn.solved(3), "ell": lambda s: s == nxn.solved(3), "1lll": lambda s: s == nxn.solved(3),
     "eo4a": lambda s: _home(s, _blocks()) and _home(s, _corners()) and all(s[i] in "YW" for i in _faces()),
     "zbls": lambda s: pair_done(s) and all(held(s)[i] == "Y" for i in (1, 3, 5, 7)),          # the four top edges
     "sbls": lambda s: _home(s, _blocks()),
 }
-ALIGNS = ("coll", "ollcp", "cmll", "eo4a", "zbll", "ell")          # these may end with a turn of the top; the last slot sets leave that to PLL
+ALIGNS = ("coll", "ollcp", "cmll", "eo4a", "zbll", "ell", "1lll")   # these may end with a turn of the top; the last slot sets leave that to PLL
 
 
 @lru_cache(None)

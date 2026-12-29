@@ -58,6 +58,11 @@ out.mixed = placeOf('bigbld', ['cpar-4', 't-CAB']).tab;
 // the plan of big blindfolded does not draw over another page
 const { BB } = await import(web + 'bigbld-data.js'); BB.redraw = () => {}; await app.switchTab('fourbld', 'lessons'); out.redraw = BB.redraw;
 
+// 1LLL: the OLL shapes first, then the cases of one shape
+await app.switchTab('sets', 'pack:1lll'); await wait(500);
+const shapes = view.innerHTML; out.shapes = [(shapes.match(/data-go="pack:1lll:OLL /g) || []).length, shapes.includes('with a one-alg answer'), shapes.includes('case-card')];
+await app.switchTab('sets', 'pack:1lll:OLL 1'); await wait(1500);
+out.lll = (await (await import(web + 'sets-data.js')).SD.load()).cases.map(c => c.set);
 // a slow pack does not replace the one that is open
 const sd = await import(web + 'sets-data.js'); let rel; hooks.push(u => u.includes('pack=ollcp') ? new Promise(r => { rel = r; }) : null);
 sd.choose('ollcp'); const a = sd.SD.load(); await wait(20); sd.choose('coll'); await sd.SD.load(); rel(); await a; hooks.length = 0;
@@ -130,7 +135,7 @@ await app.switchTab('fourbld', 'levels'); await wait(1500); out.levels = view.in
     for (const f of document.ls.keydown.slice()) if (!e.stopped) f(e); return e; };
   const release = () => document.ls.keyup.slice().forEach(f => f({ code: 'Space', key: ' ', target: {}, preventDefault() {} }));
   const rows = async () => (await J('/api/solve-list?event=skewb&session=main')).rows;
-  const start = async () => { await until(() => S.mounted?.timer?.state() === 'idle' && el('#tScr').textContent.length > 5); press(' '); await wait(30); release(); await until(() => S.mounted.timer.state() === 'running'); await wait(100); };
+  const start = async () => { await until(() => S.mounted?.timer?.state() === 'idle' && el('#tScr').textContent?.length > 5); press(' '); await wait(30); release(); await until(() => S.mounted.timer.state() === 'running'); await wait(100); };
   const el = s => document.querySelector('#tmount').querySelector(s);
   const T = out.timer = {};
   S.settings = { ...S.settings, hold_to_start: false, any_key_stop: false };
@@ -199,11 +204,11 @@ for (const [pack, link] of [['zbls', 'data-go="pack:vls"'], ['sbls', '<h2>An ord
 }
 
 // the Roux plan: a COLL case known says nothing about Roux
-const { store } = await import(web + 'store.js');
+
 await send('/api/state/sets/' + (await J('/api/sets/cases?pack=coll')).cases[0].id, { status: 'learning' });
 const plan = async () => { await app.switchTab('roux', 'plan'); await wait(600); return document.querySelector('#roux'); };
 const first = async () => /data-go="lesson:(\w+)">Open the lessons/.exec((await plan()).innerHTML)?.[1];
-store.removeItem('rouxOpened'); out.fresh = [await first()]; store.setItem('rouxOpened', 'what'); out.fresh.push(await first());
+store.removeItem('rouxOpened'); out.rouxStart = [await first()]; store.setItem('rouxOpened', 'what'); out.rouxStart.push(await first());
 // one case of each pack of the plan to repeat: one round has both, and More sets leads back
 for (const pack of ['cmll', 'eo4a']) await send('/api/state/sets/' + (await J(`/api/sets/cases?pack=${pack}`)).cases[0].id, { status: 'learning' });
 store.setItem('rouxOpened', 'what,hold,moves');

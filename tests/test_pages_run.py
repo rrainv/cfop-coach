@@ -53,6 +53,12 @@ def test_every_alg_drill_ends_with_the_done_page(ran):
     assert ran["drills"] == {**{e: [True, True] for e in FIRST}, "sets": [True, False]}           # the extra sets have no plan
 
 
+def test_1lll_opens_shape_by_shape(ran):
+    """Catches the pack drawing thousands of cases at once, or a shape that does not open."""
+    assert ran["shapes"] == [50, True, False]
+    assert 0 < len(ran["lll"]) <= 72 and set(ran["lll"]) == {"1lll"}
+
+
 def test_all_solves_never_opens_another_event_than_the_one_asked_for(ran):
     for event, request in ran["asked"].items():
         assert f"event={event}&" in request
@@ -149,7 +155,7 @@ def test_the_new_packs_drill_and_have_lessons(ran):
 
 
 def test_the_roux_plan_starts_at_the_first_unread_lesson_whatever_else_you_know(ran):
-    assert ran["fresh"] == ["what", "hold"]          # a known COLL case is not Roux; opening one lesson does not skip two
+    assert ran["rouxStart"] == ["what", "hold"]          # a known COLL case is not Roux; opening one lesson does not skip two
 
 
 def test_a_roux_round_takes_every_pack_and_leads_back_to_the_plan(ran):

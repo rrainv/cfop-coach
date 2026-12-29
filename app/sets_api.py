@@ -30,9 +30,23 @@ def packs():
         groups: dict = {}
         for c in cases:
             groups.setdefault(sets.part_of(c), []).append(c["id"])
-        out.append({"id": pid, "count": len(cases), "known": sum(c["id"] in known for c in cases),
-                    "parts": [{"name": g, "count": len(ids), "known": sum(i in known for i in ids)} for g, ids in groups.items()]})
+        parts = [{"name": g, "count": len(ids), "known": sum(i in known for i in ids)} for g, ids in groups.items()]
+        if pid == "1lll":
+            _add_shapes(parts, groups)
+        out.append({"id": pid, "count": len(cases), "known": sum(c["id"] in known for c in cases), "parts": parts})
     return {"packs": out}
+
+
+def _add_shapes(parts: list, groups: dict) -> None:
+    """For a part that is an OLL shape: how many of its cases have one alg, and the yellow of the shape."""
+    for part in parts:
+        ids = groups[part["name"]]
+        part["single"] = sum(sets.by_id()[i]["algs"][0]["from"] != "two" for i in ids)
+        part["pic"] = {k: "".join(x if x == "Y" else "X" for x in v) for k, v in sets.picture(ids[0]).items()}
+
+
+def _shown(c: dict, pack: str) -> dict:
+    return {**c, "set": pack, "clue": sets.clue(c), "pic": sets.picture(c["id"])}
 
 
 @router.get("/api/sets/cases")
@@ -41,7 +55,7 @@ def cases(pack: str, group: str = ""):
     mine = [c for c in sets.packs().get(pack, []) if not group or sets.part_of(c) == group]
     if not mine:
         raise HTTPException(404, "no such pack")
-    return {"cases": [{**c, "set": pack, "pic": sets.picture(c["id"])} for c in mine]}
+    return {"cases": [_shown(c, pack) for c in mine]}
 
 
 @router.post("/api/sets/cases")
@@ -54,14 +68,14 @@ def some_cases(body: dict = Body(...)):
     mine = [c for c in sets.packs().get(str(pack), []) if c["id"] in wanted]
     if not mine:
         raise HTTPException(404, "no such cases")
-    return {"cases": [{**c, "set": pack, "pic": sets.picture(c["id"])} for c in mine]}
+    return {"cases": [_shown(c, pack) for c in mine]}
 
 
 @router.get("/api/sets/names")
 def names():
-    """Every case with its name and algs and no picture, for the search."""
+    """Every case with its name and algs and no picture, for the search. 1LLL is left out: thousands of numbered cases would drown the rest."""
     return {"cases": [{"id": c["id"], "name": c["name"], "pack": pid, "part": sets.part_of(c), "group": c["group"], "large": len(cases) > LARGE,
-                       "algs": [a["alg"] for a in c["algs"]]} for pid, cases in sets.packs().items() for c in cases]}
+                       "algs": [a["alg"] for a in c["algs"]]} for pid, cases in sets.packs().items() if pid != "1lll" for c in cases]}
 
 
 @router.get("/api/sets/states")

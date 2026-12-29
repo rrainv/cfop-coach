@@ -650,3 +650,6 @@ body.sheetpage{overflow:auto;background:#fff}body.sheetpage #sheet{position:stat
 .timer.big>.clock{flex:1 0 140px;display:grid;place-items:center;margin:0;padding:0;font-size:clamp(64px,min(calc(17*var(--vw,1vw)),calc(30*var(--vh,1vh))),240px)}
 .timer.big>#tHint{flex:none;min-height:21px;visibility:hidden}
 .timer.big>.clock:is(.arm,.go,.insp,.run)~#tHint{visibility:visible}
+/* 1LLL: the OLL shapes to pick from, each with its picture */
+.lesson-row.bare.shaped{grid-template-columns:56px minmax(0,1fr) auto}
+@media(max-width:560px){.lesson-row.bare.shaped{grid-template-columns:56px minmax(0,1fr)}.lesson-row.bare.shaped .p{grid-column:2}}

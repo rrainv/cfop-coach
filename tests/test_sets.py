@@ -137,7 +137,9 @@ def test_the_real_packs():
     """Every case of the packs that are there: its first alg does it, and the drill scramble brings it."""
     sets.clear()
     rng = random.Random(3)
-    for cid, c in sets.by_id().items():
+    for n, (cid, c) in enumerate(sets.by_id().items()):
+        if c["set"] == "1lll" and n % 41:                      # thousands of cases; tests/test_lll.py has all of them
+            continue
         assert sets.check(cid, c["algs"][0]["alg"]), cid
         assert sets.fits(sets.pack_of(c), sets.play(sets.drill(cid, rng)["scramble"]), c["algs"][0]["alg"]), cid
         assert len(sets.picture(cid)["view"]) == 27

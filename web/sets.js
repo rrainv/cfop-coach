@@ -22,7 +22,8 @@ const O = {
   credit: 'Every alg is checked on the simulator. Credits for where they come from are in the README.',
   start: 'Start from a solved cube with yellow on top and green in front.',
   task: c => infoOf(c.set).task,
-  tag: (c, a) => a.from === 'app' ? 'found by the app' : '',
+  tag: (c, a) => ({ app: 'found by the app', joined: 'two algs run together, found by the app', two: 'an OLL then a PLL' })[a.from] || '',
+  warn: c => c.set === '1lll' && c.algs[0].from === 'two' ? '<p class="muted">No true one-alg answer has been found for this case yet. The alg here is an OLL then a PLL.</p>' : '',
 };
 const lib = libraryOf(O);
 Object.assign(O, { open: lib.open, view: lib.view });
@@ -88,7 +89,7 @@ async function renderPack(pack, group) {
   if (!group && p.count > BIG && p.parts.length > 1) {
     $('#view').innerHTML = `<div class="page">${head(esc(infoOf(pack).name), `${back()}<button data-go="">All sets</button><button data-go="lesson:${pack}">Lesson</button>`)}
       <p class="muted">${p.count} cases. Open one part at a time.</p>
-      ${p.parts.map(x => `<button class="lesson-row bare" data-go="pack:${pack}:${esc(x.name)}"><span class="t"><b>${esc(x.name)}</b><span class="muted">${x.count} cases</span></span><span class="p muted">${x.known} of ${x.count} known</span></button>`).join('')}</div>`;
+      ${p.parts.map(x => `<button class="lesson-row bare${x.pic ? ' shaped' : ''}" data-go="pack:${pack}:${esc(x.name)}">${x.pic ? picOf({ set: pack, pic: x.pic }, 56) : ''}<span class="t"><b>${esc(x.name)}</b><span class="muted">${x.count} cases${x.single === undefined ? '' : `, ${x.single} with a one-alg answer`}</span></span><span class="p muted">${x.known} of ${x.count} known</span></button>`).join('')}</div>`;
     return;
   }
   open(pack, group);
