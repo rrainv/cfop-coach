@@ -188,7 +188,7 @@ export function openSearch() {
   const choose = async n => {
     const found = shown[n]?.entry; if (!found) return;
     close(); remember(found.key);
-    if (!modal.hidden) closeModal();
+    if (!modal.hidden) closeModal(false);
     try { await found.go(); } catch (e) { toast(`That did not work: ${e.message}`); }
   };
   shut = close;

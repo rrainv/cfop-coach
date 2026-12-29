@@ -1,6 +1,6 @@
 // The case and compare panels.
 import { store } from './store.js';
-import { appear } from './motion.js';
+import { appear, fly, slide, DUR } from './motion.js';
 import { mountPainter } from './painter.js';
 import { spark, twoLines } from './charts.js';
 import { mountAngles } from './angles.js';
@@ -29,8 +29,14 @@ function planNote(key, status) {
 }
 export function openCase(stage, id, push = false) {
   if (!modal.hidden && push) S.stack.push(S.modalKey); else if (modal.hidden) S.stack = [];
+  const from = modal.hidden ? cardPicture(stage, String(id)) : null;
   S.modalKey = [stage, String(id)]; renderModal(); showModal(); box.scrollTop = 0;
+  // the picture grows out of its card; 'grow' stops the panel moving, so it is measured where it will be
+  if (from) { modal.classList.add('grow'); if (!fly(from, panelPicture())) modal.classList.remove('grow'); }
 }
+// the picture of a case in the list behind the panel, and the one in the panel
+const cardPicture = (stage, id) => stage !== S.tab ? null : $(`#grid .case-card[data-id="${CSS.escape(id)}"] .fig svg`) || $(`#view [data-pin="${CSS.escape(id)}"] svg`);
+const panelPicture = () => $('.pfigs svg', box);
 function renderModal() {
   const [stage, id] = S.modalKey, c = caseOf(stage, id); if (!c) return;
   const st = stateOf(stage, id), algs = algsOf(stage, c), act = activeAlg(stage, c), rec = recognition(stage, c, act), use = activeIndex(stage, c, algs);
@@ -78,7 +84,7 @@ function renderModal() {
     <p class="muted credit">${stage === 'oll' ? 'More algs, videos and votes for this case on' : 'Algs and their order from'} <a href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB</a>. Every alg here is checked by this app's own cube simulator.</p>`;
   if (was) $('#' + was)?.focus({ preventScroll: true });
   if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you
-  $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; });
+  $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; slide(body(), -1); });
   $('#mtype').onclick = () => { closeModal(); switchTab('type', `333:${stage}:${id}`); };
   if (stage !== 'f2l') mountAngles($('#mangles'), stage, c);
   $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
@@ -90,7 +96,7 @@ function renderModal() {
     renderModal(); if ($('#grid')) renderGrid(); if ($('#slots')) $('#slots').value = slotNow();
   });
   $('#munflag')?.addEventListener('click', async () => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { comfort: 3 }); renderModal(); refresh(); });
-  $('#mdrill').onclick = () => { const back = backTo(stage, id); closeModal(); startDrill([pick(stage, id)], back); };
+  $('#mdrill').onclick = () => { const back = backTo(stage, id); closeModal(false); startDrill([pick(stage, id)], back); };
   box.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
     if (stage === 'f2l') store.setItem(`f2lAlg:${id}:${slotOf(c)}`, algs[+b.dataset.use].alg);
     else S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { active_alg: +b.dataset.use });
@@ -100,7 +106,7 @@ function renderModal() {
   if (stage === 'f2l') mountByHand($('#mhand'), id, {
     use: i => { store.setItem(`f2lAlg:${id}:${slotOf(c)}`, algs[i].alg); renderModal(); refresh(); },
     watch: (host, hand) => { if (host.innerHTML) { host.innerHTML = ''; return; } mountPlayer(host, { setup: c.slots[slotOf(c)].setup, alg: hand.alg, size: 200 }).play(); host.scrollIntoView({ block: 'nearest' }); },
-    find: async () => { await findCase(id, slotOf(c)); closeModal(); switchTab('f2l'); },
+    find: async () => { await findCase(id, slotOf(c)); closeModal(false); switchTab('f2l'); },
   });
   const under = (b, i, kind, fill) => {
     const host = $(`[data-under="${i}"]`, box), again = host.dataset.kind === kind;
@@ -142,8 +148,10 @@ function caseOrder(stage, id) {
 export function stepCase(by) {
   const [stage, id] = S.modalKey, ids = caseOrder(stage, id);
   const next = ids[(ids.indexOf(id) + by + ids.length) % ids.length];
-  S.stack = []; S.modalKey = [stage, next]; renderModal(); box.scrollTop = 0;
+  S.stack = []; S.modalKey = [stage, next]; renderModal(); box.scrollTop = 0; slide(body(), by);
 }
+// everything in the panel under its heading
+const body = () => [...box.children].filter(el => !el.classList?.contains('phead'));
 /** Side by side: a whole group, or the cases in `ids` under the name `group`. */
 export function openCompare(stage, group, ids) {
   const cs = S.data.stages[stage].filter(c => ids ? ids.map(String).includes(String(c.id)) : c.group === group);
@@ -163,7 +171,7 @@ export function backTo(stage, id) {
   return [`Back to ${stage.toUpperCase()} ${id}`, () => { switchTab(tab); openCase(stage, id); }];
 }
 export function showModal() {
-  clearTimeout(showModal.t); modal.classList.remove('closing');
+  clearTimeout(showModal.t); modal.classList.remove('closing', 'grow');
   if (modal.hidden) opener = document.activeElement;
   modal.hidden = false; $('#app').inert = true;                 // Tab stays in the panel
   if (!box.contains(document.activeElement)) box.focus({ preventScroll: true });
@@ -176,8 +184,10 @@ function returnFocus() {
   const back = opener?.isConnected ? opener : opener?.dataset?.id && $(`#grid .case-card[data-id="${CSS.escape(opener.dataset.id)}"]`);
   back?.focus?.({ preventScroll: true });
 }
-export function closeModal() {
+export function closeModal(back) {      // back === false: you are going somewhere else, so the picture does not return
+  const home = back !== false && !modal.hidden && S.modalKey && panelPicture() ? cardPicture(...S.modalKey) : null;
+  if (home && fly(panelPicture(), home, DUR.fast)) modal.classList.add('grow');   // and the picture goes back into it
   S.stack = []; pop.hidden = true; modal.classList.add('closing'); $('#app').inert = false;
-  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); Promise.resolve($('#grid') && refresh()).then(returnFocus); }, 120);   // the list redraws first
+  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); Promise.resolve($('#grid') && refresh()).then(returnFocus); }, DUR.fast);   // the list redraws first
 }
 modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });

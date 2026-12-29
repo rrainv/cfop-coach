@@ -3,7 +3,7 @@ import { request } from './net.js';
 import { mountTools, TOOLS } from './tools.js';
 import { STEPS, stripHtml } from './steps.js';
 import { store } from './store.js';
-import { pulse } from './motion.js';
+import { pulse, settle, fade } from './motion.js';
 import { ask, blocked } from './dialog.js';
 import { effective, possible } from './solve-stats.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,7 +36,7 @@ export function mountTimer(root, opts) {
   const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
   const history = [];
   // `keep` leaves the last result on the clock while the next scramble is already up
-  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); tools?.update(cur.scramble, opts.top || 'W', cur.extra); };
+  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); fade($('#tScr')); tools?.update(cur.scramble, opts.top || 'W', cur.extra); };
   const setHint = () => hint.textContent = ({
     idle: `Hold Space until green, release to start. ${names.length ? `Press Space after each step${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection. Hold Space and release to start',
@@ -79,7 +79,7 @@ export function mountTimer(root, opts) {
     const total = performance.now() - st.t0; stopLoop(); st.state = 'saving';
     let penalty = '';
     if (st.insp0) { const over = (st.t0 - st.insp0) / 1000 - 15; penalty = over > 2 ? 'DNF' : over > 0 ? '+2' : ''; }
-    st.insp0 = 0; clock.textContent = fmt(total); clock.className = 'clock'; pulse(clock);
+    st.insp0 = 0; clock.textContent = fmt(total); clock.className = 'clock'; settle(clock);
     st.splits.push(total);
     const at = st.splits.map(Math.round), splits = names.length ? at.map((v, i) => i ? v - at[i - 1] : v) : [];
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: Math.round(total), penalty, splits, extra: { ...st.cur?.extra, ...(opts.steps?.kind ? { steps: opts.steps.kind } : {}) } };

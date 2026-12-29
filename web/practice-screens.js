@@ -1,6 +1,6 @@
 // Recognition quiz and case drills.
 import { store } from './store.js';
-import { appear } from './motion.js';
+import { appear, fade } from './motion.js';
 import { $, esc, api, post, S, caseOf, stateOf, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
 import { turnsTo } from './reading.js';
 import { activeAlg, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, diagram, practiceDiagram, recognition } from './cases.js';
@@ -38,6 +38,7 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
       <div class="clock" style="font-size:34px;padding:6px" id="qclock">0.00</div>
       <div class="rate quiz" id="qch">${choices.map((x, i) => `<button data-id="${esc(x.id)}"><kbd>${i + 1}</kbd> ${esc(caseLabel(stage, x))}</button>`).join('')}</div>
       <div id="qres" class="panel" hidden></div><p><button class="ghost" id="qquit">${back ? esc(back[0]) : 'End quiz'}</button></p></div>`;
+    fade($('#view .drill > svg'));
     const timer = startTimer($('#qclock')); let answered = false;
     const AUFS = [['', 'none'], ['U', 'U'], ["U'", "U'"], ['U2', 'U2']];
     // the picture shows `rot` clockwise U turns, so undo them; a case that looks the same after a half turn has two right answers
@@ -50,7 +51,7 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
       const r = recognition(stage, c, a), secs = (recogMs / 1000).toFixed(2);
       $('#qres').innerHTML = `<b class="${ok ? 'good' : 'bad'}">${!caseOk ? `✗ It was ${esc(caseLabel(stage, c))}` : aufOk ? `✓ Right, in ${secs} s` : `✗ Right case, but the top turn was ${needed.map(t => t || 'none').join(' or ')}`}</b><div>${chunksHtml(a)}</div>
         <dl class="recog">${r.rows.slice(0, 2).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><button class="primary" id="qnext">Next <kbd>Space</kbd></button>`;
-      applyFocus($('#qres')); $('#qnext').onclick = () => { off(); next(); };
+      appear($('#qres')); applyFocus($('#qres')); $('#qnext').onclick = () => { off(); next(); };
       answered = true;
     };
     const answer = async id => {
@@ -115,6 +116,7 @@ export function startDrill(items, back = null) {      // back = [label, function
       <div class="row go"><button class="primary" id="go">${phase === -1 ? 'Start' : GO[0]} <kbd>Space</kbd></button></div>
       <div id="reveal" class="panel" hidden></div><div class="rate" id="rate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}</div>
       <p>${queue.length > 1 ? '<button class="ghost" id="skip">Skip</button> ' : ''}<button class="ghost" id="quit">${back ? esc(back[0]) : 'End session'}</button></p></div>`;
+    fade($('#view .drill > svg'));
     const startClock = () => { timer = startTimer($('#clock')); };
     if (phase === 0) startClock();
     if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('.drill .go'); if (h && gen === S.gen && queue[idx] === it) h.insertAdjacentHTML('afterend', `<details class="muted"><summary>Scramble for your cube</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
@@ -136,7 +138,7 @@ export function startDrill(items, back = null) {      // back = [label, function
       if (phase === -1) { phase = 0; $('#studycube')?.remove(); if (study) $('#reveal').hidden = true; startClock(); $('#hint').textContent = HINT[0]; label(GO[0]); }
       else if (phase === 0) { recog = timer.stop(); phase = 1; startClock(); $('#hint').textContent = HINT[1]; label(GO[1]); reveal(); }
       else if (phase === 1) {
-        exec = timer.stop(); phase = 2; $('#rate').hidden = false; $('.drill .go').hidden = true;
+        exec = timer.stop(); phase = 2; $('#rate').hidden = false; $('.drill .go').style.visibility = 'hidden';      // keeps its place, so nothing under it jumps
         $('#clock').textContent = ((recog + exec) / 1000).toFixed(2);
         $('#hint').textContent = `${(recog / 1000).toFixed(2)} s to recognise, ${(exec / 1000).toFixed(2)} s for the alg. How did it go?`;
       }

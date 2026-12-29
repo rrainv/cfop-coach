@@ -28,6 +28,7 @@ export async function renderSettings(jump) {
   const theme = document.documentElement.dataset.theme;
   $('#view').innerHTML = `<div class="page">${head('Settings')}
     ${section('Appearance', 'Theme and how cases are drawn.', `<div class="field">Theme<div class="seg" data-seg="theme">${['dark', 'light'].map(t => `<button data-v="${t}" class="${t === theme ? 'on' : ''}">${label(t)}</button>`).join('')}</div></div>
+      <div class="field"><span>Motion<small>Reduced turns every animation into a plain cut</small></span><div class="seg" data-seg="motion">${[['', 'Full'], ['off', 'Reduced']].map(([v, l]) => `<button data-v="${v || 'on'}" class="${(store.getItem('motion') || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       ${['oll', 'pll', 'f2l'].map(st => `<div class="field">${st.toUpperCase()} diagrams<div class="seg" data-seg="${st}">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.views[st] ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')}
       ${iconPicker()}
       <div class="field"><span>Cube colours<small>Colour-blind friendly keeps all six apart for the common kinds of colour blindness</small></span><div class="seg" data-seg="palette">${Object.entries(PALETTES).map(([k, p]) => `<button data-v="${k}">${p.name}</button>`).join('')}</div></div>
@@ -52,7 +53,8 @@ export async function renderSettings(jump) {
   $('#view').querySelectorAll('[data-seg]:not(#iconstyles)').forEach(seg => seg.onclick = e => {
     const v = e.target.dataset.v; if (!v) return;
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-    if (seg.dataset.seg === 'palette') { setColours(PALETTES[v].colours); paintColours(); } else if (seg.dataset.seg === 'theme') { document.documentElement.dataset.theme = v; store.setItem('theme', v); } else setView(seg.dataset.seg, v);
+    if (seg.dataset.seg === 'motion') { const m = v === 'off' ? v : ''; document.documentElement.dataset.motion = m; store.setItem('motion', m); }
+    else if (seg.dataset.seg === 'palette') { setColours(PALETTES[v].colours); paintColours(); } else if (seg.dataset.seg === 'theme') { document.documentElement.dataset.theme = v; store.setItem('theme', v); } else setView(seg.dataset.seg, v);
   });
   wireIconPicker($('#iconstyles'));
   const paintColours = () => { const now = coloursNow(); document.querySelectorAll('#stickers input').forEach(i => { i.value = now[i.dataset.face]; });

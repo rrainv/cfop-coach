@@ -5,6 +5,7 @@ import { skewbNet } from './skewb3d.js';
 import { apply as sqAfter, solved as sqStart, sqLayers } from './sq3d.js';
 import { apply as megaAfter, megaNet, solved as megaStart, whiteTop } from './mega3d.js';
 import { apply, netOf, netPic, solved } from './big3d.js';
+import { fade } from './motion.js';
 import { showMemo } from './bld-suggest.js';
 import { request } from './net.js';
 import { store } from './store.js';
@@ -104,7 +105,7 @@ export function mountTools(root, event, ids) {
     root.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === open));
     if (!open) { body.innerHTML = ''; return; }
     if (!cur) return;
-    try { await TOOLS[open].render(body, cur); if (chosen) body.animate?.([{ opacity: .35 }, { opacity: 1 }], 140); }
+    try { await TOOLS[open].render(body, cur); if (chosen) fade(body); }
     catch (e) { body.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
   }
   root.querySelector('.seg').onclick = e => { if (e.target.dataset.tool === undefined) return; if (open === 'metronome') stopMetronome(); open = e.target.dataset.tool; store.setItem(key, open); draw(true); };

@@ -1,5 +1,7 @@
 // Charts of solve times as SVG strings. Colours are the variables of style.css, so they follow the theme.
 
+import { firstView } from './charts.js';
+
 export const short = ms => {
   if (ms == null) return 'DNF';
   const c = Math.round(ms / 10);
@@ -7,7 +9,7 @@ export const short = ms => {
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n1 = v => +v.toFixed(1);
-const frame = (w, h, label, body) => `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px" role="img" aria-label="${esc(label)}">${body}</svg>`;
+const frame = (name, w, h, label, body) => `<svg${firstView(name)} viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px" role="img" aria-label="${esc(label)}">${body}</svg>`;
 const text = (x, y, s, anchor = 'start', colour = 'var(--muted)') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${anchor}" font-size="11" fill="${colour}">${esc(s)}</text>`;
 
 const range = b => b.from == null ? `under ${short(b.to)}` : b.to == null ? `${short(b.from)} and over` : `${short(b.from)} to ${short(b.to)}`;
@@ -20,14 +22,14 @@ export function histogramSvg(hist, { width = 420, height = 170 } = {}) {
   const left = 8, floor = height - 20, tall = floor - 18, cw = (width - 2 * left) / buckets.length;
   const bars = buckets.map((b, i) => {
     const h = tall * b.count / top, x = left + i * cw;
-    return `<rect x="${n1(x + 1)}" y="${n1(floor - h)}" width="${n1(Math.max(1, cw - 2))}" height="${n1(h)}" rx="2" fill="var(--accent)" opacity="${b.from == null || b.to == null ? .4 : .75}"><title>${range(b)}: ${b.count}</title></rect>`
+    return `<rect class="bar-of" x="${n1(x + 1)}" y="${n1(floor - h)}" width="${n1(Math.max(1, cw - 2))}" height="${n1(h)}" rx="2" fill="var(--accent)" opacity="${b.from == null || b.to == null ? .4 : .75}"><title>${range(b)}: ${b.count}</title></rect>`
       + (b === most ? text(x + cw / 2, floor - h - 4, String(b.count), 'middle', 'var(--fg)') : '');
   }).join('');
   // at most about five numbers under the bars, at the left edge of their bucket
   const every = Math.ceil(buckets.length / 5);
   const marks = buckets.map((b, i) => i % every || b.from == null ? '' : text(left + i * cw, height - 5, short(b.from))).join('');
   const label = `Distribution of ${total} solves. Most, ${top}, are ${range(most)}.${dnf ? ` ${dnf} DNF not shown.` : ''}`;
-  return frame(width, height, label, `<line x1="${left}" x2="${width - left}" y1="${floor}" y2="${floor}" stroke="var(--line)"/>${bars}${marks}`);
+  return frame('spread', width, height, label, `<line x1="${left}" x2="${width - left}" y1="${floor}" y2="${floor}" stroke="var(--line)"/>${bars}${marks}`);
 }
 
 /** `trend` from trend() and `record` from records() in solve-stats.js: the median of each block, the middle half
@@ -48,7 +50,7 @@ export function trendSvg(trend, record = [], { width = 760, height = 240 } = {})
     .map(([i, k]) => `${n1(x(i))},${n1(y(k[f]))}`).join(' ');
   const upper = line('q3'), lower = line('q1').split(' ').reverse().join(' ');
   const band = `<polygon points="${upper} ${lower}" fill="var(--muted)" opacity=".22"/>`;
-  const median = `<polyline points="${line('median')}" fill="none" stroke="var(--accent)" stroke-width="1.8"/>`;
+  const median = `<polyline pathLength="1" points="${line('median')}" fill="none" stroke="var(--accent)" stroke-width="1.8"/>`;
   let steps = '';
   record.forEach((r, i) => { steps += i ? `H${n1(x(r.index))}V${n1(y(r.value))}` : `M${n1(x(r.index))},${n1(y(r.value))}`; });
   const day = ts => ts ? `, ${String(ts).slice(0, 10)}` : '';
@@ -57,5 +59,5 @@ export function trendSvg(trend, record = [], { width = 760, height = 240 } = {})
   const titles = trend.blocks.filter(b => b.median != null).map(b => `<rect x="${n1(x(b.from))}" y="${pad.t}" width="${n1(Math.max(1, x(b.to) - x(b.from)))}" height="${height - pad.t - pad.b}" fill="transparent"><title>Solves ${b.from + 1} to ${b.to + 1}: median ${short(b.median)}, middle half ${short(b.q1)} to ${short(b.q3)}${b.dnf ? `, ${b.dnf} DNF` : ''}</title></rect>`).join('');
   const legend = text(pad.l, 13, 'line: median', 'start', 'var(--fg)') + text(pad.l + 90, 13, 'band: middle half') + (record.length ? text(pad.l + 205, 13, 'dashed: record single', 'start', 'var(--ok)') : '');
   const label = `Trend over ${n} solves in blocks of ${trend.size}. Latest median ${short(last.median)}.${best ? ` Record single ${short(best.value)}.` : ''}`;
-  return frame(width, height, label, `${grid}${band}${median}${titles}${recordLine}${legend}${text(pad.l, height - 5, 'solve 1')}${text(width - pad.r, height - 5, `solve ${n}`, 'end')}`);
+  return frame('medians', width, height, label, `${grid}${band}${median}${titles}${recordLine}${legend}${text(pad.l, height - 5, 'solve 1')}${text(width - pad.r, height - 5, `solve ${n}`, 'end')}`);
 }

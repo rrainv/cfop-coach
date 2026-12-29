@@ -1,6 +1,8 @@
 // A cube you can watch: plays an alg move by move. The turning is a copy of the simulator that checks the algs
 // (pipeline/cube.py), and tests/test_player.py holds the two against each other for every alg in the app.
 import { esc } from './html.js';
+import { createMotion } from './player-core.js';
+import { still } from './motion.js';
 
 // axis, the layers that turn, and the direction (1 = the way R, U and F go)
 const ALL = [-1, 0, 1];
@@ -81,7 +83,6 @@ function draw(canvas, stickers, cam, moving) {
   }
 }
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPEEDS = [['900', 'Slow'], ['420', 'Normal'], ['190', 'Fast']];
 let speed = '900';                                       // kept while the app is open
 
@@ -102,50 +103,57 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
       <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
   const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), yaw = left ? -P.cam.yaw : P.cam.yaw, cam = { yaw, tilt: below ? -.6 : P.cam.tilt, two };
-  let at = 0, frame = 0, playing = false, pace = 0, ended = null, hidden = false;
-  const wait = () => pace || +speed;
-  const show = moving => {
-    P.draw(canvas, hidden ? P.hide(states[at]) : states[at], cam, moving);
-    host.querySelectorAll('[data-at]').forEach((b, i) => { b.classList.toggle('done', i < at); b.classList.toggle('now', !!moving && i === moving.index); });
-    play.classList.toggle('playing', playing); play.textContent = playing ? 'Pause' : at === moves.length ? 'Play again' : 'Play';
-  };
-  const stop = () => { playing = false; cancelAnimationFrame(frame); };
-  const go = (to, then) => {                              // animate one move, forwards or backwards
-    cancelAnimationFrame(frame);
-    const index = Math.min(at, to), m = moves[index];
-    if (still() || !m) { at = to; show(); if (then) setTimeout(then, wait()); return; }
-    const { turns, at: part } = P.move(m, to > at);
-    const time = Math.min(wait() * .75, 520) * (turns === 2 ? 1.4 : 1), t0 = performance.now();
-    const step = now => {
-      if (!canvas.offsetParent) return stop();             // gone, or in a panel that was closed
-      const t = Math.min(1, (now - t0) / time), eased = t * t * (3 - 2 * t);
-      if (t < 1) { show({ ...part(eased), index }); frame = requestAnimationFrame(step); return; }
-      at = to; show(); then?.();
-    };
-    frame = requestAnimationFrame(step);
-  };
-  const run = () => { if (!playing || at >= moves.length) { const over = playing && ended; stop(); show(); if (over) { ended = null; over(); } return; } go(at + 1, () => setTimeout(() => playing && (canvas.offsetParent ? run() : stop()), wait() * .25)); };
+  let pace = 0, hidden = false, coast = 0;
+  const cuts = moves.map(m => P.move(m, true));
+  const motion = createMotion({
+    turns: cuts.map(c => c.turns), speed: () => pace || +speed,
+    env: { now: () => performance.now(), frame: f => requestAnimationFrame(f), cancel: id => cancelAnimationFrame(id),
+      later: (f, ms) => setTimeout(f, ms), unlater: id => clearTimeout(id), alive: () => !!canvas.offsetParent, still },
+    draw: ({ at, moving, playing, done }) => {
+      const turning = moving && { ...cuts[moving.index].at(moving.frac), index: moving.index };
+      P.draw(canvas, hidden ? P.hide(states[at]) : states[at], cam, turning);
+      host.querySelectorAll('[data-at]').forEach((b, i) => { b.classList.toggle('done', i < at); b.classList.toggle('now', !!moving && i === moving.index); });
+      play.classList.toggle('playing', playing); play.textContent = playing ? 'Pause' : done ? 'Play again' : 'Play';
+    } });
+  const show = () => motion.redraw();
   host.onclick = e => {
     const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
-    if (b.dataset.at) { stop(); at = +b.dataset.at; return show(); }
-    const what = b.dataset.do, was = playing;
-    stop();
-    if (what === 'start') { at = 0; show(); }
-    else if (what === 'back') at ? go(at - 1) : show();
-    else if (what === 'next') at < moves.length ? go(at + 1) : show();
-    else if (what === 'play') { if (was) return show(); if (at === moves.length) at = 0; playing = true; run(); }
+    if (b.dataset.at) return motion.jump(+b.dataset.at);
+    const what = b.dataset.do;
+    if (what === 'start') motion.jump(0);
+    else if (what === 'back') motion.step(-1);
+    else if (what === 'next') motion.step(1);
+    else if (what === 'play') { const now = motion.view(); if (now.playing) return motion.pause(); if (now.done) motion.jump(0); motion.play(); }
   };
   host.querySelector('select').onchange = e => { speed = e.target.value; };
+  // the cube follows the finger, and after a flick it comes to rest by itself
+  const turnBy = (dx, dy) => { cam.yaw -= dx / 90; cam.tilt = Math.max(-1.3, Math.min(1.3, cam.tilt + dy / 90)); show(); };
   canvas.onpointerdown = e => {
-    canvas.setPointerCapture(e.pointerId); let [x, y] = [e.clientX, e.clientY];
-    canvas.onpointermove = m => { cam.yaw -= (m.clientX - x) / 90; cam.tilt = Math.max(-1.3, Math.min(1.3, cam.tilt + (m.clientY - y) / 90)); [x, y] = [m.clientX, m.clientY]; if (!playing) show(); };
-    canvas.onpointerup = canvas.onpointercancel = () => { canvas.onpointermove = null; };
+    cancelAnimationFrame(coast);
+    canvas.setPointerCapture(e.pointerId); let [x, y] = [e.clientX, e.clientY], vx = 0, vy = 0, moved = 0;
+    canvas.onpointermove = m => {
+      const now = performance.now(), dt = Math.max(8, now - moved), dx = m.clientX - x, dy = m.clientY - y;
+      [x, y, moved, vx, vy] = [m.clientX, m.clientY, now, dx / dt, dy / dt]; turnBy(dx, dy);
+    };
+    canvas.onpointerup = canvas.onpointercancel = () => {
+      canvas.onpointermove = null;
+      let last = performance.now();
+      if (still() || last - moved > 60) return;                 // the finger had stopped before it left
+      const cap = v => Math.max(-1.5, Math.min(1.5, v)); [vx, vy] = [cap(vx), cap(vy)];
+      const glide = now => {
+        const dt = Math.min(40, now - last); last = now;
+        if (!canvas.offsetParent || Math.hypot(vx, vy) < .03) return;
+        turnBy(vx * dt, vy * dt); const slow = Math.exp(-dt / 90); vx *= slow; vy *= slow;
+        coast = requestAnimationFrame(glide);
+      };
+      coast = requestAnimationFrame(glide);
+    };
   };
   show();
   return {
-    play: (ms = 0, then = null) => { pace = +ms; ended = then; playing = true; run(); },
-    restart: () => { stop(); at = 0; show(); },
+    play: (ms = 0, then = null) => { pace = +ms; motion.play(then); },
+    restart: () => motion.jump(0),
     cover: on => { hidden = on; show(); },               // every sticker grey
-    look: back => { cam.yaw = yaw + (back ? Math.PI : 0); cam.tilt = P.cam.tilt; if (!playing) show(); },
+    look: back => { cancelAnimationFrame(coast); cam.yaw = yaw + (back ? Math.PI : 0); cam.tilt = P.cam.tilt; show(); },
   };
 }

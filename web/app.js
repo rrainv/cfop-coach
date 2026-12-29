@@ -4,7 +4,7 @@ import { renderLevels } from './levels.js';
 import { store, loadStore } from './store.js';
 import { setTriggers, triggers } from './triggers.js';
 import { onConnection, connected } from './net.js';
-import { enter } from './motion.js';
+import { arrive, leave, watchValues, wayTo } from './motion.js';
 import { $, api, S, cancelTimers, toast } from './core.js';
 import { renderBrowse } from './browse.js';
 import { modal, box, stepCase, showModal, closeModal, CLOSE } from './modal.js';
@@ -83,7 +83,12 @@ const bigBlindSub = arg => arg === 'levels' ? 'levels' : bigbldSub(arg);
 const PAGES = { roux: arg => renderRoux(arg), solves: arg => renderSolves(arg), fourbld: arg => bigBlind('fourbld', arg), fivebld: arg => bigBlind('fivebld', arg), session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), fto: arg => renderFto(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), type: arg => renderType(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const SUBS = { oh: ohSub, two: twoSub, four: bigSub, five: bigSub, six: bigSub, seven: bigSub, pyra: pyraSub, skewb: skewbSub, mega: megaSub, sq: sqSub, fto: ftoSub, bld: bldSub, mbld: mbldSub, fourbld: bigBlindSub, fivebld: bigBlindSub, fmc: fmcSub };
 const remembered = {};                                        // filters and scroll position of each case list
+// where a page is in the menu, for which way a page change goes
+const placeOf = (tab, arg) => { const all = [...document.querySelectorAll('#tabs button[data-tab]')]; return all.findIndex(b => b.dataset.tab === tab && (b.dataset.sub || undefined) === (typeof arg === 'string' ? arg : undefined)); };
+// from the menu: the old page goes out as the new one comes in
+const turnTo = b => { const { tab, sub } = b.dataset; leave($('#main'), wayTo({ tab, arg: sub, place: placeOf(tab, sub) }), () => switchTab(tab, sub)); };
 export function switchTab(tab, arg) {
+  const drilling = !!document.querySelector('#view .drill');
   const field = document.activeElement; if (field?.matches?.('input,textarea,select') && $('#view').contains(field)) field.blur();        // a field that saves when you leave it gets to save
   const main = $('#main'), again = tab === S.tab;
   if ($('#grid')) remembered[S.tab] = { q: S.q, group: S.group, status: S.status, scroll: main.scrollTop };
@@ -97,6 +102,7 @@ export function switchTab(tab, arg) {
   const done = (PAGES[tab] || renderBrowse)(arg);
   missed = null; Promise.resolve(done).catch(e => { if (connected()) throw e; missed = [tab, arg]; });
   main.scrollTop = again || PAGES[tab] ? 0 : keep.scroll || 0;
+  arrive($('#view'), { tab, arg, place: placeOf(tab, arg) }, done, drilling);
   return done;
 }
 addEventListener('resize', () => markTab(S.tab));
@@ -106,7 +112,7 @@ document.querySelectorAll('#tabs .evbody').forEach(b => following.observe(b));
 document.querySelectorAll('[data-logo]').forEach(x => { x.innerHTML = x.dataset.logo === 'mark' ? MARK : FIGURE; });
 $('#tabs').onclick = e => {
   const fold = e.target.closest('[data-toggle]'); if (fold) { if (e.detail) fold.blur(); return toggleEvent(fold.dataset.toggle, !openEvents().includes(fold.dataset.toggle)); }
-  const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) enter($('#view'), () => switchTab(b.dataset.tab, b.dataset.sub)); else switchTab(b.dataset.tab, b.dataset.sub); };
+  const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) turnTo(b); else switchTab(b.dataset.tab, b.dataset.sub); };
 $('#findall').onclick = () => openSearch();
 $('#help').onclick = e => { if (e.detail) e.currentTarget.blur(); showHelp(); };
 // window buttons exist only in the desktop shell
@@ -131,7 +137,7 @@ document.addEventListener('keydown', e => {
   }
   else if ((e.ctrlKey || e.metaKey) && /^[0-9]$/.test(e.key)) {
     e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden && !x.closest('.event:not(.open)'))[(+e.key || 10) - 1];
-    if (b && S.data) { if (!modal.hidden) closeModal(); enter($('#view'), () => switchTab(b.dataset.tab, b.dataset.sub)); }
+    if (b && S.data) { if (!modal.hidden) closeModal(false); turnTo(b); }
   }
   else if (e.key === 'Escape' && !e.defaultPrevented && !modal.hidden) closeModal();
   else if (e.key === '/' && !typing && modal.hidden) { e.preventDefault(); $('#q')?.focus(); }
@@ -144,6 +150,7 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
   await loadStore();
   document.documentElement.dataset.theme = store.getItem('theme') || 'dark'; applyColours(); applyIcons();
   initProfiles(() => S.data && switchTab('settings', 'profiles'));
+  document.documentElement.dataset.motion = store.getItem('motion') || ''; watchValues($('#view'));
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);
