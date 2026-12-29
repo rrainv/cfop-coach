@@ -77,7 +77,7 @@ def test_addresses(made_up):
 
 
 def test_the_parts_of_a_large_pack():
-    assert sets.pack_of({"set": "zbll-as"}) == "zbll" and sets.part_of({"set": "zbll-as"}) == "Antisune"
+    assert sets.pack_of({"set": "zbll-as"}) == "zbll" and sets.part_of({"set": "zbll-as"}) == "Anti-Sune"
     assert sets.part_of({"set": "coll", "group": "T"}) == "T"
 
 

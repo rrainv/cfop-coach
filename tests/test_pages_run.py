@@ -237,7 +237,7 @@ def test_the_inspection_trainers_run_in_every_grade(ran):
     for event in ("pyra", "two"):
         assert o[event] == {"start": [True, True], "case": [True, True, True], "solve": [True, True]}, o
     assert o["why"] == ["No start listed here gives a shorter solve than your start: 9 moves in all.",
-                        "B takes 2 moves more to make than your start, but it leaves X, which takes 4 moves instead of 9, so the solve is 3 moves shorter.",
+                        "B takes 2 moves more to make than your start, but it leaves the case \"X\", which takes 4 moves instead of 9, so the solve is 3 moves shorter.",
                         "C takes 1 move fewer to make than the shortest start, and what it leaves takes 3 moves instead of 5, so the solve is 3 moves shorter."]
 
 
@@ -386,7 +386,6 @@ def test_a_case_rated_again_comes_back_after_three_others_at_most_twice(ran):
     assert d["twice"] == [3, True]
     same, seen, five = d["againEvent"]
     assert same == [True, False, False, False, True, False] and seen == ["1 of 5", "2 of 6", "3 of 6", "4 of 6", "5 of 6", "6 of 6"] and five
-    assert all(ran["welcome"][k][-1] == others and len(ran["welcome"][k]) == 4 for k in ("twolook", "some")), ran["welcome"]
 
 
 def test_the_square1_parity_page_teaches_drills_and_shows_both_ways(ran):

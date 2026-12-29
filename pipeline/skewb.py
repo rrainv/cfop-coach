@@ -270,23 +270,24 @@ SIZE = 8748 * 360
 @lru_cache(None)
 def _tables() -> tuple[dict, dict, list, list]:
     """The numbers of all arrangements of the corners and of the centres, and where each turn takes them."""
-    def walk(start: tuple, read) -> tuple[dict, list]:
-        found, order, go = {read(start): 0}, [start], [[] for _ in TURNS]
+    def walk(start: tuple, turned) -> tuple[dict, list]:
+        found, order, go = {start: 0}, [start], [[] for _ in TURNS]
         for s in order:
-            for t, m in enumerate(TURNS):
-                new = play(m, s)
-                k = read(new)
-                if k not in found:
-                    found[k] = len(order)
+            for t in range(len(TURNS)):
+                new = turned(t, s)
+                if new not in found:
+                    found[new] = len(order)
                     order.append(new)
-                go[t].append(found[k])
+                go[t].append(found[new])
         return found, go
 
-    # only the corners, or only the centres, tell the positions apart: the rest is painted over
-    corner_only = tuple("-" if i % 5 == 2 else c for i, c in enumerate(_START))
-    centre_only = tuple(c if i % 5 == 2 else "-" for i, c in enumerate(_START))
-    corners, cgo = walk(corner_only, _corners_of)
-    centres, zgo = walk(centre_only, lambda s: s[2::5])
+    # what one turn does to a solved Skewb says which place each corner comes from and how much it twists on the way
+    twisted = [[p // 3 * 3 + (p + k) % 3 for p in range(24)] for k in range(3)]
+    after = [play(m) for m in TURNS]
+    corner = [[(p // 3, twisted[p % 3]) for p in _corners_of(s)] for s in after]
+    centre = [tuple(_START[2::5].index(c) for c in s[2::5]) for s in after]
+    corners, cgo = walk(_corners_of(_START), lambda t, s: tuple([k[s[p]] for p, k in corner[t]]))
+    centres, zgo = walk(_START[2::5], lambda t, s: tuple([s[i] for i in centre[t]]))
     return corners, centres, cgo, zgo
 
 

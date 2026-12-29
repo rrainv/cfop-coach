@@ -1,5 +1,5 @@
 // Drills, lost requests, 1LLL, Square-1 parity, settings and profiles, the trainers beside the Cross page, the home views. One part of the page run, see test_pages_run.py.
-import { El, S, app, btn, done, hooks, J, log, out, send, total, view, wait, web } from './page_base.mjs';
+import { El, S, app, btn, done, fakeMenu, hooks, J, log, out, send, total, view, wait, web } from './page_base.mjs';
 
 // every alg drill, from its last case to the Done page
 const { EVENT } = await import(web + 'progress.js');
@@ -117,10 +117,7 @@ view.onclick({ target: btn({ range: '15' }) }); await wait(500);
 view.onclick({ target: btn({ step: '1' }) }); await wait(300); out.timeGo = S.tab;
 // My events, the home view on Today, the print sheet and "you are here" without a time
 const my = await import(web + 'myevents.js'), home = await import(web + 'home.js');
-const menu = ['333', 'oh', 'two', 'bld', 'fourbld'].map(id => Object.assign(new El(), { dataset: { event: id } }));
-menu.forEach((g, i) => { g.querySelector('.evhead').textContent = ['3x3', 'One-handed', '2x2', 'Blindfolded', '4x4 blindfolded'][i]; });
-document.querySelectorAll = s => s === '#tabs .event' ? menu : [];
-document.querySelector('#tabs').querySelector = () => null;             // the stub has no menu to move about
+fakeMenu();
 const all = my.mine(), events = ['333', 'two', 'pairs'].map(event => ({ event, due: ['a'] }));
 out.fresh = [my.picked(), home.homeHtml(events, '').match(/<b>[^<]*<\/b>/g)];
 my.setMine(['two', 'bld', 'gone']); out.mine = [my.mine(), my.isMine('333'), home.homeHtml(events, '').match(/<b>[^<]*<\/b>/g), home.mineLeft({ type: 'timer', event: '3x3' }), home.mineLeft({ type: 'timer', event: '2x2' })];

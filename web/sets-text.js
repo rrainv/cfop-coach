@@ -70,7 +70,7 @@ export const PACKS = {
     idea: ['OLLCP is an OLL that also looks after where the corners end up. Where the edges go is left for the last step.',
       'There are 329 cases: up to six for each OLL, one for each way the corners can be out of order. An OLL that looks the same after a turn of the top has fewer. COLL is the same idea for the seven OLLs with the edges already yellow.',
       'You can learn a few at a time. Where you do not know the case, your usual OLL still works.',
-      'This set needs a look at the left side or the back as well, because for many cases the front, the right side and the top look the same as another case of the same OLL.'],
+      'The clue of each case uses only stickers you see on top, in front and on the right. Within one OLL no two cases have the same clue, so you can name the case without turning the cube.'],
     examples: [{ t: 'Sune as it comes', p: 'For this arrangement of the corners, plain Sune finishes them.', setup: "R U2 R' U' R U' R'", alg: "R U R' U R U2 R'", ends: 'corners' },
       { t: 'Only edges left', p: 'The same alg turns the top yellow and leaves every corner home. Three edges still have to move.', setup: "M2 U M U2 M' U M2 R U2 R' U' R U' R'", alg: "R U R' U R U2 R'", ends: 'corners' }],
     steps: ['Find your OLL case as usual and hold it the way the picture does.', 'Look at the corner stickers on the sides that are not yellow, the front first.',

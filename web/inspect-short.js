@@ -41,7 +41,7 @@ const EVENTS = {
 export function whyShorter(E, mine, best, yours = true) {
   const who = yours ? 'your start' : 'the shortest start';
   if (!best || mine.total <= best.total) return `No start listed here gives a shorter solve than ${who}: ${moves(mine.total)} in all.`;
-  const d = best.moves - mine.moves, what = best.case ? `it leaves ${best.name}, which takes ${moves(best.after)} instead of ${mine.after}` : `what it leaves takes ${moves(best.after)} instead of ${mine.after}`;
+  const d = best.moves - mine.moves, what = best.case ? `it leaves the case "${best.name}", which takes ${moves(best.after)} instead of ${mine.after}` : `what it leaves takes ${moves(best.after)} instead of ${mine.after}`;
   const length = d > 0 ? `takes ${moves(d)} more to make than ${who}, but ${what}` : d < 0 ? `takes ${moves(-d)} fewer to make than ${who}, and ${what}` : `is as long to make as ${who}, but ${what}`;
   return `${E.startName(best)} ${length}, so the solve is ${moves(mine.total - best.total)} shorter.`;
 }
@@ -50,7 +50,7 @@ export function whyShorter(E, mine, best, yours = true) {
 function rows(E, r, list) {
   return list.map(e => {
     const i = r.starts.indexOf(e), cases = [e, e.then].filter(x => x?.case);
-    return `<div class="algrow"><div class="ralg"><span class="alg">${esc(E.startName(e))}</span></div><span class="meta">${esc(E.where(e))}, ${moves(e.moves)}</span>${cases.map(x => `<button class="sm ghost" data-case="${x.case}">${esc(x.name)}</button>`).join('') || `<span class="meta">${esc(e.name)}</span>`}<span class="meta">then ${moves(e.after)}, <b>${e.total} in all</b>${e.total === r.best && e.known ? ', shortest' : ''}${e.known ? '' : ', not in your sets'}</span><button class="sm" data-see="${i}">Watch</button></div>`;
+    return `<div class="algrow"><div class="ralg"><span class="alg">${esc(E.startName(e))}</span></div><span class="meta">${esc(E.where(e))}, ${moves(e.moves)}</span><span class="scases">${cases.map(x => `<button class="sm ghost" data-case="${x.case}">${esc(x.name)}</button>`).join('') || `<span class="meta">${esc(e.name)}</span>`}</span><span class="meta">then ${moves(e.after)}, <b>${e.total} in all</b>${e.total === r.best && e.known ? ', shortest' : ''}${e.known ? '' : ', not in your sets'}</span><button class="sm" data-see="${i}">Watch</button></div>`;
   }).join('');
 }
 
@@ -68,7 +68,7 @@ export function renderInspect(host, event) {
   const seg = (what, list, on) => `<div class="seg wrapseg">${list.map(([v, l]) => `<button data-${what}="${v}" class="${v === on ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   async function next() {
     const n = ++turn; stop();
-    host.innerHTML = `${seg('grade', GRADES, grade)}${seg('method', E.methods, method)}${event === 'two' ? seg('mine', [['', 'All sets'], ['1', 'Sets you know']], mineOnly ? '1' : '') : ''}<div data-body><p class="muted">One moment</p></div>`;
+    host.innerHTML = `<div class="row askrow">${seg('grade', GRADES, grade)}${seg('method', E.methods, method)}${event === 'two' ? seg('mine', [['', 'All sets'], ['1', 'Sets you know']], mineOnly ? '1' : '') : ''}</div><div data-body><p class="muted">One moment</p></div>`;
     host.querySelectorAll('[data-grade]').forEach(b => { b.onclick = () => { grade = b.dataset.grade; keep(); next(); }; });
     host.querySelectorAll('[data-method]').forEach(b => { b.onclick = () => { method = b.dataset.method; keep(); next(); }; });
     host.querySelectorAll('[data-mine]').forEach(b => { b.onclick = () => { mineOnly = !!b.dataset.mine; keep(); next(); }; });
@@ -151,7 +151,7 @@ export function renderInspect(host, event) {
     el.innerHTML = `${answered === undefined ? '' : `<p><b>${answered ? 'Yes' : 'No'}, it is ${esc(mine.name)}.</b></p>`}
       ${mine ? `<p>${esc(E.startName(mine))}: ${moves(mine.moves)}, then ${moves(mine.after)}, <b>${mine.total} in all</b>. ${esc(E.after(mine))}</p>` : ''}
       ${shown ? `<p data-why>${esc(whyShorter(E, shown, best, !!mine))}</p><p class="row center"><button data-picture>Show it after ${mine ? 'your' : 'the shortest'} start</button></p><div class="bnet" data-net></div>` : ''}
-      <h3>Starts within one move of the shortest</h3><div data-rows></div><div data-cube></div><p class="row center"><button class="primary" data-next>Next scramble</button></p>`;
+      <h3>Starts within one move of the shortest</h3><div class="starts" data-rows></div><div data-cube></div><p class="row center"><button class="primary" data-next>Next scramble</button></p>`;
     const table = () => {
       const some = all ? r.starts : r.starts.slice(0, 10);
       el.querySelector('[data-rows]').innerHTML = rows(E, r, some) + (r.starts.length > some.length ? `<p class="row center"><button class="ghost" data-more>Show all ${r.starts.length}</button></p>` : '');

@@ -173,8 +173,8 @@ export const LESSONS = [
 // of the exercises; `cases` are ids of the packs CMLL and EO4a in More sets, taken from there with what you know of them.
 export const FIRST_LESSONS = ['what', 'hold', 'moves'];
 const TWO_LOOK = ['cmll-sune-1', 'cmll-antisune-1', 'cmll-cp-1', 'cmll-cp-2'];
-const CMLL_GROUPS = ['Sune', 'Antisune', 'H', 'Pi', 'U', 'T', 'L'];
-export const caseName = c => c.name.replace('Antisune', 'Anti-Sune');
+const CMLL_GROUPS = ['Sune', 'Anti-Sune', 'H', 'Pi', 'U', 'T', 'L'];
+export const caseName = c => c.name;
 /** `cases`: those of both packs, each { id, group }. Gives [{ id, name, about, lesson, practice, cases: ids }]. */
 export function planStages(cases) {
   const stage = (key, name, lesson, practice, about, ids = []) => ({ id: key, name, lesson, practice, about, cases: ids });
@@ -190,7 +190,7 @@ export function planStages(cases) {
     stage('l4', 'The last four edges', 'l4', 'l4', 'The third part. With it you can finish a solve.'),
     stage('choose', 'Choosing the first block', 'choose', 'fb', 'Look at more than one square before you start, and take the one that leaves an easy pair.'),
     stage('eo4a', 'Every shape of bad edges', 'eo-any', 'eo', 'All the ways the bad edges can lie (the EO4a set), so that you know the moves when you see them.', cases.filter(c => c.id.startsWith('eo4a-')).map(c => c.id)),
-    ...CMLL_GROUPS.map(g => { const n = g.replace('Antisune', 'Anti-Sune'); return stage(`cmll-${g}`, `Corners in one alg: ${n}`, 'cmll', '', `Cases of CMLL with the ${n} shape.${['Sune', 'Antisune'].includes(g) ? ' The sixth is in the two looks.' : ''}`, group(g)); }).filter(s => s.cases.length),
+    ...CMLL_GROUPS.map(g => { const n = g; return stage(`cmll-${g}`, `Corners in one alg: ${n}`, 'cmll', '', `Cases of CMLL with the ${n} shape.${['Sune', 'Anti-Sune'].includes(g) ? ' The sixth is in the two looks.' : ''}`, group(g)); }).filter(s => s.cases.length),
     stage('inspect', 'Inspection and wastes', 'inspect', 'fb', 'Plan more of the first block in the inspection, and look through the lesson on common wastes.'),
   ];
 }

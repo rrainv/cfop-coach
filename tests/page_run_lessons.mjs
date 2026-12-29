@@ -1,5 +1,5 @@
 // The Timer page, extra sets, the Roux plan, and a lesson of every event. One part of the page run, see test_pages_run.py.
-import { El, S, app, btn, done, hooks, J, log, out, send, total, view, wait, web } from './page_base.mjs';
+import { El, S, app, btn, done, fakeMenu, hooks, J, log, out, send, total, view, wait, web } from './page_base.mjs';
 const { placeOf } = await import(web + 'progress.js'), { store } = await import(web + 'store.js');
 const my = await import(web + 'myevents.js'), sd = await import(web + 'sets-data.js');
 
@@ -60,6 +60,7 @@ const my = await import(web + 'myevents.js'), sd = await import(web + 'sets-data
   T.needed = [more.neededText([14000, 15000, 16000, 15000], 15000), more.neededText([20000, 20000, 20000, 20000], 15000), more.neededText([1, 2, 3], 15000)];
 }
 
+fakeMenu();
 // angles that look the same are one angle
 const { sameAngles } = await import(web + 'angles.js'); out.same = {};
 for (const st of ['oll', 'pll']) for (const c of S.data.stages[st]) { const s = sameAngles(st, c); if (s !== '0123') out.same[c.id] = s; }

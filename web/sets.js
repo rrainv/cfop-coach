@@ -82,6 +82,9 @@ async function renderOverview() {
     <div class="tgrid">${packs.map(card).join('') || '<p>No sets are installed.</p>'}</div></div>`;
 }
 
+/** "Runway, " for the part "OLL 1": the name the OLL library uses. */
+const shapeName = part => { const oll = /^OLL (\d+)$/.exec(part), c = oll && S.data?.stages.oll.find(x => x.id === +oll[1]); return c?.name ? `${esc(c.name)}, ` : ''; };
+
 async function renderPack(pack, group) {
   const gen = S.gen; $('#view').innerHTML = `<div class="page">${head(esc(infoOf(pack).name))}</div>`;
   const { packs } = await api('/api/sets/packs'); if (gen !== S.gen) return;
@@ -89,7 +92,7 @@ async function renderPack(pack, group) {
   if (!group && p.count > BIG && p.parts.length > 1) {
     $('#view').innerHTML = `<div class="page">${head(esc(infoOf(pack).name), `${back()}<button data-go="">All sets</button><button data-go="lesson:${pack}">Lesson</button>`)}
       <p class="muted">${p.count} cases. Open one part at a time.</p>
-      ${p.parts.map(x => `<button class="lesson-row bare${x.pic ? ' shaped' : ''}" data-go="pack:${pack}:${esc(x.name)}">${x.pic ? picOf({ set: pack, pic: x.pic }, 56) : ''}<span class="t"><b>${esc(x.name)}</b><span class="muted">${x.count} cases${x.single === undefined ? '' : `, ${x.single} with a one-alg answer`}</span></span><span class="p muted">${x.known} of ${x.count} known</span></button>`).join('')}</div>`;
+      ${p.parts.map(x => `<button class="lesson-row bare${x.pic ? ' shaped' : ''}" data-go="pack:${pack}:${esc(x.name)}">${x.pic ? picOf({ set: pack, pic: x.pic }, 56) : ''}<span class="t"><b>${esc(x.name)}</b><span class="muted">${shapeName(x.name)}${x.count} cases${x.single === undefined ? '' : `, ${x.single} with a one-alg answer`}</span></span><span class="p muted">${x.known} of ${x.count} known</span></button>`).join('')}</div>`;
     return;
   }
   open(pack, group);

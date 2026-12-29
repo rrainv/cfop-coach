@@ -384,7 +384,9 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
         cases.append({"set": kind, "group": group(s), "setup": setups[n], "clue": "", "odds": [1, 27],
                       "net": cubes[n].net(), "view": cubes[n].view27(), "algs": rows})
 
-    cases.sort(key=lambda c: (list(SETS).index(c["set"]), GROUPS.index(c["group"]), cost(c["algs"][0]["alg"]), c["setup"]))
+    # two cases that turn equally well keep the order they had, because the number is the id a learner's progress is saved under
+    before = {c["setup"]: n for n, c in enumerate(json.loads(OUT.read_text("utf-8"))["cases"])} if OUT.exists() else {}
+    cases.sort(key=lambda c: (list(SETS).index(c["set"]), GROUPS.index(c["group"]), cost(c["algs"][0]["alg"]), before.get(c["setup"], len(before)), c["setup"]))
     number = dict.fromkeys(SETS, 0)
     out = []
     for c in cases:

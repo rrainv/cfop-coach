@@ -27,7 +27,7 @@ PAGE = {"S": "sune", "AS": "antisune", "H": "h", "Pi": "pi", "U": "u", "T": "t",
 LONGEST = 17
 TOTAL = 648                                                                  # ways the four corners can lie
 # the shapes of the corners, by the OLL case that shows each of them with the edges done
-SHAPES = (("sune", "Sune", 27), ("antisune", "Antisune", 26), ("h", "H", 21), ("pi", "Pi", 22), ("u", "U", 23), ("t", "T", 24), ("l", "L", 25))
+SHAPES = (("sune", "Sune", 27), ("antisune", "Anti-Sune", 26), ("h", "H", 21), ("pi", "Pi", 22), ("u", "U", 23), ("t", "T", 24), ("l", "L", 25))
 ORIENTED = ("cp", "Corners oriented")
 # a judgement of what a turn costs with two hands: a quarter turn, a half turn
 COST = {"R": (1, 1.4), "U": (1, 1.3), "r": (1.2, 1.7), "L": (1.4, 1.9), "D": (1.4, 2), "F": (1.5, 2.1), "M": (1.8, 2.2), "f": (2, 2.7),

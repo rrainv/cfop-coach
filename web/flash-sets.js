@@ -14,7 +14,7 @@ export const FLASH_SETS = {
   /** The packs, for the first choice, and the parts of the one that is open, for the second. */
   packs: () => list.map(p => [large(p) ? `${p.id}.0` : p.id, infoOf(p.id).name]),
   packOf: set => { const { p } = at(set); return p && (large(p) ? `${p.id}.0` : p.id); },
-  parts: set => { const { p } = at(set); return p && large(p) ? p.parts.map((x, i) => [`${p.id}.${i}`, `${x.name.replace('Antisune', 'Anti-Sune')} (${x.count})`]).filter((x, i) => p.parts[i].count > 1) : []; },
+  parts: set => { const { p } = at(set); return p && large(p) ? p.parts.map((x, i) => [`${p.id}.${i}`, `${x.name} (${x.count})`]).filter((x, i) => p.parts[i].count > 1) : []; },
   sets: () => list.flatMap(p => large(p) ? p.parts.map((x, i) => [`${p.id}.${i}`, `${infoOf(p.id).name}: ${x.name}`]) : [[p.id, infoOf(p.id).name]]),
   load: async set => {
     if (!list.length) list = (await api('/api/sets/packs')).packs;

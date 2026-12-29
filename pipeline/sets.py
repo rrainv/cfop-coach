@@ -73,7 +73,7 @@ def by_id() -> dict:
     return load()
 
 
-SHAPES = {"t": "T", "u": "U", "l": "L", "h": "H", "pi": "Pi", "s": "Sune", "as": "Antisune"}
+SHAPES = {"t": "T", "u": "U", "l": "L", "h": "H", "pi": "Pi", "s": "Sune", "as": "Anti-Sune"}
 
 
 def pack_of(c: dict) -> str:

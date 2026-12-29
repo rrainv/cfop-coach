@@ -1,6 +1,7 @@
 // Setting up, how the app starts, Today without the 3x3, the menu and the tour. One part of the page run, see test_pages_run.py.
-import { El, S, app, btn, done, hooks, J, log, out, send, total, view, wait, web } from './page_base.mjs';
+import { El, S, app, btn, done, fakeMenu, hooks, J, log, out, send, total, view, wait, web } from './page_base.mjs';
 
+fakeMenu();
 // setting up: every step can be drawn and passed, for each of the answers
 {
   const { renderWelcome } = await import(web + 'welcome.js'); out.welcome = {};

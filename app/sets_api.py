@@ -31,17 +31,18 @@ def packs():
         for c in cases:
             groups.setdefault(sets.part_of(c), []).append(c["id"])
         parts = [{"name": g, "count": len(ids), "known": sum(i in known for i in ids)} for g, ids in groups.items()]
-        if pid == "1lll":
-            _add_shapes(parts, groups)
+        if pid in ("1lll", "ollcp", "zbll"):
+            _add_shapes(parts, groups, pid)
         out.append({"id": pid, "count": len(cases), "known": sum(c["id"] in known for c in cases), "parts": parts})
     return {"packs": out}
 
 
-def _add_shapes(parts: list, groups: dict) -> None:
-    """For a part that is an OLL shape: how many of its cases have one alg, and the yellow of the shape."""
+def _add_shapes(parts: list, groups: dict, pack: str) -> None:
+    """For a part that is one shape of the top: the yellow of the shape, and for 1LLL how many of its cases have one alg."""
     for part in parts:
         ids = groups[part["name"]]
-        part["single"] = sum(sets.by_id()[i]["algs"][0]["from"] != "two" for i in ids)
+        if pack == "1lll":
+            part["single"] = sum(sets.by_id()[i]["algs"][0]["from"] != "two" for i in ids)
         part["pic"] = {k: "".join(x if x == "Y" else "X" for x in v) for k, v in sets.picture(ids[0]).items()}
 
 

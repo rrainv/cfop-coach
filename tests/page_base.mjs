@@ -12,4 +12,11 @@ export const out = new Proxy({}, { set(o, k, v) { console.log('AT', k, Math.roun
 export const send = (u, b, method = 'PUT') => fetch(u, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 export const total = async (e, s) => (await J(`/api/solve-list?event=${e}&session=${s}`)).total;
 export const done = () => { console.log('RESULT' + JSON.stringify(out)); process.exit(0); };
+/** A menu with five events. web/myevents.js reads it once, so call this before anything asks for the events. */
+export function fakeMenu() {
+  const menu = ['333', 'oh', 'two', 'bld', 'fourbld'].map(id => Object.assign(new El(), { dataset: { event: id } }));
+  menu.forEach((g, i) => { g.querySelector('.evhead').textContent = ['3x3', 'One-handed', '2x2', 'Blindfolded', '4x4 blindfolded'][i]; });
+  document.querySelectorAll = s => s === '#tabs .event' ? menu : [];
+  document.querySelector('#tabs').querySelector = () => null;             // the stub has no menu to move about
+}
 export { El, log, hooks, wait, web, btn };
