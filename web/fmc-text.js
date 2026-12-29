@@ -111,7 +111,7 @@ export const LESSONS = [
       { t: 'Domino reduction', p: 'It starts from the edges of the lesson on turning them all. White and yellow end up on top and bottom.', ...link(1), ends: 'DR' },
       { t: 'Down to half turns', p: 'The only quarter turns here are turns of the top.', ...link(2), ends: 'half turns' },
       { t: 'The finish', p: 'Seven half turns, and it is solved. L2 meets the L before it, so 24 moves written down are 23.', ...link(3), ends: 'solved' }] },
-  { id: 'triggers', level: 'Going further', title: 'Domino triggers', about: 'Count two numbers, and you know how far away the domino is.', practice: 'dr', text: [
+  { id: 'triggers', level: 'Going further', title: 'Domino triggers', about: 'Count two numbers, and you know how far away the domino is.', practice: 'see', text: [
     'With all edges good, two things still keep the cube from being a domino. Some corners show white or yellow at the side, and some of the four edges that belong in the middle layer are above or below it. Count both. Four corners and two edges is written 4c2e.',
     'A trigger is a short ending from such a state. The simplest is a single turn: R takes four corners and two middle edges at once. That is why 4c2e is what you look for. Eight corners and four edges can be two turns, R and L.',
     'The numbers alone do not tell you that it is a trigger. The pieces also have to lie in the right places. For 4c2e in one turn, all four corners on the right side show white or yellow in front or at the back, and one edge above and one below belong in the middle layer. Set up the state with U, D and half turns, which change neither number. Only quarter turns of R and L do.',
@@ -121,7 +121,7 @@ export const LESSONS = [
       { t: '4c1e in three', p: 'R leaves four corners and two edges, U2 brings them to where R can reach them all.', setup: "U R2 F2 D B2 U' L2 R' U2 R'", alg: 'R U2 R', ends: 'DR' },
       { t: '7c4e in three', p: 'Many wrong pieces, but only two quarter turns away. L takes one half of them and R the other.', setup: "U R2 F2 D B2 U' L2 R' U' L'", alg: 'L U R', ends: 'DR' }],
     tail: 'The library has every state that is at most four moves from a domino. Look yours up there when you know the numbers.' },
-  { id: 'corners', level: 'Going further', title: 'What the corners tell you', about: 'From the domino to half turns, and how to end.', practice: 'htr', text: [
+  { id: 'corners', level: 'Going further', title: 'What the corners tell you', about: 'From the domino to half turns, and how to end.', practice: 'groups', text: [
     'In a domino, think of the corners as two groups of four. One group is top right front, top left back, bottom left front and bottom right back. The other group is the rest. Half turns never take a corner from one group into the other. So count the corners that sit in a place of the wrong group. There are always 0, 2, 4, 6 or 8 of them.',
     'The edges on top and bottom have two groups as well: the ones in front and at the back, and the ones on the right and left. Half turns keep them apart too. A quarter turn of U or D is the only thing that changes these numbers. It moves four corners and four edges to the other group.',
     'So four wrong corners and four wrong edges on one layer are a single U or D away. Everything else is brought there first, by half turns that collect the wrong pieces on one layer.',
@@ -130,7 +130,8 @@ export const LESSONS = [
     cases: [
       { t: 'Four corners and four edges', p: 'The top layer is one quarter turn off. U is all it needs.', setup: "R2 F2 L2 B2 D2 F2 U'", alg: 'U', ends: 'half turns' },
       { t: 'Four corners and two edges', p: "U changes the numbers, R2 mixes the layers, and the second U does the rest.", setup: "R2 F2 L2 B2 D2 F2 U' R2 U'", alg: 'U R2 U', ends: 'half turns' },
-      { t: 'Two pairs of edges, six half turns', p: 'Six half turns around the middle layer. This end comes up often.', setup: 'R2 U2 L2 U2 R2 D2', alg: 'D2 R2 U2 L2 U2 R2', ends: 'solved' }] },
+      { t: 'Two pairs of edges, six half turns', p: 'Six half turns around the middle layer. This end comes up often.', setup: 'R2 U2 L2 U2 R2 D2', alg: 'D2 R2 U2 L2 U2 R2', ends: 'solved' }],
+    tail: 'When the counting is quick, take the exercise Half turns on the practice page. There you find the moves yourself.' },
   { id: 'example', level: 'Going further', title: 'A whole solution, line by line', about: 'Twenty-two moves with a change of sides, the way it stands in a draft.', text: [
     `The scramble is ${WHOLE}. The draft has four lines: ${LINES.join(', then ')}.`,
     'It starts on the inverse scramble, because four moves there turn all edges the right way. They stand in brackets. Then it changes to the normal side, and eight moves reach the domino.',

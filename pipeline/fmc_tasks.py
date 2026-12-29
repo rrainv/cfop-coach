@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import random
+from functools import lru_cache
 
 from . import fmc as f
 from . import fmc_library as lib
 from .cube import Cube
 
-KINDS = ("count", "block", "eo", "dr", "htr", "three", "insert", "write")
+KINDS = ("count", "block", "eo", "dr", "see", "groups", "htr", "three", "insert", "write")
+LOOKS = ("count", "see", "groups")                              # answered by looking; the page checks them itself
 
 
 def _walk(rng: random.Random, moves, n: int) -> list[str]:
@@ -31,6 +33,68 @@ def _far(kind: str, s) -> int:
     return f._htr_far()[lib._htr_key(s)]
 
 
+def _corner_sticker(j: int, turn: int) -> tuple:
+    """Where the white or yellow sticker of the corner at place j is, turned this way (0: on top or bottom)."""
+    p = f._CORNER[j]
+    axis = 1 if not turn else 0 if (turn == 1) == (p[0] * p[1] * p[2] > 0) else 2
+    return p, tuple(v if i == axis else 0 for i, v in enumerate(p))
+
+
+def domino_count(s) -> tuple[list, list]:
+    """The stickers that say what keeps a cube with good edges from being a domino: corners turned, middle edges outside the middle layer."""
+    return ([_corner_sticker(j, t) for j, t in enumerate(s[1]) if t], [lib.edge_sticker(f._EDGE[j]) for j in range(8) if s[2][j] >= 8])
+
+
+GROUP = {(x, y, z): x * y * z > 0 for x, y, z in f._CORNER}      # half turns keep the two groups of corners apart
+
+
+def wrong_groups(s) -> tuple[list, list]:
+    """In a domino: the stickers on top and bottom of the corners and edges that sit in a place of the other group."""
+    return ([_corner_sticker(j, 0) for j, c in enumerate(s[0]) if GROUP[f._CORNER[c]] != GROUP[f._CORNER[j]]],
+            [lib.edge_sticker(f._EDGE[j]) for j, x in enumerate(f._belt(s[2])) if x != j % 2])
+
+
+@lru_cache(maxsize=None)
+def _mixed() -> list[list[str]]:
+    """Ways from a solved cube to every kind of domino whose pieces are all in their own groups while half turns are still not enough.
+    A random domino is like that once in thousands, so they are not found by trying. Half turns before such a way keep it so."""
+    start = lib._htr_key(f._cubies([]))
+    ways, line = {start: []}, [start]
+    for key in line:
+        for m in f._DR_KEEP:
+            to = f._coset(f._corners_after(key[0], m)), tuple(key[1][i] for i in f._ONE[m][2][:8])
+            if to not in ways:
+                ways[to] = [*ways[key], m]
+                line.append(to)
+    return [w for key, w in ways.items() if w and key[1] == start[1] and not any(wrong_groups(f._cubies(w)))]
+
+
+def _look(kind: str, rng: random.Random, tables: bool) -> dict:
+    """A cube to look at. Close to the goal nearly every cube has the same numbers, 4c2e before a domino, so the number of corners
+    is chosen first, and a domino with wrong groups is a random one."""
+    seeing = kind == "see"
+    want = rng.choice((2, 3, 4, 5, 6, 7, 8)) if seeing else rng.choice(("done", "mixed", "any", "any", "any"))
+    while True:
+        if want == "mixed":
+            moves = f.cancel([*_walk(rng, f._HALF, 10), *rng.choice(_mixed())])
+        else:
+            moves = _walk(rng, f._EO_KEEP if seeing else f._HALF if want == "done" else f._DR_KEEP, 18)
+            if seeing:                                           # a random one is seven or eight turns away
+                way = f.drs(f._cubies(moves), 0, 1)[0]
+                moves = f.cancel([*moves, *way[:max(0, len(way) - rng.randint(1, 6))]])
+        s = f._cubies(moves)
+        corners, edges = (domino_count if seeing else wrong_groups)(s)
+        if seeing and len(corners) != want or want == "any" and not corners and not edges:
+            continue
+        best = [" ".join(a) for a in lib.ways("dr" if seeing else "htr", s)[:3] if a]
+        right = {"corners": len(corners), "edges": len(edges)}
+        options = {"corners": list(range(0, 9, 1 if seeing else 2)), "edges": list(range(0, 5 if seeing else 9, 1 if seeing else 2))}
+        if not seeing:
+            right["enough"], options["enough"] = "no" if best else "yes", ["yes", "no"]
+        return {"kind": kind, "scramble": _hide(moves, tables), "right": right, "options": options, "marks": [lib.cell(x) for x in (*corners, *edges)],
+                "best": [{"alg": a, "moves": len(a.split())} for a in best]}
+
+
 def make(kind: str, rng: random.Random, tables: bool = False) -> dict:
     """{kind, scramble} and what else the exercise shows."""
     if kind in ("count", "block", "eo"):
@@ -40,6 +104,8 @@ def make(kind: str, rng: random.Random, tables: bool = False) -> dict:
             s = f._cubies(moves)
             out.update(bad=[lib.place(p) for p, x in zip(f._EDGE, s[3]) if x], cells={lib.place(p): lib.cell(lib.edge_sticker(p)) for p in f._EDGE})
         return out
+    if kind in ("see", "groups"):
+        return _look(kind, rng, tables)
     if kind in ("dr", "htr"):
         allowed = f._EO_KEEP if kind == "dr" else f._DR_KEEP
         while True:

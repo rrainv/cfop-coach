@@ -270,7 +270,7 @@ def test_the_numbers_in_the_newer_lessons(text):
     for plain, turned in (("B U B'", "y R U R'"), ("L F L'", "Rw U Rw'")):
         assert f.cancel(f.plain(f.read(turned))) == plain.split()
     assert f.plain(f.read("Rw U")) == f.plain(f.read("L x U"))
-    tasks = {None, "write", "block", "eo", "dr", "htr", "three", "insert", "count"}
+    tasks = {None, "write", "block", "eo", "dr", "htr", "three", "insert", "count", "see", "groups"}
     assert {x.get("practice") for x in text["LESSONS"]} <= tasks
 
 

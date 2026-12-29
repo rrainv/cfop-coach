@@ -5,6 +5,7 @@ import { switchTab } from './app.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
 import { movesOf, mono } from './fmc-show.js';
+import { look, wayRows } from './fmc-look.js';
 import { openFmc } from './fmc-lib.js';
 import { FM, SETS, setName, fmcState, activeFor, isDue, setupOf, marksOf, paintOf } from './fmc-data.js';
 
@@ -14,6 +15,8 @@ export const TASKS = {
   block: ['A block', 'Build any 2x2x2 block. Every corner counts.'],
   eo: ['Edges right', 'Turn all edges the right way. You may choose which two sides: front and back, right and left, or top and bottom.'],
   dr: ['Domino', 'All edges are good for front and back. Reach a domino with white and yellow on top and bottom. F and B only as half turns, and a few moves are enough.'],
+  see: ['Domino count', 'All edges are good for front and back. Count what still keeps this from being a domino, without turning anything.'],
+  groups: ['Half-turn check', 'This is a domino. A piece belongs to the group of the place where it is solved. Corners: top right front, top left back, bottom left front and bottom right back are one group, the other four the second. Edges on top and bottom: front and back are one group, right and left the other. Count the pieces that sit in a place of the wrong group.'],
   htr: ['Half turns', 'This is a domino. Make it solvable with half turns alone. U and D turn freely, the other sides only by half turns.'],
   three: ['Three corners', 'Three corners are left: 1 has to go to 2, 2 to 3, and 3 to 1. Solve them.'],
   insert: ['An insertion', 'After the skeleton three corners are left. Insert a commutator where turns cancel, and write the whole solution.'],
@@ -70,7 +73,7 @@ function tasks(host) {
     try { t = await api(`/api/fmc/task?kind=${kind}`); net = await api(`/api/tools/draw?top=W&scramble=${encodeURIComponent(`${t.scramble} ${t.skeleton || ''}`.trim())}`); }
     catch (e) { if (mine === n && gen === S.gen) host.querySelector('[data-body]').innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; return; }
     if (mine !== n || gen !== S.gen) return;
-    (kind === 'count' ? count : find)(host.querySelector('[data-body]'), t, net, next);
+    (kind === 'count' ? count : t.right ? look : find)(host.querySelector('[data-body]'), t, net, next, TASKS[kind][1]);
   };
   next();
 }
@@ -99,12 +102,11 @@ function find(el, t, net, next) {
     <div data-say aria-live="polite"></div><p class="row center"><button data-show>Show ${k === 'write' ? 'the answer' : 'short ways'}</button><button data-next>Next</button></p>`;
   const cube = (alg = '') => mountPlayer(el.querySelector('[data-cube]'), { setup: alg ? `z2 ${t.scramble}` : start, alg, bare: !alg, size: 180 });
   cube(); const input = el.querySelector('input'), say = el.querySelector('[data-say]'); input.focus({ preventScroll: true });
-  const list = best => best.map(b => `<div class="algrow"><div class="ralg"><span class="alg">${esc(b.alg)}</span><div class="muted same">${movesOf(b.moves)}</div></div><button class="sm" type="button" data-play="${esc(b.alg)}">Watch</button></div>`).join('');
   const send = async text => {
     try { const r = await post('/api/fmc/task', { ...t, text }); if (gen !== S.gen || !el.isConnected) return; const short = r.best?.length ? Math.min(...r.best.map(b => b.moves)) : null;
-      say.innerHTML = !text ? r.best.length ? list(r.best) : '<p class="muted">It is there already.</p>' : !r.ok ? `<p>${esc(r.why)}</p>`
+      say.innerHTML = !text ? r.best.length ? wayRows(r.best) : '<p class="muted">It is there already.</p>' : !r.ok ? `<p>${esc(r.why)}</p>`
         : `<p><b>${movesOf(r.moves)}. That works.</b> ${k === 'write' || short === null ? '' : r.moves <= short ? 'The app found nothing shorter.' : `The app found a way with ${short}.`}</p>${k === 'write' ? '' : `<button type="button" class="sm" data-list>Show short ways</button>`}`;
-      say.querySelector('[data-list]')?.addEventListener('click', () => { say.insertAdjacentHTML('beforeend', list(r.best)); say.querySelector('[data-list]').remove(); });
+      say.querySelector('[data-list]')?.addEventListener('click', () => { say.insertAdjacentHTML('beforeend', wayRows(r.best)); say.querySelector('[data-list]').remove(); });
       if (r.ok && text) { el.querySelector('[data-next]').classList.add('primary'); el.querySelector('form button').classList.remove('primary'); }
     } catch (e) { say.innerHTML = `<p>${esc(e.message)}</p>`; }
   };

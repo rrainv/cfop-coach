@@ -124,11 +124,13 @@ def test_over_the_api():
 @pytest.mark.parametrize("kind", tasks.KINDS)
 def test_exercises_can_be_solved_and_the_best_way_is_accepted(kind):
     rng = random.Random(7)
-    for _ in range(4):
+    for _ in range(1 if kind in ("see", "groups") else 4):
         t = tasks.make(kind, rng)
         if kind == "count":
             assert len(t["bad"]) == f.describe(t["scramble"].split())["eo"]["FB"] and len(t["cells"]) == 12
             continue
+        if kind in tasks.LOOKS:
+            continue                                                  # see test_what_there_is_to_see
         shown = tasks.check(kind, t["scramble"], "", t)
         assert shown["best"] and not shown["ok"] and shown["moves"] is None
         for b in shown["best"]:
@@ -137,6 +139,51 @@ def test_exercises_can_be_solved_and_the_best_way_is_accepted(kind):
         bad = tasks.check(kind, t["scramble"], "U U'", t)
         assert not bad["ok"] and bad["why"] and bad["best"] is None
         assert "not a move" in tasks.check(kind, t["scramble"], "Q", t)["why"]
+
+
+@pytest.mark.parametrize("kind,goal", [("see", "dr"), ("groups", "htr")])
+def test_what_there_is_to_see(kind, goal, monkeypatch):
+    """The numbers are counted here once more, from the colours of the cube alone."""
+    monkeypatch.setattr(tasks, "_hide", lambda moves, tables: " ".join(moves))        # another scramble for the same cube takes seconds
+    rng, seen = random.Random(5), set()
+    for _ in range(30 if kind == "groups" else 16):
+        t = tasks.make(kind, rng)
+        moves, right = t["scramble"].split(), t["right"]
+        at = {(p, n): c for p, n, c in Cube.solved().apply(moves).stickers}
+        home = {(p, n): c for p, n, c in Cube.solved().stickers}
+        top, bottom = home[(0, 1, 0), (0, 1, 0)], home[(0, -1, 0), (0, -1, 0)]
+        colours = lambda p: {n: c for (q, n), c in at.items() if q == p}
+        corners = [p for p, n in at if sum(map(abs, p)) == 3 and n[1]]
+        edges = [p for p, n in at if sum(map(abs, p)) == 2 and p[1] and n[1]]
+        belongs = {frozenset(c for (q, _), c in home.items() if q == p): p for p, _ in home}
+        whence = lambda p: belongs[frozenset(colours(p).values())]
+        state = f.describe(moves)
+        if kind == "see":
+            assert state["eo"]["FB"] == 0 and not state["dr"]
+            assert right["corners"] == sum(colours(p)[0, p[1], 0] not in (top, bottom) for p in corners)
+            assert right["edges"] == sum(not {top, bottom} & set(colours(p).values()) for p in edges)
+        else:
+            assert state["dr"] and (right["enough"] == "yes") == state["htr"] == (not t["best"])
+            odd = lambda p: p[0] * p[1] * p[2] > 0
+            assert right["corners"] == sum(odd(whence(p)) != odd(p) for p in corners)
+            assert right["edges"] == sum((whence(p)[0] == 0) != (p[0] == 0) for p in edges)
+            seen.add((right["corners"] + right["edges"] > 0, right["enough"]))
+        assert len(set(t["marks"])) == len(t["marks"]) == right["corners"] + right["edges"]
+        assert all(right[k] in t["options"][k] for k in right)
+        for b in t["best"]:
+            assert f.describe([*moves, *b["alg"].split()])[goal] and len(b["alg"].split()) == b["moves"]
+    if kind == "groups":
+        assert seen == {(True, "no"), (False, "no"), (False, "yes")}                       # also the one that looks done and is not
+
+
+def test_the_answers_to_the_looks_are_spread(monkeypatch):
+    monkeypatch.setattr(tasks, "_hide", lambda moves, tables: "")
+    rng = random.Random(9)
+    for kind, n in (("see", 120), ("groups", 60)):
+        got = [tasks.make(kind, rng)["right"] for _ in range(n)]
+        most = Counter((x["corners"], x["edges"]) for x in got if x["corners"] + x["edges"]).most_common(1)[0][1]
+        assert most <= .3 * n
+        assert {x["corners"] for x in got} >= ({2, 3, 4, 5, 6, 7, 8} if kind == "see" else {0, 2, 4, 6})
 
 
 def test_exercises_say_what_they_need():
@@ -159,6 +206,8 @@ def test_exercises_over_the_api():
     t = c.get("/api/fmc/task", params={"kind": "insert"}).json()
     r = c.post("/api/fmc/task", json={**t, "text": ""}).json()
     assert c.post("/api/fmc/task", json={**t, "text": r["best"][0]["alg"]}).json()["ok"]
+    look = c.get("/api/fmc/task", params={"kind": "see"}).json()
+    assert set(look["right"]) == {"corners", "edges"} and c.post("/api/fmc/task", json={**look, "text": ""}).status_code == 422
     assert c.get("/api/fmc/task", params={"kind": "x"}).status_code == 422
     assert c.post("/api/fmc/task", json={"kind": "eo", "scramble": "hello", "text": ""}).status_code == 422
     assert c.post("/api/fmc/task", json={"kind": "insert", "scramble": "R U F", "skeleton": "Q", "text": ""}).status_code == 422

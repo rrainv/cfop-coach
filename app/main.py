@@ -2590,7 +2590,7 @@ def fmc_task(kind: str):
 @app.post("/api/fmc/task")
 def fmc_task_check(body: dict = Body(...)):
     """Checks what you found. Without an answer it shows the best ways."""
-    if body.get("kind") not in fmc_tasks.KINDS or body["kind"] == "count":
+    if body.get("kind") not in fmc_tasks.KINDS or body["kind"] in fmc_tasks.LOOKS:
         raise HTTPException(422, "unknown exercise")
     extra = {k: _fmc_text(body, k, 2000) for k in ("skeleton", "answer")}
     try:
