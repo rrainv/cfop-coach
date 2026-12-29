@@ -67,3 +67,80 @@ def test_f2l_text_names_the_places_you_see_in_every_slot():
             if at[1] == 1:
                 assert f"Edge: {place(at)} of the top layer, {word[pieces[at][(0, 1, 0)]]} on top" in text["spot"], (c["id"], slot, text)
             assert f"empty slot at the {home.replace('-', ' ')}" in text["hold"]
+
+
+# ------------------------------------------------------------------ the words against the pictures
+def test_oll_hold_says_what_the_picture_shows():
+    from pipeline.recognition import SAID, look
+    for c in S["oll"]:
+        for a in c["algs"]:
+            front, right = (SAID[x] for x in look(a["exec_mask"]))
+            hold = a["recog"]["hold"]
+            if hold.startswith("Turn"):
+                want = f"both sides show {front}." if front == right else f"the front shows {front} and the right shows {right}."
+            else:
+                want = f"Both sides: {front}." if front == right else f"Front: {front}. Right: {right}."
+            assert hold.endswith(want), (c["id"], a["alg"], hold)
+
+
+def test_pll_side_words_and_extra_facts_match_the_stickers():
+    from pipeline.recognition import OPPOSITE, pll_view
+
+    def said(s):
+        if s[0] == s[1] == s[2]:
+            return "a full bar"
+        if s[0] == s[2]:
+            return f"headlights around {'the opposite' if (s[0], s[1]) in OPPOSITE else 'a neighbouring'} colour"
+        if s[0] == s[1] or s[1] == s[2]:
+            return f"a block on the {'left' if s[0] == s[1] else 'right'} half"
+        assert len(set(s)) == 3
+        return "three different colours"
+
+    for c in S["pll"]:
+        for p in c["recog"]["land"]:
+            v = pll_view(c, p["r"][0])
+            assert [p["front"], p["right"]] == [said(v[:3]), said(v[3:])], (c["id"], p)
+            if "taking turns" in p["also"]:
+                assert v[1] == v[3] != v[2] == v[4], (c["id"], v)
+
+
+def test_f2l_top_colour_hint_is_true():
+    from pipeline.cube import Cube
+    seen = 0
+    for c in S["f2l"]:
+        r = c["slots"]["FR"]["recog"]
+        if "top colours" not in r["apart"]:
+            continue
+        up = {p: col for p, n, col in Cube.solved().apply(c["slots"]["FR"]["setup"]).stickers if n == (0, 1, 0) and p[1] == 1}
+        pieces = {}
+        for p, n, col in Cube.solved().apply(c["slots"]["FR"]["setup"]).stickers:
+            pieces.setdefault(p, set()).add(col)
+        corner = next(p for p, f in pieces.items() if f == {"G", "O", "W"})
+        edge = next(p for p, f in pieces.items() if f == {"G", "O"})
+        assert ("top colours match" in r["apart"]) == (up[corner] == up[edge]), (c["id"], r)
+        seen += 1
+    assert seen >= 8
+
+
+def test_clues_in_a_group_differ():
+    from pipeline.wording import SHAPES
+    oll = {int(c["id"]): c["algs"][0]["recog"] for c in S["oll"]}
+    for s in SHAPES:
+        assert len({oll[i]["hold"] for i in s["ids"]}) == len(s["ids"]), s["name"]
+    lands = {}
+    for c in S["pll"]:                                  # one case may look alike from two turns, two cases never
+        for p in c["recog"]["land"]:
+            assert lands.setdefault((p["front"], p["right"], p["also"]), c["id"]) == c["id"], (c["id"], p)
+
+
+def test_clues_are_short_and_have_no_dashes():
+    recogs = [a["recog"] for c in S["oll"] for a in c["algs"]] + [c["recog"] for c in S["pll"]] + [s["recog"] for c in S["f2l"] for s in c["slots"].values()]
+    for r in recogs:
+        assert len(r["hold"]) <= 170, r["hold"]
+        for p in r.get("land", []):
+            assert len(p.get("also", "")) <= 140, p["also"]
+        for k in ("spot", "apart", "rule", "hold"):
+            if k in r:
+                assert not set("\u2013\u2014") & set(r[k]), r[k]
+    for r in (s["recog"] for c in S["f2l"] for s in c["slots"].values()):
+        assert len(r["spot"]) <= 110 and len(r["apart"]) <= 90, r

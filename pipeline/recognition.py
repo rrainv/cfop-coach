@@ -62,7 +62,7 @@ def pll_corner(view: str, bl: str) -> dict:
 _SEEN = {"111": "bar", "101": "headlights", "110": "block left", "011": "block right", "010": "middle",
          "100": "tile left", "001": "tile right", "000": "clean"}
 SAID = {"bar": "a full bar", "headlights": "headlights", "block left": "a block on the left half", "block right": "a block on the right half",
-        "middle": "a middle tile", "tile left": "a tile at the left end", "tile right": "a tile at the right end", "clean": "nothing"}
+        "middle": "a middle tile", "tile left": "a tile at the left end", "tile right": "a tile at the right end", "clean": "a clean side"}
 _SHORT = {"block left": "a block", "block right": "a block", "tile left": "a corner tile", "tile right": "a corner tile", "clean": "a clean side"}
 
 
@@ -128,10 +128,11 @@ def oll_text(case_id, mask: str, all_masks: dict) -> dict:
         m = rotate_mask(mask, r)
         land.setdefault(m, {"r": [], "front": SAID[look(m)[0]], "right": SAID[look(m)[1]]})["r"].append(r)
     mark, (front, right) = _landmark(mask[:9]), look(mask)
-    seen = f"both sides show {SAID[front]}." if front == right else f"the front shows {SAID[front]} and the right shows {SAID[right]}."
+    seen = f"Both sides: {SAID[front]}." if front == right else f"Front: {SAID[front]}. Right: {SAID[right]}."
+    turn = f"both sides show {SAID[front]}." if front == right else f"the front shows {SAID[front]} and the right shows {SAID[right]}."
     return {"shape": shape["name"], "spot": shape["look"], "rule": shape["rule"], "apart": " ".join(lines), "held": held,
             "twins": [str(i) for i in shape["ids"] if str(i) != str(case_id)],
-            "hold": f"Start with {mark}. There {seen}" if mark else f"Turn the top until {seen}", "land": list(land.values())}
+            "hold": f"Start with {mark}. {seen}" if mark else f"Turn the top until {turn}", "land": list(land.values())}
 
 
 # ------------------------------------------------------------------ PLL
@@ -149,7 +150,7 @@ def pll_side(s: str) -> str:
 
 
 _PLL_SAID = {"bar": "a full bar", "headlights, opposite": "headlights around the opposite colour", "headlights, neighbour": "headlights around a neighbouring colour",
-             "block left": "a block on the left half", "block right": "a block on the right half", "nothing": "nothing matching"}
+             "block left": "a block on the left half", "block right": "a block on the right half", "nothing": "three different colours"}
 
 
 def pll_view(case: dict, r: int) -> str:
@@ -159,15 +160,16 @@ def pll_view(case: dict, r: int) -> str:
 
 
 # What else can settle two sides, easiest first. Places: 0 1 2 are the front from left to right, 3 4 5 the right side.
-_FACTS = [("n", 3, "only three colours in view"), ("n", 4, "all four colours in view"),
-          ("same", 0, 5, "the two outer corners match"), ("opposite", 0, 5, "the two outer corners are opposite colours"),
-          ("same", 1, 4, "the two middles match"), ("opposite", 1, 4, "the two middles are opposite colours"),
-          ("same", 1, 5, "the front middle matches the far corner on the right"), ("same", 0, 4, "the right middle matches the far corner in front"),
-          ("same", 1, 3, "the front middle matches the near corner on the right"), ("same", 2, 4, "the right middle matches the near corner in front"),
-          ("opposite", 1, 5, "the front middle is the opposite colour of the far corner on the right"),
-          ("opposite", 0, 4, "the right middle is the opposite colour of the far corner in front"),
-          ("opposite", 1, 3, "the front middle is the opposite colour of the near corner on the right"),
-          ("opposite", 2, 4, "the right middle is the opposite colour of the near corner in front"),
+_FACTS = [("checker", 1, 2, "two colours taking turns across the near corner"),
+          ("n", 3, "only three colours in view"), ("n", 4, "all four colours in view"),
+          ("same", 0, 5, "the two outer corners match"), ("opposite", 0, 5, "the outer corners are opposite colours"),
+          ("same", 1, 4, "the two middles match"), ("opposite", 1, 4, "the middles are opposite colours"),
+          ("same", 1, 5, "the front middle matches the far right corner"), ("same", 0, 4, "the right middle matches the far front corner"),
+          ("same", 1, 3, "the front middle matches the near right corner"), ("same", 2, 4, "the right middle matches the near front corner"),
+          ("opposite", 1, 5, "the front middle and the far right corner are opposite colours"),
+          ("opposite", 0, 4, "the right middle and the far front corner are opposite colours"),
+          ("opposite", 1, 3, "the front middle and the near right corner are opposite colours"),
+          ("opposite", 2, 4, "the right middle and the near front corner are opposite colours"),
           ("opposite", 0, 2, "the front corners are opposite colours"), ("opposite", 3, 5, "the right corners are opposite colours")]
 
 
@@ -176,6 +178,8 @@ def fact_holds(i: int, v: str) -> bool:
     if kind == "n":
         return len(set(v)) == rest[0]
     a, b = v[rest[0]], v[rest[1]]
+    if kind == "checker":                            # two colours taking turns: front middle and corner, then right corner and middle
+        return a != b and v[3] == a and v[4] == b
     return a == b if kind == "same" else (a, b) in OPPOSITE
 
 
@@ -244,18 +248,22 @@ def f2l_text(view: str, bl: str, colours: tuple[str, str] = ("green", "orange"))
         edge = f"Edge: in the slot, {'the right way round' if view[14] == 'G' else 'flipped'}"
     else:
         edge = f"Edge: {side[edge_at]} of the top layer, {name_of[edge_up]} on top"
-    apart = "The pieces are apart, so first set up the pair."
+    apart = "Pieces apart: set up the pair first."
     if not in_slot_corner and not in_slot_edge:
         touching = {"front-right": ("front", "right"), "back-right": ("back", "right"), "back-left": ("back", "left"), "front-left": ("front", "left")}
         if edge_at in touching[corner_at]:
             get_face = {f: get(s, i) for s, i, f in _CORNERS[corner_at]}
             side_colour = get(*_EDGES[edge_at][1])
             match = get_face["up"] == edge_up and get_face[edge_at] == side_colour
-            apart = ("They touch and both colours line up: an already connected pair." if match
-                     else "They touch but the colours do not line up, so split them first.")
+            apart = ("They touch and both colours line up: a connected pair." if match
+                     else "They touch but the colours clash: split them first.")
+        elif corner_white != "up":                   # the sticker to compare: what each piece has on top
+            top = next(get(s, i) for s, i, f in _CORNERS[corner_at] if f == "up")
+            apart = f"Pieces apart, top colours {'match' if top == edge_up else 'differ'}: set up the pair first."
     elif in_slot_corner and in_slot_edge:
-        apart = "Both pieces are in the slot, so take the pair out before inserting it."
+        apart = "Both pieces are in the slot: take the pair out, then insert it."
     else:
-        apart = f"Only the {'corner' if in_slot_corner else 'edge'} is in the slot: bring it up to meet its partner."
+        apart = ("Only the corner is in the slot: take it out to meet the edge." if in_slot_corner
+                 else "Only the edge is in the slot: lift it out to meet the corner.")
     return {"spot": f"{corner}. {edge}.", "apart": apart,
             "hold": f"Keep the empty slot at the {corner_name('front-right').replace('-', ' ')}, turn the top to match the diagram, then start the alg."}

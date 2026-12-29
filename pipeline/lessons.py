@@ -7,13 +7,13 @@ from .scrambles import dataset
 
 LESSONS = [
     {"id": "basic", "title": "The four inserts", "cases": range(1, 5),
-     "idea": "Everything else in F2L ends in one of these. The slot is opened, the pair goes over it, the slot closes.",
+     "idea": "Almost everything else in F2L ends in one of these. The slot is opened, the pair goes over it, the slot closes.",
      "look": "Corner above its slot with white on a side, and the edge placed so three or four moves finish it."},
     {"id": "side-apart", "title": "White on a side, pieces apart", "cases": range(5, 11),
      "idea": "First bring the two pieces together in the top layer, then use an insert you already know.",
      "look": "White faces sideways and the edge is not next to the corner."},
     {"id": "side-touching", "title": "White on a side, pieces touching", "cases": range(11, 17),
-     "idea": "They touch but do not match yet. Separate them, then join them the right way round.",
+     "idea": "They touch but the colours clash. Split them, then join them the right way round.",
      "look": "White faces sideways and the edge sits right next to the corner."},
     {"id": "white-up", "title": "White facing up", "cases": range(17, 25),
      "idea": "White on top cannot be inserted directly. The first moves turn the corner so white faces a side.",

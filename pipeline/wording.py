@@ -2,8 +2,8 @@
 You hold the cube with the top, the front and the right in view, so nothing here asks for the back or the left.
 A block is two stickers side by side. A lopsided side shows a block or a single corner tile."""
 
-_LEAN = ("Look at the blocks and corner tiles, and ignore middle tiles. If they sit on the right half of their side, they lean right. "
-         "Leaning right it is OLL {}. Leaning left it is OLL {}.")
+_LEAN = ("A block or corner tile on the right half of its side leans right. "
+         "Leaning right it is OLL {}. Leaning left it is OLL {}. Skip middle tiles.")
 
 
 def _s(ids, name, look, rule=""):
@@ -97,11 +97,11 @@ PLLS = {
             "A U perm can look like this too. On Z the two middles either both match the headlights on the other side, or neither does. If exactly one matches, it is a U perm."),
     "Aa": _p("Three corners go round. One side has headlights, and two blocks meet at a corner.", "Headlights in front with a block at the far end of the right side.",
              "On Ab the block is on the other side of the headlights. Ga looks close, but there you see four colours, and on Aa only three."),
-    "Ab": _p("Three corners go round. One side has headlights, and two blocks meet at a corner.", "Headlights on the right with a block at the far end of the front.",
+    "Ab": _p("Three corners go round. One side has headlights, and two blocks meet at a corner.", "A block at the far end of the front, and headlights on the right.",
              "On Aa the block is on the other side of the headlights. Gc looks close, but there you see four colours, and on Ab only three."),
-    "E": _p("Two pairs of corners swap.", "Nothing matches on any side: no headlights, no block and no bar, whichever way you turn it.",
-            "Several other cases can land with two sides where nothing matches. The pictures below say which stickers to compare then."),
-    "F": _p("One full bar, and nothing matches anywhere else.", "A full bar, and nothing matching on the side next to it.",
+    "E": _p("Two pairs of corners swap.", "Every side shows three different colours, whichever way you turn it.",
+            "Other cases can show three different colours on both sides too. The pictures below say which stickers to compare then."),
+    "F": _p("One full bar. Every other side shows three different colours.", "A full bar next to a side with three different colours.",
             "The J perms have a bar too, but always with a block next to it."),
     "Ja": _p("One full bar, and a block on every other side. All blocks sit on the left half.", "A full bar next to a block, or two blocks that both sit left with only three colours in view.",
              "On Jb the blocks sit on the right half. Two blocks on the left half with four colours in view are Nb."),
@@ -122,7 +122,7 @@ PLLS = {
     "Y": _p("Two corners across from each other swap. Two blocks sit as far apart as they can.", "A block at the far left of the front and a block at the far right of the right side.",
             "On the V perm the two blocks meet at the corner between them."),
     "Ga": _p("Headlights with a neighbouring colour inside. The block is on the next side to the right, at its far end.", "Block on the right half, neighbouring colour between the headlights.", _G),
-    "Gb": _p("Headlights with the opposite colour inside. The block is on the side across from them.", "Block on the right half, opposite colour between the headlights. You never see both at once.", _G),
+    "Gb": _p("Headlights with the opposite colour inside. The block is on the side across from them.", "Block on the right half, opposite colour between the headlights. They never show together.", _G),
     "Gc": _p("Headlights with a neighbouring colour inside. The block is on the next side to the left, at its far end.", "Block on the left half, neighbouring colour between the headlights.", _G),
-    "Gd": _p("Headlights with the opposite colour inside. The block is on the side across from them.", "Block on the left half, opposite colour between the headlights. You never see both at once.", _G),
+    "Gd": _p("Headlights with the opposite colour inside. The block is on the side across from them.", "Block on the left half, opposite colour between the headlights. They never show together.", _G),
 }
