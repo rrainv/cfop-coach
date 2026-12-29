@@ -33,14 +33,26 @@ def test_a_round_has_the_slowest_some_new_and_some_old():
 
 def test_what_comes_once_more():
     tries = [{"id": "a", "ok": True, "ms": 5000}, {"id": "b", "ok": False, "ms": 100}, {"id": "c", "ok": True, "ms": 900}, {"id": "d", "ok": True, "ms": 9000}]
-    assert run("m.onceMore(data)", tries) == ["b", "a"]                          # d was the last one, so it would follow at once
+    assert run("m.onceMore(data)", tries) == ["b", "d"]
+    assert run("m.onceMore(data)", [*tries[:1], *tries[2:], tries[1]]) == ["d", "b"]      # b was the last one, so it waits one case
+    assert run("m.onceMore(data, { a: 5, c: 1, d: 60 })", tries) == ["b", "a"]            # d is slow only because it is long
     assert run("m.onceMore(data)", tries[:3]) == []
 
 
 def test_slow_needs_five_times():
     rounds = [tried(x, ms) for x, ms in zip("abcde", (1000, 1100, 1200, 1300, 2000))]
-    assert run("m.slowOnes([...'abcdef'], m.timesOf(data))", rounds) == {"usual": 1200, "timed": 5, "slow": ["e"]}
+    assert run("m.slowOnes([...'abcdef'], m.timesOf(data))", rounds) == {"usual": 1200, "moves": 0, "timed": 5, "slow": ["e"]}
     assert run("m.slowOnes([...'abcdef'], m.timesOf(data))", rounds[:4]) is None
+
+
+def test_a_long_alg_is_not_slow_for_its_length():
+    moves = {**{f"e{i}": 7 for i in range(20)}, **{f"c{i}": 17 for i in range(10)}}
+    even = [tried(x, 1000 + 150 * n) for x, n in moves.items()]                 # the same speed for all of them
+    data = {"moves": moves, "rounds": even}
+    assert run("m.slowOnes(Object.keys(data.moves), m.timesOf(data.rounds), data.moves).slow", data) == []
+    data["rounds"] = [*even, *[tried("e3", 4000)] * 3]
+    assert run("m.slowOnes(Object.keys(data.moves), m.timesOf(data.rounds), data.moves)", data) == {"usual": 2050, "moves": 7, "timed": 30, "slow": ["e3"]}
+    assert "e3" in run("m.dealTimed(Object.keys(data.moves), m.timesOf(data.rounds), data.moves)", data)
 
 
 def test_a_timed_try_is_kept_and_changes_no_review():
