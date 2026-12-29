@@ -197,4 +197,4 @@ def test_the_one_case_front_and_right_can_tell_is_told_from_there():
     clue = next(c for c in data()["cases"] if c["id"] == "ollcp-20-front")["clue"]
     assert "left side" not in clue and "at the back" not in clue and "Turn the top" not in clue, clue
     words = node("const g = await import(web + '/sets-text.js'); console.log(JSON.stringify(g.PACKS.ollcp.idea))", None)
-    assert any("left side or the back" in line for line in words)
+    assert any("on top, in front and on the right" in line for line in words)

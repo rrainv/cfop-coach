@@ -1,6 +1,7 @@
 // Practice and libraries, My solve, the inspection trainers. Data safety comes last: it leaves the page stale. One part of the page run, see test_pages_run.py.
-import { El, S, app, btn, done, hooks, J, log, out, send, total, view, wait, web } from './page_base.mjs';
+import { El, S, app, btn, done, fakeMenu, hooks, J, log, out, send, total, view, wait, web } from './page_base.mjs';
 const { api } = await import(web + 'core.js'), my = await import(web + 'myevents.js'), { store } = await import(web + 'store.js');
+fakeMenu();
 
 // Practice and libraries: teaching before asking, the next step, the memo, the setup line, folding, the finder, the net, Statistics
 {
