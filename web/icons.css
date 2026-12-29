@@ -83,19 +83,14 @@ button.ic::before{width:17px;height:17px;margin:0}
 #tabs [data-sub=results]{--ic:"";--i:var(--i-chart)}
 #tabs [data-tab=due]{--ic:"";--i:var(--i-check)}
 #findall{--ic:"";--i:var(--i-search)}
-#tabs [data-sub=library]{--ic:"";--i:var(--i-book)}
-#tabs [data-tab=oll]{--ic:"";--i:var(--i-top)}
-#tabs [data-tab=pll]{--ic:"";--i:var(--i-swap)}
-#tabs [data-tab=f2l]{--ic:"";--i:var(--i-pair)}
-#tabs [data-tab=sets]{--ic:"";--i:var(--i-book)}
+#tabs [data-sub=library],#tabs [data-tab=cases]{--ic:"";--i:var(--i-book)}
 #tabs [data-tab=roux]{--ic:"";--i:var(--i-book)}
 #tabs [data-tab=cross]{--ic:"";--i:var(--i-plus)}
 #tabs [data-tab=session]{--ic:"";--i:var(--i-sun)}
 #tabs [data-tab=levels],#tabs [data-sub=levels]{--ic:"";--i:var(--i-stairs)}
 #tabs [data-tab=lessons],#tabs [data-sub=lessons],#tabs [data-sub=course]{--ic:"";--i:var(--i-cap)}
 #tabs [data-tab=plan],#tabs [data-sub=plan]{--ic:"";--i:var(--i-list)}
-#tabs [data-tab=learn]{--ic:"";--i:var(--i-bulb)}
-#tabs [data-sub=practice],#tabs [data-sub=algs]{--ic:"";--i:var(--i-target)}
+#tabs [data-tab=practice],#tabs [data-sub=practice],#tabs [data-sub=algs]{--ic:"";--i:var(--i-target)}
 #tabs [data-sub=solver]{--ic:"";--i:var(--i-wand)}
 #tabs [data-sub=parity]{--ic:"";--i:var(--i-check)}
 #tabs [data-sub=memo]{--ic:"";--i:var(--i-memo)}

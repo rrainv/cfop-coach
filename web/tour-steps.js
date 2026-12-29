@@ -1,11 +1,12 @@
 // The stops of "Show me around", as data: { page: [tab, arg], targets: data-tour names in order of preference, title, say }.
 // tour.js names the menu entries: nav-<tab> or nav-<tab>-<sub>, and "menu" and "search".
+import { menuTab } from './places.js';
 
 /** `event` is '333', or the first of your events when the 3x3 is not one of them. */
 export function stepsFor(event) {
   const own = event !== '333', multi = event === 'mbld';
   const step = (page, targets, title, say) => ({ page, targets, title, say });
-  const at = (tab, sub) => own ? [[event, sub], [`nav-${event}-${sub}`, `nav-${event}`]] : [[tab], [`nav-${tab}`]];
+  const at = (tab, sub) => own ? [[event, sub], [`nav-${event}-${sub}`, `nav-${event}`]] : [[tab], [`nav-${menuTab(tab)}`, 'nav-333']];
   const place = (tab, sub, title, say) => { const [page, targets] = at(tab, sub); return step(page, targets, title, say); };
   return [
     step(['session'], ['today'], 'Today', 'Start a session here. It shows what is waiting for you and what to learn next.'),

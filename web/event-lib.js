@@ -5,6 +5,8 @@ import { switchTab } from './app.js';
 import { applyFocus } from './cases.js';
 import { copyText, label } from './browse.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
+import { pickHtml } from './pick.js';
+import { lean } from './lean.js';
 import { movesWord, whatsNext, heldText } from './event-data.js';
 
 const KEY = s => s.toLowerCase().replace(/eg-(\d)/g, 'eg$1').replace(/anti[- ]sune/g, 'antisune').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -33,13 +35,13 @@ export function libraryOf(p) {
     return names.some(n => n.includes(q)) || q.split(' ').every(w => names.some(n => n.split(/[ -]/).some(x => x.startsWith(w)))) || D.algs(c).some(a => ` ${KEY(a.alg)} `.includes(` ${q} `) || KEY(a.alg).startsWith(q));
   }
   // pictures already drawn for the list, kept until the page is drawn anew (which a change of hand or of colours does)
-  const thumbs = new Map(), thumb = c => { const k = `${c.id} ${view()}`; if (!thumbs.has(k)) thumbs.set(k, p.pic(c, 112, view())); return thumbs.get(k); };
+  const thumbs = new Map(), thumb = c => { const k = `${c.id} ${view()}`; if (!thumbs.has(k)) thumbs.set(k, lean(p.pic(c, 112, view()))); return thumbs.get(k); };
   const card = c => {
     const st = D.state(c.id), a = D.active(c);
     return `<article class="case-card" role="button" tabindex="0" data-id="${c.id}"><div class="fig">${thumb(c)}</div>
       <div class="hd wraps"><b>${esc(full(c))}</b><span class="nm">${(p.count || movesWord)(a.moves)}</span></div>
       <div class="body">${p.warn?.(c) || ''}${p.algHtml(a)}<div class="setupline alg" title="${esc(p.setupNote)}">Setup ${esc(c.setup)} <button class="ghost ic" data-act="setup" title="Copy the setup">Copy the setup</button></div></div>
-      <div class="ctl"><span class="dot st-${st.status}"></span><select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
+      <div class="ctl"><span class="dot st-${st.status}"></span>${pickHtml('status', st.status, 'Status', 'data-act="status"')}
         <span class="acts"><button class="ghost ic" data-act="copy" title="Copy the alg">Copy</button><button class="ghost ic" data-act="drill" title="Drill this case">Drill</button></span></div></article>`;
   };
 

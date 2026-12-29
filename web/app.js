@@ -4,9 +4,9 @@ import { renderLevels } from './levels.js';
 import { store, loadStore } from './store.js';
 import { setTriggers, triggers } from './triggers.js';
 import { onConnection, connected } from './net.js';
-import { arrive, leave, watchValues, wayTo } from './motion.js';
+import { arrive, watchValues } from './motion.js';
 import { $, api, S, cancelTimers, toast } from './core.js';
-import { renderBrowse } from './browse.js';
+import { renderBrowse, updateCounts } from './browse.js';
 import { modal, box, stepCase, showModal, closeModal, CLOSE } from './modal.js';
 import { renderToday } from './today.js';
 import { renderLessons } from './lessons.js';
@@ -37,7 +37,7 @@ import { renderMbld, mbldSub } from './mbld.js';
 import { renderBigbld, bigbldSub } from './bigbld.js';
 import { BB } from './bigbld-data.js';
 import { renderBig, bigSub } from './big.js';
-import { section, renderSettings, autoUpdate } from './settings.js';
+import { renderSettings, autoUpdate } from './settings.js';
 import { initProfiles } from './profiles.js';
 import { FIGURE, MARK } from './logo.js';
 import { applyMenu, reveal, isMine } from './myevents.js';
@@ -46,6 +46,8 @@ import { timerOf } from './today-event.js';
 import { startTour, touring } from './tour.js';
 import { applyTextSize } from './textsize.js';
 import { openReport, watchErrors } from './report.js';
+import { renderPracticePage } from './practice-page.js';
+import { menuTab, LIBRARY, inLibrary } from './places.js';
 import './printsheet.js';
 
 // ---------- keyboard help ----------
@@ -57,7 +59,7 @@ function showHelp() {
   $('#helpreport').onclick = () => { closeModal(false); openReport(); };
 }
 
-export function applySimple() { const simple = !!S.settings?.simple_mode; document.querySelector('[data-tab=learn]').hidden = simple; if (simple && S.tab === 'learn') switchTab('oll'); else markTab(S.tab); }
+export function applySimple() { if (S.settings?.simple_mode && S.tab === 'learn') switchTab('practice'); else markTab(S.tab); }
 
 // ---------- when something fails ----------
 watchErrors();
@@ -88,7 +90,7 @@ export function keepInView(on) {
   if (nav.scrollTop > high) nav.scrollTop = high; else if (nav.scrollTop < low) nav.scrollTop = low;
 }
 export function markTab(name, sub = S.sub) {
-  if (name === 'lookalikes') name = S.lookStage || 'oll';
+  name = menuTab(name);
   let on = null;
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const hit = b.dataset.tab === name && (!b.dataset.sub || b.dataset.sub === sub); b.classList.toggle('on', hit); if (hit) on = b; });
   const group = on?.closest('.event');
@@ -100,14 +102,25 @@ export function markTab(name, sub = S.sub) {
 // 4x4 and 5x5 blindfolded have their levels beside their own pages.
 const bigBlind = (event, arg) => arg === 'levels' ? (BB.redraw = null, renderLevels(event)) : renderBigbld(event, arg);
 const bigBlindSub = arg => arg === 'levels' ? 'levels' : bigbldSub(arg);
-const PAGES = { roux: arg => renderRoux(arg), solves: arg => renderSolves(arg), fourbld: arg => bigBlind('fourbld', arg), fivebld: arg => bigBlind('fivebld', arg), session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), fto: arg => renderFto(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), type: arg => renderType(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const PAGES = { practice: () => renderPracticePage(), roux: arg => renderRoux(arg), solves: arg => renderSolves(arg), fourbld: arg => bigBlind('fourbld', arg), fivebld: arg => bigBlind('fivebld', arg), session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), fto: arg => renderFto(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), type: arg => renderType(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const SUBS = { oh: ohSub, two: twoSub, four: bigSub, five: bigSub, six: bigSub, seven: bigSub, pyra: pyraSub, skewb: skewbSub, mega: megaSub, sq: sqSub, fto: ftoSub, bld: bldSub, mbld: mbldSub, fourbld: bigBlindSub, fivebld: bigBlindSub, fmc: fmcSub };
 const remembered = {};                                        // filters and scroll position of each case list
 // where a page is in the menu, for which way a page change goes
-const placeOf = (tab, arg) => { const all = [...document.querySelectorAll('#tabs button[data-tab]')]; return all.findIndex(b => b.dataset.tab === tab && (b.dataset.sub || undefined) === (typeof arg === 'string' ? arg : undefined)); };
-// from the menu: the old page goes out as the new one comes in
-const turnTo = b => { const { tab, sub } = b.dataset; leave($('#main'), wayTo({ tab, arg: sub, place: placeOf(tab, sub) }), () => switchTab(tab, sub)); };
+const placeOf = (tab, arg) => { const all = [...document.querySelectorAll('#tabs button[data-tab]')]; tab = menuTab(tab); return all.findIndex(b => b.dataset.tab === tab && (b.dataset.sub || undefined) === (typeof arg === 'string' ? arg : undefined)); };
+const turnTo = b => switchTab(b.dataset.tab, b.dataset.sub);
+// the parts of the 3x3 library, above the page so that they stay still while it changes
+function drawSubtabs(tab) {
+  const el = $('#subtabs'), on = inLibrary(tab); el.hidden = !on; if (!on) return;
+  if (!el.children.length) {
+    el.innerHTML = `<nav aria-label="3x3 library">${LIBRARY.map(([t, name]) => `<button data-to="${t}">${name}${t === 'sets' ? '' : ` <i id="n-${t}" title="Cases you are learning"></i>`}</button>`).join('')}</nav>`;
+    el.onclick = e => { const b = e.target.closest('[data-to]'); if (b) switchTab(b.dataset.to); };
+  }
+  el.querySelectorAll('[data-to]').forEach(b => { const is = b.dataset.to === tab; b.classList.toggle('on', is); is ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  updateCounts();
+}
 export function switchTab(tab, arg) {
+  if (tab === 'cases') tab = inLibrary(store.getItem('libraryAt')) ? store.getItem('libraryAt') : 'oll';       // the part you had open
+  if (inLibrary(tab) && store.getItem('libraryAt') !== tab) store.setItem('libraryAt', tab);
   const drilling = !!document.querySelector('#view .drill');
   if (tab !== 'sets') S.setsFrom = '';                  // the way back that More sets offers ends when you leave it
   const field = document.activeElement; if (field?.matches?.('input,textarea,select') && $('#view').contains(field)) field.blur();        // a field that saves when you leave it gets to save
@@ -118,11 +131,11 @@ export function switchTab(tab, arg) {
   S.q = keep.q || ''; S.group = keep.group || ''; S.status = keep.status || '';
   if (tab === 'lookalikes' && arg) S.lookStage = arg;
   if (tab === 'timer' && !arg && !S.timerEvent && !isMine('333')) arg = timerOf();
-  S.sub = SUBS[tab]?.(arg); const group = document.querySelector(`#tabs .homebtn[data-tab="${tab}"]`) ? null : document.querySelector(`#tabs button[data-tab="${tab}"]`)?.closest('.event');
+  S.sub = SUBS[tab]?.(arg); const group = document.querySelector(`#tabs button[data-tab="${menuTab(tab)}"]`)?.closest('.event');
   reveal(group);
   followUntil = Date.now() + 700;
   if (group && (!group.classList.contains('open') || !store.getItem('menuMany') && openEvents().length > 1)) toggleEvent(group.dataset.event, true);
-  markTab(tab); if (!touring()) markSeen(tab);
+  markTab(tab); drawSubtabs(tab); if (!touring()) markSeen(menuTab(tab));
   const done = (PAGES[tab] || renderBrowse)(arg);
   if (!touring()) { noteVisit(tab, arg, done); noteLast(tab, arg); }        // the tour's visits are not yours
   missed = null; Promise.resolve(done).catch(e => { if (connected()) throw e; missed = [tab, arg]; });
@@ -137,7 +150,7 @@ document.querySelectorAll('#tabs .evbody').forEach(b => following.observe(b));
 document.querySelectorAll('[data-logo]').forEach(x => { x.innerHTML = x.dataset.logo === 'mark' ? MARK : FIGURE; });
 $('#tabs').onclick = e => {
   const fold = e.target.closest('[data-toggle]'); if (fold) { if (e.detail) fold.blur(); followUntil = 0; return toggleEvent(fold.dataset.toggle, !openEvents().includes(fold.dataset.toggle)); }
-  const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) turnTo(b); else switchTab(b.dataset.tab, b.dataset.sub); };
+  const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); turnTo(b); };
 $('#findall').onclick = () => openSearch();
 $('#help').onclick = e => { if (e.detail) e.currentTarget.blur(); showHelp(); };
 // window buttons exist only in the desktop shell

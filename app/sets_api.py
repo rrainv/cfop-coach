@@ -4,6 +4,7 @@ app.main is imported inside the functions that need the database, because app.ma
 from __future__ import annotations
 
 import random
+from functools import lru_cache
 
 from fastapi import APIRouter, Body, HTTPException
 
@@ -24,17 +25,25 @@ def _case(cid: str) -> dict:
 def packs():
     """What there is, with how much of it you know. No cases, so the overview stays quick."""
     from app import main
-    known = {cid for cid, s in states().items() if s["status"] in main.queue.KNOWN}
+    rows = main.con.execute("SELECT case_id,status FROM case_state WHERE stage='sets'").fetchall()
+    known = {r["case_id"] for r in rows if r["status"] in main.queue.KNOWN}
+    return {"packs": [{"id": pid, "count": len(ids), "known": len(known & ids), "parts": [{**p, "known": len(known & mine)} for p, mine in parts]}
+                      for pid, ids, parts in _overview()]}
+
+
+@lru_cache(None)
+def _overview() -> list:
+    """What never changes: each pack with its ids, and its parts with theirs."""
     out = []
     for pid, cases in sets.packs().items():
         groups: dict = {}
         for c in cases:
             groups.setdefault(sets.part_of(c), []).append(c["id"])
-        parts = [{"name": g, "count": len(ids), "known": sum(i in known for i in ids)} for g, ids in groups.items()]
+        parts = [{"name": g, "count": len(ids)} for g, ids in groups.items()]
         if pid in ("1lll", "ollcp", "zbll"):
             _add_shapes(parts, groups, pid)
-        out.append({"id": pid, "count": len(cases), "known": sum(c["id"] in known for c in cases), "parts": parts})
-    return {"packs": out}
+        out.append((pid, {c["id"] for c in cases}, [(p, set(groups[p["name"]])) for p in parts]))
+    return out
 
 
 def _add_shapes(parts: list, groups: dict, pack: str) -> None:

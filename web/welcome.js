@@ -12,6 +12,7 @@ import { readAverage, showAverage } from './levels.js';
 import { FIGURE } from './logo.js';
 import { askMine } from './myevents.js';
 import { startTour } from './tour.js';
+import { menuTab } from './places.js';
 
 const LEVELS = [
   ['new', 'I cannot solve it on my own yet', 'You start with a route that takes you to your first solve, on your own cube.', []],
@@ -136,10 +137,10 @@ export async function renderWelcome(again = false) {
 
 // ---------- quiet dots ----------
 // A dot on sections a new user has never opened. No counts and no score; people who already used the app never see them.
-export function startDots() { if (store.getItem('seen') === null) store.setItem('seen', 'oll'); }
+export function startDots() { if (store.getItem('seen') === null) store.setItem('seen', 'cases'); }
 export function markSeen(tab) {
   const seen = store.getItem('seen');
   if (seen !== null && !seen.split(',').includes(tab)) store.setItem('seen', `${seen},${tab}`);
   const now = store.getItem('seen');
-  document.querySelectorAll('#tabs button[data-tab]:not([data-sub])').forEach(b => b.classList.toggle('new', now !== null && !now.split(',').includes(b.dataset.tab)));
+  document.querySelectorAll('#tabs button[data-tab]:not([data-sub])').forEach(b => b.classList.toggle('new', now !== null && !now.split(',').some(t => menuTab(t) === b.dataset.tab)));
 }

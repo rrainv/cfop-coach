@@ -89,6 +89,12 @@ class Chrome:
     def minimize(self) -> None:
         ctypes.windll.user32.ShowWindow(wintypes.HWND(self._hwnd), SW_MINIMIZE)
 
+    def pick_folder(self, start: str = "") -> str:
+        """The folder window of Windows; empty when it is closed without a choice."""
+        import webview
+        got = self._win.create_file_dialog(webview.FileDialog.FOLDER, directory=start or "")
+        return got[0] if got else ""
+
     def toggle_maximize(self) -> None:
         user32, hwnd = ctypes.windll.user32, wintypes.HWND(self._hwnd)
         user32.ShowWindow(hwnd, SW_RESTORE if user32.IsZoomed(hwnd) else SW_MAXIMIZE)

@@ -7,7 +7,7 @@
   --yellow:#f2c31a;--tile-off:#4b4b51;--tile-stroke:#2a2a2d;--ok:#62c08c;--warn:#d9a94a;--bad:#e27070;
   --c-X:#4b4b51;--c-X2:#4b4b51;--c-Y:#f2c31a;--c-W:#eeeef0;--c-G:#2fa857;--c-B:#3672c4;--c-R:#d6444a;--c-O:#ea8424;
   --accent:var(--fg);--k-sune:#d9a94a;--k-pll:#7c9bd6;      /* chart lines: ao5, ao12, ao100 */
-  --ease:cubic-bezier(.2,.8,.2,1);--ease-in:cubic-bezier(.4,0,1,1);--ease-move:cubic-bezier(.4,0,.2,1);--t-fast:120ms;--t-mid:200ms;--t-slow:320ms;--titlebar:0px;color-scheme:dark;
+  --ease:cubic-bezier(.22,1,.36,1);--ease-in:cubic-bezier(.4,0,1,1);--ease-move:cubic-bezier(.4,0,.2,1);--t-fast:140ms;--t-mid:240ms;--t-slow:360ms;--titlebar:0px;color-scheme:dark;
 }
 [data-theme=light]{
   --side:#e4e4e6;--bg:#eeeef0;--surface:#fafafa;--raised:#e6e6e9;--hover:#dbdbdf;--line:#d4d4d8;
@@ -50,7 +50,7 @@ html.desktop{--titlebar:34px}
 /* ---------- controls: solid = the one main action, filled = actions, ghost = quiet tools ---------- */
 button,select,input,textarea{font:inherit;color:inherit}
 button,select{cursor:pointer;background:var(--raised);border:1px solid transparent;border-radius:8px;padding:6px 12px;transition:background-color var(--t-fast),color var(--t-fast),border-color var(--t-fast),transform var(--t-fast) var(--ease),opacity var(--t-fast)}
-select{appearance:none;padding-right:28px !important;background-image:var(--chev);background-size:14px;background-position:right 9px center;background-repeat:no-repeat}select option{background:var(--surface);color:var(--fg)}
+select,.asselect{appearance:none;text-align:left;padding-right:28px !important;background-image:var(--chev);background-size:14px;background-position:right 9px center;background-repeat:no-repeat}select option{background:var(--surface);color:var(--fg)}
 button:hover,select:hover{background-color:var(--hover)}
 button:active{transform:scale(.97)}
 /* a whole row or card darkens instead: shrinking it moves its edges by a finger's width */
@@ -113,8 +113,8 @@ h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 .case-card .ctl{grid-column:1/-1;display:flex;align-items:center;gap:2px;margin:6px -6px 0;min-height:28px}
 .case-card .ctl .acts{margin-left:auto;display:flex;gap:2px;opacity:.8;transition:opacity var(--t-fast)}
 .case-card:hover .acts,.case-card:focus-within .acts,.acts.keep{opacity:1}
-.case-card .ctl select{background-color:transparent;color:var(--muted);padding:3px 4px;font-size:12px}
-.case-card .ctl select:hover{background-color:var(--raised);color:var(--fg)}
+.case-card .ctl select,.case-card .ctl .asselect{background-color:transparent;color:var(--muted);padding:3px 4px;font-size:12px}
+.case-card .ctl select:hover,.case-card .ctl .asselect:hover{background-color:var(--raised);color:var(--fg)}
 .case-card .ctl button{padding:3px 8px;font-size:12px}
 .flagged{color:var(--warn) !important}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tile-off);margin-left:6px;flex:none}
@@ -278,7 +278,7 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 .planrow .fig{padding:0;line-height:0}
 .planrow .status{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px}
 .planrow .acts{display:flex;gap:4px;align-items:center;justify-content:flex-end}
-.planrow select{font-size:12px;padding:3px 4px}
+.planrow select,.planrow .asselect{font-size:12px;padding:3px 4px}
 @media (max-width:860px){.planrow{grid-template-columns:auto 64px 58px minmax(0,1fr)}.planrow .status{display:none}.planrow .acts{grid-column:1/-1;justify-content:flex-end}}
 @media(max-width:560px){.planrow{grid-template-columns:auto minmax(0,1fr) auto}.planrow .body{grid-column:1/-1}.planrow .acts{flex-wrap:wrap}}
 .planrow .tag{font-style:normal;font-size:12px;color:var(--muted);text-align:center}
@@ -337,7 +337,7 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 .map button[data-s=unseen] svg,.map button[data-s=suspended] svg{opacity:.45}
 .legend{display:flex;gap:16px;flex-wrap:wrap}.legend .dot{margin:0 6px 0 0}
 .goal{margin-bottom:12px}.goal p{margin:6px 0}
-#stickers input{width:30px}
+#stickers{position:relative}#stickers input{position:absolute;width:1px;height:30px;opacity:0;pointer-events:none}.swatch{width:30px;height:30px;min-height:0;padding:0;border-radius:6px;box-shadow:inset 0 0 0 1px #0003}
 
 /* ---------- case panel ---------- */
 .phead{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;background:var(--bg);margin:0 -24px 12px;padding:14px 24px 12px;border-bottom:1px solid var(--line)}
@@ -598,15 +598,6 @@ dialog.ask.search .answer{margin:0}
 .lines div{display:grid;font-size:12px}
 #tin{min-width:0;max-width:100%}
 /* ---------- motion: page changes, empty states, charts, and the app's own reduced motion ---------- */
-/* Only the old page is photographed (#main, named for that moment in motion.js). It goes out first; the new page,
-   the real one, comes in after it, so the two are never on top of each other. */
-:root{view-transition-name:none}
-::view-transition{pointer-events:none}
-::view-transition-group(page){animation:none}
-::view-transition-old(page){animation:page-out calc(var(--t-fast) * 2 / 3) var(--ease-in) forwards;mix-blend-mode:normal}
-html[data-way=back]::view-transition-old(page){animation-name:page-back}
-@keyframes page-out{to{opacity:0;transform:translateY(-6px)}}
-@keyframes page-back{to{opacity:0;transform:translateY(6px)}}
 .empty{animation:fade var(--t-mid) var(--ease)}
 /* a chart draws itself the first time it is seen */
 .drawin path[pathLength],.drawin polyline[pathLength]{stroke-dasharray:1;animation:draw var(--t-slow) var(--ease-move) backwards}
@@ -708,3 +699,15 @@ dialog.tour::backdrop{background:transparent}
 .scrline.lines{white-space:pre-line;font-size:13.5px}
 .nobreak{white-space:nowrap}
 .fsteps td{vertical-align:top}.fsteps code{font-family:var(--mono)}.fsteps td:last-child{white-space:nowrap}
+/* ---------- the parts of the 3x3 library, above the page ---------- */
+#subtabs{max-width:1500px;margin:0 auto;padding:14px 28px 0}#subtabs nav{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}#subtabs button{position:relative;flex:none;background:none;border-radius:8px 8px 0 0;color:var(--muted);padding:8px 14px 10px}#subtabs button:hover{color:var(--fg)}#subtabs button.on{color:var(--fg)}#subtabs button::after{content:"";position:absolute;inset:auto 10px 0;height:2px;border-radius:2px;background:var(--solid);opacity:0;transform:scaleX(.4);transition:opacity var(--t-mid) var(--ease),transform var(--t-mid) var(--ease)}#subtabs button.on::after{opacity:1;transform:none}#subtabs i{font-style:normal;font-size:12px;color:var(--muted);margin-left:4px}#subtabs+#view{padding-top:24px}#subtabs:not([hidden])+#view{padding-top:14px}#main:has(.drill)>#subtabs{display:none}
+@media (max-width:760px){#subtabs{padding:10px 16px 0}}
+/* ---------- settings: tabs at the left, the open one beside them ---------- */
+.setgrid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:36px;align-items:start}.setside{position:sticky;top:0;padding-top:4px}#setfind{width:100%;margin-bottom:10px}#settabs{display:grid;gap:2px}#settabs p{margin:12px 10px 4px;font-size:12px;color:var(--muted)}#settabs button{text-align:left;background:none;color:var(--muted);padding:8px 10px}#settabs button:hover{color:var(--fg);background:color-mix(in srgb,var(--raised) 55%,transparent)}#settabs button.on{background:var(--raised);color:var(--fg)}[data-theme=light] #settabs button.on{background:var(--surface)}
+.setpanel{max-width:760px;min-width:0;outline:0}.setpanel>header{padding-bottom:12px;margin-bottom:8px;border-bottom:1px solid var(--line)}.setpanel>header h2{margin:0 0 4px}.setpanel>header p{margin:0}.setpanel h3.first{margin-top:12px}.setpanel .field{border-radius:8px;transition:background-color var(--t-slow) var(--ease)}.setpanel .field.here{background:var(--raised)}.setpanel code{overflow-wrap:anywhere}
+@media (max-width:860px){.setgrid{grid-template-columns:minmax(0,1fr);gap:14px}.setside{position:static}#settabs{display:flex;flex-wrap:wrap}#settabs p{display:none}}
+button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}button.danger:hover{background:color-mix(in srgb,var(--bad) 24%,transparent)}
+.askcheck{display:flex;gap:8px;align-items:center;margin-top:14px}.askphrase{display:grid;gap:6px;margin-top:14px}dialog.ask p{margin:0 0 8px}
+/* a row you can drag */
+.grip{flex:none;width:28px;min-height:30px;padding:0;background:none;cursor:grab;touch-action:none;color:var(--muted)}.grip::after{content:"";display:block;width:10px;height:14px;margin:auto;background:radial-gradient(circle,currentColor 1.3px,transparent 1.6px) 0 0/5px 5px}.grip:hover{background:var(--raised);color:var(--fg)}.grip:active{transform:none;cursor:grabbing}.myrow{border-radius:8px}.dragging{user-select:none}.dragging .myrow:not(.dragged){transition:transform var(--t-mid) var(--ease)}.myrow.dragged{position:relative;z-index:2;background:var(--raised);box-shadow:0 6px 20px #0005}
+.myrow .moves{display:flex;opacity:0;transition:opacity var(--t-fast) var(--ease)}.myrow:hover .moves,.myrow:focus-within .moves{opacity:1}.dragging .moves{visibility:hidden}@media (hover:none){.myrow .moves{opacity:1}}

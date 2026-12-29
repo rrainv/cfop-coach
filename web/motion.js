@@ -3,11 +3,11 @@
 // Built on the Web Animations API, with transform and opacity only. Nothing here loops.
 export const still = () => globalThis.document?.documentElement?.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const zoom = () => +document.documentElement.style.zoom || 1;       // the text size setting; the browser measures after it, styles count before it
-export const DUR = { fast: 120, mid: 200, slow: 320 };
-export const EASE = 'cubic-bezier(.2,.8,.2,1)';          // arriving
+export const DUR = { fast: 140, mid: 240, slow: 360 };
+export const EASE = 'cubic-bezier(.22,1,.36,1)';          // arriving
 export const EASE_IN = 'cubic-bezier(.4,0,1,1)';         // leaving
 export const EASE_MOVE = 'cubic-bezier(.4,0,.2,1)';      // going from one place to another
-const OUT = DUR.fast * 2 / 3;                            // a page leaves in this time, the next one arrives in DUR.fast
+const WAIT = DUR.fast;                                   // how long a page that still loads may stay blank
 
 const running = new WeakMap();                           // the motion now running on an element; a newer one replaces it
 function play(el, frames, options) {
@@ -15,15 +15,14 @@ function play(el, frames, options) {
   const a = el.animate(frames, options); running.set(el, a); return a;
 }
 
-/** Runs `change` at once, then lets the new content settle in from `dy` pixels away, `delay` after now. */
-function settleIn(el, done, { dy = 6, delay = 0, duration = DUR.fast, ready: then } = {}) {
-  const settle = wait => { play(el, [{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: 'none' }], { duration, delay: wait, easing: EASE, fill: 'backwards' }); then?.(wait); };
-  if (!done?.then) return settle(delay);
+/** Lets the content of `el` settle in from `dy` pixels away. */
+function settleIn(el, done, { dy = 6, duration = DUR.mid } = {}) {
+  const settle = () => { play(el, [{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: 'none' }], { duration, easing: EASE, fill: 'backwards' }); };
+  if (!done?.then) return settle();
   // a page that still has to load stays blank for a moment, so its heading does not appear before the rest and then jump
-  // (only until the old page has gone: data that is later than that draws into the page you can see)
-  const t0 = performance.now(), hold = play(el, [{ opacity: 0 }, { opacity: 0 }], { duration: OUT });
-  const ready = () => { if (running.get(el) === hold && hold.playState !== 'finished') { hold.cancel(); settle(Math.max(0, delay - (performance.now() - t0))); } };
-  hold.onfinish = () => settle(0); done.then(ready, ready);
+  const hold = play(el, [{ opacity: 0 }, { opacity: 0 }], { duration: WAIT });
+  const ready = () => { if (running.get(el) === hold && hold.playState !== 'finished') { hold.cancel(); settle(); } };
+  hold.onfinish = () => settle(); done.then(ready, ready);
 }
 /** Swap the content at once, then let the new content settle in. */
 export function enter(el, change) {
@@ -33,7 +32,7 @@ export function enter(el, change) {
 }
 
 // ---------- page changes ----------
-let leaving = false, turn = 0, shown = null;                        // the page now on screen: { tab, arg, place }
+let shown = null;                        // the page now on screen: { tab, arg, place }
 const depth = arg => typeof arg === 'string' && arg ? arg.split(':').length : arg ? 1 : 0;
 /** 1 going further (down the menu, or into a page), -1 going back, 0 the same page drawn again.
  *  `place` is the position in the menu, or -1 for a page that has no button of its own. */
@@ -46,51 +45,13 @@ export function wayBetween(from, to, drilling = false) {
   return from.place >= 0 && to.place >= 0 && to.place < from.place ? -1 : 1;
 }
 
-/** Which way it is from the page on screen to `to`. */
-export const wayTo = to => wayBetween(shown, to);
-
-/** Called once the new page is in `view`. */
+/** Called once the new page is in `view`. The page changes at once and comes in as one piece. A picture of the old page
+ *  going out, or cards coming in one by one, both cost frames just when the browser has the most to do. */
 export function arrive(view, to, done, drilling) {
   const way = wayBetween(shown, to, drilling); shown = to;
-  if (!leaving) turn++;                                     // a change still waiting for its picture is overtaken
   if (way) document.querySelectorAll('.flying').forEach(x => x.remove());
   if (!way || still() || !view?.animate) return;
-  settleIn(view, done, { dy: 8 * way, delay: leaving ? OUT : 0, ready: wait => stagger(view, wait || done?.then ? 5 : 20, wait) });
-}
-
-/** The first rows on screen come in one after the other. */
-function stagger(view, step, wait) {
-  const rows = [];
-  for (const el of view.querySelectorAll('.case-card,.lesson-row,.tcard,.look,.planrow')) {
-    const r = el.getBoundingClientRect(); if (r.top >= innerHeight) break;
-    if (r.bottom <= 0) continue;
-    if (!rows.includes(Math.round(r.top))) rows.push(Math.round(r.top));
-    const row = Math.min(rows.indexOf(Math.round(r.top)), 4);
-    el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: DUR.fast, delay: wait + row * step, easing: EASE, fill: 'backwards' });
-  }
-}
-
-/** A page change from the menu: the old page goes out while the new one comes in. Only a picture of the old page is
- *  animated (and it takes no clicks); the new page is the real one from the first frame. Without view transitions the
- *  new page just arrives. The browser takes the picture when it next draws, and a minimised or stalled window does not
- *  draw, so the page changes without it after `PATIENCE`: a click must never wait for a picture. */
-const PATIENCE = 80;
-export function leave(main, way, change) {
-  const doc = document;
-  if (still() || !doc.startViewTransition) return change();
-  doc.documentElement.dataset.way = way < 0 ? 'back' : 'on';
-  main.style.viewTransitionName = 'page';
-  const mine = ++turn;
-  let done = false, late = 0;
-  const go = drawn => {                                  // not returned: a page that loads must not freeze the screen
-    main.style.viewTransitionName = ''; if (done || mine !== turn) return;
-    done = true; leaving = drawn;
-    try { change(); } finally { leaving = false; }
-  };
-  const vt = doc.startViewTransition(() => { clearTimeout(late); go(true); });
-  late = setTimeout(() => { if (!done) { vt.skipTransition(); go(false); } }, PATIENCE);
-  vt.ready.catch(() => {}); vt.finished.catch(() => {});
-  vt.updateCallbackDone.catch(e => Promise.reject(e));   // to the app's own report of what went wrong
+  settleIn(view, done, { dy: 10 * way });
 }
 
 /** FLIP: cards slide from where they were to where they are after `change`; new ones fade in, together. */

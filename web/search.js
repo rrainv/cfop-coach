@@ -3,8 +3,10 @@
 import { $, esc, api, S, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
+import { openSetting } from './settings.js';
 import { modal, openCase, closeModal } from './modal.js';
 import { WORDS } from './glossary.js';
+import { LIBRARY } from './places.js';
 import { prepare, search, group, ALIASES, SETTINGS } from './search-index.js';
 
 const RECENT = 'searchRecent', KEPT = 8;
@@ -15,11 +17,13 @@ const entry = (kind, key, title, sub, go, o = {}) => ({ kind, key, title, sub, g
 // ---------- where the entries come from ----------
 /** The menu says which pages there are, so a new page or event is found without a change here. */
 function pages() {
-  const out = [...document.querySelectorAll('#tabs button[data-tab]')].filter(b => !b.hidden && !b.classList.contains('homebtn')).map(b => {
+  const out = [...document.querySelectorAll('#tabs button[data-tab]')].filter(b => !b.hidden).map(b => {
     const title = [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(), event = b.closest('.event')?.querySelector('.evhead').textContent.trim() || '';
     const { tab, sub } = b.dataset;
     return entry('page', `page:${tab}:${sub || ''}`, title, event, () => switchTab(tab, sub), { names: event ? [`${event} ${title}`, `${title} ${event}`] : [], words: event ? words(event) : [] });
   });
+  for (const [tab, name] of LIBRARY) out.push(entry('page', `page:${tab}:`, name, '3x3', () => switchTab(tab), { names: [`3x3 ${name}`, `${name} 3x3`], words: words('3x3', 'library', 'cases') }));
+  if (!S.settings?.simple_mode) out.push(entry('page', 'page:learn:', 'Learn', '3x3', () => switchTab('learn'), { words: words('3x3', 'next', 'practice') }));
   for (const stage of ['oll', 'pll']) out.push(entry('page', `page:lookalikes:${stage}`, `${stage.toUpperCase()} lookalikes`, '3x3', () => switchTab('lookalikes', stage), { words: words('3x3', 'compare') }));
   out.push(entry('page', 'page:3style', '3-style groups', 'Blindfolded study plan', () => switchTab('bld', 'plan'), { names: ['3-style', '3style'], words: words('Blindfolded', 'commutator', 'plan') }));
   for (const ev of ['pyra', 'two']) out.push(entry('page', `page:inspect:${ev}`, `${EVENT[ev]} inspection`, 'Practice', () => switchTab(ev, 'practice:inspect'), { names: [`${EVENT[ev]} inspection trainer`], words: words(EVENT[ev], 'one look', 'start', 'case') }));
@@ -31,14 +35,7 @@ function pages() {
   out.push(entry('page', 'page:help', 'Keyboard shortcuts', 'Help', () => $('#help').click(), { words: ['keys', 'help', 'tips'] }));
   return out;
 }
-async function scrollToSetting(where) {
-  await switchTab('settings');
-  const at = $(where); if (!at) return;
-  const row = at.closest('.field') || at;
-  row.scrollIntoView({ block: 'center' });
-  (row.matches('button,input') ? row : row.querySelector('input,button'))?.focus({ preventScroll: true });
-}
-const settings = () => SETTINGS.map(([where, name, section, more]) => entry('setting', `setting:${where}`, name, `Settings, ${section}`, () => scrollToSetting(where), { words: ['settings', section, more] }));
+const settings = () => SETTINGS.map(([where, name, section, more]) => entry('setting', `setting:${where}`, name, `Settings, ${section}`, () => openSetting(where, section), { words: ['settings', section, more] }));
 const glossary = () => Object.entries(WORDS).map(([id, [name, what]]) => entry('word', `word:${id}`, name, what, async () => {
   await switchTab('lessons', 'guide:words');
   const dt = [...document.querySelectorAll('.words dt')].find(x => x.textContent === name); if (!dt) return;

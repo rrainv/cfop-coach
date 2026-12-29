@@ -73,15 +73,15 @@ await app.switchTab('sq', 'parity:ways:cs-36'); await wait(500);
 out.sqParity.ways = [/option value="cs-36" selected/.test(sqp()), /This shape has a mark/.test(sqp()), sqp().split('Six numbers even')[1]?.split('Six numbers odd')[0].includes('the other way')];
 
 // a click on an icon style applies it at once and keeps it
-await app.switchTab('settings'); await wait(500);
-const offered = view.innerHTML.match(/data-icons="(\w+)"/g)?.length;
+const settab = async id => { await app.switchTab('settings', id); await wait(500); return document.querySelector('#setpanel').innerHTML; };
+const offered = (await settab('look')).match(/data-icons="(\w+)"/g)?.length;
 document.querySelector('#iconstyles').onclick({ target: btn({ v: 'puzzle' }) }); await wait(300);
 out.icons = [offered, document.documentElement.dataset.icons, (await J('/api/prefs')).icons];
 // profiles: a name is text and never markup, the side line comes with a second one, and a page left behind says so
 const kid = (await (await send('/api/profiles', { name: '<b>Kid</b>' }, 'POST')).json()).id;
-await app.switchTab('settings'); await wait(500);
+await settab('profiles'); const people = document.querySelector('#setpanel').innerHTML;
 const pf = await import(web + 'profiles.js'); pf.profileLine(await pf.listProfiles());
-out.profiles = [view.innerHTML.includes('&lt;b&gt;Kid&lt;/b&gt;'), view.innerHTML.includes('<b>Kid</b>'), document.querySelector('#who').textContent];
+out.profiles = [people.includes('&lt;b&gt;Kid&lt;/b&gt;'), people.includes('<b>Kid</b>'), document.querySelector('#who').textContent];
 const { api } = await import(web + 'core.js'), own = p => fetch(`/api/profiles/${p}/open`, { method: 'POST', headers: { 'x-cfop': '1' } });
 await own(kid); out.stale = [await api('/api/prefs').then(() => 'answered', e => e.message), document.body.innerHTML.includes('id="stale"')];
 await own('main'); await fetch(`/api/profiles/${kid}`, { method: 'DELETE' });
@@ -129,7 +129,8 @@ out.left = [home.lastOf('Lesson')?.arg, /Only &lt;corners&gt;/.test(home.homeHtm
 my.setMine(['bld']); out.leftHidden = home.lastOf('Lesson') ?? null; my.setMine(null);
 await app.switchTab('session'); await wait(800); out.today = view.innerHTML.includes('Due in your events');
 await app.switchTab('two', 'library'); await wait(800); out.printButton = view.innerHTML.includes('data-printsheet');
-await app.switchTab('settings'); await wait(500); out.settings = ['id="myevents"', 'data-seg="textsize"'].every(x => view.innerHTML.includes(x));
+out.settings = (await settab('events')).includes('id="myevents"') && (await settab('look')).includes('data-seg="textsize"') && (await settab('data')).includes('id="factory"')
+  && !(await settab('nonsense')).includes('undefined');
 const { sheetHtml } = await import(web + 'printsheet.js');
 out.sheet = sheetHtml('A <b>', [{ name: '<i>', more: '', alg: 'R U', pic: '<svg/>' }]);
 await send('/api/solves', { event: '4bld', session: 'main', scramble: 'R', time_ms: 600000, penalty: '', splits: [], extra: {} }, 'POST');

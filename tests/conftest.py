@@ -15,8 +15,8 @@ def _norm(path) -> str:
     return os.path.normcase(os.path.abspath(path))
 
 
-_FILES = tuple(_norm(_ROOT / "data" / n) for n in ("user.db", "profiles.json", "errors.log"))          # and -wal, .tmp and the like
-_FOLDERS = tuple(_norm(p) for p in [_ROOT / "data" / "profiles", *([Path(_REAL_APPDATA) / "CFOPCoach"] if _REAL_APPDATA else [])])
+_FILES = tuple(_norm(_ROOT / "data" / n) for n in ("user.db", "profiles.json", "errors.log", "backups.json", "before-reset-"))          # and -wal, .tmp and the like
+_FOLDERS = tuple(_norm(p) for p in [_ROOT / "data" / "profiles", _ROOT / "data" / "backups", *([Path(_REAL_APPDATA) / "CFOPCoach"] if _REAL_APPDATA else [])])
 
 
 def forbidden(path) -> bool:
@@ -44,5 +44,6 @@ sys.addaudithook(_guard)
 os.environ["CFOP_DB"] = os.path.join(tempfile.mkdtemp(), "t.db")
 os.environ["APPDATA"] = tempfile.mkdtemp()                # the desktop and exe default, should a test set them
 os.environ.setdefault("CFOP_NO_RANDSTATE", "1")
+os.environ["CFOP_NO_BACKUP"] = "1"                        # no timer, and no backup of its own before a restore
 if os.environ.get("CFOP_HOME") and forbidden(os.environ["CFOP_HOME"]):
     del os.environ["CFOP_HOME"]

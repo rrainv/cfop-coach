@@ -4,6 +4,7 @@ import { $, esc, api, post, put, S, STATUSES, head, onViewKey, toast } from './c
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { copyText, label } from './browse.js';
+import { pickHtml } from './pick.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { apply, mountBig, solved } from './big3d.js';
 import { BB, EVENT, ORBIT, PAGE, activeIndex, algsFor, activeFor, caseOf, cellsOf, clean, fullName, invert, isDue, isPairs, load, markedNet, marksOf, movesWord, only, partsOf, save, shown, state, where, written } from './bigbld-data.js';
@@ -37,7 +38,7 @@ function setupHtml(event) {
 function row(event, c) {
   const st = state(event, c.id), a = activeFor(event, c);
   return `<div class="brow" role="button" tabindex="0" data-id="${c.id}"><b class="bname${c.set === 'turned' || c.id === 'cpar-4' ? ' small' : ''}">${esc(c.name)}</b><span class="muted">${esc(where(c))}</span><span class="body">${written(a)}</span><span class="muted">${movesWord(a.length)}</span>
-    <span class="ctl"><span class="dot st-${st.status}"></span><select data-act="status" aria-label="Status of ${esc(fullName(c))}">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></span></div>`;
+    <span class="ctl"><span class="dot st-${st.status}"></span>${pickHtml('status', st.status, `Status of ${fullName(c)}`, 'data-act="status"')}</span></div>`;
 }
 
 /** First letter down, second across. A dot shows what you know; no dot where the two are the same piece. */

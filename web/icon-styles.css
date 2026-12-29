@@ -281,7 +281,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 :is([data-icons=wca],[data-icons=solid],[data-icons=two],[data-icons=puzzle]) #tabs [data-toggle="fourbld"]{--i:var(--i-ev-fourbld)}
 :is([data-icons=wca],[data-icons=solid],[data-icons=two],[data-icons=puzzle]) #tabs [data-toggle="fivebld"]{--i:var(--i-ev-fivebld)}
 :is([data-icons=wca],[data-icons=solid],[data-icons=two],[data-icons=puzzle]) #tabs [data-toggle="mbld"]{--i:var(--i-ev-mbld)}
-:is([data-icons=wca],[data-icons=solid],[data-icons=two],[data-icons=puzzle]) #tabs [data-tab=sets]{--i:var(--i-sets)}
 :is([data-icons=wca],[data-icons=solid],[data-icons=two],[data-icons=puzzle]) #tabs [data-tab=roux]{--i:var(--i-roux)}
 :is([data-icons=wca],[data-icons=solid],[data-icons=two],[data-icons=puzzle]) #tabs [data-tab=due]{--i:var(--i-reviews)}
 :is([data-icons=wca],[data-icons=solid],[data-icons=two],[data-icons=puzzle]) #tabs [data-sub=attempt]{--i:var(--i-attempt)}

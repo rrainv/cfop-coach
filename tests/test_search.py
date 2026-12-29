@@ -102,7 +102,7 @@ def test_quick_enough_for_every_key():
 
 
 def test_every_setting_of_the_page_can_be_found():
-    page = (ROOT / "web" / "settings.js").read_text(encoding="utf-8")
+    page = "".join((ROOT / "web" / f"{f}.js").read_text(encoding="utf-8") for f in ("settings", "backups"))
     listed = node("console.log(JSON.stringify(s.SETTINGS.map(x => x.slice(0, 2))))")
     where = {w for w, _ in listed}
     for key, words in re.findall(r"\['(\w+)', '([^']+)', '(?:int|number|bool)'\]", page):
@@ -114,3 +114,5 @@ def test_every_setting_of_the_page_can_be_found():
         else:
             marker = w[1:] if w.startswith("#") else w[len("[data-seg="):-1]
             assert marker in page, w
+    tabs = re.findall(r"^  \w+: \['([^']+)', '", page, re.M)
+    assert len(tabs) == 10 and {t for t, in node("console.log(JSON.stringify(s.SETTINGS.map(x => [x[2]])))")} <= set(tabs)      # each opens its tab

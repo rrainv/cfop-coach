@@ -45,7 +45,9 @@ from app import bigbld_api, due_api, fto_api, roux_api, scrambles_api, sets_api,
 from app import openings_api
 from app import my_solve_api
 from app import inspect_api
+from app import backup_api
 from app import report_api
+from app.fast import answer
 from app.fto_api import states as fto_states
 from app import sq_parity_api
 from app.mbld_api import make_router as mbld_router
@@ -127,12 +129,16 @@ def _ensure(key: str) -> None:
 
 
 def _states() -> dict[str, dict]:
+    have, changed = {f"{r['stage']}:{r['case_id']}" for r in con.execute("SELECT stage,case_id FROM case_state").fetchall()}, False
     for k in CASES:
-        _ensure(k)
+        if k not in have:
+            _ensure(k); changed = True
     for r in con.execute("SELECT stage,case_id FROM case_state WHERE due IS NULL AND status IN ('comfortable','mastered')").fetchall():
         due = queue.first_review(f"{r['stage']}:{r['case_id']}", _now()).isoformat()
         con.execute("UPDATE case_state SET due=? WHERE stage=? AND case_id=?", (due, r["stage"], r["case_id"]))
-    con.commit()
+        changed = True
+    if changed:
+        con.commit()
     states = {f"{r['stage']}:{r['case_id']}": _with_slots(row_to_state(r)) for r in con.execute("SELECT * FROM case_state")
               if f"{r['stage']}:{r['case_id']}" in CASES}
     plan_mod.place(_plan(states), states)
@@ -681,6 +687,12 @@ def _readable(table: str, row: dict) -> bool:
 
 @app.post("/api/import/backup")
 def import_backup(body: dict = Body(...)):
+    # what there is now is saved first; the tests leave this out unless they ask for it
+    return restore_backup(body, None if os.environ.get("CFOP_NO_BACKUP") else app.state.backups.before_restore)
+
+
+def restore_backup(body: dict, first=None) -> dict:
+    """Every check of a restore, then ``first()`` and the restore itself, with no other request running."""
     if body.get("format") != "cfop-coach-backup":
         raise HTTPException(422, "not a Cubing Atlas backup")
     if not all(isinstance(body.get(t), list) for t in ALWAYS_IN_A_BACKUP):
@@ -693,6 +705,8 @@ def import_backup(body: dict = Body(...)):
     keeper = app.state.profiles
     try:                                             # alone: nothing made for the old ids may run across the restore
         with keeper.gate.alone(profiles.WAIT, mine=1):
+            if first:
+                first()
             return _restore(body, tables, keeper)
     except TimeoutError:
         raise HTTPException(409, "the app is still busy with something; try again in a moment")
@@ -1874,7 +1888,17 @@ def bld_commutator(kind: str, first: str, second: str, buffer: str | None = None
 
 
 # ---------------- blindfolded library ----------------
+def _bld_library_key() -> str:
+    """All that the blindfolded library depends on."""
+    cfg = _settings()
+    return json.dumps([_moves_method(), *(cfg[k] for k in ("bld_corner_scheme", "bld_edge_scheme", "bld_corner_buffer", "bld_edge_buffer", "bld_setups"))], sort_keys=True)
+
+
 @app.get("/api/bld/library")
+def bld_library_page():
+    return answer("bld", bld_library_all, _bld_library_key())
+
+
 def bld_library_all():
     """Every case for your buffers, in your letters: single letters, commutators, and pieces turned in place."""
     cfg, method, names = _bld_cfg(), _moves_method(), bld_mod.piece_names()
@@ -1950,7 +1974,7 @@ def bld_swap_question(kind: str = "corner"):
 @app.get("/api/two/cases")
 def two_library():
     """Every case of the 2x2 with its algs, clue and picture."""
-    return two_cases.load()
+    return answer("two", two_cases.load)
 
 
 @app.get("/api/two/states")
@@ -2064,7 +2088,7 @@ def two_solve(body: dict = Body(...)):
 @app.get("/api/pyra/cases")
 def pyra_library():
     """Every case of the Pyraminx with its algs, clue and picture."""
-    return pyra_cases.load()
+    return answer("pyra", pyra_cases.load)
 
 
 @app.get("/api/pyra/states")
@@ -2149,7 +2173,7 @@ def pyra_solve(body: dict = Body(...)):
 @app.get("/api/skewb/cases")
 def skewb_library():
     """Every case of the Skewb with its algs, clue and picture."""
-    return skewb_cases.load()
+    return answer("skewb", skewb_cases.load)
 
 
 @app.get("/api/skewb/states")
@@ -2225,7 +2249,7 @@ def skewb_solve(body: dict = Body(...)):
 @app.get("/api/mega/cases")
 def mega_library():
     """Every case of the Megaminx with its algs and clue."""
-    return mega_cases.load()
+    return answer("mega", mega_cases.load)
 
 
 @app.get("/api/mega/states")
@@ -2296,7 +2320,7 @@ def mega_task_check(body: dict = Body(...)):
 @app.get("/api/sq/cases")
 def sq_library():
     """Every case of the Square-1 with its algs and clue."""
-    return sq1_cases.load()
+    return answer("sq", sq1_cases.load)
 
 
 @app.get("/api/sq/states")
@@ -2431,7 +2455,7 @@ def _big_routes(event: str) -> None:
 
     @app.get(f"/api/{event}/cases")
     def library():
-        return {"cases": big_cases.load()[event]}
+        return answer(event, lambda: {"cases": big_cases.load()[event]})
 
     @app.get(f"/api/{event}/states")
     def states():
@@ -2469,7 +2493,7 @@ for _event in big_cases.EVENTS:
 @app.get("/api/oh/cases")
 def oh_library():
     """The one-handed cases. Names and clues are those of the 3x3, and every case has algs for either hand."""
-    return {"cases": oh_cases.library()}
+    return answer("oh", lambda: {"cases": oh_cases.library()})
 
 
 @app.get("/api/oh/states")
@@ -3046,7 +3070,8 @@ app.include_router(sq_parity_api.router)
 app.include_router(my_solve_api.router)
 app.include_router(inspect_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
-profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had(),
+keeper = profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had(),
                                     alg_moves.run(con, CASES)))
-report_api.install(app, Path(os.environ["CFOP_DB"]).parent if os.environ.get("CFOP_DB") else user_dir())      # last, so that it sees the errors of all the others
+backup_api.install(app, keeper, export_all, restore_backup)
+app.state.error_log = report_api.install(app, Path(os.environ["CFOP_DB"]).parent if os.environ.get("CFOP_DB") else user_dir())      # last, so that it sees the errors of all the others
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")

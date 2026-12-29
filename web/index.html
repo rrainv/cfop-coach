@@ -21,17 +21,15 @@
   <nav id="tabs" aria-label="Sections">
     <span id="nav-mark" aria-hidden="true"></span>
     <div class="brand"><span data-logo="figure"></span><b>Cubing<br>Atlas</b></div>
+    <button data-tab="session" class="homebtn">Today</button>
     <div class="event" data-event="333"><button class="evhead" data-toggle="333" aria-expanded="false"><span>3x3</span></button><div class="evbody">
-      <button data-tab="oll">OLL <i id="n-oll"></i></button>
-      <button data-tab="pll">PLL <i id="n-pll"></i></button>
-      <button data-tab="f2l">F2L <i id="n-f2l"></i></button>
-      <button data-tab="sets">More sets</button><button data-tab="roux">Roux</button>
-      <button data-tab="cross">Cross</button>
-      <button data-tab="session">Today</button>
+      <button data-tab="cases">Library</button>
+      <button data-tab="plan">Study plan</button>
       <button data-tab="levels">Levels</button>
       <button data-tab="lessons">Lessons</button>
-      <button data-tab="plan">Study plan</button>
-      <button data-tab="learn">Learn</button>
+      <button data-tab="practice">Practice</button>
+      <button data-tab="cross">Cross</button>
+      <button data-tab="roux">Roux</button>
     </div></div>
     <div class="event" data-event="oh"><button class="evhead" data-toggle="oh" aria-expanded="false"><span>One-handed</span></button><div class="evbody">
       <button data-tab="oh" data-sub="library">Library</button>
@@ -174,7 +172,7 @@
     <button id="help" title="Keyboard help (?)">Shortcuts</button>
     </div>
   </nav>
-  <main id="main"><div id="view"></div></main>
+  <main id="main"><div id="subtabs" hidden></div><div id="view"></div></main>
 </div>
 <div id="modal" class="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <div id="pop" class="pop" hidden></div>

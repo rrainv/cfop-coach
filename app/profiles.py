@@ -100,8 +100,13 @@ def clean_name(value) -> str:
 def places(main_path: Path) -> tuple[Path, Path]:
     """The folder and the list for this main database. Only user.db uses the plain names, so that an experiment with
     another database in the same folder never sees, opens or removes the real profiles."""
-    stem = "" if main_path.name == "user.db" else main_path.stem + "."
-    return main_path.parent / f"{stem}profiles", main_path.parent / f"{stem}profiles.json"
+    s = stem(main_path)
+    return main_path.parent / f"{s}profiles", main_path.parent / f"{s}profiles.json"
+
+
+def stem(main_path: Path) -> str:
+    """What the names of the files beside this main database begin with."""
+    return "" if main_path.name == "user.db" else main_path.stem + "."
 
 
 class Profiles:

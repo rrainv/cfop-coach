@@ -4,6 +4,7 @@ import { $, esc, api, post, S, STATUSES, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { copyText, label } from './browse.js';
+import { pickHtml } from './pick.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
@@ -34,7 +35,7 @@ function shown() {
 const row = c => {
   const st = bldState(c.id), a = activeFor(c);
   return `<div class="brow" role="button" tabindex="0" data-id="${c.id}"><b class="bname${c.set === 'turned' ? ' small' : ''}">${esc(c.name)}</b><span class="muted">${esc(where(c))}</span><span class="body">${written(a)}</span><span class="muted">${movesWord(a.length)}</span>
-    <span class="ctl"><span class="dot st-${st.status}"></span><select data-act="status" aria-label="Status of ${esc(fullName(c))}">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></span></div>`;
+    <span class="ctl"><span class="dot st-${st.status}"></span>${pickHtml('status', st.status, `Status of ${fullName(c)}`, 'data-act="status"')}</span></div>`;
 };
 const ABOUT = { letters: 'A setup, the swap, and the setup undone.', corner: 'Both letters of a pair with one short sequence, a commutator.', edge: 'Both letters of a pair with one short sequence, a commutator.', turned: 'Two pieces that are in the right place, but turned. One alg turns both.' };
 

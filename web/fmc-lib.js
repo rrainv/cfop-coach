@@ -3,6 +3,7 @@ import { $, esc, api, post, S, STATUSES, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { copyText, label } from './browse.js';
+import { pickHtml } from './pick.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
@@ -33,7 +34,7 @@ const picture = (c, width) => netSvg(c.net, width, width < 200 && c.set !== 'eo'
 const row = c => {
   const st = fmcState(c.id), a = activeFor(c);
   return `<div class="brow frow" role="button" tabindex="0" data-id="${c.id}">${picture(c, 96)}<span class="fname"><b>${esc(c.name)}</b><span class="muted">${esc(c.clue)}</span></span><span class="body"><span class="alg">${esc(a.alg)}</span></span><span class="muted">${movesOf(a.length)}</span>
-    <span class="ctl"><span class="dot st-${st.status}"></span><select data-act="status" aria-label="Status of ${esc(fullName(c))}">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></span></div>`;
+    <span class="ctl"><span class="dot st-${st.status}"></span>${pickHtml('status', st.status, `Status of ${fullName(c)}`, 'data-act="status"')}</span></div>`;
 };
 
 export function renderFmcLib(host) {

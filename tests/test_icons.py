@@ -58,7 +58,7 @@ def test_every_event_has_its_own_icon(style):
 def test_pages_with_different_jobs_look_different(style):
     shown = menu(style)
     rules = [s for s in shown if re.fullmatch(r"#tabs (\[data-(tab|sub)=\w+\])+", s)]
-    same_job = [{"practice", "algs"}, {"lessons", "course"}, {"solver", "finder"}]
+    same_job = [{"practice", "algs"}, {"library", "cases"}, {"lessons", "course"}, {"solver", "finder"}]
     seen = {}
     for tab, sub in set(re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', read("web/index.html"))):
         have = [f"#tabs [data-tab={tab}][data-sub={sub}]", f"#tabs [data-sub={sub}]"] if sub else [f"#tabs [data-tab={tab}]"]

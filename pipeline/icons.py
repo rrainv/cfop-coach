@@ -268,7 +268,7 @@ def paint(event: str) -> str:
 
 # ---------- which button gets which ----------
 EVENTS = ("333", "oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "fto", "sq", "bld", "fmc", "fourbld", "fivebld", "mbld")
-SPLIT = {"#tabs [data-tab=sets]": "sets", "#tabs [data-tab=roux]": "roux", "#tabs [data-tab=due]": "reviews",
+SPLIT = {"#tabs [data-tab=roux]": "roux", "#tabs [data-tab=due]": "reviews",
          "#tabs [data-sub=attempt]": "attempt", "#tabs [data-sub=results]": "results", "#tabs [data-tab=fmc][data-sub=finder]": "probe",
          "#tabs [data-tab=fourbld][data-sub=finder]": "wand", "#tabs [data-tab=fivebld][data-sub=finder]": "wand"}        # these two are case finders
 WCA = {"333": "333", "oh": "333oh", "two": "222", "four": "444", "five": "555", "six": "666", "seven": "777", "pyra": "pyram", "skewb": "skewb", "mega": "minx",

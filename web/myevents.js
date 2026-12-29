@@ -2,6 +2,7 @@
 // The menu's own groups are only moved, so their names and attributes stay as they are, and Search still finds them.
 import { $, esc, toast } from './core.js';
 import { store } from './store.js';
+import { dragList, moveTo } from './drag-list.js';
 
 let order = null, names = {};                                  // every event of the menu, read once in its built-in order
 function all() {
@@ -47,12 +48,6 @@ export function applyMenu() {
   }
   old?.remove();
   showMore(open);
-  // Today sits in the 3x3 group. Without the 3x3 in view it needs a place of its own.
-  const had = nav.querySelector('.homebtn');
-  if (rest.includes('333') && !had) {
-    const b = document.createElement('button'); b.className = 'homebtn'; b.dataset.tab = 'session'; b.textContent = 'Today';
-    nav.querySelector('.navfoot [data-tab=timer]').before(b);
-  } else if (!rest.includes('333')) had?.remove();
 }
 
 // ---------- the section in Settings ----------
@@ -60,21 +55,21 @@ export function mountMyEvents(host) {
   if (!host) return;
   const draw = focus => {
     const shown = mine(), rest = all().filter(id => !shown.includes(id));
-    const row = (id, i) => `<div class="myrow"><label><input type="checkbox" data-ev="${id}" ${i < 0 ? '' : 'checked'}> ${esc(eventName(id))}</label><span class="grow"></span>${i < 0 ? '<span class="muted">under More events</span>'
-      : `<button class="sm" data-move="${id}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Move ${esc(eventName(id))} up">Up</button><button class="sm" data-move="${id}" data-d="1" ${i < shown.length - 1 ? '' : 'disabled'} aria-label="Move ${esc(eventName(id))} down">Down</button>`}</div>`;
+    const row = (id, i) => { const name = esc(eventName(id)); return i < 0 ? `<div class="myrow"><label><input type="checkbox" data-ev="${id}"> ${name}</label><span class="grow"></span><span class="muted">under More events</span></div>`
+      : `<div class="myrow" data-row="${id}"><button type="button" class="grip" data-grip="${id}" title="Drag to move, or use the arrow keys" aria-label="Move ${name}, place ${i + 1} of ${shown.length}. Use the arrow keys."></button><label><input type="checkbox" data-ev="${id}" checked> ${name}</label><span class="grow"></span><span class="moves">${i ? `<button type="button" class="ghost sm" data-up="${id}" aria-label="Move ${name} up">Up</button>` : ''}${i < shown.length - 1 ? `<button type="button" class="ghost sm" data-down="${id}" aria-label="Move ${name} down">Down</button>` : ''}</span></div>`; };
     const at = store.getItem('startPage') || '';
-    host.innerHTML = `${shown.map(row).join('')}${rest.map(id => row(id, -1)).join('')}<p class="row"><button class="ghost" data-all ${picked() ? '' : 'disabled'}>Show all, in the usual order</button></p>
+    host.innerHTML = `<p class="muted">Drag a row by its handle to move it.</p><div id="myorder">${shown.map(row).join('')}</div>${rest.map(id => row(id, -1)).join('')}<p class="row"><button class="ghost" data-all ${picked() ? '' : 'disabled'}>Show all, in the usual order</button></p>
       <div class="field"><label for="startpage">The app opens on</label><select id="startpage">${[['', 'Today'], ['last', 'The page you left'], ['library', 'The library']].map(([v, l]) => `<option value="${v}" ${v === at ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label for="menumany">Keep several events open in the menu</label><input type="checkbox" id="menumany" ${store.getItem('menuMany') ? 'checked' : ''}></div>`;
-    if (focus) { const el = host.querySelector(focus); (el?.disabled ? host.querySelector(focus.replace(/\[data-d="-?1"\]/, ':not([disabled])')) : el)?.focus(); }
+    if (focus) host.querySelector(focus)?.focus();
+    dragList(host.querySelector('#myorder'), (from, to) => { const id = mine()[from]; setMine(moveTo(mine(), from, to)); draw(`[data-grip="${id}"]`); });
   };
   host.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if ('all' in b.dataset) { setMine(null); return draw(); }
-    if (!b.dataset.move) return;
-    const list = [...mine()], i = list.indexOf(b.dataset.move), j = i + +b.dataset.d;
-    if (j < 0 || j >= list.length) return;
-    [list[i], list[j]] = [list[j], list[i]]; setMine(list); draw(`[data-move="${b.dataset.move}"][data-d="${b.dataset.d}"]`);
+    const id = b.dataset.up || b.dataset.down; if (!id) return;
+    const from = mine().indexOf(id); setMine(moveTo(mine(), from, from + (b.dataset.up ? -1 : 1)));
+    draw(`[data-${b.dataset.up ? 'up' : 'down'}="${id}"]`); if (!host.contains(document.activeElement)) host.querySelector(`[data-grip="${id}"]`)?.focus();
   };
   host.onchange = e => {
     const { id: field, value, checked } = e.target;

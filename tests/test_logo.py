@@ -39,4 +39,4 @@ def test_the_new_name_keeps_what_installed_copies_and_old_backups_need():
     assert (updater.ASSET, updater.REPO) == ("CFOPCoach.exe", "rrainv/cfop-coach")          # older copies look for exactly these
     assert "--name CFOPCoach" in read("build_desktop.ps1") and "name='CFOPCoach'" in read("CFOPCoach.spec")
     assert '"CFOPCoach"' in read("pipeline/paths.py")                                       # the folder with everyone's data
-    assert "'cfop-coach-backup'" in read("web/settings.js") and "cfop-coach-plan" in read("web/plan.js")
+    assert "'cfop-coach-backup'" in read("web/backups.js") and "cfop-coach-plan" in read("web/plan.js")

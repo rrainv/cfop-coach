@@ -12,6 +12,8 @@ import { renderPairs } from './pairs.js';
 import { renderLookahead } from './lookahead.js';
 import { f2lMode, modeHtml, wireMode, mountTechniques, inTechnique } from './f2l.js';
 import { run } from './coach.js';
+import { pickHtml, setList } from './pick.js';
+import { lean } from './lean.js';
 
 // ---------- browse ----------
 function matches(stage, c) {
@@ -26,17 +28,18 @@ function matches(stage, c) {
   return [c.id, c.name, c.group, ...c.algs.map(a => a.alg)].some(x => String(x).toLowerCase().includes(q));
 }
 export const label = s => s[0].toUpperCase() + s.slice(1);
+setList('status', STATUSES.map(s => [s, label(s)]));
 // the list is grouped by shape unless you asked for number (or, for PLL, name) order
 const sortOf = stage => store.getItem('sort:' + stage) === 'number' ? 'number' : 'shape';
 function cardHtml(stage, c) {
   const st = stateOf(stage, c.id), a = activeAlg(stage, c), flagged = st.comfort <= 2;
   return `<article class="case-card" role="button" tabindex="0" data-id="${esc(c.id)}">
-    <div class="fig">${diagram(stage, c, a, 92)}</div>
+    <div class="fig">${lean(diagram(stage, c, a, 92))}</div>
     <div class="hd"><b>${stage.toUpperCase()} ${esc(c.id)}</b><span class="nm">${esc(String(c.name) !== String(c.id) && stage !== 'f2l' ? c.name : '')}</span></div>
     <div class="body">${chunksHtml(a)}
       <div class="setupline alg" title="Setup: do this from solved to get the case.">Setup ${esc(setupOf(stage, c))} <button class="ghost ic" data-act="copysetup" title="Copy the setup">Copy the setup</button></div></div>
     <div class="ctl"><span class="dot st-${st.status}"></span>
-      <select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
+      ${pickHtml('status', st.status, 'Status', 'data-act="status"')}
       <span class="acts ${flagged ? 'keep' : ''}">
         <button class="ghost ic ${flagged ? 'flagged' : ''}" data-act="flag" title="${flagged ? 'Flagged: comes back in every session until you clear the flag' : 'Flag: practise this one more often'}">${flagged ? 'Flagged' : 'Flag'}</button>
         <button class="ghost ic" data-act="copy" title="Copy the alg">Copy</button><button class="ghost ic" data-act="drill" title="Drill this case">Drill</button>
@@ -49,7 +52,7 @@ function learningRow(stage) {
   const now = S.data.stages[stage].filter(c => { const st = stateOf(stage, c.id); return ['learning', 'shaky'].includes(st.status) || (st.status !== 'suspended' && st.comfort <= 2); });
   if (!now.length) return '';
   return `<div class="group-head"><h2>Learning now</h2><span>${now.length}</span></div><div class="pinned">${now.map(c =>
-    `<button data-pin="${esc(c.id)}">${diagram(stage, c, activeAlg(stage, c), 44)}<span>${stage.toUpperCase()} ${esc(c.id)}</span></button>`).join('')}</div>`;
+    `<button data-pin="${esc(c.id)}">${lean(diagram(stage, c, activeAlg(stage, c), 44))}<span>${stage.toUpperCase()} ${esc(c.id)}</span></button>`).join('')}</div>`;
 }
 export function renderGrid() {
   const stage = S.tab, list = shown(stage);
@@ -163,5 +166,5 @@ async function fillStrip() {
   el.onclick = e => e.target.dataset.go && switchTab(e.target.dataset.go);
 }
 
-export function updateCounts() { for (const st of ['oll', 'pll', 'f2l']) $('#n-' + st).textContent = S.data.stages[st].filter(c => ['learning', 'shaky'].includes(stateOf(st, c.id).status)).length || ''; }
+export function updateCounts() { for (const st of ['oll', 'pll', 'f2l']) if ($('#n-' + st)) $('#n-' + st).textContent = S.data.stages[st].filter(c => ['learning', 'shaky'].includes(stateOf(st, c.id).status)).length || ''; }
 export async function refresh() { S.user = await api('/api/state'); if ($('#grid')) renderGrid(); }

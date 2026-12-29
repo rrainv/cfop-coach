@@ -10,6 +10,7 @@ from datetime import datetime
 from fastapi import APIRouter, Body, HTTPException
 
 from pipeline import fto, fto_cases, fto_tasks
+from .fast import answer
 
 router = APIRouter()
 FINDER = {"formed": ("triple",), "triangles": ("tri3", "tri")}
@@ -55,7 +56,7 @@ def custom_info(st: dict) -> list[dict]:
 @router.get("/api/fto/cases")
 def library():
     """Every case of the FTO with its algs and clue."""
-    return fto_cases.load()
+    return answer("fto", fto_cases.load)
 
 
 @router.get("/api/fto/states")

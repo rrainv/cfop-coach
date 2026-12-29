@@ -1,0 +1,37 @@
+// Practice of the 3x3: every trainer in one list, as the other events have it. The trainers themselves are pages of
+// their own; this one only says what each is for and opens it.
+import { $, S, cancelTimers, head } from './core.js';
+import { store } from './store.js';
+import { switchTab } from './app.js';
+
+const cross = mode => () => { store.setItem('crossPage', mode); switchTab('cross'); };
+const f2l = mode => () => { store.setItem('f2lMode', mode); switchTab('f2l'); };
+/** [group, [[id, name, what it is for, open]]] */
+export const TRAINERS = [
+  ['Cases', [
+    ['flash', 'Recognition trainer', 'A case shows for a short time and is hidden. Then you name it.', () => switchTab('flash')],
+    ['type', 'Type the alg', 'Type the moves for a case from memory. Any alg that solves it counts.', () => switchTab('type')],
+    ['look-oll', 'OLL lookalikes', 'Cases that are easy to mix up, asked until you tell them apart.', () => switchTab('lookalikes', 'oll')],
+    ['look-pll', 'PLL lookalikes', 'The same for PLL.', () => switchTab('lookalikes', 'pll')],
+    ['learn', 'Learn next', 'The OLL cases worth learning now, and the move groups they are built from.', () => switchTab('learn')],
+  ]],
+  ['Parts of a solve', [
+    ['cross', 'Cross', 'Scrambles whose shortest cross has as many moves as you choose.', cross('')],
+    ['inspect', 'Inspection planner', 'Follow a corner and an edge through the cross, then say where they end up.', cross('inspect')],
+    ['eo', 'EOLine and EOCross', 'Make every edge good while you build the line or the cross.', cross('eo')],
+    ['pairs', 'Two pairs', 'Ways to solve two pairs together instead of one after the other.', f2l('pairs')],
+    ['ahead', 'Look ahead', 'Follow the next pair while the first one goes in.', f2l('ahead')],
+  ]],
+  ['Whole solves', [
+    ['solve', 'My solve', 'Type a scramble and your moves, and see how many turns each step took.', cross('solve')],
+    ['round', 'Competition round', 'Attempts in a row with a cutoff and a time limit, as at a competition.', () => switchTab('round')],
+  ]],
+];
+
+export function renderPracticePage() {
+  cancelTimers();
+  const simple = !!S.settings?.simple_mode;                     // simple mode hides Learn
+  $('#view').innerHTML = `<div class="page">${head('3x3 practice')}${TRAINERS.map(([group, list]) => `<h2>${group}</h2>${list.filter(t => !(simple && t[0] === 'learn')).map(([id, name, what]) =>
+    `<button class="lesson-row bare" data-trainer="${id}"><span class="t"><b>${name}</b><span class="muted">${what}</span></span></button>`).join('')}`).join('')}</div>`;
+  $('#view').onclick = e => { const id = e.target.closest('[data-trainer]')?.dataset.trainer; if (id) TRAINERS.flatMap(g => g[1]).find(t => t[0] === id)[3](); };
+}

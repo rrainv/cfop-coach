@@ -7,6 +7,8 @@ import { renderBuilder } from './builder.js';
 import { ask } from './dialog.js';
 import { planHtml } from './picker.js';
 import { goalHtml, wireGoal } from './goal.js';
+import { pickHtml, setList } from './pick.js';
+import { lean } from './lean.js';
 
 const KNOWN = ['comfortable', 'mastered'];
 const split = key => key.split(':');
@@ -22,19 +24,19 @@ function row(key, stageNo) {
   const [puzzle, id] = split(key), c = caseOf(puzzle, id), a = activeAlg(puzzle, c), st = stateOf(puzzle, id);
   const name = `${puzzle.toUpperCase()} ${id}`;
   return `<li class="planrow ${KNOWN.includes(st.status) ? 'done' : ''}" draggable="true" data-key="${esc(key)}">
-    <button class="ghost fig" data-open title="Open ${esc(name)}">${diagram(puzzle, c, a, 40, 'top')}</button>
+    <button class="ghost fig" data-open title="Open ${esc(name)}">${lean(diagram(puzzle, c, a, 40, 'top'))}</button>
     <b>${esc(name)}</b>${S.plan.next.includes(key) ? '<i class="tag next">next</i>' : '<i></i>'}<div class="body">${chunksHtml(a)}</div>
     <span class="status"><span class="dot st-${st.status}"></span>${esc(st.status[0].toUpperCase() + st.status.slice(1))}</span>
     <span class="acts">
       ${st.status === 'unseen' ? '<button class="ghost sm" data-next title="Learn this before every other new case">Learn next</button>' : ''}
       <button class="ghost ic" title="Move up" data-by="-1" aria-label="Move ${esc(name)} up"></button>
       <button class="ghost ic" title="Move down" data-by="1" aria-label="Move ${esc(name)} down"></button>
-      <select data-to aria-label="Move ${esc(name)} to another stage">${S.plan.stages.map((s, i) => `<option value="${i}" ${i === stageNo ? 'selected' : ''}>Stage ${i + 1}</option>`).join('')}</select>
+      ${pickHtml('stage', stageNo, `Move ${name} to another stage`, 'data-to')}
     </span></li>`;
 }
 
 function draw() {
-  const again = focused();
+  const again = focused(); setList('stage', S.plan.stages.map((s, i) => [i, `Stage ${i + 1}`]));
   $('#planbody').innerHTML = S.plan.stages.map((s, n) => {
     const known = s.cases.filter(k => KNOWN.includes(stateOf(...split(k)).status)).length;
     return `<section data-stage="${n}"><div class="group-head"><h2>${n + 1}. ${esc(s.name)}</h2><span>${known} of ${s.cases.length} known</span>
