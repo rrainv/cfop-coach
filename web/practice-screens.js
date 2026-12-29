@@ -8,7 +8,7 @@ import { label } from './browse.js';
 import { switchTab } from './app.js';
 import { angleOf } from './angles.js';
 import { mountPlayer, playback } from './cube3d.js';
-import { comesBack } from './event-data.js';
+import { comesBack, comeAgain } from './event-data.js';
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
 function caseLabel(stage, c) { return `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ' · ' + c.name : ''}`; }
@@ -102,13 +102,13 @@ export function afterDrill(done) {
 export function startDrill(items, back = null) {      // back = [label, function] for a drill started from a case panel
   const leave = back ? back[1] : () => switchTab(S.tab);
   cancelTimers();
-  const queue = items.filter(i => i.stage !== 'cross'), warm = items.some(i => i.stage === 'cross'); let idx = 0, done = 0; const reviewed = [];
+  const queue = items.filter(i => i.stage !== 'cross'), warm = items.some(i => i.stage === 'cross'); let idx = 0; const reviewed = new Map(), returns = new Map();
   if (!queue.length) return warm ? switchTab('cross') : toast('Nothing to drill right now.');
   const step = async () => {
     if (idx >= queue.length) {
-      const first = reviewed.map(([st, id]) => S.user[`${st}:${id}`]?.due).filter(Boolean).sort()[0], name = ([st, id]) => `${st.toUpperCase()} ${id}`;
-      const after = warm || !reviewed.length ? null : afterDrill(reviewed), again = items.length === 1 ? 'Same case again' : back ? 'Once more' : '';
-      $('#view').innerHTML = `<div class="drill"><h3>Done</h3><p class="muted">${done} ${done === 1 ? 'case' : 'cases'} reviewed.${first ? ` ${reviewed.length === 1 ? `${esc(name(reviewed[0]))} comes` : 'The first of them comes'} back ${comesBack(first)}.` : ''}</p>${warm ? '<p><button class="primary" id="wu">Start the 5-minute Cross warm-up</button></p>' : ''}<p class="row center">${after ? `<button class="primary" id="nextstep">${esc(after[0])}</button>` : ''}${again ? `<button id="again">${again}</button>` : ''}<button ${warm || after ? '' : 'class="primary"'} id="home">${back ? esc(back[0]) : 'Back'}</button></p></div>`;
+      const cases = [...reviewed.values()], done = cases.length, first = cases.map(([st, id]) => S.user[`${st}:${id}`]?.due).filter(Boolean).sort()[0], name = ([st, id]) => `${st.toUpperCase()} ${id}`;
+      const after = warm || !done ? null : afterDrill(cases), again = items.length === 1 ? 'Same case again' : back ? 'Once more' : '';
+      $('#view').innerHTML = `<div class="drill"><h3>Done</h3><p class="muted">${done} ${done === 1 ? 'case' : 'cases'} reviewed.${first ? ` ${done === 1 ? `${esc(name(cases[0]))} comes` : 'The first of them comes'} back ${comesBack(first)}.` : ''}</p>${warm ? '<p><button class="primary" id="wu">Start the 5-minute Cross warm-up</button></p>' : ''}<p class="row center">${after ? `<button class="primary" id="nextstep">${esc(after[0])}</button>` : ''}${again ? `<button id="again">${again}</button>` : ''}<button ${warm || after ? '' : 'class="primary"'} id="home">${back ? esc(back[0]) : 'Back'}</button></p></div>`;
       $('#again')?.addEventListener('click', () => startDrill(items, back));
       $('#nextstep')?.addEventListener('click', () => startDrill(after[1], back));
       $('#wu')?.addEventListener('click', () => switchTab('cross')); $('#home').onclick = leave; return;
@@ -130,41 +130,53 @@ export function startDrill(items, back = null) {      // back = [label, function
       ${svg}<div class="big" id="clock">0.00</div><div id="hint" class="muted">${phase === -1 ? idle : HINT[0]}</div>
       <div class="row go"><button class="primary" id="go">${phase === -1 ? 'Start' : GO[0]} <kbd>Space</kbd></button></div>
       <div id="reveal" class="panel" hidden></div><div class="rate" id="rate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}</div>
-      <p>${queue.length > 1 ? '<button class="ghost" id="skip">Skip</button> ' : ''}<button class="ghost" id="quit">${back ? esc(back[0]) : 'End session'}</button></p></div>`;
+      <p><button class="ghost" id="peek" ${study ? 'hidden' : ''}>Show the alg <kbd>H</kbd></button> ${queue.length > 1 ? '<button class="ghost" id="skip">Skip</button> ' : ''}<button class="ghost" id="quit">${back ? esc(back[0]) : 'End session'}</button></p></div>`;
     fade($('#view .drill > svg'));
     const startClock = () => { timer = startTimer($('#clock')); };
     if (phase === 0) startClock();
     if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('.drill .go'); if (h && gen === S.gen && queue[idx] === it) h.insertAdjacentHTML('afterend', `<details class="muted"><summary>Scramble for your cube</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
-    const reveal = () => { $('#reveal').hidden = false; $('#reveal').innerHTML = `<b>${stage.toUpperCase()} ${esc(c.id)}</b> ${esc(c.group)}<div>${chunksHtml(a)}</div><div class="muted">${(stage === 'oll' || stage === 'pll') && !physical ? `${rot ? `Turn the top ${["", "U'", 'U2', 'U'][rot]} first` : 'No turn of the top needed first'}` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}</div>`; applyFocus($('#reveal')); appear($('#reveal')); };
+    // what is about the picture may show while the alg is timed; the alg itself only afterwards, or when asked for
+    const held = `${(stage === 'oll' || stage === 'pll') && !physical ? `${rot ? `Turn the top ${["", "U'", 'U2', 'U'][rot]} first` : 'No turn of the top needed first'}` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}`;
+    const reveal = (full = true) => { $('#reveal').hidden = !full && !held; $('#reveal').innerHTML = `${full ? `<b>${stage.toUpperCase()} ${esc(c.id)}</b> ${esc(c.group)}<div>${chunksHtml(a)}</div>` : ''}<div class="muted">${held}</div>`; applyFocus($('#reveal')); appear($('#reveal')); };
+    let peeked = null;                  // the part of the try you looked at the alg in
+    const peek = () => { if (peeked !== null || phase === 2 || study && phase === -1) return; peeked = phase; $('#peek').hidden = true; reveal(); };
     if (study) {
       reveal();
       if (!physical) { $('#reveal').classList.add('study'); $('#reveal').insertAdjacentHTML('beforeend', '<div id="studycube"></div>'); mountPlayer($('#studycube'), { ...playback(slot ? c.slots[slot].setup : c.fixed_setup, a), size: 180 }); }
     }
     let off, rated = false;
     const finish = async rating => {
-      if (rated) return;                 // a second key or click while saving
+      if (rated || peeked !== null && rating > 2) return;                 // a second key or click while saving
       rated = true; off();
-      S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: recog, exec_ms: exec, total_ms: recog + exec, angle: physical || study ? null : angleOf(stage, c, a, rot) });
+      // a time with the alg in view is not a time from memory, so it is not kept
+      const known = peeked === null || peeked === 1;
+      S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: known ? recog : null, exec_ms: peeked === null ? exec : null, total_ms: peeked === null ? recog + exec : null, angle: physical || study ? null : angleOf(stage, c, a, rot) });
       if (gen !== S.gen) return;
-      reviewed.push([stage, c.id]); idx++; done++; step();
+      reviewed.set(`${stage}:${c.id}`, [stage, c.id]);
+      if (rating === 1) comeAgain(queue, { ...it, kind: 'review', reason: 'missed earlier' }, returns, `${stage}:${c.id}`, idx + 1);
+      idx++; step();
     };
     const label = l => { $('#go').innerHTML = `${l} <kbd>Space</kbd>`; };
     const advance = () => {
-      if (phase === -1) { phase = 0; $('#studycube')?.remove(); if (study) $('#reveal').hidden = true; startClock(); $('#hint').textContent = HINT[0]; label(GO[0]); }
-      else if (phase === 0) { recog = timer.stop(); phase = 1; startClock(); $('#hint').textContent = HINT[1]; label(GO[1]); reveal(); }
+      if (phase === -1) { phase = 0; $('#studycube')?.remove(); if (study) $('#reveal').hidden = true; $('#peek').hidden = peeked !== null; startClock(); $('#hint').textContent = HINT[0]; label(GO[0]); }
+      else if (phase === 0) { recog = timer.stop(); phase = 1; startClock(); $('#hint').textContent = HINT[1]; label(GO[1]); reveal(peeked !== null); }
       else if (phase === 1) {
         exec = timer.stop(); phase = 2; $('#rate').hidden = false; $('.drill .go').style.visibility = 'hidden';      // keeps its place, so nothing under it jumps
         $('#clock').textContent = ((recog + exec) / 1000).toFixed(2);
-        $('#hint').textContent = `${(recog / 1000).toFixed(2)} s to recognise, ${(exec / 1000).toFixed(2)} s for the alg. How did it go?`;
+        reveal(); $('#peek').hidden = true;
+        $('#rate').innerHTML = [['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}" ${peeked !== null && k > 2 ? 'disabled' : ''}><kbd>${k}</kbd> ${l}</button>`).join('');
+        $('#hint').textContent = `${(recog / 1000).toFixed(2)} s to recognise, ${(exec / 1000).toFixed(2)} s for the alg. ${peeked !== null ? 'You looked at the alg, so only Again or Hard. ' : ''}How did it go?`;
       }
     };
     const onKey = e => {
       if (e.target.matches?.('input,select,textarea')) return;
       if (e.key === ' ') { e.preventDefault(); if (!e.repeat) advance(); }
+      else if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); peek(); }
       else if (phase === 2 && '1234'.includes(e.key) && e.key) finish(+e.key);
       else if (e.key === 'Escape') { e.preventDefault(); off(); cancelTimers(); leave(); }
     };
     $('#go').onclick = e => { e.currentTarget.blur(); advance(); };
+    $('#peek').onclick = e => { e.currentTarget.blur(); peek(); };
     off = onViewKey(onKey);
     $('#rate').onclick = e => { const b = e.target.closest('[data-r]'); if (b) finish(+b.dataset.r); };
     $('#skip')?.addEventListener('click', () => { off(); [...S.timers].forEach(h => h.stop()); idx++; step(); });

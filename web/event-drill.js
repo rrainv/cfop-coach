@@ -2,7 +2,7 @@
 import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { applyFocus } from './cases.js';
-import { comesBack } from './event-data.js';
+import { comesBack, comeAgain } from './event-data.js';
 
 export const pick = list => list[Math.floor(Math.random() * list.length)];
 const typing = e => e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey;
@@ -30,6 +30,8 @@ export function choose(el, list, right, then, next, label = esc) {
 export function algDrill(el, p) {
   const D = p.data, gen = S.gen, key = `${p.event}Drill`, ids = `${p.event}Ids`, picked = S[ids]; S[ids] = null;
   let shown = null, queue = picked ? [...picked].sort(() => Math.random() - .5) : null, from = store.getItem(key), last = null, off = null; const total = queue?.length, rated = new Map();
+  // cases rated Again: how often each came back, how many tries that added, and in random practice how many others come first
+  const returns = new Map(), later = []; let asked = 0, added = 0;
   // the end of a chosen round: when it comes back, and the next step as a button
   const finish = () => {
     const back = [...rated.values()].filter(Boolean).sort()[0], one = total === 1, only = D.by[[...rated.keys()][0]], name = c => p.full?.(c) || c.name;
@@ -45,15 +47,16 @@ export function algDrill(el, p) {
   const next = async () => {
     off?.(); shown = null;
     if (queue && !queue.length) return finish();
-    const list = D.cases.filter(c => c.set === from), due = list.filter(c => D.due(c.id)), c = last = queue ? D.by[queue.shift()] : pick((due.length > 1 ? due : list).filter(x => x !== last));
-    shown = c.id;
+    const list = D.cases.filter(c => c.set === from), due = list.filter(c => D.due(c.id)), back = !queue && later.findIndex(x => x.wait <= 0);
+    const c = last = queue ? D.by[queue.shift()] : back >= 0 ? D.by[later.splice(back, 1)[0].id] : pick((due.length > 1 ? due : list).filter(x => x !== last && !later.some(l => l.id === x.id)));
+    shown = c.id; asked++; later.forEach(x => x.wait--);
     const { scramble } = await api(`/api/${p.event}/drill?case=${c.id}${p.query?.() || ''}`); if (gen !== S.gen) return;
     const a = D.active(c), st = D.state(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     const playIt = host => p.player(host, { setup: `${c.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), step: c.set, size: 200 });
     const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
     // a case never seen is taught before it is asked
     const teach = () => {
-      el.innerHTML = `<p class="muted">New case${queue ? `, ${total - queue.length} of ${total}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><div class="row center teach">${p.pic(c, 170, p.view())}<div data-player></div></div>${about()}
+      el.innerHTML = `<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><div class="row center teach">${p.pic(c, 170, p.view())}<div data-player></div></div>${about()}
         <p class="row center"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p>`;
       playIt(el.querySelector('[data-player]'));
       el.querySelector('[data-try]').onclick = () => { off(); ask(); }; el.querySelector('[data-skip]').onclick = next; el.querySelector('[data-open]').onclick = () => p.open(c.id);
@@ -61,7 +64,7 @@ export function algDrill(el, p) {
       applyFocus(el);
     };
     const ask = () => {
-    el.innerHTML = `${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg wrapseg">${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
+    el.innerHTML = `${queue ? `<p class="muted">${asked} of ${total + added}</p>` : `<div class="seg wrapseg">${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
       <p>${esc(p.task(c))}</p><div data-out></div>
       <p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p>`;
@@ -75,9 +78,12 @@ export function algDrill(el, p) {
       applyFocus(out);
     };
     let saving = false;
-    const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r }); rated.set(c.id, D.states[c.id].due); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen === S.gen) { if (r === 1 && queue) queue.push(c.id); next(); } };
+    const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r }); rated.set(c.id, D.states[c.id].due); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen !== S.gen) return;
+      if (r === 1 && queue) added += comeAgain(queue, c.id, returns, c.id);
+      else if (r === 1 && (returns.get(c.id) || 0) < 2) { returns.set(c.id, (returns.get(c.id) || 0) + 1); later.push({ id: c.id, wait: 3 }); }
+      next(); };
     el.querySelector('[data-show]').onclick = show; el.querySelector('[data-skip]').onclick = next;
-    el.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { store.setItem(key, from = b.dataset.from); last = null; next(); }; });
+    el.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { store.setItem(key, from = b.dataset.from); last = null; later.length = 0; next(); }; });
     off = onViewKey(e => { if (typing(e)) return; if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); show(); } else if (el.querySelector('[data-rate]') && '1234'.includes(e.key)) { e.preventDefault(); rate(+e.key); } });
     };
     return fresh ? teach() : ask();

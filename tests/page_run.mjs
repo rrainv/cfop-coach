@@ -347,6 +347,38 @@ await (await import('./start_tour_run.mjs')).run(app, out);
   const two_ = view.innerHTML; my.setMine(null); await app.switchTab('stats'); await until(() => view.innerHTML.includes('Your cases'));
   const all_ = view.innerHTML; view.querySelector('#allcases').onclick();
   P.stats = [all_.indexOf('Solve history') < all_.indexOf('Your cases'), all_.includes('class="map"'), view.querySelector('#casemap').innerHTML.includes('class="map"'), two_.includes('<b>2x2</b>'), two_.includes('<b>3x3</b>'), two_.includes('allcases')];
+  // the 3x3 alg is hidden while it is timed, and a try you peeked in gives no time and only Again or Hard
+  const sent = []; hooks.push((u, o) => { if (u === '/api/review') sent.push(JSON.parse(o.body)); });
+  const rev = () => $('#reveal').innerHTML, start = async items => { const was = view.sets; startDrill(items); await until(() => view.sets > was && $('#go').onclick); };
+  const review = id => ({ kind: 'review', stage: 'oll', case_id: id, reason: 'x' }), ids = S.data.stages.oll.slice(10, 15).map(c => String(c.id));
+  await start([review(ids[0])]); go(); P.blind = [rev().includes(`<b>OLL ${ids[0]}`), /Turn the top|No turn of the top/.test(rev())]; go();
+  P.blind.push(rev().includes(`<b>OLL ${ids[0]}`)); press('3'); await until(() => sent.length === 1); await wait(100);
+  P.blind.push(sent[0].exec_ms > 0);
+  await start([review(ids[1])]); go(); press('h'); const looked = rev().includes(`<b>OLL ${ids[1]}`); go();
+  const rate = $('#rate').innerHTML; press('3'); await wait(150); const refused = sent.length === 1; press('2'); await until(() => sent.length === 2); await wait(100);
+  P.peek = [looked, /data-r="3" disabled/.test(rate) && /data-r="4" disabled/.test(rate) && !/data-r="2" disabled/.test(rate), refused, sent[1].rating, sent[1].exec_ms, sent[1].total_ms, sent[1].recog_ms !== null];
+
+  // Again: back after three others, the count grows with it, and no more than twice
+  const one = async rating => { const n = sent.length, was = view.sets; go(); go(); press(rating); await until(() => sent.length > n && view.sets > was); };
+  sent.length = 0; await start(ids.map(review)); const counts = [];
+  for (const r of ['1', '3', '3', '3', '3', '3']) { counts.push(/(\d+ of \d+)\./.exec(view.innerHTML)?.[1]); await one(r); }
+  P.again = [sent.map(x => ids.indexOf(String(x.case_id))), counts, view.innerHTML.includes('5 cases reviewed')];
+  sent.length = 0; await start([review(ids[0])]); for (let i = 0; i < 3; i++) await one('1');
+  P.twice = [sent.length, /<h3>Done/.test(view.innerHTML)];
+
+  // the same in the event drill
+  const five = (await J('/api/two/cases')).cases.slice(4, 9).map(c => c.id); sent.length = 0;
+  S.twoIds = [...five]; let was = 0; await app.switchTab('two', 'practice:alg'); const box = $('#tq'), seen = [];
+  for (const r of ['1', '3', '3', '3', '3', '3']) {
+    await until(() => (box.sets || 0) > was && /data-try|data-show/.test(box.innerHTML)); was = box.sets;
+    if (box.innerHTML.includes('data-try')) { box.querySelector('[data-try]').onclick(); was = box.sets; }
+    seen.push(/(\d+ of \d+)/.exec(box.innerHTML)?.[1]);
+    const n = sent.length; press(' '); press(r); await until(() => sent.length > n);
+  }
+  await until(() => /<h3>Done/.test(box.innerHTML));
+  const first = sent[0].case_id;
+  P.againEvent = [sent.map(x => x.case_id === first), seen, box.innerHTML.includes('5 cases practised')];
+  hooks.length = 0;
   globalThis.gone = null;
 }
 

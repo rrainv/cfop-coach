@@ -457,3 +457,19 @@ def test_statistics_start_with_times_and_keep_pictures_behind_a_button(ran):
     times_first, pictures_at_once, pictures_asked, two, three, button = ran["practice"]["stats"]
     assert times_first and not pictures_at_once and pictures_asked
     assert two and not three and not button                       # a 2x2 solver gets no 3x3 wall
+
+
+def test_the_3x3_alg_is_not_shown_while_it_is_timed_and_a_peek_gives_no_time(ran):
+    """Catches the alg coming back when the clock for it starts, or a looked-at try counted as recall."""
+    d = ran["practice"]
+    assert d["blind"] == [False, True, True, True]
+    assert d["peek"] == [True, True, True, 2, None, None, True]
+
+
+def test_a_case_rated_again_comes_back_after_three_others_at_most_twice(ran):
+    d = ran["practice"]
+    order, counts, five = d["again"]
+    assert order == [0, 1, 2, 3, 0, 4] and counts == ["1 of 5", "2 of 6", "3 of 6", "4 of 6", "5 of 6", "6 of 6"] and five
+    assert d["twice"] == [3, True]
+    same, seen, five = d["againEvent"]
+    assert same == [True, False, False, False, True, False] and seen == ["1 of 5", "2 of 6", "3 of 6", "4 of 6", "5 of 6", "6 of 6"] and five

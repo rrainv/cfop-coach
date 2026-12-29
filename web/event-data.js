@@ -36,6 +36,14 @@ export function whatsNext(D, list, n = 10) {
   return [c => D.due(c.id), c => ['learning', 'shaky'].includes(is(c)), c => is(c) === 'unseen']
     .reduce((out, f) => [...out, ...list.filter(c => !out.includes(c) && f(c))], []).slice(0, n);
 }
+/** A case rated Again comes back after three others, or at the end of a shorter queue, at most twice in one session.
+ *  Puts `item` into `queue` counting from `from`, the next one to be asked; `seen` counts the returns. True when it went in. */
+export function comeAgain(queue, item, seen, key, from = 0) {
+  if ((seen.get(key) || 0) >= 2) return false;
+  seen.set(key, (seen.get(key) || 0) + 1);
+  queue.splice(Math.min(from + 3, queue.length), 0, item);
+  return true;
+}
 /** When a case comes back, from the date the review gave it. */
 export function comesBack(due, now = new Date()) {
   const d = new Date(due), mins = Math.round((d - now) / 60000), midnight = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), days = Math.round((midnight(d) - midnight(now)) / 86400000);
