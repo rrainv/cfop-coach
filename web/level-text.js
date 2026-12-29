@@ -161,7 +161,7 @@ export const LADDER = {
       ['One triple at a time', 'Joining a corner and its triangles is the move you make most.', 'Practise triples', 'fto', 'practice:triple'],
       ['Keeping what is done', 'A finished centre has to survive the next one.', 'Practise it', 'fto', 'practice:finish']] },
     { goal: 'You know the inserts and the top triples, and you plan the first centre.', work: [
-      ['The last bottom triple', 'Its inserts come up in every solve.', 'Open your plan', 'fto', 'plan'],
+      ['The last bottom triple', 'Every solve gets there, and ends it with an insert or a join case.', 'Open your plan', 'fto', 'plan'],
       ['Which half first', 'Building out of the way saves turns.', 'Open the lesson', 'fto', 'lesson:order'],
       ['Planning the first centre', 'Inspection is free time.', 'Open the lesson', 'fto', 'lesson:ahead']] },
     { goal: 'You pause little, and fix three top triangles in one alg.', work: [
@@ -169,7 +169,7 @@ export const LADDER = {
       ['The last centres', 'Three pieces in one move sequence instead of a search.', 'Open the library', 'fto', 'library:centre3'],
       ['Naming a case at once', 'The algs are quick. Seeing which one you need often is not.', 'Practise naming them', 'fto', 'practice:name']] },
     { goal: 'You know the larger triangle set and look ahead into the next block.', work: [
-      ['The other triangles', 'A longer alg for each, in place of two short ones.', 'Open the library', 'fto', 'library:tri'],
+      ['The other triangles', 'Two, four, five or six wrong triangles, each in one alg. Most are longer than the three triangle ones.', 'Open the library', 'fto', 'library:tri'],
       ['Better algs for the same case', 'Keep the one that fits your hands.', 'Open the library', 'fto', 'library']], later: 'The deeper sets for the whole top at once are not in the app yet.' }] },
   sq: { name: 'Square-1', unit: 'seconds', ask: 'Your usual average', limits: [38, 26, 12], timer: 'square1', levels: [
     { goal: 'You solve the Square-1 without looking anything up.', work: [['Your first solve', 'How it turns, how it becomes square again, and eight algs for the rest.', 'Open the lessons', 'sq', 'lesson:pieces']] },

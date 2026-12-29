@@ -24,8 +24,11 @@ def test_every_case_is_there_once():
     assert [len(SET(n)) for n in fc.SETS] == [3, 24, 47, 5, 8, 27] and len(fc.by_id()) == len(CASES) == 114
     # positions: the slot's triple away from home (7), corner and two triangles (72), 40 ways three edges go round and 9
     # trades of two triangles less the two a U turn solves, the formed triples (11), and the 89 ways of six triangles, 16 of them with three wrong
-    assert [sum(c["odds"][0] for c in SET(n)) for n in fc.SETS] == [7, 72, 47, 11, 16, 73]
-    assert all(c["odds"][1] == sum(x["odds"][0] for x in SET(c["set"])) for c in CASES)
+    assert [sum(c["odds"][0] for c in SET(n)) for n in ("insert", "triple", "tri3", "tri")] == [7, 11, 16, 73]
+    assert all(c["odds"] is None for n in ("join", "centre3") for c in SET(n))
+    # the solved position is counted too, and the two triangle sets share their step
+    assert {c["odds"][1] for c in SET("insert")} == {8} and {c["odds"][1] for c in SET("triple")} == {12}
+    assert {c["odds"][1] for n in ("tri3", "tri") for c in SET(n)} == {90}
     for n in fc.SETS:
         turns = range(1 if n == "centre3" else 3)
         seen = [frozenset(fc.turned(fc._pattern(c), k, n in fc.TOPSETS) for k in turns) for c in SET(n)]

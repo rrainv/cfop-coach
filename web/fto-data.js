@@ -7,7 +7,7 @@ import { PUZZLE, ftoNet, ftoPic } from './fto3d.js';
 export const FT = dataOf('fto');
 export const SETS = [
   ['insert', 'Insert', 'The last bottom triple is together. Put it into the slot.'], ['join', 'Join', 'One triangle of the last bottom triple is still apart.'],
-  ['centre3', 'Last centres', 'Three edges, or two triangles, of the last two centres.'], ['triple', 'Triples', 'The top triples are formed. Bring them home.'],
+  ['centre3', 'Last centres', 'Three edges, or two triangles that trade places, of the last two centres.'], ['triple', 'Triples', 'The top triples are formed. Bring them home.'],
   ['tri3', 'Three triangles', 'Three top triangles show the wrong colour.'], ['tri', 'Triangles', 'The other ways the top triangles can lie.']];
 /** A look from behind on the left, where the orange face is. */
 export const BACK = { yaw: -2.2, tilt: .26 };

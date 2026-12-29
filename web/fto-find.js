@@ -7,7 +7,7 @@ import { FT, algHtml, picOf } from './fto-data.js';
 import { openFto } from './fto-lib.js';
 
 const MODES = [['formed', 'Triples are formed'], ['triangles', 'Only triangles are wrong']], drafts = {};           // kept while the app is open
-const ASK = { formed: 'Every top corner has its two triangles. Tap a sticker of a top corner, then its colour. Go on until one case is left.',
+const ASK = { formed: 'Tap a sticker of a top corner, then its colour, and go on until one case is left. Only the corners are read, so this also finds the alg for them while the triangles are still wrong.',
   triangles: 'The top corners are home. Give the colours of the six top triangles: tap one, then its colour.' };
 export async function renderFinder(el) {
   const gen = S.gen, mode = store.getItem('ftoFind') === 'triangles' ? 'triangles' : 'formed';

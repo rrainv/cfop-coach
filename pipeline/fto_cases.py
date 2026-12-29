@@ -534,6 +534,17 @@ NAMES = {"insert": "Insert", "join": "Join", "centre3": "Centres", "triple": "Tr
 
 
 # ---------------- the build ----------------
+def _positions(name: str, cases_of) -> int | None:
+    """In how many equally likely positions of its step a case of this set is counted, the solved one included.
+    None where the number of ways a case comes up is not its share of them: the last centres can lie in 7,200 ways,
+    and in "join" a triangle of R is three times as likely to be on the corner as one of D."""
+    if name in ("join", "centre3"):
+        return None
+    # the two triangle sets are one step
+    together = ("tri3", "tri") if name in ("tri3", "tri") else (name,)
+    return 1 + sum(n for s in together for _, n in cases_of(s))
+
+
 def build(log: bool = True) -> dict:
     began = time.time()
 
@@ -569,7 +580,7 @@ def build(log: bool = True) -> dict:
     cases, lost = [], []
     for name in SETS:
         kind, goal = KIND[name], GOAL[name]
-        total = sum(n for _, n in cases_of(name))
+        total = _positions(name, cases_of)
         done = []
         for s, shows in cases_of(name):
             ways = [(k, a) for k in range(1 if kind == "centre" else 3) for a in found[kind].get(turned(s, k, kind == "top"), ())]
@@ -593,7 +604,7 @@ def build(log: bool = True) -> dict:
                 assert n >= proven or turn or n > LONG
                 algs.append({"alg": alg, "turn": turn, "last": last, "moves": n, "shortest": not turn and n == proven, "from": "app"})
             setup = _setup(name, s, algs)
-            done.append({"set": name, "group": _group(name, s), "clue": clue(name, s), "odds": [shows, total], "setup": setup,
+            done.append({"set": name, "group": _group(name, s), "clue": clue(name, s), "odds": [shows, total] if total else None, "setup": setup,
                          "view": "flat" if kind == "top" else "net", "pic": colours(s), "algs": algs})
         done.sort(key=lambda c: (GROUPS[name].index(c["group"]), cost(c["algs"][0]["alg"]), c["clue"]))
         for n, c in enumerate(done, 1):

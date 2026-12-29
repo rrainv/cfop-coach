@@ -8,12 +8,12 @@ import { planOf } from './event-plan.js';
 
 function stages() {
   const of = (id, name, about, lesson) => ({ id, name, about, lesson, cases: FT.cases.filter(c => c.set === id).map(c => c.id) });
-  return [of('insert', 'Put the last bottom triple in', 'Short cases. You meet one in every solve.', 'last-bottom'),
+  return [of('insert', 'Put the last bottom triple in', 'Short cases. The last bottom triple ends with one of these or with a join case.', 'last-bottom'),
     of('join', 'Join the last triangle', 'The case where one triangle of the last bottom triple is still apart.', 'last-bottom'),
     of('triple', 'Top triples home', 'After them every solve with formed triples ends in one alg.', 'finish'),
-    of('centre3', 'Finish the last centres', 'Three edges or two triangles of the white and green centres. Learn them as you meet them.', 'centres'),
+    of('centre3', 'Finish the last centres', 'Three edges, or two triangles that trade places, in the white and green centres. Learn them as you meet them.', 'centres'),
     of('tri3', 'Three triangles', 'For when only three top triangles are left.', 'triangles'),
-    of('tri', 'The other triangles', 'The larger set, for later. Each takes a longer alg.', 'triangles')].filter(s => s.cases.length);
+    of('tri', 'The other triangles', 'Two, four, five or six wrong triangles. For later: most take a longer alg.', 'triangles')].filter(s => s.cases.length);
 }
 const plan = planOf({ event: 'fto', title: 'FTO study plan', key: 'ftoPlan', stages, state: FT.state, due: FT.due, known: FT.known, name: i => FT.by[i].name, touched: () => Object.keys(FT.states).length > 0,
   row: i => { const c = FT.by[i]; return `${picOf(c, 48)}<b>${esc(c.name)}</b><span class="body">${algHtml(FT.active(c))}</span>`; },
