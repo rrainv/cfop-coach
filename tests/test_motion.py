@@ -131,6 +131,18 @@ def test_the_direction_of_a_page_change():
     assert out == [1, 1, -1, 1, -1, 0, -1]
 
 
+def test_a_page_changes_once_even_when_the_browser_does_not_draw():
+    """A minimised window never takes the picture of the old page. The click still has to work, and only once."""
+    out = node("""const { leave } = await import(web + 'motion.js'); const out = [], style = {};
+      globalThis.matchMedia = () => ({ matches: false }); const root = { dataset: {}, style: {} };
+      for (const draws of [null, 5, 200]) { let n = 0, skipped = 0;
+        globalThis.document = { documentElement: root, startViewTransition(f) { if (draws) setTimeout(f, draws); const never = Promise.resolve();
+          return { ready: never, finished: never, updateCallbackDone: never, skipTransition() { skipped++; } }; } };
+        leave({ style }, 1, () => n++); await new Promise(r => setTimeout(r, 300)); out.push([n, skipped]); }
+      console.log(JSON.stringify(out)); process.exit(0);""")
+    assert out == [[1, 1], [1, 0], [1, 1]]
+
+
 def test_the_timer_takes_its_time_before_anything_moves():
     """Records the order of the clock being read and anything being animated or restyled, around start and stop."""
     out = node("""

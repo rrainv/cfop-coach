@@ -72,18 +72,23 @@ function stagger(view, step, wait) {
 
 /** A page change from the menu: the old page goes out while the new one comes in. Only a picture of the old page is
  *  animated (and it takes no clicks); the new page is the real one from the first frame. Without view transitions the
- *  new page just arrives. */
+ *  new page just arrives. The browser takes the picture when it next draws, and a minimised or stalled window does not
+ *  draw, so the page changes without it after `PATIENCE`: a click must never wait for a picture. */
+const PATIENCE = 80;
 export function leave(main, way, change) {
   const doc = document;
   if (still() || !doc.startViewTransition) return change();
   doc.documentElement.dataset.way = way < 0 ? 'back' : 'on';
   main.style.viewTransitionName = 'page';
   const mine = ++turn;
-  const vt = doc.startViewTransition(() => {             // not returned: a page that loads must not freeze the screen
-    main.style.viewTransitionName = ''; if (mine !== turn) return;
-    leaving = true;
+  let done = false, late = 0;
+  const go = drawn => {                                  // not returned: a page that loads must not freeze the screen
+    main.style.viewTransitionName = ''; if (done || mine !== turn) return;
+    done = true; leaving = drawn;
     try { change(); } finally { leaving = false; }
-  });
+  };
+  const vt = doc.startViewTransition(() => { clearTimeout(late); go(true); });
+  late = setTimeout(() => { if (!done) { vt.skipTransition(); go(false); } }, PATIENCE);
   vt.ready.catch(() => {}); vt.finished.catch(() => {});
   vt.updateCallbackDone.catch(e => Promise.reject(e));   // to the app's own report of what went wrong
 }
