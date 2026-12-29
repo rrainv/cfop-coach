@@ -237,6 +237,7 @@ def test_the_claims_in_the_words():
     s = fto.play("R L R' L'")
     assert not any(fto.KEYS[i][0][0] == "edge" and s[i] != fto.SOLVED[i] for i in range(72))
     assert not any(ft.whole(s, (f"c{f}",)) for f in ("U", "F", "BR", "BL"))
+    assert fto.solved(fto.play("R L R' L' " * 3))                         # three times brings everything back
     assert moves["last-bottom"] == [4, 6] and moves["green-centre"] == [3, 3] and moves["ahead"] == [6] and moves["order"] == [1, 3]
     assert moves["first-centre"][1] == 3 and len(fto.clean(by["scramble"]["cases"][0]["alg"]).split()) == 16
     assert len(fto.scramble(rng).split()) == 30
