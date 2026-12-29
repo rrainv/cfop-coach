@@ -93,6 +93,7 @@ const placeOf = (tab, arg) => { const all = [...document.querySelectorAll('#tabs
 const turnTo = b => { const { tab, sub } = b.dataset; leave($('#main'), wayTo({ tab, arg: sub, place: placeOf(tab, sub) }), () => switchTab(tab, sub)); };
 export function switchTab(tab, arg) {
   const drilling = !!document.querySelector('#view .drill');
+  if (tab !== 'sets') S.setsFrom = '';                  // the way back that More sets offers ends when you leave it
   const field = document.activeElement; if (field?.matches?.('input,textarea,select') && $('#view').contains(field)) field.blur();        // a field that saves when you leave it gets to save
   const main = $('#main'), again = tab === S.tab;
   if ($('#grid')) remembered[S.tab] = { q: S.q, group: S.group, status: S.status, scroll: main.scrollTop };

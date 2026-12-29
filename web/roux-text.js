@@ -46,7 +46,7 @@ export const LESSONS = [
       { t: '1. The square', p: 'Four moves put the bottom edge and the front pair together on the left.', setup: SCRAMBLE, alg: SQUARE, ends: 'square-front', left: true },
       { t: '2. Join the back pair', p: 'One back turn puts the red and blue edge next to its corner.', setup: `${SCRAMBLE} ${SQUARE}`, alg: JOIN, ends: 'pair-back', left: true },
       { t: '3. Put the pair in', p: 'The top turns out of the way and the pair goes in under it. The block is done.', setup: `${SCRAMBLE} ${SQUARE} ${JOIN}`, alg: IN, ends: 'fb', left: true }] },
-  { id: 'second', level: 'Second block', title: 'The second block with R, r, U and M', about: 'Four kinds of turns, and the first block never moves.', practice: 'sb', text: [
+  { id: 'second', level: 'Second block', title: 'The second block with R, r, U and M', about: 'Four kinds of turns, and the first block never moves.', practice: 'sb', link: ['sets:pack:sbls', 'Every last pair in More sets (SBLS)'], text: [
     'The second block is on the right: the bottom edge with white and orange, and the two pairs with orange. It is built like the first, a square and then a pair, or the two pairs around the bottom edge.',
     'From here on use R, r, U and M only. None of them moves the left block, so you can turn freely without looking at it.',
     'The bottom edge often goes first: bring it underneath on the right before you work on the pairs. A pair on top goes in with R U R\' or R U\' R\', as in other methods, and r does the work of R with the middle slice along. M brings edges from underneath to the top without disturbing anything on the right.',
@@ -137,7 +137,7 @@ export function planStages(cases) {
   return [
     stage('fb', 'The first block', 'pieces', 'fb', 'Find the five pieces and build the block on the left, however many moves it takes.'),
     stage('square', 'Square, then pair', 'square', 'fb', 'The same block in two parts that are short enough to plan.'),
-    stage('sb', 'The second block', 'second', 'sb', 'The block on the right, with turns that leave the first one alone.'),
+    { ...stage('sb', 'The second block', 'second', 'sb', 'The block on the right, with turns that leave the first one alone.'), link: ['pack:sbls', 'Every last pair (SBLS)'] },
     stage('two-look', 'Corners in two looks', 'cmll', '', 'Four algs: Sune, Anti-Sune and one for each of the two swaps. The lesson shows another alg for two neighbours. Both work.', these(TWO_LOOK)),
     stage('eo', 'Turn the edges', 'eo', 'eo', 'The first part of the last six edges.'),
     stage('lr', 'The left and right edges', 'lr', 'lr', 'The second part: both sides become complete.'),

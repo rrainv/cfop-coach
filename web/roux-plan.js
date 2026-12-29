@@ -38,7 +38,8 @@ export async function renderRouxPlan(el) {
     if (d.open && !host.innerHTML) host.innerHTML = plan.stages().find(s => s.id === d.dataset.stage).cases.map(row).join('');
   };
   const nowHtml = (all, here) => {
-    const now = plan.now(), seen = opened(), fresh = !Object.keys(RD.states).length && !seen.length;
+    // nothing known of these cases (the other extra sets say nothing about Roux) and a first lesson still to read
+    const now = plan.now(), seen = opened(), unread = FIRST_LESSONS.find(id => !seen.includes(id)), fresh = !!unread && !RD.cases.some(c => RD.states[c.id]);
     // new cases come from the stage you are at, never from a later one
     const next = here ? here.cases.filter(i => RD.state(i).status === 'unseen').slice(0, Math.max(0, LIMIT - now.learning.length)) : [];
     work = [...new Set([...now.due, ...now.learning, ...next])];
@@ -47,7 +48,7 @@ export async function renderRouxPlan(el) {
     const title = fresh ? 'Start here' : here ? `Next: ${here.name}` : 'Nothing new is waiting';
     const say = fresh ? 'Read the three lessons under Before the first solve, then go on with the first block.'
       : lines || (here ? `Read the lesson ${lessonTitle(here.lesson)}.` : 'Every case you know comes back when it is time to repeat it.');
-    const lesson = fresh ? FIRST_LESSONS[0] : here?.lesson;
+    const lesson = fresh ? unread : here?.lesson;
     return `<div class="panel along rnow"><div><b>${esc(title)}</b><p class="muted">${esc(say)}</p></div><div class="row">${lesson ? `<button class="primary" data-go="lesson:${lesson}">${fresh ? 'Open the lessons' : 'Lesson'}</button>` : ''}${!fresh && here?.practice ? `<button data-go="practice:${here.practice}">Practise: ${esc(TASKS[here.practice][0].toLowerCase())}</button>` : ''}${work.length && !fresh ? '<button data-work>Practise the cases</button>' : ''}</div></div>`;
   };
 
@@ -58,7 +59,7 @@ export async function renderRouxPlan(el) {
     el.innerHTML = `${nowHtml(all, here)}
       <section><div class="group-head"><h2>1. Before the first solve</h2><span>${FIRST_LESSONS.length} lessons</span></div><p class="muted">What the method is, how to hold the cube, and the turns of the middle slice.</p><p class="row">${FIRST_LESSONS.map(id => `<button data-go="lesson:${id}">${esc(lessonTitle(id))}</button>`).join('')}</p></section>
       ${all.map((s, i) => `<section class="rstage"><${s.cases.length ? `details class="tstage" data-stage="${s.id}" ${isOpen(s) ? 'open' : ''}><summary` : `div class="tstage" data-stage="${s.id}"><div class="rhead"`}><b>${i + 2}. ${esc(s.name)}</b><span class="muted">${note(s)}</span></${s.cases.length ? 'summary' : 'div'}>
-        <p class="muted">${esc(s.about)}</p><p class="row"><button class="ghost sm" data-go="lesson:${s.lesson}">Lesson</button>${s.practice ? `<button class="ghost sm" data-go="practice:${s.practice}">Practise: ${esc(TASKS[s.practice][0].toLowerCase())}</button>` : ''}<button class="ghost sm" data-move="-1" ${i ? '' : 'disabled'}>Earlier</button><button class="ghost sm" data-move="1" ${i < all.length - 1 ? '' : 'disabled'}>Later</button></p>${s.cases.length ? '<div data-rows></div></details>' : '</div>'}</section>`).join('')}
+        <p class="muted">${esc(s.about)}</p><p class="row"><button class="ghost sm" data-go="lesson:${s.lesson}">Lesson</button>${s.practice ? `<button class="ghost sm" data-go="practice:${s.practice}">Practise: ${esc(TASKS[s.practice][0].toLowerCase())}</button>` : ''}${s.link ? `<button class="ghost sm" data-sets="${s.link[0]}">${esc(s.link[1])}</button>` : ''}<button class="ghost sm" data-move="-1" ${i ? '' : 'disabled'}>Earlier</button><button class="ghost sm" data-move="1" ${i < all.length - 1 ? '' : 'disabled'}>Later</button></p>${s.cases.length ? '<div data-rows></div></details>' : '</div>'}</section>`).join('')}
       ${store.getItem(KEY) ? '<p><button class="ghost" data-default>Back to the default order</button></p>' : ''}
       <p class="muted">The cases are those of CMLL and EO4a in More sets. What you know of them counts in both places.</p>`;
     el.querySelectorAll('details.tstage').forEach(d => { fill(d); d.addEventListener('toggle', () => fill(d)); });
@@ -67,8 +68,9 @@ export async function renderRouxPlan(el) {
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
-    if (d.case) return openSetCase(packOf(d.case), '', d.case);
-    if ('work' in d) { const pack = packOf(work[0]); S.setsIds = work.filter(i => packOf(i) === pack); return switchTab('sets', `due:${pack}`); }
+    if (d.case) return openSetCase(packOf(d.case), '', d.case, 'roux');
+    if (d.sets) { S.setsFrom = 'roux'; return switchTab('sets', d.sets); }
+    if ('work' in d) { S.setsIds = [...work]; S.setsFrom = 'roux'; return switchTab('sets', `due:${[...new Set(work.map(packOf))].join('+')}`); }
     if ('default' in d) { store.removeItem(KEY); return draw(); }
     if (d.move) {
       const ids = plan.stages().map(s => s.id), id = b.closest('[data-stage]').dataset.stage, i = ids.indexOf(id), open = [...el.querySelectorAll('details.tstage[open]')].map(x => x.dataset.stage);

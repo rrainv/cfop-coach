@@ -188,4 +188,29 @@ for (const st of ['oll', 'pll']) for (const c of S.data.stages[st]) { const s = 
   had === null ? kv.removeItem('myEvents') : kv.setItem('myEvents', had);
 }
 
+// ZBLS and SBLS: a round ends on the Done page, and the lesson offers where else to look
+out.pairs = {};
+for (const [pack, link] of [['zbls', 'data-go="pack:vls"'], ['sbls', '<h2>An order to learn it</h2>']]) {
+  S.setsIds = [(await J(`/api/sets/cases?pack=${pack}`)).cases[0].id]; await app.switchTab('sets', `due:${pack}`);
+  const el = document.querySelector('#tq'), skip = () => el.querySelector('[data-skip]');
+  for (let i = 0; i < 100 && !skip().onclick; i++) await wait(50);
+  await skip().onclick(); await wait(50); const done = /<h3>Done/.test(el.innerHTML);
+  await app.switchTab('sets', `lesson:${pack}`); out.pairs[pack] = [done, view.innerHTML.includes(link)];
+}
+
+// the Roux plan: a COLL case known says nothing about Roux
+const { store } = await import(web + 'store.js');
+await send('/api/state/sets/' + (await J('/api/sets/cases?pack=coll')).cases[0].id, { status: 'learning' });
+const plan = async () => { await app.switchTab('roux', 'plan'); await wait(600); return document.querySelector('#roux'); };
+const first = async () => /data-go="lesson:(\w+)">Open the lessons/.exec((await plan()).innerHTML)?.[1];
+store.removeItem('rouxOpened'); out.fresh = [await first()]; store.setItem('rouxOpened', 'what'); out.fresh.push(await first());
+// one case of each pack of the plan to repeat: one round has both, and More sets leads back
+for (const pack of ['cmll', 'eo4a']) await send('/api/state/sets/' + (await J(`/api/sets/cases?pack=${pack}`)).cases[0].id, { status: 'learning' });
+store.setItem('rouxOpened', 'what,hold,moves');
+await (await plan()).onclick({ target: btn({ work: '' }) }); await wait(800);
+const SD = sd.SD, round = document.querySelector('#tq');
+out.mixed_round = { packs: [...new Set(SD.cases.map(c => c.set))].sort(), back: view.innerHTML.includes('data-go="roux"') };
+for (let n = 0; n < 40 && !/<h3>Done/.test(round.innerHTML); n++) { await round.querySelector('[data-skip]').onclick?.(); await wait(80); }
+out.mixed_round.done = /<h3>Done/.test(round.innerHTML);
+await app.switchTab('stats'); await app.switchTab('sets', 'lesson:sbls'); out.mixed_round.cleared = !view.innerHTML.includes('data-go="roux"');
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);

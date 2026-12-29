@@ -1,4 +1,4 @@
-"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, CLS, OLLCP, ZBLL, VLS, ELL, the Roux corners), read from their data files.
+"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, CLS, OLLCP, ZBLL, VLS, ZBLS, ELL, the Roux sets), read from their data files.
 
 Each file that exists is loaded, the others are left out. `check` plays an alg on the simulator from the case and says what
 turn it needs, `drill` gives a scramble for a solved cube, and `picture` is the case with the stickers that do not count greyed."""
@@ -10,13 +10,15 @@ from pathlib import Path
 
 from . import nxn
 from .cube import Cube, parse_moves
-from .oh_cases import TURNS, _homes, held, play, top_done
+from .oh_cases import TURNS, _homes, held, pair_done, play, top_done
 from .paths import bundle_root
 
-FILES = ("coll_cases.json", "slot_cases.json", "cls_cases.json", "ollcp_cases.json", "zbll_cases.json", "vls_cases.json", "ell_cases.json", "roux_cases.json")
-ORDER = ("coll", "wv", "sv", "cls", "ollcp", "zbll", "vls", "ell", "cmll", "eo4a")
+FILES = ("coll_cases.json", "slot_cases.json", "cls_cases.json", "ollcp_cases.json", "zbll_cases.json", "vls_cases.json", "zbls_cases.json", "ell_cases.json",
+         "roux_cases.json", "sbls_cases.json")
+ORDER = ("coll", "wv", "sv", "cls", "ollcp", "zbll", "vls", "zbls", "ell", "cmll", "eo4a", "sbls")
 FOLDER: Path | None = None                       # the tests point this at packs of their own
-SLOT_SETS = ("wv", "sv", "cls", "vls")
+SLOT_SETS = ("wv", "sv", "cls", "vls", "zbls", "sbls")          # seen from the front right, the slot in view
+BLOCK_SETS = ("cmll", "eo4a", "sbls")              # Roux: the cube is held by its two blocks, not by its centres
 
 
 def clear() -> None:
@@ -104,7 +106,7 @@ def _home(state: str, at) -> bool:
 
 def _hold(kind: str, state: str) -> str | None:
     """The rotation that brings the cube the right way up. The Roux corners go by the two blocks, the others by the centres."""
-    if kind not in ("cmll", "eo4a"):
+    if kind not in BLOCK_SETS:
         return _homes()[state[4::9]]
     for r in ("", *nxn.rotations()):
         if _home(play(r, state) if r else state, _blocks()):
@@ -119,6 +121,8 @@ GOALS = {
     "wv": top_done, "sv": top_done, "cls": top_done, "vls": top_done,
     "zbll": lambda s: s == nxn.solved(3), "ell": lambda s: s == nxn.solved(3),
     "eo4a": lambda s: _home(s, _blocks()) and _home(s, _corners()) and all(s[i] in "YW" for i in _faces()),
+    "zbls": lambda s: pair_done(s) and all(held(s)[i] == "Y" for i in (1, 3, 5, 7)),          # the four top edges
+    "sbls": lambda s: _home(s, _blocks()),
 }
 ALIGNS = ("coll", "ollcp", "cmll", "eo4a", "zbll", "ell")          # these may end with a turn of the top; the last slot sets leave that to PLL
 
@@ -192,6 +196,10 @@ def _grey(kind: str, cube: Cube) -> Cube:
             return size == 3 or (p[0] != 0 and p[1] <= 0)
         if kind == "eo4a":                                    # of the loose edges only which way up they are
             return size != 2 or (p[0] != 0 and p[1] <= 0) or col in "YW"
+        if kind == "sbls":                                    # the two blocks and the pair: red or orange, never yellow
+            return bool(colours[p] & {"R", "O"}) and "Y" not in colours[p]
+        if kind == "zbls" and size == 3 and "Y" in colours[p]:  # the top corners do not count at all
+            return False
         if size < 2 or "Y" not in colours[p] or col == "Y":
             return True
         return kind in ("coll", "ollcp") and size == 3           # of the edges only which way up they are

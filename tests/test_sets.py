@@ -107,6 +107,10 @@ def test_every_example_does_what_it_says():
                 assert start.f2l_solved() is False or not start.is_solved(), pack
             elif c["ends"] == "corners":
                 assert not start.u_layer_solved_below() and sets.GOALS["ollcp"](sets.play(f"{c['setup']} {c['alg']}")), pack
+            elif c["ends"] == "edges":                           # ZBLS: the pair goes in and the top edges turn yellow
+                assert not sets.GOALS["zbls"](sets.play(c["setup"])) and sets.GOALS["zbls"](sets.play(f"{c['setup']} {c['alg']}")), pack
+            elif c["ends"] == "pair":                             # SBLS: the last pair of the second block
+                assert not sets.GOALS["sbls"](sets.play(c["setup"])) and sets.GOALS["sbls"](sets.play(f"{c['setup']} {c['alg']}")), pack
             elif c["ends"] == "eo":
                 state = sets.play(c["setup"])
                 assert not sets.GOALS["eo4a"](state) and sets.fits("eo4a", state, c["alg"]), pack

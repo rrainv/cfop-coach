@@ -144,6 +144,18 @@ def test_the_chosen_averages_and_the_time_needed_for_the_goal(ran):
     assert t["needed"][1] == "The next ao5 cannot be under the goal." and t["needed"][2] == ""
 
 
+def test_the_new_packs_drill_and_have_lessons(ran):
+    assert ran["pairs"] == {"zbls": [True, True], "sbls": [True, True]}          # the drill ends, the lesson shows its links
+
+
+def test_the_roux_plan_starts_at_the_first_unread_lesson_whatever_else_you_know(ran):
+    assert ran["fresh"] == ["what", "hold"]          # a known COLL case is not Roux; opening one lesson does not skip two
+
+
+def test_a_roux_round_takes_every_pack_and_leads_back_to_the_plan(ran):
+    assert ran["mixed_round"] == {"packs": ["cmll", "eo4a"], "back": True, "done": True, "cleared": True}
+
+
 def test_due_big_blind_cases_follow_the_buffer():
     before = c.get("/api/bigbld/setup").json()
     buffers = {k: v for k, v in before.get("buffers", {}).items()} if isinstance(before.get("buffers"), dict) else {}

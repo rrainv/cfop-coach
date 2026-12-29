@@ -7,7 +7,7 @@ import { mountPlayer } from './cube3d.js';
 import { topSvg, f2lCorner } from './svg.js';
 
 export const SD = dataOf('sets');
-const SLOT = ['wv', 'sv', 'cls', 'vls'];
+const SLOT = ['wv', 'sv', 'cls', 'vls', 'zbls', 'sbls'];
 export const isSlot = pack => SLOT.includes(pack);
 const fetched = new Map();
 let here = { pack: '', group: '' };
@@ -18,7 +18,8 @@ SD.load = async () => {
   const key = `${here.pack}|${here.group}`;
   if (!SD.cases) {
     const { pack, group, ids } = here;
-    const get = ids ? post('/api/sets/cases', { pack, ids }) : fetched.get(key) || api(`/api/sets/cases?pack=${encodeURIComponent(pack)}&group=${encodeURIComponent(group)}`);
+    // a round of reviews may mix packs, written "cmll+eo4a": each is asked for its own cases
+    const get = ids ? Promise.all(pack.split('+').map(p => post('/api/sets/cases', { pack: p, ids }))).then(all => ({ cases: all.flatMap(x => x.cases) })) : fetched.get(key) || api(`/api/sets/cases?pack=${encodeURIComponent(pack)}&group=${encodeURIComponent(group)}`);
     const [{ cases: list }, states] = await Promise.all([get, api('/api/sets/states')]);
     if (!ids) fetched.set(key, { cases: list });
     if (here.pack !== pack || here.group !== group || here.ids !== ids) return SD;      // another pack was opened meanwhile
@@ -35,10 +36,15 @@ export const algHtml = a => `${a.turn ? `<span class="pre" title="Turn the top l
 /** The same stickers greyed as in the pictures (pipeline/sets.py), for the cube that moves. */
 export const paintOf = pack => all => {
   if (!['coll', 'ollcp', 'cmll', 'eo4a', ...SLOT].includes(pack)) return all;
+  if (pack === 'sbls') {                                  // the two blocks and the pair: red or orange, never yellow
+    const colours = {}; all.forEach(s => { colours[s[0]] = (colours[s[0]] || '') + s[2]; });
+    return all.map(s => /[RO]/.test(colours[s[0]]) && !colours[s[0]].includes('Y') ? s : [s[0], s[1], 'X']);
+  }
   const last = new Set(all.filter(s => s[2] === 'Y' && s[0].filter(Boolean).length > 1).map(s => String(s[0])));
   return all.map(s => {
     const size = s[0].filter(Boolean).length;
     const block = s[0][0] !== 0 && s[0][1] <= 0;
+    if (pack === 'zbls' && size === 3 && last.has(String(s[0]))) return [s[0], s[1], 'X'];     // the top corners do not count
     const says = pack === 'eo4a' ? size !== 2 || block || 'YW'.includes(s[2]) : pack === 'cmll' ? size === 3 || s[0][0] !== 0 && s[0][1] <= 0 : size < 2 || !last.has(String(s[0])) || s[2] === 'Y' || ['coll', 'ollcp'].includes(pack) && size === 3;
     return says ? s : [s[0], s[1], 'X'];
   });
