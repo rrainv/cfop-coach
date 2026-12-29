@@ -22,7 +22,7 @@ export const LESSONS = [
     'The centre underneath is not part of a block. In Roux the middle slice moves until the very end, so the white centre can be anywhere on the middle slice while you build.',
     'Many solvers stay with one pair of colours, so that the pieces are always the same ones to look for. Others build the block in whatever colour is easiest. That is called colour neutral. Start with one.'],
     cases: [{ t: 'The two blocks and nothing else', p: 'White underneath, red on the left, orange on the right. The top and the middle slice are mixed up, and that is fine.', setup: "M U M' U2 M' U M", alg: '', ends: 'blocks', left: true }] },
-  { id: 'moves', level: 'Start here', title: 'The middle slice and wide turns', about: 'M, M prime, M2 and r.', doit: [['practice:l4', 'Practise the last four edges', 'Solve a scramble that needs only M and U, and get used to the slice.']], text: [
+  { id: 'moves', level: 'Start here', title: 'The middle slice and wide turns', about: 'M, M prime, M2 and r.', doit: [['practice:l4', 'Practise the last four edges', 'You do not have to solve it yet. Press Show the shortest way, do those moves slowly and watch the slice.']], text: [
     'M is the slice between the left and the right side. It turns the way L turns: the front goes down, the top comes to the front. M\' is the other way: the front goes up. M2 is a half turn.',
     'A small letter means two layers at once. r is the right side together with the middle slice, the same as R and M\'. Some books write Rw for it, and both are read by the app.',
     'Every turn in this list counts one move, also a slice and a wide turn. Turning the whole cube, x, y or z, counts nothing.',
@@ -56,7 +56,7 @@ export const LESSONS = [
     cases: [
       { t: 'The back square first', p: 'Six moves bring the back pair and the bottom edge together on the right.', setup: SECOND, alg: "U M' U2 M' U2 R'", ends: 'square-right-back' },
       { t: 'Then the front pair', p: 'Three moves finish the block.', setup: `${SECOND} U M' U2 M' U2 R'`, alg: "r U' R'", ends: 'blocks' }] },
-  { id: 'cmll', level: 'Corners and edges', title: 'The top corners in two looks', about: 'First all four yellow, then in the right places.', slips: ['The corners are yellow but no side colours fit the blocks: turn the top through all four turns and look again.'], link: ['sets:pack:cmll', 'Open the full set in More sets'], text: [
+  { id: 'cmll', level: 'Corners and edges', title: 'The top corners in two looks', about: 'First all four yellow, then in the right places.', slips: ['The corners are yellow but do not fit the blocks at any turn of the top: the second look is still to do, or its alg was held the wrong way. Look for two neighbouring corners that match on a side and do the second look again.'], link: ['sets:pack:cmll', 'Open the full set in More sets'], text: [
     'With both blocks done, solve the four top corners. The edges and the middle slice may move as they like. Doing this in one alg is called CMLL, and the app has all cases of it. Two looks get you there with four algs.',
     'First look: turn all corners yellow side up. Use Sune, R U R\' U R U2 R\', and its mirror form Anti-Sune, R U2 R\' U\' R U\' R\'. Turn the top before either of them to aim it. Any pattern of yellow corner stickers is solved with at most two of these two algs.',
     'Second look: move the corners to their places. Turn the top and look for two neighbouring corners that match on a side. If all four already match, you are done: that happens one time in six. If there is one matching side, hold it at the back and use the alg that swaps two neighbouring corners: four times in six. If no side matches, use the alg that swaps two diagonal corners: one time in six.',
@@ -66,7 +66,7 @@ export const LESSONS = [
       { t: 'Two of them', p: 'Sune, turn the top twice, Sune again.', setup: "R U2 R' U' R U' R' U2 R U2 R' U' R U' R'", alg: `${SUNE} U2 ${SUNE}`, ends: 'corners-yellow' },
       { t: 'Two neighbours swap', p: 'The matching side is at the back.', setup: "R U R2 F' R U R U' R' F R U' R'", alg: ADJACENT, ends: 'cmll' },
       { t: 'Two diagonal corners swap', p: 'No side of the top has two matching corners.', setup: "F R' F' R U R U' R' F R U' R' U R U R' F'", alg: DIAGONAL, ends: 'cmll' }] },
-  { id: 'eo', level: 'Corners and edges', title: 'Count the bad edges', about: 'Say how many edges are turned the wrong way, on top and underneath.', practice: 'eo', text: [
+  { id: 'eo', level: 'Corners and edges', title: 'Count the bad edges', about: 'Say how many edges are turned the wrong way, on top and underneath.', text: [
     'Six edges are left: four on top and two underneath, at the front and the back of the middle slice. From here on only M and U turn. The first job is to turn all six the right way, and it starts with counting.',
     ['Look at the top centre. If it is not white or yellow, turn M until it is.',
       'Look at one edge. It is good when its white or yellow sticker faces up on top, or down underneath. It is bad when that sticker faces to the side. All six edges have white or yellow.',
@@ -105,8 +105,8 @@ export const LESSONS = [
       { t: 'Two and none, side by side', p: "U2 puts the two at the back and left. Then the arrow is to the front.", setup: "U M' U M' U2 M' U M2 U M' U2", alg: "U2 M' U M' U2 M' U M'", ends: 'eo' },
       { t: 'Four and two', p: 'All six are bad. Three rows finish it: four and two, one and one, then the arrow.', setup: 'M U M U M\' U M U2 M U M', alg: "M' U M' U2 M U M U M' U M'", ends: 'eo' }],
     slips: ['The count does not fit the table: a green, blue, red or orange centre is on top. Turn M until white or yellow is there, then count.',
-      'The arrow leaves four bad edges: the top was held the wrong way. Count again and follow the row from the start.'] },
-  { id: 'lr', level: 'Corners and edges', title: 'The left and right edges', about: 'Finish both sides.', practice: 'lr', slips: ['An edge is bad again: a top turn stood between an M and its undo. Count the bad edges and go back to the table.'], text: [
+      'The arrow leaves four bad edges: you did the moves for the other end. M\' U M\' is for a bad edge at the front, M U M for one at the back. If two are left, the good top edge was on the wrong side. Count again and take the row for what you see.'] },
+  { id: 'lr', level: 'Corners and edges', title: 'The left and right edges', about: 'Finish both sides.', practice: 'lr', slips: ['An edge is bad again: a quarter turn of the top stood between an M and its undo. Only U2 is safe there. Count the bad edges and go back to the table.'], text: [
     'With all six turned, two of them belong on the left and right of the top: the one with yellow and red, and the one with yellow and orange. When they are in, both side faces are complete and the top corners stay where they are.',
     'The usual way: get both of these edges underneath, at the front and the back, with the top one quarter turn off the blocks. Then M2 lifts them to the top front and back, and U or U\' brings the corners home and takes the edges to their sides.',
     'Getting them underneath is done with U to line one up over a place and M2 to send it down. Watch the colour that will be on the side so that each edge ends on its own side.',
@@ -114,7 +114,7 @@ export const LESSONS = [
     cases: [
       { t: 'Both underneath', p: 'M2 lifts them, U takes them to their sides.', setup: "U' M2", alg: 'M2 U', ends: 'lr' },
       { t: 'From the scramble before', p: 'The last step of the first lesson, after its edges are turned.', setup: `${SIX} ${EO}`, alg: LR, ends: 'lr' }] },
-  { id: 'l4', level: 'Corners and edges', title: 'The last four edges', about: 'Four edges and the centres on the middle slice.', practice: 'l4', slips: ['The corners no longer sit over the blocks: a single U was left over. Turn the top until they fit.'], text: [
+  { id: 'l4', level: 'Corners and edges', title: 'The last four edges', about: 'Four edges and the centres on the middle slice.', practice: 'l4', slips: ['The corners no longer sit over the blocks: a single U slipped in where U2 belongs. Take your moves back to that U and go on from there.'], text: [
     'Four edges remain on the middle slice, with its centres, and they are already the right way up. There are only 24 such positions, one of them solved.',
     'They are done with M turns and U2. Top turns come in pairs here, so that the corners and the two sides come back.',
     'At their shortest the 24 positions take 4.4 moves on average and at most 8. Learn them by looking where each piece has to go, and soon you will know the patterns by sight.'],
@@ -185,7 +185,7 @@ export function planStages(cases) {
     stage('square', 'Square, then pair', 'square', 'fb', 'The same block in two parts that are short enough to plan.'),
     { ...stage('sb', 'The second block', 'second', 'sb', 'The block on the right, with turns that leave the first one alone.'), link: ['pack:sbls', 'Every last pair (SBLS)'] },
     stage('two-look', 'Corners in two looks', 'cmll', '', 'Four algs: Sune, Anti-Sune and one for each of the two swaps. The lesson shows another alg for two neighbours. Both work.', these(TWO_LOOK)),
-    stage('eo', 'Turn the edges', 'eo', 'eo', 'The first part of the last six edges.'),
+    stage('eo', 'Turn the edges', 'eo-any', 'eo', 'The first part of the last six edges. Read Count the bad edges and The arrow first.'),
     stage('lr', 'The left and right edges', 'lr', 'lr', 'The second part: both sides become complete.'),
     stage('l4', 'The last four edges', 'l4', 'l4', 'The third part. With it you can finish a solve.'),
     stage('choose', 'Choosing the first block', 'choose', 'fb', 'Look at more than one square before you start, and take the one that leaves an easy pair.'),

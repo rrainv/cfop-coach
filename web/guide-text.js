@@ -33,7 +33,7 @@ export const GUIDES = [
       { t: 'Blue and orange', alg: "L' U L R' U2 R", p: ["Hands: L' U L brings the corner out, then R' U2 R puts the pair in at the back right.", 'Eyes: on the green pieces while your right hand finishes.'] },
       { t: 'Green and orange', alg: "R U2 R'", p: ['Hands: into the front right slot.', 'Eyes: on the green and red pair, which this insert does not move.'] },
       { t: 'Green and red', alg: "L' U2 L", p: ['Hands: into the front left slot. The first two layers are done.', 'Eyes: move to the top as the last L goes in.'] },
-      { t: 'The yellow top, OLL 46', alg: "U R' U' R' F R F' U R", p: ['Hands: U to set the case up, then the alg in one go.', 'Eyes: on the top until you know the case. During the last moves, move them to the front and right sides.'] },
+      { t: 'The yellow top, OLL 46', alg: "U R' U' R' F R F' U R", p: ['Hands: U to set the case up, then the alg in one go. If you do not know this case yet, use your two looks here. Your last layer will then look different from the pictures.', 'Eyes: on the top until you know the case. During the last moves, move them to the front and right sides.'] },
       { t: 'The last layer, the Ra perm', alg: "U' R U' R' U' R U R D R' U' R D' R' U2 R'", p: ["Hands: U' to set the case up, then the alg.", 'Eyes: after the U\', the front shows a block on the left and the right side shows nothing. Near the end of the alg, look at the front colour.'] },
       { t: 'The last turn', alg: "U'", p: ["Hands: one U'.", 'Eyes: the front shows orange, and orange belongs on the right, so the turn is U\'.'] },
     ])] },

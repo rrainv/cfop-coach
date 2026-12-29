@@ -27,7 +27,7 @@ LESSONS = [
     {"id": "white-up", "title": "White facing up", "cases": range(17, 25),
      "how": [
         'No insert takes the corner in while white faces up, so the first moves turn white to a side.',
-        'A side turn does that: it moves the corner so that white faces sideways, the top moves it round, and a side turn closes the slot again.',
+        'Open the slot, turn the top and close it again. White comes to a side either when the slot opens or when it closes.',
         'Now compare the two top colours as you would for any white-on-side case, and finish.'],
      "look": "White is on top of the corner."},
     {"id": "corner-in", "title": "Corner already in the slot", "cases": range(25, 31),
@@ -39,12 +39,12 @@ LESSONS = [
     {"id": "edge-in", "title": "Edge already in the slot", "cases": range(31, 37),
      "how": [
         'The edge is in the slot, either the right way round or flipped. Compare its colours with the centres.',
-        'Lift it out with a side turn while the corner is beside it in the top layer.',
+        "The corner is above the slot, so turn the top first: U' takes it to the back, out of the way. Then open the slot, turn the top once and close it, with R U R' or R U' R'. The edge comes up and the corner stays on top.",
         'Now both pieces are on top. Finish as a case you know.'],
      "look": "The edge is in the middle layer, the corner is on top."},
     {"id": "both-in", "title": "Both in the slot, not solved", "cases": range(37, 42),
      "how": [
-        'Turn the slot open once, so that both pieces come into the top layer.',
+        "Open the slot, turn the top once and close it, for example R U' R'. Both pieces are now in the top layer.",
         'Look at them again: it is now a case from one of the groups above.',
         'Solve that case.'],
      "look": "Corner and edge are both down in the slot but twisted, flipped or both."},

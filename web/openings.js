@@ -25,7 +25,7 @@ export async function renderOpening(mode, redraw) {
   $('#view').onclick = $('#view').onchange = null;
   $('#view').innerHTML = `<div class="page openings">${head('Cross', modeSeg(mode))}<div id="opbody"></div></div>`;
   wireModes(redraw);
-  await ({ eo: eoTrainer, inspect: planner, lesson, solve: renderMySolve }[mode])($('#opbody'), redraw, S.gen);
+  await ({ eo: eoTrainer, inspect: planner, lesson, solve: renderMySolve }[mode] || lesson)($('#opbody'), redraw, S.gen);
 }
 
 // ---------- EOLine and EOCross ----------
