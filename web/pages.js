@@ -22,18 +22,19 @@ import { startQuiz, startDrill } from './practice-screens.js';
 import { startLookalikes } from './lookalikes.js';
 import { bldScrambleUrl, mountConditions, bldContext } from './bld.js';
 import { mountFinder } from './bld-solve.js';
-import { weekHtml, mapHtml, eventsTable } from './progress.js';
+import { weekHtml } from './progress.js';
+import { casesHtml, wireCases, firstTimed } from './stats-cases.js';
 
 export async function renderStats() {
   const gen = S.gen; $('#view').innerHTML = head('Statistics');
   const [s, { week }, events] = await Promise.all([api('/api/stats'), api('/api/progress'), api('/api/events/overview')]);
   if (gen !== S.gen) return;
-  $('#view').innerHTML = `${head('Statistics')}<p class="muted">What you practised, which cases you know, and your solve times.</p>${weekHtml(week)}${eventsTable(events)}${mapHtml()}<h3>Solve history</h3><div id="hist"></div><h3>Your last layer, on average</h3><table class="table"><tr><th>OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
+  $('#view').innerHTML = `${head('Statistics')}<p class="muted">Your solve times, what you practised and which cases you know.</p><h3>Solve history</h3><div id="hist"></div>${casesHtml(events)}${weekHtml(week)}<h3>Your last layer, on average</h3><table class="table"><tr><th>OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
     <p class="muted">An estimate: how often each case comes up, times how long it takes you. Cases you have no times for count with the targets and two-look times from Settings.</p>
     <h3>Cases you mix up</h3><div id="conf" class="muted">loading…</div>
     <h3>Where learning saves the most</h3><table class="table"><tr><th>Case</th><th>Saved per solve</th><th>Weight</th></tr>
     ${s.top_roi.map(r => `<tr><td><span class="ref" tabindex="0" data-ref="${r.stage.toUpperCase()}:${esc(r.case_id)}">${r.stage.toUpperCase()} ${esc(r.case_id)}</span></td><td>${(r.gain_ms / 1000).toFixed(2)} s</td><td>${r.priority}</td></tr>`).join('')}</table>`;
-  renderHistory($('#hist'));
+  renderHistory($('#hist'), S.histEvent || firstTimed()); wireCases($('#view'));
   $('#view').onclick = e => { const b = e.target.closest('[data-case]'); if (b) openCase(...b.dataset.case.split(':')); };
   api('/api/confusions').then(rows => { if (gen !== S.gen) return; $('#conf').innerHTML = rows.length ? `<table class="table"><tr><th>Pair</th><th>Mix-ups</th><th></th></tr>${rows.map(r => `<tr><td>${r.stage.toUpperCase()} ${esc(r.a)} ↔ ${esc(r.b)}</td><td>${r.count}</td><td><button data-pair="${r.stage}|${esc(r.a)}|${esc(r.b)}">Drill these two</button></td></tr>`).join('')}</table>` : 'No mix-ups yet. The recognition quiz finds them.';
     $('#conf').onclick = e => { const p = e.target.dataset.pair?.split('|'); if (p) p[0] === 'f2l' ? startQuiz(p[0], [p[1], p[2]]) : startLookalikes(p[0], [p[1], p[2]], `${p[0].toUpperCase()} ${p[1]} and ${p[2]}`, ['Back to Statistics', () => switchTab('stats')]); }; });

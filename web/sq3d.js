@@ -63,7 +63,7 @@ export function shape(layer) {
 
 // ---------- colours ----------
 /** The colour of each side, and X for what does not matter. */
-export const COLOURS = { U: '#f2c31a', D: '#eeeef0', F: '#d32f3c', R: '#1f8a45', B: '#ee7b1c', L: '#2c5cc0', X: 'var(--c-X)' };
+export const COLOURS = { U: '#f2c31a', D: '#eeeef0', F: '#d32f3c', R: '#1f8a45', B: '#ee7b1c', L: '#2c5cc0', X: 'var(--sq-X, var(--c-X))' };      // a lighter grey than a cube's: here the shape is all there is to see
 const BODY = '#111113';
 const DEFAULT = [...Array(24).keys()].map(u => ({ top: u < 12 ? 'U' : 'D', side: SIDE[u % 12] }));
 /** The state with its `look` as `paint` wants it. `paint` gets { t, b, m } and gives { t, b } of { top, side } by place. */
@@ -171,7 +171,7 @@ export function shapes(state, cam, size, moving = null) {
 
 function draw(canvas, state, cam, moving) {
   const css = getComputedStyle(document.documentElement), size = canvas.clientWidth || 220, ratio = window.devicePixelRatio || 1;
-  const grey = css.getPropertyValue('--c-X').trim();
+  const grey = (css.getPropertyValue('--sq-X') || css.getPropertyValue('--c-X')).trim();
   if (canvas.height !== Math.round(size * ratio) || canvas.width !== canvas.height) canvas.width = canvas.height = Math.round(size * ratio);
   const g = canvas.getContext('2d'); g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size); g.lineJoin = 'round';
   for (const s of shapes(state, cam, size, moving)) {
@@ -209,7 +209,7 @@ export function mountSq(host, o) {
 
 // ---------- still pictures ----------
 const text = pts => pts.map(p => p.map(x => x.toFixed(1)).join()).join(' ');
-const polygon = (pts, fill, more = '') => `<polygon points="${text(pts)}" fill="${fill}" stroke="${BODY}" stroke-width=".8" stroke-linejoin="round"${more}/>`;
+const polygon = (pts, fill, more = '') => `<polygon points="${text(pts)}" fill="${fill}" stroke="${BODY}" stroke-width="1.6" stroke-linejoin="round"${more}/>`;
 const SCALE = 28, STRIP = 1.17;                              // one unit of the cube on paper, and how far a strip reaches out
 
 /** One layer around [cx, 50]. `front` is 1 to have the front at the bottom of the picture, -1 to have it at the top. */

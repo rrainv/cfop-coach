@@ -1,4 +1,5 @@
 // Blindfolded: memo, moves and letter pairs.
+import { mountLetters } from './bld-letters.js';
 import { store } from './store.js';
 import { appear } from './motion.js';
 import { ask } from './dialog.js';
@@ -73,8 +74,9 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
       <div class="row" style="margin-top:8px"><label>Corner buffer <select id="bcb">${opts('corner')}</select></label><label>Edge buffer <select id="beb">${opts('edge')}</select></label>
         <label>Top <select id="btop">${Object.entries(COLS).map(([k, v]) => `<option value="${k}" ${k === cfg.bld_top ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>Front <select id="bfront">${Object.entries(COLS).map(([k, v]) => `<option value="${k}" ${k === cfg.bld_front ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
-      <div style="margin-top:8px" class="muted">Your lettering: type the letter you use for each Speffz position (A…X in order, 24 different letters from A to Z).</div>
-      <div class="row" style="margin-top:4px"><label>Corners <input id="bcs" class="alg" style="width:15em" maxlength="24" value="${esc(cfg.bld_corner_scheme)}"></label><label>Edges <input id="bes" class="alg" style="width:15em" maxlength="24" value="${esc(cfg.bld_edge_scheme)}"></label>
+      <div id="bnetbox" style="margin-top:12px"></div>
+      <div style="margin-top:8px" class="muted">Or type all your letters at once, one for each Speffz position (A…X in order, 24 different letters from A to Z).</div>
+      <div class="row" style="margin-top:4px"><label>Corners <input id="bcs" class="alg" style="width:22em" maxlength="24" value="${esc(cfg.bld_corner_scheme)}"></label><label>Edges <input id="bes" class="alg" style="width:22em" maxlength="24" value="${esc(cfg.bld_edge_scheme)}"></label>
         <button id="bsave">Save lettering</button><button id="breset">Reset to Speffz</button></div><div id="bmsg" class="muted"></div></details>
     <div id="bldbody"></div></div>`;
   const save = async obj => { try { await put('/api/settings', obj); renderBld(sub); } catch (e) { $('#bmsg').textContent = '✗ ' + e.message; $('#bsetup').open = true; } };
@@ -85,6 +87,11 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
     const ci = cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer), ei = cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer);   // keep the same physical buffers
     save({ bld_corner_scheme: c, bld_edge_scheme: ed, bld_corner_buffer: c[ci], bld_edge_buffer: ed[ei] }); };
   $('#breset').onclick = () => save({ bld_corner_scheme: ALPHA, bld_edge_scheme: ALPHA, bld_corner_buffer: ALPHA[cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer)], bld_edge_buffer: ALPHA[cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer)] });
+  // the net is drawn when the panel is first opened
+  let net = false;
+  $('#bsetup').ontoggle = () => { if (net || !$('#bsetup').open) return; net = true;
+    const place = (scheme, buffer) => Math.max(0, scheme.indexOf(buffer));
+    mountLetters($('#bnetbox'), { ms, fields: { corner: $('#bcs'), edge: $('#bes') }, buffers: { corner: place(cfg.bld_corner_scheme, cfg.bld_corner_buffer), edge: place(cfg.bld_edge_scheme, cfg.bld_edge_buffer) } }).catch(e => { net = false; $('#bmsg').textContent = e.message; }); };
   const ctx = contextOf(ms);
   ctx.use = async m => { const b = ms.methods[m]; await put('/api/settings', { bld_corner_buffer: user('corner', b.corner), bld_edge_buffer: user('edge', b.edge), bld_method: m }); };
   ctx.reload = id => renderBld('course', id);
@@ -111,22 +118,25 @@ async function bldMemo() {
   let sc;
   try { sc = await api(bldScrambleUrl()); } catch (e) { if (gen === S.gen) { body.innerHTML = '<div id="mcond"></div>'; mountConditions($('#mcond'), bldMemo); body.insertAdjacentHTML('beforeend', `<p class="bad center">${esc(e.message)}</p>`); } return; }
   if (gen !== S.gen) return;
-  body.innerHTML = `<div id="mcond"></div><div class="timer"><div class="scr alg">${esc(sc.scramble)}</div>${sc.random_state ? '' : '<div class="muted">Random-move scramble while the solver tables are being built</div>'}
+  body.innerHTML = `<div id="mcond"></div><div class="timer"><div class="scr alg" id="mscr">${esc(sc.scramble)}</div>${sc.random_state ? '' : '<div class="muted">Random-move scramble while the solver tables are being built</div>'}
     <div class="clock" id="mclock" style="font-size:56px">0.00</div>
     <div class="row center" id="mphase"><button class="primary" id="mdone">Start memorising (Space)</button><button class="ghost" id="mnew">New scramble</button></div>
     <div id="mcheck" hidden class="panel" style="text-align:left"><div class="field">Corners <input id="mc" style="width:70%" autocomplete="off"></div><div class="field">Edges <input id="me" style="width:70%" autocomplete="off"></div>
-      <div class="row"><button class="primary" id="mchk">Check</button><button id="mrev">Reveal memo</button><button class="ghost" id="mmoves">Show the moves</button></div><div id="mres"></div><div id="mrevealed"></div><div id="msol"></div></div><div id="mtools" class="tools"></div></div>`;
+      <div class="row"><button class="primary" id="mchk">Check</button><button id="mnext" hidden>Next scramble (Space)</button><button id="mcube">Show the cube</button><button id="mrev">Reveal memo</button><button class="ghost" id="mmoves">Show the moves</button></div><div id="mres"></div><div id="mrevealed"></div><div id="msol"></div></div><div id="mtools" class="tools"></div></div>`;
   mountConditions($('#mcond'), () => { cancelTimers(); bldMemo(); });
   const tools = mountTools($('#mtools'), 'bld-memo', ['picture']); tools.update(sc.scramble, 'BLD');
-  const clock = $('#mclock'); let t = null, ms = 0, off;
+  const clock = $('#mclock'); let t = null, ms = 0, off, saved = false;
+  // once memorising is over the scramble and the picture go away, or typing the letters would test nothing
+  const cube = shown => { $('#mscr').hidden = $('#mtools').hidden = !shown; $('#mcube').textContent = shown ? 'Hide the cube' : 'Show the cube'; };
   const key = e => { if (e.code === 'Space' && !e.repeat && !e.target.matches?.('input,select,textarea')) { e.preventDefault(); advance(); } };
   const advance = () => {
     if (!t) { t = startTimer(clock); $('#mdone').textContent = 'Done memorising (Space)'; return; }
-    ms = t.stop(); $('#mphase').hidden = true; $('#mcheck').hidden = false; clock.textContent = (ms / 1000).toFixed(2); $('#mc').focus(); off();
+    ms = t.stop(); $('#mphase').hidden = true; $('#mcheck').hidden = false; cube(false); clock.textContent = (ms / 1000).toFixed(2); $('#mc').focus(); off();
   };
   off = onViewKey(key);
   $('#mdone').onclick = e => { e.target.blur(); advance(); };
-  $('#mnew').onclick = () => { cancelTimers(); bldMemo(); };
+  const again = () => { cancelTimers(); bldMemo(); };
+  $('#mnew').onclick = $('#mnext').onclick = again; $('#mcube').onclick = () => cube($('#mscr').hidden);
   const show = m => {
     const el = document.createElement('div');
     el.innerHTML = `<div>Corners <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div><div class="memo" data-c></div><div>Edges <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div><div class="memo" data-e></div>
@@ -143,11 +153,17 @@ async function bldMemo() {
   };
   $('#mrev').onclick = async () => show(await api('/api/bld/memo?scramble=' + encodeURIComponent(sc.scramble)));
   $('#mchk').onclick = async () => {
+    if (!$('#mc').value.trim() && !$('#me').value.trim()) return toast('Type your letters first.');
     const r = await post('/api/bld/check', { scramble: sc.scramble, corners: $('#mc').value, edges: $('#me').value });
     const part = (n, x) => `<div class="${x.correct ? 'good' : 'bad'}">${n}: ${x.correct ? '✓ correct' : `✗ first error at letter ${x.first_error + 1}`} <span class="muted memo" style="font-size:14px">${x.correct ? '' : 'expected ' + esc(x.expected.join(' '))}</span></div>`;
     $('#mres').innerHTML = part('Corners', r.corners) + part('Edges', r.edges) + `<div class="muted">${r.twists_flips.parity ? 'Parity ' : ''}${r.twists_flips.corner_twists.length ? 'twists: ' + r.twists_flips.corner_twists.map(x => x.cubie).join(',') + ' ' : ''}${r.twists_flips.edge_flips.length ? 'flips: ' + r.twists_flips.edge_flips.map(x => x.cubie).join(',') : ''}</div>`;
-    await post('/api/solves', { event: 'bld-memo', time_ms: Math.round(ms), scramble: sc.scramble, penalty: r.all_correct ? '' : 'DNF', extra: { corners_ok: r.corners.correct, edges_ok: r.edges.correct } });
-    toast(r.all_correct ? 'Memo correct!' : 'Memo had errors (logged as DNF in "BLD memo checks")');
+    $('#mnext').hidden = false; $('#mchk').classList.remove('primary'); $('#mnext').classList.add('primary'); $('#mnext').focus();
+    if (saved) return;                          // one result for each scramble
+    saved = true;
+    try { await post('/api/solves', { event: 'bld-memo', time_ms: Math.round(ms), scramble: sc.scramble, penalty: r.all_correct ? '' : 'DNF', extra: { corners_ok: r.corners.correct, edges_ok: r.edges.correct } }); }
+    catch (e) { saved = false; return toast(`That did not work: ${e.message}`); }
+    toast(r.all_correct ? 'Memo correct.' : 'The memo had errors. Saved as DNF in "BLD memo checks".');
+    onViewKey(e => { if (e.code === 'Space' && !e.repeat && !e.target.matches?.('input,select,textarea') && !e.target.closest?.('button')) { e.preventDefault(); again(); } });
   };
 }
 const MOVE_NOTES = {

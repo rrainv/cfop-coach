@@ -29,3 +29,17 @@ export function dataOf(stage) {
   return D;
 }
 export const movesWord = n => `${n} move${n === 1 ? '' : 's'}`;
+
+/** What to practise now, at most `n` of them: what is due, then what you are learning, then what you have not seen, each in the order of the list. */
+export function whatsNext(D, list, n = 10) {
+  const is = c => D.state(c.id).status;
+  return [c => D.due(c.id), c => ['learning', 'shaky'].includes(is(c)), c => is(c) === 'unseen']
+    .reduce((out, f) => [...out, ...list.filter(c => !out.includes(c) && f(c))], []).slice(0, n);
+}
+/** When a case comes back, from the date the review gave it. */
+export function comesBack(due, now = new Date()) {
+  const d = new Date(due), mins = Math.round((d - now) / 60000), midnight = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), days = Math.round((midnight(d) - midnight(now)) / 86400000);
+  if (mins <= 0) return 'now';
+  if (mins < 60) return `in ${mins} minute${mins === 1 ? '' : 's'}`;
+  return days === 0 ? 'later today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+}

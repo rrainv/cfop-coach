@@ -8,6 +8,7 @@ import { label } from './browse.js';
 import { switchTab } from './app.js';
 import { angleOf } from './angles.js';
 import { mountPlayer, playback } from './cube3d.js';
+import { comesBack } from './event-data.js';
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
 function caseLabel(stage, c) { return `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ' · ' + c.name : ''}`; }
@@ -87,15 +88,29 @@ export function pick(stage, id, reason = 'your pick') {
   const st = stateOf(stage, id);
   return { kind: st.reps || !['unseen', 'learning'].includes(st.status) ? 'review' : 'new', stage, case_id: String(id), reason };
 }
+/** The next step after a round: what else is due in the same sets, or the next case not yet started, in plan order. [words, items] or null. */
+export function afterDrill(done) {
+  const stages = [...new Set(done.map(x => x[0]))], had = new Set(done.map(([st, id]) => `${st}:${id}`)), cases = st => S.data.stages[st] || [];
+  const due = stages.flatMap(st => cases(st).filter(c => { const s = stateOf(st, c.id); return !had.has(`${st}:${c.id}`) && s.due && !['unseen', 'suspended'].includes(s.status) && new Date(s.due) <= new Date(); }).map(c => pick(st, c.id, 'due')));
+  if (due.length) return [`${due.length} more ${due.length === 1 ? 'is' : 'are'} due`, due.slice(0, 10)];
+  const plan = (S.plan?.stages || []).flatMap(s => s.cases), order = [...plan, ...stages.flatMap(st => cases(st).map(c => `${st}:${c.id}`))];
+  const key = order.find(k => { const [st, id] = k.split(':'); return stages.includes(st) && !had.has(k) && stateOf(st, id).status === 'unseen' && caseOf(st, id); });
+  if (!key) return null;
+  const [st, id] = key.split(':');
+  return [`Next: ${st.toUpperCase()} ${id}`, [pick(st, id, 'next in line')]];
+}
 export function startDrill(items, back = null) {      // back = [label, function] for a drill started from a case panel
   const leave = back ? back[1] : () => switchTab(S.tab);
   cancelTimers();
-  const queue = items.filter(i => i.stage !== 'cross'), warm = items.some(i => i.stage === 'cross'); let idx = 0, done = 0;
+  const queue = items.filter(i => i.stage !== 'cross'), warm = items.some(i => i.stage === 'cross'); let idx = 0, done = 0; const reviewed = [];
   if (!queue.length) return warm ? switchTab('cross') : toast('Nothing to drill right now.');
   const step = async () => {
     if (idx >= queue.length) {
-      $('#view').innerHTML = `<div class="drill"><h3>Done</h3><p class="muted">${done} ${done === 1 ? 'case' : 'cases'} reviewed.</p>${warm ? '<p><button class="primary" id="wu">Start the 5-minute Cross warm-up</button></p>' : ''}<p>${back ? '<button id="again">Once more</button> ' : ''}<button ${warm ? '' : 'class="primary"'} id="home">${back ? esc(back[0]) : 'Back'}</button></p></div>`;
+      const first = reviewed.map(([st, id]) => S.user[`${st}:${id}`]?.due).filter(Boolean).sort()[0], name = ([st, id]) => `${st.toUpperCase()} ${id}`;
+      const after = warm || !reviewed.length ? null : afterDrill(reviewed), again = items.length === 1 ? 'Same case again' : back ? 'Once more' : '';
+      $('#view').innerHTML = `<div class="drill"><h3>Done</h3><p class="muted">${done} ${done === 1 ? 'case' : 'cases'} reviewed.${first ? ` ${reviewed.length === 1 ? `${esc(name(reviewed[0]))} comes` : 'The first of them comes'} back ${comesBack(first)}.` : ''}</p>${warm ? '<p><button class="primary" id="wu">Start the 5-minute Cross warm-up</button></p>' : ''}<p class="row center">${after ? `<button class="primary" id="nextstep">${esc(after[0])}</button>` : ''}${again ? `<button id="again">${again}</button>` : ''}<button ${warm || after ? '' : 'class="primary"'} id="home">${back ? esc(back[0]) : 'Back'}</button></p></div>`;
       $('#again')?.addEventListener('click', () => startDrill(items, back));
+      $('#nextstep')?.addEventListener('click', () => startDrill(after[1], back));
       $('#wu')?.addEventListener('click', () => switchTab('cross')); $('#home').onclick = leave; return;
     }
     const it = queue[idx], stage = it.stage, c = caseOf(stage, it.case_id), st = stateOf(stage, c.id);
@@ -131,7 +146,7 @@ export function startDrill(items, back = null) {      // back = [label, function
       rated = true; off();
       S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: recog, exec_ms: exec, total_ms: recog + exec, angle: physical || study ? null : angleOf(stage, c, a, rot) });
       if (gen !== S.gen) return;
-      idx++; done++; step();
+      reviewed.push([stage, c.id]); idx++; done++; step();
     };
     const label = l => { $('#go').innerHTML = `${l} <kbd>Space</kbd>`; };
     const advance = () => {

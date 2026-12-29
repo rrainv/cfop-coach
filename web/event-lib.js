@@ -5,7 +5,7 @@ import { switchTab } from './app.js';
 import { applyFocus } from './cases.js';
 import { copyText, label } from './browse.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
-import { movesWord } from './event-data.js';
+import { movesWord, whatsNext } from './event-data.js';
 
 const KEY = s => s.toLowerCase().replace(/eg-(\d)/g, 'eg$1').replace(/anti[- ]sune/g, 'antisune').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 let drop = () => {};                                    // forgets the cards of the library drawn last, so only one set is held
@@ -15,7 +15,16 @@ let drop = () => {};                                    // forgets the cards of 
  *  its group, more: c => [heading, cases], tag: (c, alg) => a remark on an alg, extra: () => html in the head, body: () => what else goes along with an alg of your own, place.fits: (c, value) for choices that overlap, count: n => how long an alg is in words, find: the words of the button to the finder. `options` can be a function, for a list that is read from the cases. */
 export function libraryOf(p) {
   const D = p.data, home = p.home || p.views[0][0], full = p.full || (c => c.name), F = { q: '', place: '', status: '' }, setKey = `${p.event}Set`, viewKey = `${p.event}View`;
-  const setNow = () => { const s = store.getItem(setKey) || ''; return p.sets.some(x => x[0] === s) ? s : ''; }, view = () => store.getItem(viewKey) || home;
+  // the set you chose; until you choose, the one you are learning. That guess never narrows a search.
+  let guess = '', listed = [];
+  const setNow = () => { const s = store.getItem(setKey); return s === null ? (F.q || F.place || F.status ? '' : guess) : p.sets.some(x => x[0] === s) ? s : ''; }, view = () => store.getItem(viewKey) || home;
+  const learningSet = () => {
+    const of = s => D.cases.filter(c => c.set === s), busy = s => of(s).filter(c => ['learning', 'shaky'].includes(D.state(c.id).status)).length;
+    const most = p.sets.map(x => x[0]).sort((a, b) => busy(b) - busy(a))[0];
+    return busy(most) ? most : p.sets.map(x => x[0]).find(s => of(s).some(c => !D.known(c.id))) || '';
+  };
+  // which groups are open: what you clicked, else the ones you are working on, else the first with something left
+  const chosen = new Map();
   const drill = ids => { S[`${p.event}Ids`] = ids; switchTab(p.event, 'practice:alg'); };
   function matches(c) {
     if (setNow() && c.set !== setNow() || F.place && !(p.place.fits ? p.place.fits(c, F.place) : p.place.of(c) === F.place) || F.status && D.state(c.id).status !== F.status) return false;
@@ -29,7 +38,7 @@ export function libraryOf(p) {
     const st = D.state(c.id), a = D.active(c);
     return `<article class="case-card" role="button" tabindex="0" data-id="${c.id}"><div class="fig">${thumb(c)}</div>
       <div class="hd wraps"><b>${esc(full(c))}</b><span class="nm">${(p.count || movesWord)(a.moves)}</span></div>
-      <div class="body">${p.warn?.(c) || ''}${p.algHtml(a)}<button class="setupline alg" data-act="setup" title="${esc(p.setupNote)} Click to copy.">Setup ${esc(c.setup)}</button></div>
+      <div class="body">${p.warn?.(c) || ''}${p.algHtml(a)}<div class="setupline alg" title="${esc(p.setupNote)}">Setup ${esc(c.setup)} <button class="ghost ic" data-act="setup" title="Copy the setup">Copy the setup</button></div></div>
       <div class="ctl"><span class="dot st-${st.status}"></span><select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
         <span class="acts"><button class="ghost ic" data-act="copy" title="Copy the alg">Copy</button><button class="ghost ic" data-act="drill" title="Drill this case">Drill</button></span></div></article>`;
   };
@@ -39,13 +48,13 @@ export function libraryOf(p) {
     $('#view').innerHTML = `<div class="page">${head(p.title)}</div>`;
     await D.load(); if (gen !== S.gen) return;
     $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1><span class="muted" id="tcount"></span><div class="grow"></div>${p.extra?.() || ''}<button class="ghost" data-printsheet>Print</button><button class="ghost" id="tfind">${p.find || 'Find by colours'}</button>
-        <div class="seg" id="tview">${p.views.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div><button class="primary" id="tdrill"></button></div>
+        <div class="seg" id="tview">${p.views.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div><button class="ghost" id="tdrillall"></button><button class="primary" id="tdrill"></button></div>
       <div class="filters"><div class="seg wrapseg" id="tset">${[['', 'All'], ...p.sets].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>
         <input type="search" id="q" placeholder="Search" title="A name or moves, such as ${esc(p.example)}. Press / to jump here" value="${esc(F.q)}">
         <select id="tplace" aria-label="${p.place.label}"><option value="">${p.place.any}</option>${(p.place.options.call ? p.place.options() : p.place.options).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
         <select id="tstatus" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div></div><div id="tlist"></div>`;
     $('#tplace').value = F.place; $('#tstatus').value = F.status;
-    const list = () => D.cases.filter(matches);
+    const list = () => D.cases.filter(matches), auto = new Map(); guess = learningSet();
     // the cards already on this page, by case: one is made again only when what it shows has changed, so a search or a new status does not rebuild the whole list
     const kept = new Map(); drop(); drop = () => { kept.clear(); thumbs.clear(); };
     const fill = (grids, rows) => {
@@ -57,13 +66,25 @@ export function libraryOf(p) {
     const draw = () => {
       const now = list();
       $('#tset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === setNow())); $('#tview').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === view()));
-      const rows = [];
+      const rows = [], searching = !!(F.q || F.place || F.status);
+      listed = [];
       $('#tlist').innerHTML = p.sets.map(([s, name, about]) => {
         const mine = now.filter(c => c.set === s), groups = [...new Set(mine.map(c => c.group))]; if (!mine.length) return '';
-        return `<h2 class="tset">${name} <span class="muted">${about}</span></h2>${groups.map(g => { const cs = mine.filter(c => c.group === g); return `${groups.length > 1 || new Set(D.cases.filter(c => c.set === s).map(c => c.group)).size > 1 ? `<div class="group-head"><h3>${esc(g)}</h3><span>${cs.length}</span></div>` : ''}<div class="grid" data-grid="${rows.push(cs) - 1}"></div>`; }).join('')}`;
+        const every = D.cases.filter(c => c.set === s), folds = new Set(every.map(c => c.group)).size > 1, all = g => every.filter(c => c.group === g);
+        const busy = g => all(g).some(c => D.due(c.id) || ['learning', 'shaky'].includes(D.state(c.id).status)), first = [...new Set(every.map(c => c.group))].find(g => all(g).some(c => !D.known(c.id)));
+        return `<h2 class="tset">${name} <span class="muted">${about}</span></h2>${groups.map(g => {
+          const cs = mine.filter(c => c.group === g), grid = `<div class="grid" data-grid="${rows.push(cs) - 1}"></div>`, key = `${s}|${g}`;
+          listed.push(...cs.map(c => c.id));
+          if (!folds) return grid;
+          if (!auto.has(key)) auto.set(key, every.some(c => busy(c.group)) ? busy(g) : g === first);
+          const open = searching || (chosen.get(key) ?? auto.get(key));
+          return `<details class="fold" data-fold="${esc(key)}" ${open ? 'open' : ''}><summary class="group-head"><h3>${esc(g)}</h3><span>${all(g).filter(c => D.known(c.id)).length} of ${all(g).length} known</span></summary>${grid}</details>`;
+        }).join('')}`;
       }).join('') || '<div class="empty">No cases match these filters. Clear the search, or set the filters back to all.</div>';
       fill([...$('#tlist').querySelectorAll('[data-grid]')], rows);
-      $('#tcount').textContent = `${now.length} of ${D.cases.length}`; $('#tdrill').textContent = `Drill the ${now.length} shown`; $('#tdrill').disabled = !now.length;
+      $('#tcount').textContent = `${now.length} of ${D.cases.length}`; $('#tdrillall').textContent = `Drill all shown (${now.length})`; $('#tdrillall').disabled = !now.length;
+      const due = whatsNext(D, now).length;
+      $('#tdrill').textContent = `Practise what is next${due ? ` (${due})` : ''}`; $('#tdrill').disabled = !due;
       applyFocus($('#tlist'));
     };
     D.redraw = () => { if ($('#tlist')) draw(); };
@@ -71,10 +92,12 @@ export function libraryOf(p) {
     $('#tplace').onchange = e => { F.place = e.target.value; draw(); }; $('#tstatus').onchange = e => { F.status = e.target.value; draw(); };
     $('#tset').onclick = e => { const b = e.target.closest('button'); if (b) { store.setItem(setKey, b.dataset.v); draw(); } };
     $('#tview').onclick = e => { const b = e.target.closest('button'); if (b) { store.setItem(viewKey, b.dataset.v); draw(); } };
-    $('#tdrill').onclick = () => drill(list().map(c => c.id));
+    $('#tdrill').onclick = () => drill(whatsNext(D, list()).map(c => c.id)); $('#tdrillall').onclick = () => drill(list().map(c => c.id));
     $('#tfind').onclick = () => { store.setItem(`${p.event}Solver`, 'own'); switchTab(p.event, 'solver'); };
     const el = $('#tlist');
     el.onclick = e => {
+      const fold = e.target.closest('summary')?.parentElement;
+      if (fold?.dataset?.fold) { if (!(F.q || F.place || F.status)) chosen.set(fold.dataset.fold, !fold.open); return; }        // the click opens or closes it next
       const id = e.target.closest('.case-card')?.dataset.id; if (!id) return;
       const act = e.target.closest('[data-act]')?.dataset.act, c = D.by[id];
       if (!act) return openCase(id);
@@ -88,7 +111,7 @@ export function libraryOf(p) {
 
   // ---- the panel of one case
   async function openCase(id) { await D.load(); if (!D.by[id]) return; if (modal.hidden) S.stack = []; S.modalKey = [p.event, id]; panel(id); showModal(); box.scrollTop = 0; }
-  const order = id => { const shown = [...document.querySelectorAll('#tlist .case-card')].map(c => c.dataset.id); return shown.includes(id) ? shown : D.cases.map(c => c.id); };
+  const order = id => document.querySelector('#tlist .case-card') && listed.includes(id) ? listed : D.cases.map(c => c.id);
   const mini = (c, name = c.name, clue = c.clue) => `<button class="twin" data-to="${c.id}">${p.pic(c, 84, home)}<span><b>${esc(name)}</b>${clue ? `<span class="muted">${esc(clue)}</span>` : ''}</span></button>`;
   function panel(id) {
     const c = D.by[id], st = D.state(id), algs = D.algs(c), use = D.activeIndex(c), a = algs[use], ids = order(id), at = ids.indexOf(id), group = D.cases.filter(x => x.set === c.set && x.group === c.group && x !== c), other = p.more?.(c);

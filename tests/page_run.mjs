@@ -1,6 +1,8 @@
 // Runs the real pages against a test server and prints what happened as JSON. See tests/test_pages_run.py.
 import { El, log, hooks, wait, web, btn } from './page_stub.mjs';
 document.documentElement.style.removeProperty = () => {};
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
+El.prototype.getContext = () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });      // the 3D player draws on a canvas
 const { S } = await import(web + 'core.js'), app = await import(web + 'app.js');
 const view = document.querySelector('#view');
 for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('Due in your events')); i++) await wait(25);   // the app starts by itself, slower on a busy machine
@@ -85,8 +87,6 @@ await own('main'); await fetch(`/api/profiles/${kid}`, { method: 'DELETE' });
 // the trainers beside the Cross page
 out.openings = await (await import('./openings_run.mjs')).run(app, (await import(web + 'store.js')).store);
 // Type the alg: the page, a wrong alg, the right one
-globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
-El.prototype.getContext = () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });      // the 3D player draws on a canvas
 const tq = s => document.querySelector(s);
 await app.switchTab('type', '333:pll:T'); await wait(300);
 const form = () => tq('#tform'), res = () => tq('#tres').innerHTML;
@@ -278,6 +278,77 @@ out.lessons = {};
 
 // how the app starts, Today without the 3x3, the menu and the tour
 await (await import('./start_tour_run.mjs')).run(app, out);
+
+// Practice and libraries: teaching before asking, the next step, the memo, the setup line, folding, the finder, the net, Statistics
+{
+  const P = out.practice = {};
+  const until = async f => { for (let i = 0; i < 300 && !await f(); i++) await wait(25); };
+  const press = k => { const e = { key: k, code: k === ' ' ? 'Space' : '', target: {}, preventDefault() {}, stopPropagation() {} }; for (const f of document.ls.keydown.slice()) f(e); };
+  const $ = s => document.querySelector(s), { store } = await import(web + 'store.js');
+  globalThis.gone = s => s.includes('details.menu');
+
+  // a case never seen is taught first, and a finished round names the next step
+  const two = (await J('/api/two/cases')).cases[2].id;
+  S.twoIds = [two]; await app.switchTab('two', 'practice:alg'); const tq = $('#tq'), at = s => tq.querySelector(s);
+  await until(() => at('[data-try]').onclick);
+  P.teach = [tq.innerHTML.includes('New case'), tq.innerHTML.includes('class="bigalg"'), tq.innerHTML.includes('scrline')];
+  at('[data-try]').onclick(); P.asked = [tq.innerHTML.includes('scrline'), tq.innerHTML.includes('class="bigalg"')];
+  press(' '); press('3'); await until(() => /<h3>Done/.test(tq.innerHTML));
+  P.done = [/comes back (tomorrow|in \d|later today)/.test(tq.innerHTML), tq.innerHTML.includes('Same case again'), /data-step="0">(Next: |\d+ more (is|are) due)/.test(tq.innerHTML)];
+
+  // the same for a 3x3 case
+  const { startDrill, pick } = await import(web + 'practice-screens.js');
+  const oll = S.data.stages.oll[3].id; startDrill([pick('oll', oll)]); await until(() => $('#go').onclick);
+  const go = () => $('#go').onclick({ currentTarget: { blur() {} } }); await wait(100);
+  go(); if (!$('#view').innerHTML.includes('I know it')) await wait(20); go(); go(); press('3'); await until(() => /<h3>Done/.test(view.innerHTML));
+  P.done3 = [view.innerHTML.includes(`OLL ${oll} comes back`), view.innerHTML.includes('Same case again'), view.innerHTML.includes('id="nextstep"')];
+
+  // the memo: the cube goes away, an empty answer saves nothing, one result for each scramble
+  const memos = async () => (await J('/api/solves/series?event=bld-memo&session=main')).times.length;
+  await app.switchTab('bld', 'memo'); await until(() => $('#mdone').onclick);
+  const done = () => $('#mdone').onclick({ target: { blur() {} } }); done(); await wait(30); done();
+  P.hidden = [$('#mscr').hidden, $('#mtools').hidden]; $('#mcube').onclick(); P.shown = !$('#mscr').hidden;
+  const before = await memos(); $('#mc').value = ''; $('#me').value = ' '; await $('#mchk').onclick(); const empty = await memos() - before;
+  $('#mc').value = 'AB'; await $('#mchk').onclick(); await $('#mchk').onclick();
+  P.memo = [empty, await memos() - before, $('#mnext').textContent !== null && !$('#mnext').hidden];
+
+  // letters on the net
+  $('#bcs').value = $('#bes').value = 'ABCDEFGHIJKLMNOPQRSTUVWX'; $('#bsetup').open = true; $('#bsetup').ontoggle();
+  const net = () => $('#bnetbox').querySelector('[data-net]');
+  await until(() => net().innerHTML.includes('lnet'));
+  net().onkeydown({ key: 'z', target: {}, preventDefault() {}, stopPropagation() {} });
+  net().onkeydown({ key: 'z', target: {}, preventDefault() {}, stopPropagation() {} });
+  P.net = [$('#bcs').value.slice(0, 3), net().innerHTML.includes('class="piece buffer"'), /data-i="2"[^>]*aria-pressed="true"/.test(net().innerHTML)];
+
+  // the setup line is text with a button of its own
+  const missing = document.missing; document.missing = s => s !== '#grid' && missing(s);          // the stub leaves the 3x3 list out otherwise
+  await app.switchTab('oll'); await until(() => $('#grid').innerHTML.includes('setupline'));
+  P.setup = [/<div class="setupline[^>]*>Setup [^<]+<button[^>]*data-act="copysetup"/.test($('#grid').innerHTML), /<button class="setupline/.test($('#grid').innerHTML)];
+  document.missing = missing;
+
+  // a long library opens folded, on one set; a search opens what it finds
+  store.removeItem('sqSet'); await app.switchTab('sq', 'library'); await until(() => $('#tlist').innerHTML.includes('case-card') || $('#tlist').innerHTML.includes('tset'));
+  const folds = () => [...$('#tlist').innerHTML.matchAll(/<details class="fold"[^>]*?( open)?>/g)].map(m => !!m[1]), headings = () => ($('#tlist').innerHTML.match(/class="tset"/g) || []).length;
+  P.library = [headings(), folds().length > 1, folds().filter(Boolean).length, /\d+ of \d+ known/.test($('#tlist').innerHTML), $('#tdrill').textContent, /^Drill all shown \(\d+\)$/.test($('#tdrillall').textContent)];
+  $('#q').oninput({ target: { value: 'a' } }); await wait(300);
+  P.searched = [headings() > 1, folds().length > 0 && folds().every(Boolean)];
+  $('#q').oninput({ target: { value: '' } }); await wait(300);
+
+  // the Megaminx finder says why nothing can look like that
+  const { TOP, isEdge } = await import(web + 'mega-rules.js');
+  store.setItem('megaFind', 'grey'); await app.switchTab('mega', 'solver'); const mega = () => $('#mega'), part = s => mega().querySelector(s);
+  await until(() => part('[data-board]').querySelector('svg').onclick);
+  const tap = i => part('[data-in]').querySelector('[data-board]').querySelector('svg').onclick({ target: { closest: () => ({ dataset: { at: String(i) } }) } });
+  const edges = TOP.filter(isEdge); tap(edges[0]); tap(edges[1]);
+  P.mega = [part('[data-out]').innerHTML.includes('One, three or five edges are grey'), mega().innerHTML.includes('data-pairs')];
+
+  // Statistics: times first, a line for each event, pictures when asked
+  my.setMine(['two']); await app.switchTab('stats'); await until(() => view.innerHTML.includes('Your cases'));
+  const two_ = view.innerHTML; my.setMine(null); await app.switchTab('stats'); await until(() => view.innerHTML.includes('Your cases'));
+  const all_ = view.innerHTML; view.querySelector('#allcases').onclick();
+  P.stats = [all_.indexOf('Solve history') < all_.indexOf('Your cases'), all_.includes('class="map"'), view.querySelector('#casemap').innerHTML.includes('class="map"'), two_.includes('<b>2x2</b>'), two_.includes('<b>3x3</b>'), two_.includes('allcases')];
+  globalThis.gone = null;
+}
 
 // Data safety: failed saves, cancelled runs, saved files, a profile that did not open, a restore. Last: it leaves the page stale.
 {

@@ -81,7 +81,7 @@ def test_paint_changes_what_a_piece_shows():
       console.log(JSON.stringify(m.sqLayers(m.solved(), { paint: grey })))""", None)
     for p in ET.fromstring(got).iter("polygon"):
         top = p.get("data-layer") == "t"
-        assert p.get("fill") == ("#f2c31a" if top else "var(--c-X)")
+        assert p.get("fill") == ("#f2c31a" if top else "var(--sq-X, var(--c-X))")
 
 
 def inside(text):

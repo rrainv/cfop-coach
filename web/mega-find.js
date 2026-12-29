@@ -5,13 +5,15 @@ import { COLOURS, NAMES, megaTop, solved } from './mega3d.js';
 import { BARS, RING, TOP, greyFits, homeFits, isEdge } from './mega-rules.js';
 import { MG, algHtml, picOf } from './mega-data.js';
 import { openMega } from './mega-lib.js';
+import { switchTab } from './app.js';
 
 const MODES = [['grey', 'The top is not all grey'], ['home', 'The top is grey']], drafts = {};         // kept while the app is open
 export async function renderFinder(el) {
   const gen = S.gen, mode = store.getItem('megaFind') === 'home' ? 'home' : 'grey';
   await MG.load(); if (gen !== S.gen) return;
-  el.innerHTML = `<div class="seg twomodes">${MODES.map(([m, l]) => `<button data-mode="${m}" class="${m === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div class="bigfind"><div data-in></div><div data-out aria-live="polite"></div></div>`;
+  el.innerHTML = `<div class="seg twomodes">${MODES.map(([m, l]) => `<button data-mode="${m}" class="${m === mode ? 'on' : ''}">${l}</button>`).join('')}</div><p class="muted">This finds cases of the last layer only. For a pair below the top, see <button class="sm" data-pairs>the pairs in the library</button></p><div class="bigfind"><div data-in></div><div data-out aria-live="polite"></div></div>`;
   el.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { store.setItem('megaFind', b.dataset.mode); renderFinder(el); }; });
+  el.querySelector('[data-pairs]').onclick = () => switchTab('mega', 'library:pair');
   (mode === 'grey' ? grey : home)(el.querySelector('[data-in]'), el.querySelector('[data-out]'));
 }
 const turnWords = turns => turns.includes('') ? 'You hold it as in the picture.' : `Turn the top first: ${turns.map(esc).join(' or ')}.`;
@@ -37,7 +39,9 @@ function grey(el, out) {
   const draw = () => {
     board(el.querySelector('[data-board]'), solved().map((c, i) => i === 0 || on.has(i) ? 'U' : 'X'), i => { on.has(i) ? on.delete(i) : on.add(i); draw(); }, i => i && `${place(i)}${on.has(i) ? ', grey' : ''}`);
     if (!on.size) { out.innerHTML = ''; return; }
+    const edges = TOP.filter(i => isEdge(i) && on.has(i)).length;
     if (TOP.every(i => on.has(i))) out.innerHTML = '<p>The top is grey already. Go on with the edges home.</p>';
+    else if (edges === 2 || edges === 4) out.innerHTML = '<p class="muted">One, three or five edges are grey. Check the top again.</p>';
     else show(out, greyFits(MG.cases, on), 'No case looks like this yet. For the edges tap what is grey on top. When all five are, add the corners, and the grey on the sides.');
   };
   el.querySelector('[data-clear]').onclick = () => { on.clear(); draw(); }; draw();

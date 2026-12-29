@@ -34,7 +34,7 @@ function cardHtml(stage, c) {
     <div class="fig">${diagram(stage, c, a, 92)}</div>
     <div class="hd"><b>${stage.toUpperCase()} ${esc(c.id)}</b><span class="nm">${esc(String(c.name) !== String(c.id) && stage !== 'f2l' ? c.name : '')}</span></div>
     <div class="body">${chunksHtml(a)}
-      <button class="setupline alg" data-act="copysetup" title="Setup: do this from solved to get the case. Click to copy.">Setup ${esc(setupOf(stage, c))}</button></div>
+      <div class="setupline alg" title="Setup: do this from solved to get the case.">Setup ${esc(setupOf(stage, c))} <button class="ghost ic" data-act="copysetup" title="Copy the setup">Copy the setup</button></div></div>
     <div class="ctl"><span class="dot st-${st.status}"></span>
       <select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
       <span class="acts ${flagged ? 'keep' : ''}">

@@ -2,6 +2,7 @@
 import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { applyFocus } from './cases.js';
+import { comesBack } from './event-data.js';
 
 export const pick = list => list[Math.floor(Math.random() * list.length)];
 const typing = e => e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey;
@@ -28,17 +29,38 @@ export function choose(el, list, right, then, next, label = esc) {
  *  `p`: as in event-lib.js, and { start: how to hold a solved one, task: c => words, open(id) }. */
 export function algDrill(el, p) {
   const D = p.data, gen = S.gen, key = `${p.event}Drill`, ids = `${p.event}Ids`, picked = S[ids]; S[ids] = null;
-  let shown = null, queue = picked ? [...picked].sort(() => Math.random() - .5) : null, from = store.getItem(key), last = null, off = null; const total = queue?.length;
+  let shown = null, queue = picked ? [...picked].sort(() => Math.random() - .5) : null, from = store.getItem(key), last = null, off = null; const total = queue?.length, rated = new Map();
+  // the end of a chosen round: when it comes back, and the next step as a button
+  const finish = () => {
+    const back = [...rated.values()].filter(Boolean).sort()[0], one = total === 1, only = D.by[[...rated.keys()][0]], name = c => p.full?.(c) || c.name;
+    const due = D.cases.filter(c => D.due(c.id) && !rated.has(c.id)), sets = new Set((picked || []).map(id => D.by[id]?.set));
+    const fresh = D.cases.filter(c => !rated.has(c.id) && !picked.includes(c.id) && D.state(c.id).status === 'unseen'), following = fresh.find(c => sets.has(c.set)) || fresh[0];
+    const steps = [due.length ? [`${due.length} more ${due.length === 1 ? 'is' : 'are'} due`, due.slice(0, 10).map(c => c.id)] : following ? [`Next: ${name(following)}`, [following.id]] : null, one ? ['Same case again', [picked[0]]] : null].filter(Boolean);
+    el.innerHTML = `<h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.${back ? ` ${one ? `${esc(name(only))} comes` : 'The first of them comes'} back ${comesBack(back)}.` : ''}</p><p class="row center">${steps.map(([words], i) => `<button ${i ? '' : 'class="primary"'} data-step="${i}">${esc(words)}</button>`).join('')}${p.noPlan ? '<button data-go="library">The cases</button>' : '<button data-go="library">Library</button><button data-go="plan">Study plan</button>'}</p>`;
+    el.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => { S[ids] = steps[+b.dataset.step][1]; algDrill(el, p); }; });
+  };
   if (!p.sets.some(x => x[0] === from)) from = p.sets[0][0];
   /** The chosen cases still to do, for a page that has to be drawn again. */
   p.left = () => queue && shown && el.isConnected ? [shown, ...queue] : null;
   const next = async () => {
     off?.(); shown = null;
-    if (queue && !queue.length) { el.innerHTML = `<h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.</p><p class="row center">${p.noPlan ? '<button class="primary" data-go="library">The cases</button>' : '<button data-go="library">Library</button><button class="primary" data-go="plan">Study plan</button>'}</p>`; return; }
+    if (queue && !queue.length) return finish();
     const list = D.cases.filter(c => c.set === from), due = list.filter(c => D.due(c.id)), c = last = queue ? D.by[queue.shift()] : pick((due.length > 1 ? due : list).filter(x => x !== last));
     shown = c.id;
     const { scramble } = await api(`/api/${p.event}/drill?case=${c.id}${p.query?.() || ''}`); if (gen !== S.gen) return;
     const a = D.active(c), st = D.state(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
+    const playIt = host => p.player(host, { setup: `${c.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), step: c.set, size: 200 });
+    const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
+    // a case never seen is taught before it is asked
+    const teach = () => {
+      el.innerHTML = `<p class="muted">New case${queue ? `, ${total - queue.length} of ${total}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><div class="row center teach">${p.pic(c, 170, p.view())}<div data-player></div></div>${about()}
+        <p class="row center"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p>`;
+      playIt(el.querySelector('[data-player]'));
+      el.querySelector('[data-try]').onclick = () => { off(); ask(); }; el.querySelector('[data-skip]').onclick = next; el.querySelector('[data-open]').onclick = () => p.open(c.id);
+      off = onViewKey(e => { if (!typing(e) && e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); off(); ask(); } });
+      applyFocus(el);
+    };
+    const ask = () => {
     el.innerHTML = `${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg wrapseg">${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
       <p>${esc(p.task(c))}</p><div data-out></div>
@@ -46,17 +68,19 @@ export function algDrill(el, p) {
     const show = () => {
       if (!el.querySelector('[data-show]')) return;
       const out = el.querySelector('[data-out]');
-      out.innerHTML = `<h3>${esc(p.full?.(c) || c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
-      if (fresh) p.player(out.querySelector('[data-player]'), { setup: `${c.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), step: c.set, size: 200 });
+      out.innerHTML = `<h3>${esc(p.full?.(c) || c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}${about()}`;
+      if (fresh) playIt(out.querySelector('[data-player]'));
       el.querySelector('[data-ask]').innerHTML = `<span class="muted">How did it go?</span>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-rate="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}<button class="ghost" data-open>Open the case</button>`;
       el.querySelectorAll('[data-rate]').forEach(b => { b.onclick = () => rate(+b.dataset.rate); }); el.querySelector('[data-open]').onclick = () => p.open(c.id);
       applyFocus(out);
     };
     let saving = false;
-    const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r }); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen === S.gen) { if (r === 1 && queue) queue.push(c.id); next(); } };
+    const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r }); rated.set(c.id, D.states[c.id].due); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen === S.gen) { if (r === 1 && queue) queue.push(c.id); next(); } };
     el.querySelector('[data-show]').onclick = show; el.querySelector('[data-skip]').onclick = next;
     el.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { store.setItem(key, from = b.dataset.from); last = null; next(); }; });
     off = onViewKey(e => { if (typing(e)) return; if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); show(); } else if (el.querySelector('[data-rate]') && '1234'.includes(e.key)) { e.preventDefault(); rate(+e.key); } });
+    };
+    return fresh ? teach() : ask();
   };
   return next();
 }

@@ -54,8 +54,12 @@ def ran():
     return json.loads(line[6:])
 
 
+
+
 def test_every_alg_drill_ends_with_the_done_page(ran):
     assert ran["drills"] == {**{e: [True, True] for e in FIRST}, "sets": [True, False]}           # the extra sets have no plan
+
+
 
 
 def test_1lll_opens_shape_by_shape(ran):
@@ -64,25 +68,37 @@ def test_1lll_opens_shape_by_shape(ran):
     assert 0 < len(ran["lll"]) <= 72 and set(ran["lll"]) == {"1lll"}
 
 
+
+
 def test_all_solves_never_opens_another_event_than_the_one_asked_for(ran):
     for event, request in ran["asked"].items():
         assert f"event={event}&" in request
+
+
 
 
 def test_an_undo_that_failed_can_be_tried_again(ran):
     assert (ran["deleted"], ran["undone"]) == (3, 4)
 
 
+
+
 def test_mark_all_does_not_reach_into_another_session(ran):
     assert ran["marked"] is False
+
+
 
 
 def test_a_solve_started_before_the_next_scramble_came_is_saved_with_the_one_it_began_with(ran):
     assert ran["raced"] == ["first"]
 
 
+
+
 def test_the_4x4_corner_parity_is_repeated_on_the_4x4(ran):
     assert ran["parity"] == ["fourbld", False] and ran["mixed"] == "fivebld"
+
+
 
 
 def test_pages_do_not_draw_over_each_other(ran):
@@ -90,20 +106,30 @@ def test_pages_do_not_draw_over_each_other(ran):
     assert ran["levelsRedraw"] is None                      # a late answer of the plan must not draw over Levels
 
 
+
+
 def test_type_the_alg_says_wrong_then_solved(ran):
     assert ran["typed"] == [True, True, True]
+
+
 
 
 def test_recognition_with_a_part_in_view_lists_the_cases_that_look_the_same(ran):
     assert ran["alike"] == [True, True]
 
 
+
+
 def test_a_step_of_what_costs_time_opens_its_drill(ran):
     assert ran["time"] is True and ran["timeGo"] == "type"
 
 
+
+
 def test_nothing_is_hidden_until_you_pick_your_events(ran):
     assert ran["fresh"] == [None, ["<b>3x3</b>", "<b>2x2</b>", "<b>Letter pairs</b>"]] and ran["back"] is None
+
+
 
 
 def test_the_home_view_shows_only_your_events_in_your_order(ran):
@@ -111,20 +137,30 @@ def test_the_home_view_shows_only_your_events_in_your_order(ran):
     assert order == ["two", "bld"] and not has_333 and rows == ["<b>2x2</b>", "<b>Letter pairs</b>"] and (of_3x3, of_2x2) == (False, True)
 
 
+
+
 def test_where_you_left_off_is_kept_escaped_and_follows_your_events(ran):
     assert ran["left"] == ["lesson:cube", True] and ran["leftHidden"] is None
+
+
 
 
 def test_today_libraries_and_settings_have_the_new_parts(ran):
     assert ran["today"] and ran["printButton"] and ran["settings"]
 
 
+
+
 def test_the_print_sheet_escapes_names_and_credits_the_sources(ran):
     assert "<i>" not in ran["sheet"] and "&lt;i&gt;" in ran["sheet"] and "SpeedCubeDB" in ran["sheet"]
 
 
+
+
 def test_the_4x4_blindfolded_levels_show_where_you_are(ran):
     assert ran["levels"] == ["you are at level 3", ", you are here"]
+
+
 
 
 def test_timer_keys_act_on_the_last_solve_and_never_while_typing_or_just_after_a_stop(ran):
@@ -133,10 +169,14 @@ def test_timer_keys_act_on_the_last_solve_and_never_while_typing_or_just_after_a
     assert (t["deleted"], t["offered"], t["restored"], t["comment"]) == (0, True, 1, "slipped")
 
 
+
+
 def test_the_timer_shows_the_goal_and_the_large_timer_leaves_with_escape(ran):
     t = ran["timer"]
     assert t["goal"].startswith("1 of 1 solve under 1:00.00 (100%).")
     assert t["big"] and t["left"]
+
+
 
 
 def test_your_own_scrambles_run_in_order_and_one_without_a_time_is_not_skipped(ran):
@@ -145,8 +185,12 @@ def test_your_own_scrambles_run_in_order_and_one_without_a_time_is_not_skipped(r
     assert t["next"] == ["R U' B", "L R U"] and t["stopped"]
 
 
+
+
 def test_any_key_stops_only_when_chosen_and_escape_still_cancels(ran):
     assert (ran["timer"]["anyKey"], ran["timer"]["escCancels"]) == (1, 1)
+
+
 
 
 def test_the_chosen_averages_and_the_time_needed_for_the_goal(ran):
@@ -156,16 +200,24 @@ def test_the_chosen_averages_and_the_time_needed_for_the_goal(ran):
     assert t["needed"][1] == "The next ao5 cannot be under the goal." and t["needed"][2] == ""
 
 
+
+
 def test_the_new_packs_drill_and_have_lessons(ran):
     assert ran["pairs"] == {"zbls": [True, True], "sbls": [True, True]}          # the drill ends, the lesson shows its links
+
+
 
 
 def test_the_roux_plan_starts_at_the_first_unread_lesson_whatever_else_you_know(ran):
     assert ran["rouxStart"] == ["what", "hold"]          # a known COLL case is not Roux; opening one lesson does not skip two
 
 
+
+
 def test_a_roux_round_takes_every_pack_and_leads_back_to_the_plan(ran):
     assert ran["mixed_round"] == {"packs": ["cmll", "eo4a"], "back": True, "done": True, "cleared": True}
+
+
 
 
 def test_due_big_blind_cases_follow_the_buffer():
@@ -186,6 +238,8 @@ def test_due_big_blind_cases_follow_the_buffer():
     assert mine in due()
 
 
+
+
 def test_a_text_export_comes_back_with_its_scrambles_and_comments():
     rows = [("fto", "BR F' R' BL U'", 61230, "", "a [b] c"), ("megaminx", "R++ D-- U'\nR-- D++ U", 90000, "+2", ""), ("square1", "(1,0) / -3,-1 /", 20000, "DNF", "x"), ("6x6", "3Rw2 Uw' F", 200000, "", "")]
     with main.con:
@@ -197,6 +251,8 @@ def test_a_text_export_comes_back_with_its_scrambles_and_comments():
         [got] = cstimer.parse_text(text)
         assert (got["scramble"], got["time_ms"], got["penalty"], got["note"]) == (" ".join(s.split()), t, p, n)
     assert [x["scramble"] for x in cstimer.parse_text("12.34 a good one\n13.00\n2. 14.00")] == [None, None, None]
+
+
 
 
 def test_the_name_of_an_emptied_session_can_be_used_again_and_its_note_is_kept():
@@ -214,13 +270,19 @@ def test_the_name_of_an_emptied_session_can_be_used_again_and_its_note_is_kept()
     assert r["total"] == 2 and "old words" in json.dumps(r)
 
 
+
+
 def test_an_icon_style_applies_at_once_and_is_saved(ran):
     assert ran["icons"] == [6, "puzzle", "puzzle"]
+
+
 
 
 def test_profiles_show_names_as_text_and_tell_a_page_that_was_left_behind(ran):
     assert ran["profiles"] == [True, False, "Profile: Main"]
     assert "Reload" in ran["stale"][0] and ran["stale"][1] is True
+
+
 
 
 def test_the_trainers_for_the_start_of_a_solve_work_on_the_page(ran):
@@ -234,13 +296,19 @@ def test_the_trainers_for_the_start_of_a_solve_work_on_the_page(ran):
     assert "Cheapest first" in o["one"] and o["one"].count("pairrow") == 4 and o["cross"]
 
 
+
+
 def test_angles_that_look_the_same_are_one_angle(ran):
     one, two = {"20", "H", "Na", "Nb"}, {"1", "21", "55", "56", "57", "E", "Z"}
     assert ran["same"] == {**{c: "0000" for c in one}, **{c: "0101" for c in two}}
 
 
+
+
 def test_with_only_the_4x4_picked_its_blindfolded_cases_open_there(ran):
     assert ran["at4"] == ["fivebld", "fourbld", "fivebld"]
+
+
 
 
 def test_every_event_draws_its_lessons_with_the_shared_parts(ran):
@@ -251,11 +319,15 @@ def test_every_event_draws_its_lessons_with_the_shared_parts(ran):
     assert 'data-go="practice:x"' in parts and "It does not look like the picture?" in parts and (ticked, off) == (True, False)
 
 
+
+
 def test_setting_up_gets_to_its_last_step_with_every_answer(ran):
     others = "Do you solve anything else?"
     assert ran["welcome"]["all"] == [others] and ran["welcome"]["other"] == ["Which events do you want to learn?"]
     assert ran["welcome"]["beginner"][-1] == others and len(ran["welcome"]["beginner"]) == 3
     assert all(ran["welcome"][k][-1] == others and len(ran["welcome"][k]) == 4 for k in ("twolook", "some")), ran["welcome"]
+
+
 
 
 def test_nothing_acts_on_the_solve_before_a_failed_save_or_a_cancelled_run(ran):
@@ -264,10 +336,14 @@ def test_nothing_acts_on_the_solve_before_a_failed_save_or_a_cancelled_run(ran):
     assert d["kept"] == ["", ""] and d["undone"] == [3, None]
 
 
+
+
 def test_a_file_is_fetched_as_this_page_and_saved_under_the_name_the_server_gives(ran):
     d = ran["safety"]
     assert d["csv"] == [[[True, "3x3-main.csv"]], True]
     assert d["words"] == [["letter-pairs.csv"], "Saved to your downloads"]
+
+
 
 
 def test_a_window_left_behind_by_a_restore_saves_nothing_and_says_why(ran):
@@ -276,13 +352,19 @@ def test_a_window_left_behind_by_a_restore_saves_nothing_and_says_why(ran):
     assert d["staleWords"][0] == 0 and d["staleWords"][1].startswith("Not saved:")
 
 
+
+
 def test_a_profile_that_did_not_open_is_named_on_the_first_page_as_text(ran):
     assert ran["safety"]["unopened"] == "The profile &lt;b&gt;Gone&lt;/b&gt; could not be opened, so Main is open. "
+
+
 
 
 def test_more_sets_can_be_flashed(ran):
     """Catches a pack that does not load, a part that shows the whole pack, and a round without answers to choose."""
     assert ran["flashSets"] == [[42, False, 6], [72, True, 6], [27, True, 6]]
+
+
 
 
 def test_the_app_opens_on_today_the_first_lesson_or_the_chosen_page(ran):
@@ -293,6 +375,8 @@ def test_the_app_opens_on_today_the_first_lesson_or_the_chosen_page(ran):
     assert a["offByDefault"] == "timer" and a["otherNew"] == ["two", "lesson:cube"] and a["otherBegun"] == ["session"]
 
 
+
+
 def test_today_without_the_3x3_shows_the_first_events_lesson_and_cases_and_nothing_of_the_3x3(ran):
     days = ran["eventToday"]
     assert set(days) == {"oh", "two", "bld", "fourbld"}
@@ -301,9 +385,13 @@ def test_today_without_the_3x3_shows_the_first_events_lesson_and_cases_and_nothi
     assert ran["timerOn"] == "2x2" and ran["with333"] and ran["titled"]
 
 
+
+
 def test_the_menu_keeps_one_group_open_and_the_marked_entry_in_view(ran):
     assert ran["oneOpen"] == "two" and ran["manyOpen"] == "two,bld" and ran["closed"] == "two"
     assert ran["scrolled"] == [1795 + 30 - 800 + 250 + 8, 400 - 90 - 8, 100]
+
+
 
 
 def test_the_tour_steps_with_the_arrows_closes_with_escape_and_leaves_no_trace(ran):
@@ -314,15 +402,58 @@ def test_the_tour_steps_with_the_arrows_closes_with_escape_and_leaves_no_trace(r
     assert t["closed"] == [False, "settings"] and t["visitsKept"]
 
 
+
+
 def test_the_tour_places_its_card_beside_a_target_it_can_see_at_any_text_size(ran):
     assert ran["placing"]["box"] == [96, 196, 208, 48]
     assert ran["placing"]["sides"] == ["below", "above", "right", "left", "middle", "corner"]
     assert ran["target"] == [True, 16]
 
 
+
+
 def test_a_double_click_in_the_setup_saves_one_plan(ran):
     assert ran["plansSaved"] == 1
 
 
+
+
 def test_a_button_of_an_exercise_does_not_leave_the_blindfolded_lesson(ran):
     assert ran["staysInLesson"] == [True, True]
+
+
+def test_a_new_case_is_taught_before_it_is_asked_and_the_end_names_the_next_step(ran):
+    """Catches a new case asked blind, and a drill that stops at Done with only Back."""
+    d = ran["practice"]
+    assert d["teach"] == [True, True, False] and d["asked"] == [True, False]           # the alg is hidden again when asked
+    assert d["done"] == [True, True, True] and d["done3"] == [True, True, True]
+
+
+def test_the_memo_hides_the_cube_and_saves_one_result_for_each_scramble(ran):
+    d = ran["practice"]
+    assert d["hidden"] == [True, True] and d["shown"] is True and d["memo"] == [0, 1, True]
+
+
+def test_letters_can_be_typed_onto_the_net(ran):
+    letters, buffer, moved_on = ran["practice"]["net"]
+    assert letters == "BZC" and buffer and moved_on              # the second z moves it to the next sticker, and the first one takes the B that was there
+
+
+def test_the_setup_line_does_not_take_the_click_of_a_card(ran):
+    assert ran["practice"]["setup"] == [True, False]
+
+
+def test_a_long_library_opens_folded_and_a_search_is_not_hidden_by_it(ran):
+    headings, many, opened, known, main, quiet = ran["practice"]["library"]
+    assert headings == 1 and many and opened == 1 and known and main == "Practise what is next (10)" and quiet
+    assert ran["practice"]["searched"] == [True, True]
+
+
+def test_the_megaminx_finder_explains_an_impossible_top_and_points_to_the_pairs(ran):
+    assert ran["practice"]["mega"] == [True, True]
+
+
+def test_statistics_start_with_times_and_keep_pictures_behind_a_button(ran):
+    times_first, pictures_at_once, pictures_asked, two, three, button = ran["practice"]["stats"]
+    assert times_first and not pictures_at_once and pictures_asked
+    assert two and not three and not button                       # a 2x2 solver gets no 3x3 wall
