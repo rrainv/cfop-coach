@@ -10,14 +10,12 @@ the big sources are asked for permission before a wide release.
 - Blindfolded: 3-style with several buffers. Levels for 4x4 and 5x5 blindfolded.
 - FTO: deeper sets for the whole top at once, and step times.
 - Pyraminx: the rest of ML4E (the flipped V edge is in).
-- One study plan across events.
 - Pages on plateaus, practice habits and competitions.
 - Fingertricks for each alg (shelved for now).
 
 **Timer and input**
 - Smart cube and Stackmat input.
 - Shared seeds, to compare the same scrambles on two devices.
-- A graph of recognition and execution time per case. The times are stored already.
 
 **Before a wide release**
 - A trademark check of the name, and permission from the people whose algs are used.
