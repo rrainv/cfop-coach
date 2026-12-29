@@ -10,6 +10,7 @@ import { applySimple, switchTab } from './app.js';
 import { renderWelcome } from './welcome.js';
 import { PLATE } from './logo.js';
 import { PALETTES, FACE_NAMES, coloursNow, setColours } from './colours.js';
+import { iconPicker, wireIconPicker } from './icon-style.js';
 
 // ---------- Settings ----------
 const SETTING_SECTIONS = [
@@ -27,6 +28,7 @@ export async function renderSettings(jump) {
   $('#view').innerHTML = `<div class="page">${head('Settings')}
     ${section('Appearance', 'Theme and how cases are drawn.', `<div class="field">Theme<div class="seg" data-seg="theme">${['dark', 'light'].map(t => `<button data-v="${t}" class="${t === theme ? 'on' : ''}">${label(t)}</button>`).join('')}</div></div>
       ${['oll', 'pll', 'f2l'].map(st => `<div class="field">${st.toUpperCase()} diagrams<div class="seg" data-seg="${st}">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.views[st] ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')}
+      ${iconPicker()}
       <div class="field"><span>Cube colours<small>Colour-blind friendly keeps all six apart for the common kinds of colour blindness</small></span><div class="seg" data-seg="palette">${Object.entries(PALETTES).map(([k, p]) => `<button data-v="${k}">${p.name}</button>`).join('')}</div></div>
       <div class="field"><span>Or match your own stickers</span><span class="row" id="stickers">${FACE_NAMES.map(([k, n]) => `<input type="color" data-face="${k}" aria-label="${n}" title="${n}">`).join('')}</span></div>`)}
     ${section('Getting started', 'What you know and how you turn.', `<div class="field"><span>Set up again<small>Answer the first questions once more and get a new plan. Times and reviews stay.</small></span><button id="setupagain">Set up again</button></div>`)}
@@ -44,11 +46,12 @@ export async function renderSettings(jump) {
   </div>`;
   $('#view').onchange = async e => { const k = e.target.dataset.k; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.dataset.t === 'int' ? parseInt(e.target.value) : parseFloat(e.target.value);
     try { S.settings = await put('/api/settings', { [k]: v }); applySimple(); toast('Saved'); } catch (err) { toast(err.message); } };
-  $('#view').querySelectorAll('[data-seg]').forEach(seg => seg.onclick = e => {
+  $('#view').querySelectorAll('[data-seg]:not(#iconstyles)').forEach(seg => seg.onclick = e => {
     const v = e.target.dataset.v; if (!v) return;
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     if (seg.dataset.seg === 'palette') { setColours(PALETTES[v].colours); paintColours(); } else if (seg.dataset.seg === 'theme') { document.documentElement.dataset.theme = v; store.setItem('theme', v); } else setView(seg.dataset.seg, v);
   });
+  wireIconPicker($('#iconstyles'));
   const paintColours = () => { const now = coloursNow(); document.querySelectorAll('#stickers input').forEach(i => { i.value = now[i.dataset.face]; });
     document.querySelectorAll('[data-seg=palette] button').forEach(b => b.classList.toggle('on', JSON.stringify(PALETTES[b.dataset.v].colours) === JSON.stringify(now))); };
   paintColours();

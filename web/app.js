@@ -12,6 +12,7 @@ import { renderToday } from './today.js';
 import { renderLessons } from './lessons.js';
 import { renderWelcome, startDots, markSeen } from './welcome.js';
 import { applyColours } from './colours.js';
+import { applyIcons } from './icon-style.js';
 import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
 import { renderLookalikes } from './lookalikes.js';
 import { renderBld, bldSub } from './bld.js';
@@ -138,7 +139,7 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
 (async function init() {
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
   await loadStore();
-  document.documentElement.dataset.theme = store.getItem('theme') || 'dark'; applyColours();
+  document.documentElement.dataset.theme = store.getItem('theme') || 'dark'; applyColours(); applyIcons();
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);

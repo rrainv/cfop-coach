@@ -59,4 +59,9 @@ const { BB } = await import(web + 'bigbld-data.js'); BB.redraw = () => {}; await
 const sd = await import(web + 'sets-data.js'); let rel; hooks.push(u => u.includes('pack=ollcp') ? new Promise(r => { rel = r; }) : null);
 sd.choose('ollcp'); const a = sd.SD.load(); await wait(20); sd.choose('coll'); await sd.SD.load(); rel(); await a; hooks.length = 0;
 out.pack = sd.SD.cases[0].set;
+// a click on an icon style applies it at once and keeps it
+await app.switchTab('settings'); await wait(500);
+const offered = view.innerHTML.match(/data-icons="(\w+)"/g)?.length;
+document.querySelector('#iconstyles').onclick({ target: btn({ v: 'puzzle' }) }); await wait(300);
+out.icons = [offered, document.documentElement.dataset.icons, (await J('/api/prefs')).icons];
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);

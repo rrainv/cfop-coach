@@ -129,6 +129,7 @@ export const ALIASES = { '3x3': ['333', '3x3x3', 'cfop'], 'One-handed': ['oh', '
 /** The settings, as the page words them: [where on the page, name, section, other words]. */
 export const SETTINGS = [
   ['[data-seg=theme]', 'Theme', 'Appearance', 'dark light mode colour'], ['[data-seg=oll]', 'OLL, PLL and F2L diagrams', 'Appearance', 'top down 3d pictures'],
+  ['[data-seg=icons]', 'Icon style', 'Appearance', 'menu pictures solid puzzle words'],
   ['[data-seg=palette]', 'Cube colours', 'Appearance', 'colour blind stickers palette'], ['#setupagain', 'Set up again', 'Getting started', 'welcome questions plan reset'],
   ['#set-new_per_day', 'New cases learned at once', 'Practice', 'per day'], ['#set-daily_goal', 'Daily review goal', 'Practice', ''],
   ['#set-target_oll', 'OLL target', 'Times', 'time'], ['#set-target_pll', 'PLL target', 'Times', 'time'], ['#set-target_f2l', 'F2L pair target', 'Times', 'time'],

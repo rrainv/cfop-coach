@@ -122,3 +122,7 @@ def test_the_name_of_an_emptied_session_can_be_used_again_and_its_note_is_kept()
     assert c.post(f"{api}/rename", json={"event": "pyra", "session": "B", "name": "A"}).status_code == 200
     r = c.get(api, params={"event": "pyra", "session": "A"}).json()
     assert r["total"] == 2 and "old words" in json.dumps(r)
+
+
+def test_an_icon_style_applies_at_once_and_is_saved(ran):
+    assert ran["icons"] == [5, "puzzle", "puzzle"]
