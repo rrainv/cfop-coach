@@ -68,7 +68,7 @@ const BIG_PART = {
     Edges: ['practice:edge', 'Practise joining'], '3x3': ['ahead', '3x3 look-ahead drills'] },
 };
 const at = (page, parts) => Object.fromEntries(Object.entries(parts).map(([name, [arg, label]]) => [name, arg === 'ahead' ? ['ahead', '', label] : [page, arg, label]]));
-const MEGA = { Star: ['lesson:star', 'The star lesson'], 'First layer': ['lesson:layer', 'The first layer lesson'], Middle: ['lesson:middle', 'The middle lesson'],
+const MEGA = { Star: ['practice:star', 'Plan the star'], 'First layer': ['lesson:layer', 'The first layer lesson'], Middle: ['lesson:middle', 'The middle lesson'],
   'Last pairs': ['practice:pair', 'Solve a pair'], Pairs: ['practice:pair', 'Solve a pair'], 'Last layer': ['practice:name', 'Last layer cases'] };
 const PLAIN = {
   '2x2': at('two', { 'First side': ['practice:side', 'Practise the first side'], Rest: ['practice:name', 'Which kind is it'] }),

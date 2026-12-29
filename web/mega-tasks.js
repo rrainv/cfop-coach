@@ -1,11 +1,13 @@
-// The Megaminx exercise that the app can check: put a pair in, any way you like.
+// The Megaminx exercises that the app can check: put a pair in, any way you like. The other one, the star, is in mega-star.js.
 import { esc, api, post, S } from './core.js';
 import { openMega } from './mega-lib.js';
 import { MG, player } from './mega-data.js';
 import { movesWord } from './event-data.js';
+import { renderStar } from './mega-star.js';
 
-export const TASKS = { pair: ['Solve a pair', 'Put the last pair in. Everything below the top has to be solved afterwards.'] };
-export function renderTask(host) {
+export const TASKS = { star: ['Plan the star'], pair: ['Solve a pair', 'Put the last pair in. Everything below the top has to be solved afterwards.'] };
+export function renderTask(host, mode) {
+  if (mode === 'star') return renderStar(host);
   const gen = S.gen; let n = 0;
   const next = async () => {
     const mine = ++n; host.innerHTML = '<p class="muted">One moment</p>';

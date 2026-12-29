@@ -30,7 +30,8 @@ export const LESSONS = [
     'You can place the first edges in any order and turn the top to match them, as on a 3x3. Once this is easy, do it with white at the bottom, because then you already see the pieces for the next step.'],
     cases: [back('F2', { t: 'Straight up', p: 'Two turns of the front bring it into place.', ends: 'star', held: WHITE }),
       back("F U' R U", { t: 'The edge is in its place, but flipped', p: 'It goes to the right, the top makes room, and it comes back the other way round.', ends: 'star', held: WHITE })],
-    slips: ['An edge is next to white but does not match its side: turn the top until as many match as possible, then move the others.', 'White shows to the side: it is the wrong way round. Do what the second picture shows.'] },
+    slips: ['An edge is next to white but does not match its side: turn the top until as many match as possible, then move the others.', 'White shows to the side: it is the wrong way round. Do what the second picture shows.'],
+    doit: [['practice:star', 'Plan a star', 'Start with stars that need two or three turns.']] },
   { id: 'layer', level: 'Your first solve', title: 'The first layer', about: 'Five pairs of a corner and an edge around the star.', text: [
     'Now the white corners go in, each together with the edge that belongs next to it. This is F2L of a 3x3: bring the two together, then put them in with three moves. There are five slots in place of four.',
     'Hold the puzzle so that the open slot is below the front and the right side, and white is the side under it. The top is then a side that you have not solved, so you can turn it as you like.',
@@ -161,6 +162,17 @@ export const LESSONS = [
     'Leave pieces that belong next to grey alone until the end. When you see one early, remember only that it is on top.',
     'Turn slowly enough that you find the next piece while your hands are still busy with this one. It is the same skill as on the 3x3, and here it counts more often.'],
     doit: [['practice:pair', 'Practise pairs', 'Find the next piece while you put this one in.']] },
+  { id: 'star-plan', level: 'Getting faster', title: 'Planning the star', about: 'Know all its turns before you start.', text: [
+    'You may look at the puzzle before the time starts, and the star is the only step you can plan to its end. A star without a stop also leaves your eyes free for the first pair.',
+    ['Find the five white edges and see which of them share a side. One turn can bring two of them closer.',
+      'Compare the edges with each other, not with the centres. Around white the strong colours run green, purple, yellow, blue, red, clockwise as you look at white. Edges that follow this order fit together, and one turn of the white side brings them home at the end.',
+      'Look for an edge that a turn for another edge brings into place, or knocks out. The order of the turns decides which.',
+      'Say the turns to yourself from the first to the last, then do them without looking for anything new.'],
+    'Begin with stars that need two turns, and go on when you find most of them without help. For a whole scramble the shortest way has eight or nine turns most of the time. Ten or eleven that you can plan are better than nine that make you stop.'],
+    cases: [back("F' R' U2'", { t: 'Two edges, then white', p: 'Two edges come up beside each other, away from their centres. The last turn brings white home and both of them with it.', ends: 'star', held: WHITE }),
+      back("U F2 U'", { t: 'Make room first', p: 'The place turns to the edge, the edge goes up, and white turns back.', ends: 'star', held: WHITE })],
+    slips: ['You lose the plan after a few turns: plan three edges, and find the last two while you turn. Add the fourth when three are easy.', 'An edge you had placed is gone: a later turn of its side took it out. Do that turn before you place the edge.'],
+    doit: [['practice:star', 'Plan a star', 'It compares your turns with the shortest way.']] },
   { id: 'hands', level: 'Getting faster', title: 'Turning well', about: 'How to hold it, and which version of an alg to keep.', text: [
     'The sides are smaller and stand at other angles than on a cube. Hold it by the lower half, so that the top is free to turn.',
     'U2 and R2 come all the time. Some algs have a version that goes two fifths one way and one that goes the other way. Try both, and keep the one that suits you. In the library each case has more than one.'],

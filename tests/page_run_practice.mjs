@@ -66,6 +66,14 @@ fakeMenu();
   const edges = TOP.filter(isEdge); tap(edges[0]); tap(edges[1]);
   P.mega = [part('[data-out]').innerHTML.includes('One, three or five edges are grey'), mega().innerHTML.includes('data-pairs')];
 
+  // the star of the Megaminx: a wrong word, half a star, a detour and the shortest way
+  store.setItem('megaStar', '{"size":"2"}'); await app.switchTab('mega', 'practice:star');
+  const sb = () => $('#tq').querySelector('[data-body]'), ss = q => sb().querySelector('[data-side]').querySelector(q), so = () => sb().querySelector('[data-out]').innerHTML;
+  await until(() => sb()?.querySelector('[data-side]')?.querySelector('form')?.onsubmit);
+  const { DONE, after, named, shortest, turnsOf } = await import(web + 'star-solve.js'), scr = sb().innerHTML.match(/scrline alg">([^<]*)</)[1].replace(/&#39;/g, "'"), way = named(shortest(after(DONE, turnsOf(scr))).ways[0]);
+  const type = async t => { ss('input').value = t; ss('form').onsubmit({ preventDefault() {} }); await until(() => !so().includes('One moment') && so().length > 20); await wait(150); return so(); };
+  P.star = [(await type('R++')).includes('R++ is not a move here'), (await type(way.split(' ')[0])).includes('still needs 1 turn.'), (await type(`D ${way} D'`)).includes('2 turns brought the star no closer to done: turn 1, D; and turn 4, D'), (await type(way)).includes('There is no shorter way')];
+
   // Statistics: times first, a line for each event, pictures when asked
   my.setMine(['two']); await app.switchTab('stats'); await until(() => view.innerHTML.includes('Your cases'));
   const two_ = view.innerHTML; my.setMine(null); await app.switchTab('stats'); await until(() => view.innerHTML.includes('Your cases'));

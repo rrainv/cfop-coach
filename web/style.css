@@ -701,3 +701,6 @@ dialog.tour::backdrop{background:transparent}
 .starts .algrow{display:grid;grid-template-columns:minmax(110px,1fr) 150px minmax(0,1.6fr) 150px auto;gap:4px 12px;text-align:left}.starts .algrow .meta{white-space:normal}.scases{display:flex;flex-wrap:wrap;gap:2px}.scases button{text-align:left;white-space:normal}
 @media(max-width:900px){.starts .algrow{grid-template-columns:minmax(0,1fr) auto}.starts .algrow button[data-see]{grid-row:1;grid-column:2}}
 #sqpset{margin-top:12px}
+.sturn{white-space:nowrap;margin-right:6px}.sturn i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.scrline.lines{white-space:pre-line;font-size:13.5px}
+.nobreak{white-space:nowrap}

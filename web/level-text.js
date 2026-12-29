@@ -151,7 +151,8 @@ export const LADDER = {
       ['The last pairs', 'With grey on top they lie in ways you can learn to see at once.', 'Practise pairs', 'mega', 'practice:pair']] },
     { goal: 'You know every case for the edges and corners up, and stop less in the middle.', work: [
       ['All sixteen cases for the corners up', 'You need one of them in almost every solve.', 'Open your plan', 'mega', 'plan'],
-      ['An order for the middle', 'Most of the time goes into looking for pieces.', 'Open the lesson', 'mega', 'lesson:order']] },
+      ['An order for the middle', 'Most of the time goes into looking for pieces.', 'Open the lesson', 'mega', 'lesson:order'],
+      ['The star, planned before you start', 'It is the one step you can see through to its end before the clock runs.', 'Plan the star', 'mega', 'practice:star']] },
     { goal: 'Four looks for the last layer, and each step in one alg.', work: [
       ['The corners home', 'The longer cases take away the second alg at the very end.', 'Open the lesson', 'mega', 'lesson:corners-home'],
       ['Pairs with a piece in the slot', 'They cost the most moves when you have to think.', 'Open your plan', 'mega', 'plan'],

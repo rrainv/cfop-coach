@@ -23,7 +23,7 @@ def star(s):
 def test_every_lesson_does_what_it_says():
     lessons, white = node(STUB + "const g = await import(web + '/mega-text.js'), m = await import(web + '/mega3d.js'); console.log(JSON.stringify([g.LESSONS.map(l => ({ ...l, cases: (l.cases || []).map(c => ({ ...c, to: c.held && m.heldAs(...c.held)(m.SIDES) })) })), m.SIDES]))", None)
     ends = {"solved": lambda s: s == mega.SOLVED, "star": star, "pair": mega.below_done}
-    assert len({x["id"] for x in lessons}) == len(lessons) == 18
+    assert len({x["id"] for x in lessons}) == len(lessons) == 19
     for x in lessons:
         assert x["text"] and x["about"].endswith(".") and all(i in mc.by_id() for i in x.get("list", []))
         for k in x["cases"]:
