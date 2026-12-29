@@ -1,0 +1,287 @@
+// A competition round: fixed scrambles, inspection, waiting, one go at each attempt. The rules are in round-rules.js.
+// It has a clock of its own, because the timer in timer.js lets you repeat, delete and skip.
+import { $, S, api, post, head, cancelTimers, esc } from './core.js';
+import { store } from './store.js';
+import { ask, blocked } from './dialog.js';
+import { fmt } from './timer.js';
+import { switchTab } from './app.js';
+import { EVENTS, SESSION, DEFAULT_LIMIT, countOf, cutoffAttempts, inspectionPenalty, truncate, attempt, standing, possible, parseTime, usual, againstPractice } from './round-rules.js';
+
+const FORMAT = { ao5: 'Average of 5', mo3: 'Mean of 3', bo5: 'Best of 5' };
+const HOLD = 300;
+const read = (key, fallback) => { try { return JSON.parse(store.getItem(key)) ?? fallback; } catch { return fallback; } };
+// The store takes short values only, so each scramble has a key of its own.
+const loadRound = () => { const r = read('roundLive', null); return r && EVENTS[r.event] ? { ...r, scrambles: Array.from({ length: countOf(r.event) }, (_, i) => store.getItem('roundScr' + i) || '') } : null; };
+const saveRound = r => { const { scrambles, ...rest } = r; store.setItem('roundLive', JSON.stringify(rest)); };
+const dropRound = () => { store.removeItem('roundLive'); for (let i = 0; i < 5; i++) store.removeItem('roundScr' + i); };
+const show = v => v == null ? 'DNF' : fmt(v);
+const shown = r => r.penalty === 'DNF' ? 'DNF' : fmt(r.result) + (r.pluses ? '+' : '');
+const times = r => r.results.map(x => x.result);                  // the rules take the numbers alone, null for DNF
+const stands = r => standing(r.event, times(r), r.cutoff);
+
+export function renderRound() {
+  cancelTimers();
+  $('#view').innerHTML = `${head('Competition round', '<button id="rBack" class="ghost">Back to the timer</button>')}<div id="rmount"></div>`;
+  $('#rBack').onclick = () => switchTab('timer');
+  S.mounted = mountRound($('#rmount'));
+}
+
+export function mountRound(root) {
+  let round = loadRound(), dead = false, raf = 0, tick = 0, arm = 0, audio = null;
+  // the clock: 'off', 'idle' (before inspection), 'inspect', 'arming', 'ready', 'run'
+  let clockState = 'off', t0 = 0, insp0 = 0, call = 0, insp = '';
+
+  const stop = () => { cancelAnimationFrame(raf); clearInterval(tick); clearTimeout(arm); };
+  const beep = () => { try { audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .15); } catch { } };   // no sound is not an error
+  const q = s => root.querySelector(s);
+
+  // ---------- the form before a round ----------
+  function setup(problem = '') {
+    stop(); clockState = 'off';
+    const all = read('roundCfg', {}), ev = EVENTS[all.event] ? all.event : '3x3';
+    root.innerHTML = `<div class="timer">
+      <section class="panel"><div class="filters center">
+        <label>Event <select id="rEvent">${Object.entries(EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v.name}</option>`).join('')}</select></label>
+      </div><p class="muted" id="rFormat"></p>
+      <div class="filters center" id="rCutRow"><label>Cutoff <input id="rCut" size="7" inputmode="decimal" placeholder="none"></label>
+        <label>in the first <select id="rCutN"></select></label></div>
+      <div class="filters center"><label>Time limit for each attempt <input id="rLimit" size="7"></label>
+        <label>Seconds of waiting between attempts <input id="rWait" type="number" min="0" max="1800" style="width:90px"></label></div>
+      <p class="muted">Times are in seconds or m:ss. A cutoff left empty means none. An attempt can be taken once, and there is no skipping the wait.</p>
+      <div class="row center"><button class="primary" id="rStart">Start the round</button></div>
+      <p class="bad" id="rErr">${esc(problem)}</p></section><div id="rPast"></div></div>`;
+    const fill = () => {
+      const k = q('#rEvent').value, c = read('roundCfg', {})[k] || {}, most = cutoffAttempts(k);
+      q('#rFormat').textContent = `${FORMAT[EVENTS[k].format]}. ${EVENTS[k].noInspection ? 'No inspection: memorising is part of the time.' : '15 seconds of inspection.'}`;
+      q('#rCutRow').hidden = !most;                             // no cutoff format for this event
+      q('#rCut').value = most ? c.cut ?? '' : '';
+      q('#rCutN').innerHTML = Array.from({ length: most }, (_, i) => `<option value="${i + 1}" ${(c.cutN ?? most) === i + 1 ? 'selected' : ''}>${i ? i + 1 + ' attempts' : '1 attempt'}</option>`).join('');
+      q('#rLimit').value = c.limit ?? '10:00';
+      q('#rWait').value = c.wait ?? 60;
+      past(k);
+    };
+    q('#rEvent').onchange = fill;
+    q('#rStart').onclick = start;
+    fill();
+  }
+  function past(event) {
+    const rows = read('roundHistory', []).filter(r => r.event === event);
+    q('#rPast').innerHTML = rows.length ? `<h3>Your last rounds</h3><table class="table"><tr><th>Date</th><th>Result</th><th>Usual in practice then</th></tr>${rows.slice(-5).reverse().map(r => `<tr><td>${esc(r.at)}</td><td>${r.average === undefined || EVENTS[r.event].format === 'bo5' ? `best ${show(r.best)}` : show(r.average)}</td><td>${r.usual == null ? 'not known' : fmt(r.usual)}</td></tr>`).join('')}</table>` : '';
+  }
+  async function start() {
+    const event = q('#rEvent').value, cut = q('#rCut').value.trim(), limit = q('#rLimit').value.trim(), cutN = +q('#rCutN').value, wait = Math.min(1800, Math.max(0, Math.round(+q('#rWait').value || 0)));
+    const cutMs = parseTime(cut), limitMs = limit ? parseTime(limit) : DEFAULT_LIMIT;
+    if (Number.isNaN(cutMs) || Number.isNaN(limitMs)) { q('#rErr').textContent = 'That is not a time. Use something like 45, 1:30 or 10:00.'; return; }
+    store.setItem('roundCfg', JSON.stringify({ ...read('roundCfg', {}), event, [event]: { cut, cutN, limit, wait } }));
+    const button = q('#rStart'); button.disabled = true; button.textContent = 'Making the scrambles…';
+    let scrambles;
+    try {
+      scrambles = [];
+      for (let i = 0; i < countOf(event); i++) scrambles.push((await api('/api/scramble?event=' + event)).scramble);
+    } catch (e) { if (!dead) setup(e.message); return; }
+    if (dead) return;
+    round = { id: Date.now().toString(36), event, limit: limitMs, wait, cutoff: cutMs ? { attempts: cutN, time: cutMs } : null, results: [], phase: 'ready', until: 0, scrambles };
+    scrambles.forEach((s, i) => store.setItem('roundScr' + i, s));
+    saveRound(round); draw();
+  }
+
+  // ---------- the round ----------
+  const number = () => round.results.length + 1;
+  const table = () => round.results.length ? `<table class="table"><tr><th>Attempt</th><th>Result</th><th>Scramble</th></tr>${round.results.map((r, i) => `<tr><td>${i + 1}</td><td class="alg">${shown(r)}</td><td class="muted scrline" style="white-space:pre-line">${esc(round.scrambles[i])}</td></tr>`).join('')}</table>` : '';
+  function sofar() {
+    const p = possible(round.event, times(round));
+    if (!p) return '';
+    const s = stands(round), word = EVENTS[round.event].format === 'mo3' ? 'mean' : 'average';
+    return `<p>Best single so far ${show(s.best)}. Best ${word} still possible: <b>${p.best === 0 ? 'still open' : show(p.best)}</b>, worst: <b>${show(p.worst)}</b>.${s.cutoff === 'open' ? ` The cutoff of ${fmt(round.cutoff.time)} is not made yet.` : ''}</p>`;
+  }
+  const frame = body => {
+    const n = countOf(round.event);
+    root.innerHTML = `<div class="timer"><p class="muted">${EVENTS[round.event].name}, ${FORMAT[EVENTS[round.event].format].toLowerCase()}. ${round.cutoff ? `Cutoff ${fmt(round.cutoff.time)} in the first ${round.cutoff.attempts === 1 ? 'attempt' : round.cutoff.attempts + ' attempts'}. ` : ''}Time limit ${fmt(round.limit)}.${round.results.length < n ? ` Attempt ${number()} of ${n}.` : ''}</p>${body}
+      <div class="row center"><button class="ghost sm" id="rLeave">Give up this round</button></div></div>`;
+    q('#rLeave').onclick = async () => {
+      if (clockState === 'run' || clockState === 'inspect') return;
+      if (await ask({ title: 'Give up this round?', body: 'The attempts you have confirmed stay in the history. The round itself cannot be taken up again.', actions: [{ label: 'Give up', value: true, kind: 'danger' }, { label: 'Keep it', value: null }] }) && !dead) { dropRound(); round = null; setup(); }
+    };
+  };
+
+  function draw() {
+    stop(); clockState = 'off';
+    if (!round) return setup();
+    if (stands(round).over) return finished();
+    if (round.phase === 'ready') return waiting();
+    if (round.phase === 'scramble') return solving();
+    // left in the middle of an attempt: it was started, so it counts
+    if (round.phase === 'attempt') { round.phase = 'pending'; round.pending = { time: 0, insp: 'DNF', plus2: false, dnf: true, left: true }; saveRound(round); }
+    pending();
+  }
+  function waiting() {
+    frame(`${sofar()}${table()}<div class="clock" id="rWaitClock"></div><p class="muted" id="rWaitText"></p><div class="row center"><button class="primary" id="rShow" hidden>Show scramble ${number()}</button></div>`);
+    const paint = () => {
+      const left = Math.ceil((round.until - Date.now()) / 1000);
+      q('#rWaitClock').hidden = left <= 0; q('#rShow').hidden = left > 0;
+      q('#rWaitClock').textContent = fmt(Math.max(0, left) * 1000).replace(/\.00$/, '');
+      q('#rWaitText').textContent = left > 0 ? 'Waiting, as at a competition. Your cube stays covered.' : 'You are called. The scramble appears when you press the button.';
+      if (left <= 0) clearInterval(tick);
+    };
+    q('#rShow').onclick = () => { if (Date.now() < round.until) return; round.phase = 'scramble'; saveRound(round); draw(); };
+    tick = setInterval(paint, 200); paint();
+  }
+  function solving() {
+    const scr = round.scrambles[round.results.length], blind = EVENTS[round.event].noInspection;
+    frame(`<div class="scr alg${scr.includes('\n') ? ' scrlines' : ''}" id="rScr">${esc(scr)}</div>
+      <div class="clock" id="rClock" tabindex="0" role="button" aria-label="timer">${blind ? '0.00' : '15'}</div>
+      <div id="rCall" class="bad" aria-live="assertive"></div><div class="muted" id="rHint"></div>`);
+    clockState = 'idle'; insp = ''; insp0 = 0;
+    q('#rHint').textContent = blind ? 'Scramble your cube without looking ahead. Hold Space until green, release to start. Memorising counts. Press Space to stop.'
+      : 'Scramble your cube. Then press Space or tap the clock to begin inspection.';
+    const clock = q('#rClock');
+    clock.addEventListener('pointerdown', e => { e.preventDefault(); down(); });
+    clock.addEventListener('pointerup', up); clock.addEventListener('pointercancel', up);
+  }
+  const started = () => { round.phase = 'attempt'; saveRound(round); };
+
+  function inspect() {
+    started(); clockState = 'inspect'; insp0 = performance.now(); call = 0;
+    q('#rScr').hidden = true;                                  // the cube is in your hands now
+    q('#rHint').textContent = 'Inspection. Hold Space until green, release to start.';
+    const loop = () => {
+      if (dead) return;
+      const used = performance.now() - insp0, clock = q('#rClock');
+      const next = used >= 12000 ? 12 : used >= 8000 ? 8 : 0;
+      if (next > call) { call = next; q('#rCall').textContent = `${call} seconds`; beep(); }
+      const late = inspectionPenalty(used);
+      clock.textContent = late || Math.max(1, Math.ceil(15 - used / 1000));
+      if (clockState === 'inspect') clock.className = 'clock insp' + (used >= 12000 ? ' warn' : '');
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+  function run() {
+    cancelAnimationFrame(raf);
+    insp = insp0 ? inspectionPenalty(performance.now() - insp0) : '';
+    started(); clockState = 'run'; t0 = performance.now();
+    const clock = q('#rClock'); clock.className = 'clock run';
+    q('#rScr').hidden = true; q('#rCall').textContent = ''; q('#rLeave').hidden = true;
+    q('#rHint').textContent = 'Press Space to stop.';
+    const loop = () => {
+      if (dead) return;
+      const t = performance.now() - t0;
+      if (t >= round.limit) { finish(round.limit, true); return; }            // A1a4: the judge stops the solve
+      clock.textContent = S.settings?.hide_running ? 'solve' : fmt(t).replace(/(\.\d)\d$/, '$1');
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+  function finish(time, overLimit = false) {
+    stop(); clockState = 'off';
+    round.phase = 'pending'; round.pending = { time: truncate(time), insp, plus2: false, dnf: overLimit, over: overLimit };
+    saveRound(round); draw();
+  }
+
+  // ---------- penalties, given before the attempt is final ----------
+  function scored() { const p = round.pending; return attempt({ time: p.time, inspection: p.insp, plus2: p.plus2, dnf: p.dnf, limit: round.limit }); }
+  function pending(problem = '') {
+    const p = round.pending, r = scored(), fixed = p.left || p.over || p.insp === 'DNF';
+    const why = [p.left && 'You left while this attempt was under way, so it is a DNF.', p.over && 'The time limit was reached, so the solve was stopped.',
+      !p.left && p.insp === 'DNF' && 'Inspection went to 17 seconds: DNF.', p.insp === '+2' && 'Inspection went over 15 seconds: +2.', !p.over && r.late && 'With the penalty the time is not under the limit.'].filter(Boolean);
+    frame(`<div class="clock" id="rResult">${shown(r)}</div><p class="muted">${why.join(' ')}</p>
+      ${fixed ? '' : `<div class="tbar"><label><input type="checkbox" id="rPlus" ${p.plus2 ? 'checked' : ''}> +2 (not fully turned at the end)</label><label><input type="checkbox" id="rDnf" ${p.dnf ? 'checked' : ''}> DNF (not solved)</label></div>`}
+      <div class="row center"><button class="primary" id="rOk">Confirm attempt ${number()}</button></div><p class="bad">${esc(problem)}</p>`);
+    if (!fixed) {
+      q('#rPlus').onchange = e => { p.plus2 = e.target.checked; saveRound(round); pending(); };
+      q('#rDnf').onchange = e => { p.dnf = e.target.checked; saveRound(round); pending(); };
+    }
+    q('#rOk').onclick = confirm;
+  }
+  async function confirm() {
+    const r = scored(), now = round, i = now.results.length;
+    q('#rOk').disabled = true;
+    try {
+      await post('/api/solves', { event: now.event, session: SESSION, scramble: now.scrambles[i], time_ms: r.time_ms, penalty: r.penalty, splits: [], extra: { round: now.id, attempt: i + 1 } });
+    } catch (e) { if (!dead) pending(`That time was not saved: ${e.message}. Try again.`); return; }
+    // saved: the round moves on even if this page has been left in the meantime
+    if (store.getItem('roundLive') == null) return;
+    now.results.push({ penalty: r.penalty, result: r.result, pluses: r.pluses });
+    now.phase = 'ready'; delete now.pending; now.until = Date.now() + now.wait * 1000;
+    saveRound(now);
+    if (!dead) { round = now; draw(); }
+    else if (stands(now).over) await close(now);
+  }
+
+  // ---------- the result ----------
+  async function practice(event) {
+    const sessions = (await api('/api/sessions?event=' + event)).sessions.filter(s => s.name !== SESSION && s.count);     // latest used first
+    if (!sessions.length) return null;
+    const rows = (await api(`/api/solves?event=${event}&session=${encodeURIComponent(sessions[0].name)}&limit=80`)).solves;
+    return usual(rows);
+  }
+  async function close(done) {
+    let usually = null;
+    try { usually = await practice(done.event); } catch { }              // the round counts without the comparison
+    const history = read('roundHistory', []);
+    if (!history.some(h => h.id === done.id)) {
+      const s = stands(done);
+      history.push({ id: done.id, at: new Date().toLocaleDateString('en-CA'), event: done.event, average: s.average, best: s.best, usual: usually });
+      store.setItem('roundHistory', JSON.stringify(history.slice(-16)));
+    }
+    return usually;
+  }
+  async function finished() {
+    const done = round, s = stands(done), format = EVENTS[done.event].format, word = format === 'mo3' ? 'Mean' : 'Average';
+    let headline;
+    if (s.cutoff === 'missed') headline = `Best ${show(s.best)}`;
+    else if (format === 'bo5') headline = `Best ${show(s.best)}`;
+    else headline = `${word} ${show(s.average)}`;
+    // in an average of 5 the best and the worst do not count, so they are bracketed
+    const order = done.results.map((r, i) => [r.result ?? Infinity, i]).sort((a, b) => a[0] - b[0]);
+    const trimmed = format !== 'mo3' && s.average !== undefined ? [order[0][1], order.at(-1)[1]] : [];
+    const list = done.results.map((r, i) => trimmed.includes(i) ? `(${shown(r)})` : shown(r)).join('  ');
+    stop(); clockState = 'off';
+    root.innerHTML = `<div class="timer"><p class="muted">${EVENTS[done.event].name}, ${FORMAT[format].toLowerCase()}. The round is over.</p>
+      <div class="clock" id="rFinal" style="font-size:clamp(30px,9vw,64px)">${headline}</div>
+      <p class="alg">${list}</p>
+      <p class="muted">${s.cutoff === 'missed' ? `The cutoff of ${fmt(done.cutoff.time)} was not made, so there is no ${word.toLowerCase()}.` : format === 'bo5' ? `Average of 5: ${show(s.average)}. The round is ranked by the best; the average is recorded beside it.${trimmed.length ? ' The times in brackets are not in the average.' : ''}` : s.average === null ? `The ${word.toLowerCase()} is DNF: ${format === 'ao5' ? 'two or more attempts' : 'one attempt or more'} did not finish.` : format === 'ao5' ? 'The times in brackets do not count.' : `Best single ${show(s.best)}.`}</p>
+      <p id="rCompare" class="muted">Looking at your practice times…</p>${table()}
+      <div class="row center"><button class="primary" id="rAgain">New round</button></div></div>`;
+    q('#rAgain').onclick = () => { dropRound(); round = null; setup(); };
+    const usually = await close(done);
+    if (dead || round !== done || !q('#rCompare')) return;
+    const rounds = read('roundHistory', []).filter(h => h.event === done.event), over = againstPractice(rounds);
+    const by = d => d === 0 ? 'the same as practice' : `${fmt(Math.abs(d))} ${d > 0 ? 'slower' : 'faster'} than practice`;
+    const lines = [];
+    if (usually == null) lines.push('No practice average to compare with yet: it takes 5 finished solves in the timer.');
+    else {
+      lines.push(`Your usual average in practice is ${fmt(usually)}.`);
+      if (s.average != null) lines.push(`This round was ${by(s.average - usually)}.`);
+    }
+    if (over && over.rounds > 1) lines.push(`Over your last ${over.rounds} rounds with a result: on average ${by(over.diff)}.`);
+    q('#rCompare').textContent = lines.join(' ');
+  }
+
+  // ---------- keys, the same hold to start as the timer ----------
+  function down() {
+    if (clockState === 'run') return finish(performance.now() - t0);
+    const blind = round && EVENTS[round.event].noInspection;
+    if (clockState === 'idle' && !blind) return inspect();
+    if (clockState === 'inspect' || clockState === 'idle') {
+      const from = clockState; clockState = 'arming'; q('#rClock').className = 'clock arm';
+      arm = setTimeout(() => { if (clockState === 'arming') { clockState = 'ready'; q('#rClock').className = 'clock go'; } }, HOLD);
+      down.from = from;
+    }
+  }
+  function up() {
+    clearTimeout(arm);
+    if (clockState === 'ready') run();
+    else if (clockState === 'arming') { clockState = down.from; q('#rClock').className = 'clock' + (clockState === 'inspect' ? ' insp' : ''); }
+  }
+  const active = () => clockState !== 'off';
+  const ownSpace = e => e.target.matches?.('input,select,textarea,summary,button');
+  const kd = e => { if (e.code !== 'Space' || blocked() || !active() || (clockState !== 'run' && ownSpace(e))) return; e.preventDefault(); if (!e.repeat) down(); };
+  const ku = e => { if (e.code !== 'Space' || !active()) return; up(); if (!blocked() && !ownSpace(e)) e.preventDefault(); };
+  document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
+  // a clicked button must not keep the keyboard
+  const letGo = e => { if (e.detail) e.target.closest?.('button')?.blur(); };
+  root.addEventListener('click', letGo);
+  draw();
+  return { destroy() { dead = true; stop(); audio?.close(); root.removeEventListener('click', letGo); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+}

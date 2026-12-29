@@ -1,0 +1,90 @@
+"""Everything due: one queue over all events."""
+import os, tempfile
+
+os.environ.setdefault("CFOP_DB", os.path.join(tempfile.mkdtemp(), "t.db"))
+
+from datetime import timedelta
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app import due_api, main
+
+c = TestClient(main.app)
+own = FastAPI()                                   # the router alone, so the test does not depend on where main includes it
+own.include_router(due_api.router)
+d = TestClient(own)
+
+
+def _all():
+    return {e["event"]: e for e in d.get("/api/due").json()["events"]}
+
+
+def _later(monkeypatch, days=400):
+    real = main._now
+    monkeypatch.setattr(main, "_now", lambda: real() + timedelta(days=days))
+
+
+def test_every_event_is_listed_and_only_the_3x3_knows_its_new_cases():
+    got = _all()
+    assert list(got) == ["333", *main.OTHER, "pairs"]
+    for name, e in got.items():
+        assert isinstance(e["due"], list) and e["seconds"] > 0 and e["measured"] in ("own", "other", "guess")
+        assert (e["next"] is None) == (name != "333")
+
+
+def test_what_is_due_and_what_is_not(monkeypatch):
+    for stage, i in (("two", "cll-u-2"), ("oll", "27"), ("bld", "AB")):
+        assert c.post("/api/review", json={"stage": stage, "case_id": i, "rating": 3}).status_code == 200
+    assert "cll-u-2" not in _all()["two"]["due"] and _all()["two"]["next_due"]
+    _later(monkeypatch)
+    got = _all()
+    assert got["two"]["touched"] and "cll-u-2" in got["two"]["due"]
+    assert "oll:27" in got["333"]["due"] and "AB" in got["pairs"]["due"]
+    c.put("/api/state/two/cll-u-2", json={"status": "suspended"})
+    assert "cll-u-2" not in _all()["two"]["due"]
+
+
+def test_shaky_cases_come_first_then_the_longest_waiting():
+    ids = [x["id"] for x in c.get("/api/oh/cases").json()["cases"] if x["set"] == "pll"][:3]
+    old, newer, shaky = ids
+    for i, status, days in ((old, "comfortable", -90), (newer, "comfortable", -5), (shaky, "shaky", -1)):
+        c.put(f"/api/state/oh/{i}", json={"status": status})
+        with main.con:
+            main.con.execute("UPDATE case_state SET due=? WHERE stage='oh' AND case_id=?", ((main._now() + timedelta(days=days)).isoformat(), i))
+    assert [i for i in _all()["oh"]["due"] if i in ids] == [shaky, old, newer]
+
+
+def test_hundreds_of_due_cases(monkeypatch):
+    ids = [x["id"] for x in c.get("/api/sq/cases").json()["cases"]]
+    assert len(ids) > 100
+    c.post("/api/sq/known", json={"ids": ids})
+    _later(monkeypatch)
+    assert len(_all()["sq"]["due"]) == len(ids)
+
+
+def test_the_time_comes_from_the_pauses_between_ratings():
+    start = main._now() - timedelta(hours=1)
+    with main.con:
+        for n in range(8):                        # 20 s apart, and one long break that must not count
+            at = start + timedelta(seconds=20 * n + (3600 if n == 7 else 0))
+            main.con.execute("INSERT INTO review_log(stage,case_id,rating,ts) VALUES('skewb','x',3,?)", (at.isoformat(),))
+    try:
+        e = _all()["skewb"]
+        assert e["measured"] == "own" and e["seconds"] == 20.0
+    finally:
+        with main.con:
+            main.con.execute("DELETE FROM review_log WHERE stage='skewb' AND case_id='x'")
+
+
+def test_it_only_reads_the_log():
+    before = main.con.execute("SELECT COUNT(*) n FROM review_log").fetchone()["n"]
+    d.get("/api/due")
+    assert main.con.execute("SELECT COUNT(*) n FROM review_log").fetchone()["n"] == before
+
+
+def test_the_page_names_every_event():
+    page = (main.ROOT / "web" / "due.js").read_text(encoding="utf-8")
+    for event in ("333", "pairs", *main.OTHER):
+        assert f"'{event}'" in page, event
+    assert "–" not in page and "—" not in page

@@ -1,0 +1,84 @@
+"""The addresses of the extra 3x3 sets. Your status and own algs are kept under the stage "sets".
+
+app.main is imported inside the functions that need the database, because app.main includes this router."""
+from __future__ import annotations
+
+import random
+
+from fastapi import APIRouter, Body, HTTPException
+
+from pipeline import sets
+from pipeline.cube import parse_moves
+
+router = APIRouter()
+
+
+def _case(cid: str) -> dict:
+    if cid not in sets.by_id():
+        raise HTTPException(404, "unknown case")
+    return sets.by_id()[cid]
+
+
+@router.get("/api/sets/packs")
+def packs():
+    """What there is, with how much of it you know. No cases, so the overview stays quick."""
+    from app import main
+    known = {cid for cid, s in states().items() if s["status"] in main.queue.KNOWN}
+    out = []
+    for pid, cases in sets.packs().items():
+        groups: dict = {}
+        for c in cases:
+            groups.setdefault(sets.part_of(c), []).append(c["id"])
+        out.append({"id": pid, "count": len(cases), "known": sum(c["id"] in known for c in cases),
+                    "parts": [{"name": g, "count": len(ids), "known": sum(i in known for i in ids)} for g, ids in groups.items()]})
+    return {"packs": out}
+
+
+@router.get("/api/sets/cases")
+def cases(pack: str, group: str = ""):
+    """The cases of one pack, or of one part of it."""
+    mine = [c for c in sets.packs().get(pack, []) if not group or sets.part_of(c) == group]
+    if not mine:
+        raise HTTPException(404, "no such pack")
+    return {"cases": [{**c, "set": pack, "pic": sets.picture(c["id"])} for c in mine]}
+
+
+@router.get("/api/sets/states")
+def states():
+    """What you know of the extra sets. A case that is not listed was never touched."""
+    from app import main
+    out = {}
+    for r in main.con.execute("SELECT * FROM case_state WHERE stage='sets'").fetchall():
+        if r["case_id"] in sets.by_id():
+            st = main.row_to_state(r)
+            if st["custom_algs"]:
+                st["custom_info"] = [sets.check(r["case_id"], alg) or {} for alg in st["custom_algs"]]
+            out[r["case_id"]] = st
+    return out
+
+
+@router.post("/api/sets/known")
+def known(body: dict = Body(...)):
+    from app import main
+    return main._mark_known("sets", body, states)
+
+
+@router.get("/api/sets/drill")
+def drill(case: str):
+    _case(case)
+    return sets.drill(case, random.Random())
+
+
+def own(case_id: str, alg: str) -> dict:
+    """An alg of your own, once the simulator has checked it. app.main calls this for the stage "sets"."""
+    from app import main
+    _case(case_id)
+    if len(alg) > 500:
+        raise HTTPException(422, "That is too long.")
+    try:
+        moves = " ".join(parse_moves(alg))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    if not sets.check(case_id, moves):
+        raise HTTPException(422, "This alg does not solve the case.")
+    return main._add_own("sets", case_id, moves)

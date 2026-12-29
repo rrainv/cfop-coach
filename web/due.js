@@ -1,0 +1,155 @@
+// Everything due: one queue over all events. You say which puzzles are within reach and how long you have; the cases then
+// come event by event, in the drill each event already has. Nothing here changes a plan or an alg.
+import { $, esc, api, S, head } from './core.js';
+import { store } from './store.js';
+import { switchTab } from './app.js';
+import { startDrill } from './practice-screens.js';
+import { EVENT } from './progress.js';
+
+// in the order of the round: all that one puzzle serves stays together, so you pick each puzzle up once
+const PUZZLES = [['333', '3x3 cube', ['333', 'oh', 'bld', 'fmc']], ['two', '2x2', ['two']], ['four', '4x4', ['four']], ['five', '5x5', ['five']], ['six', '6x6', ['six']], ['seven', '7x7', ['seven']],
+  ['pyra', 'Pyraminx', ['pyra']], ['skewb', 'Skewb', ['skewb']], ['mega', 'Megaminx', ['mega']], ['sq', 'Square-1', ['sq']], ['none', 'Letter pairs (no cube)', ['pairs']]];
+const ORDER = PUZZLES.flatMap(p => p[2]);
+const MINUTES = [['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['30', '30 min'], ['0', 'All of it']];
+const PAIRS_AT_ONCE = 30, PAIRS_NEW = 8;                          // what the letter pair drill takes by itself
+
+const nameOf = event => event === '333' ? '3x3' : event === 'pairs' ? 'Letter pairs' : EVENT[event].name;
+const count = (n, one = 'case', many = 'cases') => `${n} ${n === 1 ? one : many}`;
+const away = () => (store.getItem('dueAway') || '').split(',').filter(Boolean);
+const minutes = () => MINUTES.some(m => m[0] === store.getItem('dueMinutes')) ? store.getItem('dueMinutes') : '10';
+const extras = () => store.getItem('dueExtras') === '1';
+const lengthOf = seconds => seconds < 90 ? 'about a minute' : `about ${Math.round(seconds / 60)} minutes`;
+
+let round = null, watcher = null;                                  // the round you are in; gone when the app closes
+
+/** The cases of one event that can go into a round. */
+function wanted(e) {
+  const more = extras() ? [...e.learning, ...(e.next || [])] : [];
+  return [...new Set([...e.due, ...more])];
+}
+
+/** Fills the time event by event. What does not fit is left for another time. */
+function plan(events) {
+  const off = away(), limit = +minutes() * 60 || Infinity, steps = []; let used = 0;
+  for (const id of ORDER) {
+    const puzzle = PUZZLES.find(p => p[2].includes(id)), e = events.find(x => x.event === id);
+    if (!e || off.includes(puzzle[0])) continue;
+    const all = wanted(e); if (!all.length) continue;
+    let room = Math.floor((limit - used) / e.seconds); if (!steps.length) room = Math.max(1, room);
+    if (room < 1) continue;
+    const ids = all.slice(0, id === 'pairs' ? Math.min(room, PAIRS_AT_ONCE) : room), n = id === 'pairs' ? ids.length + PAIRS_NEW : ids.length;
+    used += n * e.seconds;
+    steps.push({ event: id, ids, n, seconds: e.seconds, due: e.due, done: false });
+  }
+  return { steps, seconds: used };
+}
+
+const isDone = () => [...document.querySelectorAll('#view h3')].some(h => h.textContent === 'Done' || h.textContent === 'That was the last pair');
+
+/** Watches the drill of an event, and puts a way back under its last screen. */
+function watch(step, tab) {
+  watcher?.disconnect();
+  const view = $('#view');
+  watcher = new MutationObserver(() => {
+    if (S.tab !== tab) return watcher.disconnect();
+    if (!isDone()) return;
+    step.done = true;
+    if (view.querySelector('[data-dueback]') || tab === 'due') return;       // the 3x3 drill has its own button back
+    const h = [...view.querySelectorAll('h3')].find(x => x.textContent === 'Done' || x.textContent === 'That was the last pair');
+    h.parentElement.insertAdjacentHTML('beforeend', '<p class="row center"><button class="primary" data-dueback>Back to Reviews</button></p>');
+    h.parentElement.querySelectorAll('button.primary:not([data-dueback])').forEach(b => b.classList.remove('primary'));
+    view.querySelector('[data-dueback]').onclick = e => { e.stopPropagation(); watcher.disconnect(); switchTab('due'); };
+  });
+  watcher.observe(view, { childList: true, subtree: true });
+}
+
+async function practise(step) {
+  if (step.event === '333') {
+    watch(step, 'due');
+    const fresh = key => !(S.user[key]?.reps) && ['unseen', 'learning'].includes(S.user[key]?.status || 'unseen');
+    S.user = await api('/api/state'); if (S.tab !== 'due') return;
+    const items = step.ids.map(key => { const [stage, case_id] = key.split(':'); return { kind: fresh(key) ? 'new' : step.due.includes(key) ? 'overdue' : 'review', stage, case_id, reason: 'being learned' }; });
+    return startDrill(items, ['Back to Reviews', () => { watcher?.disconnect(); switchTab('due'); }]);
+  }
+  if (step.event === 'pairs') { store.setItem('bldPairs', 'drill'); watch(step, 'bld'); return switchTab('bld', 'pairs'); }
+  const v = EVENT[step.event];
+  S[v.ids] = [...step.ids]; watch(step, v.tab); switchTab(v.tab, v.page);
+}
+
+const openPlan = event => event === '333' ? switchTab('plan') : event === 'pairs' ? switchTab('bld', 'pairs') : switchTab(EVENT[event].tab, 'plan');
+
+/** One line per event that has something, or that you have started. */
+function rows(events) {
+  return ORDER.map(id => events.find(e => e.event === id)).filter(e => e && (e.touched || e.due.length)).map(e => {
+    const parts = [e.due.length ? `${count(e.due.length, e.event === 'pairs' ? 'pair' : 'case', e.event === 'pairs' ? 'pairs' : 'cases')} due` : 'nothing due',
+      e.learning.length && `${e.learning.length} being learned`, e.next?.length && `${e.next.length} new next in the plan`];
+    return `<div class="session-item"><b>${nameOf(e.event)}</b><span class="muted">${parts.filter(Boolean).join(', ')}</span><div class="grow"></div><button class="ghost sm" data-plan="${e.event}">${e.event === 'pairs' ? 'Open' : 'Study plan'}</button></div>`;
+  }).join('');
+}
+
+function timeNote(events, steps) {
+  const used = steps.map(s => events.find(e => e.event === s.event));
+  if (used.every(e => e.measured === 'own')) return 'The time comes from the pauses between your own ratings.';
+  if (used.every(e => e.measured === 'guess')) return `The time is a guess of ${Math.round(used[0].seconds)} seconds a case. After a few reviews the app uses your own pace.`;
+  return 'The time is rough. For some events there are not enough reviews yet to know your pace there.';
+}
+
+function start(events) {
+  const touched = events.some(e => e.touched);
+  if (!touched) return '<p>You have not started any cases yet, so nothing can be due. Open the study plan of an event, and its cases come back here when it is time to repeat them.</p>';
+  const off = away(), have = PUZZLES.filter(p => p[2].some(id => { const e = events.find(x => x.event === id); return e && wanted(e).length; }));
+  const p = plan(events), due = events.reduce((n, e) => n + e.due.length, 0), reach = events.filter(e => !off.includes(PUZZLES.find(x => x[2].includes(e.event))[0])).reduce((n, e) => n + e.due.length, 0), taken = p.steps.reduce((n, s) => n + s.ids.filter(i => events.find(e => e.event === s.event).due.includes(i)).length, 0);
+  const next = events.map(e => e.next_due).filter(Boolean).sort((a, b) => new Date(a) - new Date(b))[0];
+  const nothing = !due ? `<p><b>Nothing is due.</b> ${next ? `The next case comes due on ${new Date(next).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.` : ''}</p>` : '';
+  const extraBox = `<p><label><input type="checkbox" id="dextras" ${extras() ? 'checked' : ''}> Also take the cases I am learning, and the next new ones of the 3x3 plan</label></p>`;
+  if (!have.length) return nothing + extraBox;
+  return `${nothing}<h3>What is within reach</h3><div class="picks">${have.map(([id, name]) => `<button class="pick" data-puzzle="${id}" aria-pressed="${!off.includes(id)}">${name}</button>`).join('')}</div>
+    <h3>How long</h3><div class="seg" role="group" aria-label="How long">${MINUTES.map(([v, l]) => `<button data-min="${v}" class="${v === minutes() ? 'on' : ''}" aria-pressed="${v === minutes()}">${l}</button>`).join('')}</div>
+    ${extraBox}
+    ${p.steps.length ? `<div class="panel"><p><b>This round, ${lengthOf(p.seconds)}:</b> ${p.steps.map(s => `${nameOf(s.event)} ${count(s.n, s.event === 'pairs' ? 'pair' : 'case', s.event === 'pairs' ? 'pairs' : 'cases')}`).join(', then ')}.</p>
+      <p class="muted">${timeNote(events, p.steps)}${taken < reach ? ` ${count(reach - taken)} due ${reach - taken === 1 ? 'waits' : 'wait'} for another time. Cases you are learning or find shaky come first, then the ones that have waited longest.` : ''}${p.steps.some(s => s.event === 'pairs') ? ` The letter pair drill takes the oldest ${PAIRS_AT_ONCE} at most and adds ${PAIRS_NEW} new pairs.` : ''}</p>
+      <p class="row"><button class="primary" id="dgo">Start with ${nameOf(p.steps[0].event)}</button></p></div>` : '<p class="muted">Nothing to practise with what you chose.</p>'}`;
+}
+
+function between(events) {
+  const i = round.steps.findIndex(s => !s.done), step = round.steps[i];
+  const list = round.steps.map(s => `<div class="session-item"><b>${nameOf(s.event)}</b><span class="muted">${s.done ? 'done' : s === step ? `now, ${count(s.ids.length)}` : `after that, ${count(s.ids.length)}`}</span></div>`).join('');
+  if (!step) {
+    const left = events.filter(e => e.due.length);
+    return `<div class="panel"><h2>This round is done</h2><p>${left.length ? `Still due: ${left.map(e => `${nameOf(e.event)} ${e.due.length}`).join(', ')}.` : 'Nothing is due any more.'}</p><p class="row"><button class="primary" id="dend">${left.length ? 'Plan another round' : 'Close the round'}</button></p></div>${list}`;
+  }
+  const change = i && PUZZLES.find(p => p[2].includes(step.event)) !== PUZZLES.find(p => p[2].includes(round.steps[i - 1].event));
+  return `<div class="panel"><h2>${change ? 'Next' : 'Go on with'}: ${nameOf(step.event)}</h2><p class="muted">${count(step.ids.length)}, ${lengthOf(step.n * step.seconds)}.</p>
+    <p class="row"><button class="primary" id="dgo">Practise</button><button id="dskip">Skip this event</button><button class="ghost" id="dend">End the round</button></p></div>${list}`;
+}
+
+/** A case you already rated in a step you left halfway is not asked again. */
+function trim(events) {
+  round.steps.forEach(s => {
+    if (s.done) return;
+    const e = events.find(x => x.event === s.event), still = new Set(wanted(e)), was = s.ids.length;
+    s.ids = s.ids.filter(i => still.has(i)); s.n -= was - s.ids.length; s.done = !s.ids.length;
+  });
+}
+
+export async function renderDue() {
+  const gen = S.gen; watcher?.disconnect();
+  $('#view').innerHTML = `<div class="page">${head('Reviews')}</div>`;
+  const { events } = await api('/api/due');
+  if (gen !== S.gen) return;
+  if (round) trim(events);
+  const draw = () => {
+    $('#view').innerHTML = `<div class="page">${head('Reviews')}${round ? between(events) : `${start(events)}${rows(events) ? `<h3>By event</h3>${rows(events)}<p class="muted">New cases of the other events are chosen in their study plans.</p>` : ''}`}</div>`;
+  };
+  $('#view').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.puzzle) { const off = away(), id = b.dataset.puzzle; store.setItem('dueAway', (off.includes(id) ? off.filter(x => x !== id) : [...off, id]).join(',')); draw(); $(`[data-puzzle="${id}"]`)?.focus(); }
+    else if (b.dataset.min) { store.setItem('dueMinutes', b.dataset.min); draw(); $(`[data-min="${b.dataset.min}"]`)?.focus(); }
+    else if (b.dataset.plan) openPlan(b.dataset.plan);
+    else if (b.id === 'dgo') { round ||= plan(events); practise(round.steps.find(s => !s.done)); }
+    else if (b.id === 'dskip') { round.steps.find(s => !s.done).done = true; draw(); }
+    else if (b.id === 'dend') { round = null; draw(); }
+  };
+  $('#view').onchange = e => { if (e.target.id === 'dextras') { store.setItem('dueExtras', e.target.checked ? '1' : ''); draw(); $('#dextras')?.focus(); } };
+  draw();
+}

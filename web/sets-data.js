@@ -1,0 +1,43 @@
+// The cases of the extra 3x3 sets, fetched one pack or part at a time, and how the app draws them.
+import { api } from './core.js';
+import { dataOf } from './event-data.js';
+import { esc } from './html.js';
+import { chunksHtml } from './cases.js';
+import { mountPlayer } from './cube3d.js';
+import { topSvg, f2lCorner } from './svg.js';
+
+export const SD = dataOf('sets');
+const SLOT = ['wv', 'sv', 'vls'];
+export const isSlot = pack => SLOT.includes(pack);
+const fetched = new Map();
+let here = { pack: '', group: '' };
+/** Which pack, or part of one, the pages are about. */
+export const choose = (pack, group = '') => { here = { pack, group }; SD.cases = null; };
+export const current = () => here;
+SD.load = async () => {
+  const key = `${here.pack}|${here.group}`;
+  if (!SD.cases) {
+    const [list, states] = await Promise.all([fetched.get(key) || api(`/api/sets/cases?pack=${encodeURIComponent(here.pack)}&group=${encodeURIComponent(here.group)}`).then(x => x.cases), api('/api/sets/states')]);
+    fetched.set(key, list); SD.cases = list; SD.states = states; list.forEach(c => { SD.by[c.id] = c; });
+  }
+  return SD;
+};
+
+// The back and left stickers of the top layer, folded out behind the cube.
+const ALL_ROUND = { turn: 0, flaps: [2, 3].flatMap(face => [0, 1, 2].map(col => [face, col])) };
+export const picOf = (c, size) => isSlot(c.set) ? f2lCorner(c.pic.view, c.pic.full, ALL_ROUND, size) : topSvg(c.pic.view, c.pic.bl, size, 1);
+export const algHtml = a => `${a.turn ? `<span class="pre" title="Turn the top like this first">${esc(a.turn)}</span> ` : ''}${chunksHtml(a)}`;
+
+/** The same stickers greyed as in the pictures (pipeline/sets.py), for the cube that moves. */
+export const paintOf = pack => all => {
+  if (!['coll', 'cmll', 'eo4a', ...SLOT].includes(pack)) return all;
+  const last = new Set(all.filter(s => s[2] === 'Y' && s[0].filter(Boolean).length > 1).map(s => String(s[0])));
+  return all.map(s => {
+    const size = s[0].filter(Boolean).length;
+    const block = s[0][0] !== 0 && s[0][1] <= 0;
+    const says = pack === 'eo4a' ? size !== 2 || block || 'YW'.includes(s[2]) : pack === 'cmll' ? size === 3 || s[0][0] !== 0 && s[0][1] <= 0 : size < 2 || !last.has(String(s[0])) || s[2] === 'Y' || pack === 'coll' && size === 3;
+    return says ? s : [s[0], s[1], 'X'];
+  });
+};
+export const player = (host, o) => mountPlayer(host, { ...o, paint: o.paint || paintOf(o.step || o.case?.set || here.pack) });
+export const odds = c => c.odds ? `Comes up ${c.odds[0] === 1 ? 'once' : `${c.odds[0]} times`} in ${c.odds[1]} when you get to this step.` : '';

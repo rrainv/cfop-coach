@@ -1,0 +1,105 @@
+// "More sets" of the 3x3: what each pack is for, its cases with practice, and a lesson for it.
+import { $, esc, api, S, cancelTimers, head } from './core.js';
+import { store } from './store.js';
+import { switchTab } from './app.js';
+import { libraryOf } from './event-lib.js';
+import { algDrill, nameDrill, pick } from './event-drill.js';
+import { infoOf } from './sets-text.js';
+import { SD, algHtml, choose, current, isSlot, odds, picOf, player } from './sets-data.js';
+
+const go = (arg = '') => switchTab('sets', arg);
+const BIG = 100;                                          // a larger pack is opened one part at a time
+
+const O = {
+  event: 'sets', title: 'More sets', data: SD, sets: [['', '', '']], pic: picOf, algHtml, player, odds, find: 'Lesson',
+  views: [['flat', 'Picture']], extra: () => '<button class="ghost" data-go="">All sets</button>',
+  place: { label: 'Groups', any: 'Any group', options: () => [...new Set(SD.cases.map(c => c.group))].map(g => [g, g]), of: c => c.group },
+  setupNote: 'Do this on a solved cube, yellow on top and green in front, to get the case.', example: "Sune or R U R'", ownExample: "R U R' U R U2 R'",
+  credit: 'Every alg is checked on the simulator. Credits for where they come from are in the README.',
+  start: 'Start from a solved cube with yellow on top and green in front.',
+  task: c => infoOf(c.set).task,
+  tag: (c, a) => a.from === 'app' ? 'found by the app' : '',
+};
+const lib = libraryOf(O);
+Object.assign(O, { open: lib.open, view: lib.view });
+O.quiz = {
+  ask: 'Which case is this? The top may be turned. Drag the cube to look around it.', few: 6,
+  groups: () => [['all', 'All shown', SD.cases], ...[...new Set(SD.cases.map(c => c.group))].map(g => [g, g, SD.cases.filter(c => c.group === g)])].filter(g => g[2].length > 1),
+  turned: c => isSlot(c.set) ? '' : pick(['', 'U', 'U2', "U'"]),
+};
+
+/** Makes the pack, or one part of it, the one the pages are about. */
+function open(pack, group = '') {
+  const info = infoOf(pack);
+  store.setItem('setsAt', `${pack}|${group}`); choose(pack, group);
+  O.title = group ? `${info.name}: ${group}` : info.name;
+  O.sets = [[pack, info.name, info.short]];
+  O.views = [['flat', isSlot(pack) ? 'Cube' : 'From above']];
+}
+const at = () => { const [pack, group] = (store.getItem('setsAt') || '').split('|'); return { pack, group: group || '' }; };
+
+export async function renderSets(arg = '') {
+  cancelTimers(); SD.redraw = null; $('#view').onkeydown = null; $('#main').scrollTop = 0;
+  $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
+  const [tab, a, ...rest] = (arg || '').split(':');
+  if (tab === 'pack') return renderPack(a, rest.join(':'));
+  if (tab === 'lesson') return renderLesson(a);
+  const last = at();
+  if (!last.pack || !['library', 'case', 'practice', 'solver'].includes(tab)) return renderOverview();
+  if (tab === 'solver') return renderLesson(last.pack);
+  if (current().pack !== last.pack || current().group !== last.group) open(last.pack, last.group);
+  if (tab === 'practice') return renderPractice(a);
+  return cases(a);
+}
+
+async function renderOverview() {
+  const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('More sets')}</div>`;
+  const { packs } = await api('/api/sets/packs'); if (gen !== S.gen) return;
+  const card = p => {
+    const i = infoOf(p.id);
+    return `<article class="tcard"><div class="ttext"><h2>${esc(i.name)}</h2><p>${esc(i.about)}</p>
+      <dl class="recog">${[['Learn first', i.before], ['Cases', String(p.count)], ['How often', i.often], ['What it saves', i.saves], ['Worth it for', i.who], ['You know', `${p.known} of ${p.count}`]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <div class="row"><button class="primary" data-go="pack:${p.id}">Open the cases</button><button data-go="lesson:${p.id}">Lesson</button></div></div></article>`;
+  };
+  $('#view').innerHTML = `<div class="page">${head('More sets')}<p class="muted">Extra alg sets for the 3x3. A good CFOP solve needs none of them: learn full OLL and PLL first.</p>
+    <div class="tgrid">${packs.map(card).join('') || '<p>No sets are installed.</p>'}</div></div>`;
+}
+
+async function renderPack(pack, group) {
+  const gen = S.gen; $('#view').innerHTML = `<div class="page">${head(esc(infoOf(pack).name))}</div>`;
+  const { packs } = await api('/api/sets/packs'); if (gen !== S.gen) return;
+  const p = packs.find(x => x.id === pack); if (!p) return renderOverview();
+  if (!group && p.count > BIG && p.parts.length > 1) {
+    $('#view').innerHTML = `<div class="page">${head(esc(infoOf(pack).name), `<button data-go="">All sets</button><button data-go="lesson:${pack}">Lesson</button>`)}
+      <p class="muted">${p.count} cases. Open one part at a time.</p>
+      ${p.parts.map(x => `<button class="lesson-row bare" data-go="pack:${pack}:${esc(x.name)}"><span class="t"><b>${esc(x.name)}</b><span class="muted">${x.count} cases</span></span><span class="p muted">${x.known} of ${x.count} known</span></button>`).join('')}</div>`;
+    return;
+  }
+  open(pack, group);
+  return cases();
+}
+/** The library of the open pack. There is only one set to choose from, so that switch is not shown. */
+async function cases(id) {
+  await lib.render(id);
+  const only = $('#tset'); if (only) only.style.display = 'none';
+}
+
+const MODES = [['alg', 'Do the alg'], ['name', 'Which case']];
+async function renderPractice(want) {
+  const mode = MODES.some(m => m[0] === want) ? want : store.getItem('setsMode') || 'alg', gen = S.gen;
+  store.setItem('setsMode', mode);
+  $('#view').innerHTML = `<div class="page">${head(esc(`Practice: ${O.title}`), '<button data-go="library">The cases</button><button data-go="">All sets</button>')}
+    <div class="seg">${MODES.map(([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div class="panel drill ftask" id="tq"></div></div>`;
+  $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go === 'plan' ? '' : b.dataset.go); };
+  await SD.load(); if (gen !== S.gen) return;
+  return mode === 'name' ? nameDrill($('#tq'), O) : algDrill($('#tq'), O);
+}
+
+function renderLesson(pack) {
+  const i = infoOf(pack), list = x => x.map(t => `<li>${esc(t)}</li>`).join('');
+  $('#view').innerHTML = `<div class="page rlesson">${head(esc(i.name), '<button data-go="">All sets</button>')}${i.idea.map(p => `<p>${esc(p)}</p>`).join('')}
+    ${i.examples.map((c, n) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${n}"></div></section>`).join('')}
+    <h2>How to recognise a case</h2><ol>${list(i.steps)}</ol><h2>An order to learn it</h2><ol>${list(i.order)}</ol>
+    <p class="row rfoot"><span class="grow"></span><button class="primary" data-go="pack:${pack}">Open the cases</button></p></div>`;
+  $('#view').querySelectorAll('[data-case]').forEach(el => { const c = i.examples[+el.dataset.case]; player(el, { setup: c.setup, alg: c.alg, size: 210, step: pack }); });
+}
