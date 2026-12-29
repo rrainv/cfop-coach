@@ -23,6 +23,24 @@ export const LADDER = {
     { goal: 'The first pair is planned with the cross, and nothing in the last layer surprises you.', work: [
       ['Cross and first pair together', 'You have 15 seconds to look. Use them for more than the cross.', 'Practise the cross', 'cross'],
       ['Your slowest cases', 'With all cases known, the slow ones decide.', 'Open Statistics', 'stats']], later: 'COLL, Winter Variation, ZBLL and Roux are not in the app yet.' }] },
+  oh: { name: 'One-handed', unit: 'seconds', ask: 'Your usual average', limits: [36, 26, 15], timer: '3x3-oh', levels: [
+    { goal: 'You finish a solve with one hand.', work: [['Getting started', 'You need no new method. Which hand, the rules, and your first solves.', 'Open the lessons', 'oh', 'lesson:hand']] },
+    { goal: 'You solve pairs with two sides where you can, and know which algs suit one hand.', work: [
+      ['Easy sides and hard sides', 'Which sides an alg turns matters more than how long it is.', 'Open the lesson', 'oh', 'lesson:sides'],
+      ['Pairs with two sides', 'Half of the solve is F2L, and a change of grip in every pair adds up.', 'Practise them', 'oh', 'practice:two'],
+      ['The four PLLs with two sides', 'The easiest algs there are for one hand.', 'Open your plan', 'oh', 'plan']] },
+    { goal: 'You know every PLL with an alg that suits your hand.', work: [
+      ['Which algs you can keep', 'Many of yours are fine. Find the ones that are not.', 'Open the lesson', 'oh', 'lesson:keep'],
+      ['The slots on the other side', 'One planned turn of the cube instead of three.', 'Open the lesson', 'oh', 'lesson:slots'],
+      ['The rest of PLL', 'Almost every solve ends with one.', 'Open your plan', 'oh', 'plan']] },
+    { goal: 'You know every OLL and PLL for one hand and rarely stop.', work: [
+      ['OLL, the easiest algs first', 'Each one saves a second alg and a second look.', 'Open your plan', 'oh', 'plan'],
+      ['Fewer changes of grip', 'They are where the time goes, more than the turning.', 'Open the lesson', 'oh', 'lesson:edges'],
+      ['A cross your hand can turn', 'The same cross often has a way without F and B.', 'Open the lesson', 'oh', 'lesson:cross']] },
+    { goal: 'You see the next step while you turn, and every alg runs in one grip.', work: [
+      ['Looking ahead', 'You turn slower than with two hands, so there is time to look.', 'Open the lesson', 'oh', 'lesson:look'],
+      ['Every case at a glance', 'A case you see at once costs no pause.', 'Practise seeing them', 'oh', 'practice:name'],
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'oh', 'library']], later: 'COLL and ZBLL, which many use for one hand, are not in the app yet.' }] },
   two: { name: '2x2', unit: 'seconds', ask: 'Your usual average', limits: [8, 5.5, 3], timer: '2x2', levels: [
     { goal: 'You solve the 2x2 without looking anything up.', work: [['Your first solve', 'Three steps, and algs you may know from the 3x3.', 'Open the lessons', 'two', 'lesson:cube']] },
     { goal: 'You solve with Ortega.', work: [

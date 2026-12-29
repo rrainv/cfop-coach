@@ -6,6 +6,10 @@ import { levelFor } from './level-text.js';
 
 // [id, what you say, what follows, the lesson that comes next, sets or cases marked as known]
 export const STARTS = {
+  oh: { name: 'One-handed', q: 'How far are you with one hand?', levels: [
+    ['new', 'I have never tried it', 'You start with the first lesson.', 'hand', []],
+    ['slow', 'I can finish a solve', 'You go on with what makes an alg easy for one hand.', 'sides', []],
+    ['algs', 'I use my two-handed algs with one hand', 'You go on with which of them to keep.', 'keep', []]] },
   two: { name: '2x2', q: 'How far are you with the 2x2?', levels: [
     ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'cube', []],
     ['layers', 'I solve it layer by layer', 'You go on with Ortega, which needs 12 cases.', 'face', []],
@@ -51,7 +55,7 @@ export const STARTS = {
 export const startOf = event => store.getItem(`start:${event}`) || '';
 export const averageOf = event => store.getItem(`avg:${event}`) || '';
 // the lesson that fits each level of the ladder, for people who only gave an average
-const BY_LEVEL = { two: ['cube', 'face', 'look', 'cll', 'eg'], four: ['pieces', 'last-centres', 'yau', 'yau-edges', 'full-parity'], five: ['pieces', 'last-centres', 'yau', 'freeslice', 'look'], six: ['pieces', 'last-centres', 'edges', 'look', 'look'], seven: ['pieces', 'last-centres', 'edges', 'look', 'look'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
+const BY_LEVEL = { oh: ['hand', 'sides', 'pairs', 'keep', 'look'], two: ['cube', 'face', 'look', 'cll', 'eg'], four: ['pieces', 'last-centres', 'yau', 'yau-edges', 'full-parity'], five: ['pieces', 'last-centres', 'yau', 'freeslice', 'look'], six: ['pieces', 'last-centres', 'edges', 'look', 'look'], seven: ['pieces', 'last-centres', 'edges', 'look', 'look'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
 const levelOf = event => STARTS[event].levels.find(l => l[0] === startOf(event));
 /** The lesson to go on with: the first one you have not opened, counted from where you said you are. */
 export function nextLesson(event, lessons, opened) {
@@ -64,7 +68,7 @@ export async function setStart(event, id) {
     const { bldData, SB } = await import('./bld-data.js'); await bldData(true);
     SB.states = await post('/api/bld/known', { ids: SB.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
   } else if (l[4].length) {
-    const D = event === 'pyra' ? (await import('./pyra-data.js')).SP : event === 'skewb' ? (await import('./skewb-data.js')).SK : ['four', 'five', 'six', 'seven'].includes(event) ? (await import('./big-data.js')).BIG[event].D : (await import('./two-data.js')).S2; await D.load();
+    const D = event === 'oh' ? (await import('./oh-data.js')).OH : event === 'pyra' ? (await import('./pyra-data.js')).SP : event === 'skewb' ? (await import('./skewb-data.js')).SK : ['four', 'five', 'six', 'seven'].includes(event) ? (await import('./big-data.js')).BIG[event].D : (await import('./two-data.js')).S2; await D.load();
     D.states = await post(`/api/${event}/known`, { ids: D.cases.filter(c => l[4].includes(c.set) || l[4].includes(c.id)).map(c => c.id) });
   }
   store.setItem(`start:${event}`, id);

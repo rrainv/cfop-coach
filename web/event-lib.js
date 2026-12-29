@@ -11,13 +11,13 @@ const KEY = s => s.toLowerCase().replace(/eg-(\d)/g, 'eg$1').replace(/anti[- ]su
 /** `p`: { event, title, data, sets: [[id, name, about]], views: [[id, words]], place: { label, options: [[value, words]], of: c => value }, pic: (c, size, view),
  *  angle: (net, size), name, algHtml, player: (host, { setup, alg, ... }), odds: c => words, terms: [[word, sets, meaning]] for the words of the clues (or nothing), setupNote, example, credit, ownExample }.
  *  Where an event needs it: home (the view it starts with), full: c => the name with its set, search: c => the name to search in, look: c => heading of the clue, sides: { title, label: (angle, i) }, others: c => heading of
- *  its group, more: c => [heading, cases]. `options` can be a function, for a list that is read from the cases. */
+ *  its group, more: c => [heading, cases], tag: (c, alg) => a remark on an alg, extra: () => html in the head, body: () => what else goes along with an alg of your own, place.fits: (c, value) for choices that overlap. `options` can be a function, for a list that is read from the cases. */
 export function libraryOf(p) {
   const D = p.data, home = p.home || p.views[0][0], full = p.full || (c => c.name), F = { q: '', place: '', status: '' }, setKey = `${p.event}Set`, viewKey = `${p.event}View`;
   const setNow = () => { const s = store.getItem(setKey) || ''; return p.sets.some(x => x[0] === s) ? s : ''; }, view = () => store.getItem(viewKey) || home;
   const drill = ids => { S[`${p.event}Ids`] = ids; switchTab(p.event, 'practice:alg'); };
   function matches(c) {
-    if (setNow() && c.set !== setNow() || F.place && p.place.of(c) !== F.place || F.status && D.state(c.id).status !== F.status) return false;
+    if (setNow() && c.set !== setNow() || F.place && !(p.place.fits ? p.place.fits(c, F.place) : p.place.of(c) === F.place) || F.status && D.state(c.id).status !== F.status) return false;
     const q = KEY(F.q); if (!q) return true;
     const names = [p.search?.(c) || full(c), c.group, ...c.also || []].map(KEY);
     return names.some(n => n.includes(q)) || q.split(' ').every(w => names.some(n => n.split(/[ -]/).some(x => x.startsWith(w)))) || D.algs(c).some(a => ` ${KEY(a.alg)} `.includes(` ${q} `) || KEY(a.alg).startsWith(q));
@@ -35,7 +35,7 @@ export function libraryOf(p) {
     const gen = S.gen;
     $('#view').innerHTML = `<div class="page">${head(p.title)}</div>`;
     await D.load(); if (gen !== S.gen) return;
-    $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1><span class="muted" id="tcount"></span><div class="grow"></div><button class="ghost" id="tfind">Find by colours</button>
+    $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1><span class="muted" id="tcount"></span><div class="grow"></div>${p.extra?.() || ''}<button class="ghost" id="tfind">Find by colours</button>
         <div class="seg" id="tview">${p.views.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div><button class="primary" id="tdrill"></button></div>
       <div class="filters"><div class="seg wrapseg" id="tset">${[['', 'All'], ...p.sets].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>
         <input type="search" id="q" placeholder="Search" title="A name or moves, such as ${esc(p.example)}. Press / to jump here" value="${esc(F.q)}">
@@ -80,7 +80,7 @@ export function libraryOf(p) {
   function panel(id) {
     const c = D.by[id], st = D.state(id), algs = D.algs(c), use = D.activeIndex(c), a = algs[use], ids = order(id), at = ids.indexOf(id), group = D.cases.filter(x => x.set === c.set && x.group === c.group && x !== c), other = p.more?.(c);
     const means = text => (p.terms || []).filter(([word, sets]) => sets.includes(c.set) && word.test(text)).map(x => x[2]), main = means(c.clue), more = means((c.angles || []).map(x => x.clue).join(' ')).filter(x => !main.includes(x));
-    const tag = x => [x.shortest ? 'shortest there is' : '', x.custom ? 'yours' : '', x.from === 'solver' ? 'found by the app' : ''].filter(Boolean).join(', ');
+    const tag = x => [x.shortest ? 'shortest there is' : '', x.custom ? 'yours' : '', x.from === 'solver' ? 'found by the app' : '', p.tag?.(c, x) || ''].filter(Boolean).join(', ');
     const meta = x => `${movesWord(x.moves)}${tag(x) ? `, ${tag(x)}` : ''}`, redo = () => { panel(id); D.redraw?.(); }, to = next => { S.modalKey = [p.event, next]; panel(next); box.scrollTop = 0; };
     box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(full(c))}</h2>${c.also?.length ? `<span class="muted">Also ${esc(c.also.join(', '))}</span>` : ''}</div>
         <label class="pstatus"><span class="dot st-${st.status}"></span><select id="tst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
@@ -90,7 +90,7 @@ export function libraryOf(p) {
           <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>
         <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div></section>
       <div data-under="${use}"></div>
-      <h3>How to recognise it</h3><dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
+      <h3>How to recognise it</h3><dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>${c.check ? `<div><dt>What to check</dt><dd>${esc(c.check)}</dd></div>` : ''}${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
       ${c.angles?.length ? `<details class="sides"><summary>${p.sides?.title || 'The same case with the top turned'}</summary><div class="twins">${c.angles.map((x, i) => `<div class="twin flat">${p.angle(x.net, 84)}<span><b>${esc(p.sides?.label(x, i) || `After ${x.turn}`)}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div>${more.length ? `<p class="muted">${esc(more.join(' '))}</p>` : ''}</details>` : ''}
       <h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
       ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${p.algHtml(x)}<div class="muted same">${esc(meta(x))}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
@@ -104,14 +104,14 @@ export function libraryOf(p) {
     box.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => to(ids[(at + +b.dataset.step + ids.length) % ids.length]); });
     box.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => to(b.dataset.to); });
     box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(algs[+b.dataset.copy].alg, b); });
-    box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await D.save(id, { active_alg: +b.dataset.use }); redo(); }; });
+    box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await D.use(id, +b.dataset.use); redo(); }; });
     box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { D.states[id] = await api(`/api/custom_alg/${p.event}/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].alg }) }); await D.reload(); redo(); toast('Alg removed'); }; });
     box.querySelectorAll('[data-watch]').forEach(b => { b.onclick = () => {
       const host = box.querySelector(`[data-under="${b.dataset.watch}"]`), again = !!host.innerHTML, x = algs[+b.dataset.watch];
       box.querySelectorAll('[data-under]').forEach(h => { h.innerHTML = ''; h.className = ''; }); if (again) return;
-      host.className = 'panel under'; p.player(host, { setup: `${c.setup} ${x.turn}`, alg: `${x.alg} ${x.last}`.trim(), size: 210, note: x.turn ? `Starts after the ${x.turn} from the picture` : '' }).play(); host.scrollIntoView({ block: 'nearest' });
+      host.className = 'panel under'; p.player(host, { setup: `${c.setup} ${x.turn}`, alg: `${x.alg} ${x.last}`.trim(), step: c.set, size: 210, note: x.turn ? `Starts after the ${x.turn} from the picture` : '' }).play(); host.scrollIntoView({ block: 'nearest' });
     }; });
-    $('#tadd').onclick = async () => { try { const r = await post(`/api/custom_alg/${p.event}/${id}`, { alg: $('#town').value }); await D.reload(); redo(); toast(`Checked and added: ${r.alg}`); } catch (e) { $('#tmsg').textContent = e.message; } };
+    $('#tadd').onclick = async () => { try { const r = await post(`/api/custom_alg/${p.event}/${id}`, { alg: $('#town').value, ...p.body?.() }); await D.reload(); redo(); toast(`Checked and added: ${r.alg}`); } catch (e) { $('#tmsg').textContent = e.message; } };
     applyFocus(box);
   }
   return { render, open: openCase, view, drill };

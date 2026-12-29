@@ -93,15 +93,15 @@ const CUBE = { label: 'Cube', start: two => two ? solved().filter(s => !s[0].inc
   } };
 
 /** Puts a player in `host`: the cube after `setup`, then `alg` one move at a time. Drag the cube to look around it.
- *  `two` shows a 2x2. `bare` leaves the buttons out, for a drill that plays the moves itself. `paint` can grey out stickers; `below` looks up at the bottom. */
-export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false, paint = s => s, below = false, two = false, puzzle: P = CUBE }) {
+ *  `two` shows a 2x2. `bare` leaves the buttons out, for a drill that plays the moves itself. `paint` can grey out stickers; `below` looks up at the bottom, `left` starts with the left side in view instead of the right. */
+export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false, paint = s => s, below = false, two = false, left = false, puzzle: P = CUBE }) {
   const moves = P.parse(alg), start = paint(P.apply(P.start(two), setup)), states = moves.reduce((all, m) => [...all, P.turn(all[all.length - 1], m)], [start]);
   host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="${P.label}"></canvas>
     <div class="pside"${bare ? ' hidden' : ''}><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
       <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next</button>
       <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
-  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: P.cam.yaw, tilt: below ? -.6 : P.cam.tilt, two };
+  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), yaw = left ? -P.cam.yaw : P.cam.yaw, cam = { yaw, tilt: below ? -.6 : P.cam.tilt, two };
   let at = 0, frame = 0, playing = false, pace = 0, ended = null, hidden = false;
   const wait = () => pace || +speed;
   const show = moving => {
@@ -146,6 +146,6 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
     play: (ms = 0, then = null) => { pace = +ms; ended = then; playing = true; run(); },
     restart: () => { stop(); at = 0; show(); },
     cover: on => { hidden = on; show(); },               // every sticker grey
-    look: back => { cam.yaw = P.cam.yaw + (back ? Math.PI : 0); cam.tilt = P.cam.tilt; if (!playing) show(); },
+    look: back => { cam.yaw = yaw + (back ? Math.PI : 0); cam.tilt = P.cam.tilt; if (!playing) show(); },
   };
 }

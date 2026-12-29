@@ -28,13 +28,16 @@ export function choose(el, list, right, then, next, label = esc) {
  *  `p`: as in event-lib.js, and { start: how to hold a solved one, task: c => words, open(id) }. */
 export function algDrill(el, p) {
   const D = p.data, gen = S.gen, key = `${p.event}Drill`, ids = `${p.event}Ids`, picked = S[ids]; S[ids] = null;
-  let queue = picked ? [...picked].sort(() => Math.random() - .5) : null, from = store.getItem(key), last = null, off = null; const total = queue?.length;
+  let shown = null, queue = picked ? [...picked].sort(() => Math.random() - .5) : null, from = store.getItem(key), last = null, off = null; const total = queue?.length;
   if (!p.sets.some(x => x[0] === from)) from = p.sets[0][0];
+  /** The chosen cases still to do, for a page that has to be drawn again. */
+  p.left = () => queue && shown && el.isConnected ? [shown, ...queue] : null;
   const next = async () => {
-    off?.();
+    off?.(); shown = null;
     if (queue && !queue.length) { el.innerHTML = `<h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.</p><p class="row center"><button data-go="library">Library</button><button class="primary" data-go="plan">Study plan</button></p>`; return; }
     const list = D.cases.filter(c => c.set === from), due = list.filter(c => D.due(c.id)), c = last = queue ? D.by[queue.shift()] : pick((due.length > 1 ? due : list).filter(x => x !== last));
-    const { scramble } = await api(`/api/${p.event}/drill?case=${c.id}`); if (gen !== S.gen) return;
+    shown = c.id;
+    const { scramble } = await api(`/api/${p.event}/drill?case=${c.id}${p.query?.() || ''}`); if (gen !== S.gen) return;
     const a = D.active(c), st = D.state(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     el.innerHTML = `${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg wrapseg">${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
@@ -44,7 +47,7 @@ export function algDrill(el, p) {
       if (!el.querySelector('[data-show]')) return;
       const out = el.querySelector('[data-out]');
       out.innerHTML = `<h3>${esc(p.full?.(c) || c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
-      if (fresh) p.player(out.querySelector('[data-player]'), { setup: `${c.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), size: 200 });
+      if (fresh) p.player(out.querySelector('[data-player]'), { setup: `${c.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), step: c.set, size: 200 });
       el.querySelector('[data-ask]').innerHTML = `<span class="muted">How did it go?</span>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-rate="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}<button class="ghost" data-open>Open the case</button>`;
       el.querySelectorAll('[data-rate]').forEach(b => { b.onclick = () => rate(+b.dataset.rate); }); el.querySelector('[data-open]').onclick = () => p.open(c.id);
       applyFocus(out);

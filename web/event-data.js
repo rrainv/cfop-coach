@@ -1,4 +1,4 @@
-// The cases of one event and what you know of them, for the events that keep to the common shape (2x2, 4x4 to 7x7, Pyraminx, Skewb).
+// The cases of one event and what you know of them, for the events that keep to the common shape (one-handed, 2x2, 4x4 to 7x7, Pyraminx, Skewb).
 import { api, put } from './core.js';
 
 export const KNOWN = ['comfortable', 'mastered'];
@@ -18,6 +18,8 @@ export function dataOf(stage) {
     state: id => D.states[id] || FRESH,
     known: id => KNOWN.includes(D.state(id).status),
     async save(id, patch) { return D.states[id] = await put(`/api/state/${stage}/${id}`, patch); },
+    /** Makes the alg at this place of the list the one you use. */
+    use: (id, i) => D.save(id, { active_alg: i }),
     due: id => { const s = D.state(id); return !!s.due && s.status !== 'suspended' && s.status !== 'unseen' && new Date(s.due) <= new Date(); },
     /** Every alg of a case, your own last. */
     algs: c => [...c.algs, ...D.state(c.id).custom_algs.map((alg, i) => ({ alg, custom: true, turn: '', last: '', moves: 0, ...D.state(c.id).custom_info?.[i] }))],

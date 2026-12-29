@@ -20,7 +20,7 @@ export function planOf(p) {
     const due = list.filter(p.due), next = list.filter(i => p.state(i).status === 'unseen').slice(0, Math.max(0, LIMIT - learning.length));
     return { due, learning, next, work: [...new Set([...due, ...learning, ...next])] };
   };
-  const page = html => { $('#view').innerHTML = `<div class="page">${head(p.title, startOf(p.event) ? '<button class="ghost" data-again>Set where I am</button>' : '')}${html}</div>`; };
+  const page = html => { $('#view').innerHTML = `<div class="page">${head(p.title, (startOf(p.event) ? '<button class="ghost" data-again>Set where I am</button>' : '') + (p.extra?.() || ''))}${html}</div>`; };
   const ask = () => page(`<h2>${STARTS[p.event].q}</h2><p class="muted">This decides where the plan begins. Your cases and times are kept, and you can answer again later.</p>${choicesHtml(p.event)}`);
   const names = ids => ids.slice(0, 8).map(p.name).join(', ') + (ids.length > 8 ? ` and ${ids.length - 8} more` : '');
   const fill = el => {

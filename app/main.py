@@ -28,7 +28,7 @@ from pipeline import pyra as pyra_mod
 from pipeline import pyra_cases, pyra_tasks
 from pipeline import skewb as skewb_mod
 from pipeline import skewb_cases, skewb_tasks
-from pipeline import big_cases, big_tasks, nxn
+from pipeline import big_cases, big_tasks, nxn, oh_cases
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
@@ -109,6 +109,8 @@ def _with_slots(st: dict) -> dict:
         st["custom_info"] = [skewb_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] in big_cases.EVENTS:
         st["custom_info"] = [big_cases.check(st["stage"], st["case_id"], alg) or {} for alg in st["custom_algs"]]
+    elif st["stage"] == "oh":
+        st["custom_info"] = [oh_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif case and st["stage"] == "f2l":
         st["custom_slots"] = []
         for alg in st["custom_algs"]:
@@ -169,7 +171,7 @@ def _key(stage: str, case_id: str) -> str:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
     if stage == "bldalg" and bld_library.exists(case_id) or stage == "fmcalg" and case_id in fmc_library.by_id():
         return key
-    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id() or stage in big_cases.EVENTS and case_id in big_cases.by_id(stage)):
+    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id() or stage == "oh" and case_id in oh_cases.by_id() or stage in big_cases.EVENTS and case_id in big_cases.by_id(stage)):
         raise HTTPException(404, f"unknown case {key}")
     return key
 
@@ -289,6 +291,8 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
         return _own_pyra(case_id, str(alg))
     if stage == "skewb":
         return _own_skewb(case_id, str(alg))
+    if stage == "oh":
+        return _own_oh(case_id, str(alg), body.get("hand"))
     if stage in big_cases.EVENTS:
         return _own_big(stage, case_id, str(alg))
     if stage == "bldalg":
@@ -320,7 +324,7 @@ def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if body.get("alg") not in st["custom_algs"]:
         raise HTTPException(404, "not one of your algs")
     own = [a for a in st["custom_algs"] if a != body["alg"]]
-    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else big_cases.by_id(stage)[case_id] if stage in big_cases.EVENTS else two_cases.by_id()[case_id])
+    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else oh_cases.by_id()[case_id] if stage == "oh" else big_cases.by_id(stage)[case_id] if stage in big_cases.EVENTS else two_cases.by_id()[case_id])
     gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
     active = 0 if active == gone else active - (active > gone)
     with con:
@@ -905,7 +909,7 @@ def _keep_noes(noes: list[dict]) -> None:
 def _left_off() -> list[dict]:
     """The fewest moves attempt you are in the middle of, and the session you last timed in."""
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','2x2','pyra','skewb','4x4','5x5','6x6','7x7') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -964,7 +968,7 @@ def _practice_days(since) -> int:
                 for r in con.execute(f"SELECT ts FROM {t} WHERE ts>=?", (since.isoformat(),))})
 
 
-OTHER = {"two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
+OTHER = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
 
 
 @app.get("/api/events/overview")
@@ -973,7 +977,7 @@ def events_overview():
     from datetime import timedelta
     week, out = (_now() - timedelta(days=7)).isoformat(), []
     for event, stage in OTHER.items():
-        states = {"two": two_states, "pyra": pyra_states, "skewb": skewb_states, "bld": bld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
+        states = {"oh": oh_states, "two": two_states, "pyra": pyra_states, "skewb": skewb_states, "bld": bld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
         due = sorted((s["due"], i) for i, s in states.items() if s["due"] and s["status"] not in ("unseen", "suspended") and datetime.fromisoformat(s["due"]) <= _now())
         if due and event == "bld":                                              # another buffer has other cases
             mine = {c["id"] for c in bld_library_all()["cases"]}
@@ -1974,6 +1978,75 @@ def _big_routes(event: str) -> None:
 
 for _event in big_cases.EVENTS:
     _big_routes(_event)
+
+
+@app.get("/api/oh/cases")
+def oh_library():
+    """The one-handed cases. Names and clues are those of the 3x3, and every case has algs for either hand."""
+    return {"cases": oh_cases.library()}
+
+
+@app.get("/api/oh/states")
+def oh_states():
+    """What you know one-handed. A case that is not listed was never touched."""
+    rows = con.execute("SELECT * FROM case_state WHERE stage='oh'").fetchall()
+    return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if r["case_id"] in oh_cases.by_id()}
+
+
+@app.post("/api/oh/known")
+def oh_known(body: dict = Body(...)):
+    return _mark_known("oh", body, oh_states)
+
+
+def _oh_moves(text, needed: bool = True) -> str:
+    if len(str(text or "")) > 500:
+        raise HTTPException(422, "That is too long.")
+    try:
+        moves = " ".join(parse_moves(str(text or "")))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    if needed and not moves:
+        raise HTTPException(422, "Type some moves first.")
+    return moves
+
+
+def _own_oh(case_id: str, alg: str, hand=None) -> dict:
+    moves = _oh_moves(alg)
+    fits = None if all(t[0] in "xyz" for t in moves.split()) else oh_cases.check(case_id, moves)
+    if not fits:
+        raise HTTPException(422, "This alg does not solve the case.")
+    if hand and _oh_hand(hand) not in fits:                       # a pair for the slot on the other side would never show up here
+        raise HTTPException(422, f"This alg fills the other slot. With the cube in the {hand} hand it is the one at the front {'right' if hand == 'left' else 'left'}.")
+    return _add_own("oh", case_id, moves)
+
+
+def _oh_hand(hand) -> str:
+    if hand not in oh_cases.HANDS:
+        raise HTTPException(422, "hand: left or right")
+    return hand
+
+
+@app.get("/api/oh/drill")
+def oh_drill(case: str, hand: str = "left"):
+    if case not in oh_cases.by_id():
+        raise HTTPException(404, "unknown case")
+    return oh_cases.drill(case, _oh_hand(hand), random.Random())
+
+
+@app.get("/api/oh/task")
+def oh_task(kind: str, hand: str = "left"):
+    if kind not in oh_cases.KINDS:
+        raise HTTPException(422, "unknown exercise")
+    return oh_cases.make(kind, _oh_hand(hand), random.Random())
+
+
+@app.post("/api/oh/task")
+def oh_task_check(body: dict = Body(...)):
+    """Your moves for a pair. Without moves it only lists the good ways."""
+    kind, case = body.get("kind"), str(body.get("case"))
+    if kind not in oh_cases.KINDS or not case.startswith("f2l-") or case not in oh_cases.by_id():
+        raise HTTPException(422, "unknown exercise")
+    return oh_cases.judge(kind, _oh_hand(body.get("hand")), case, _oh_moves(body.get("text"), False))
 
 
 def _fmc_scramble(body: dict) -> str:
