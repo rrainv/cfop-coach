@@ -1,6 +1,7 @@
 // Practice with the cases of one event: do the alg on your own puzzle, or name the case on screen.
 import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
+import { applyFocus } from './cases.js';
 
 export const pick = list => list[Math.floor(Math.random() * list.length)];
 const typing = e => e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey;
@@ -42,10 +43,11 @@ export function algDrill(el, p) {
     const show = () => {
       if (!el.querySelector('[data-show]')) return;
       const out = el.querySelector('[data-out]');
-      out.innerHTML = `<h3>${esc(c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}<p>${esc(c.clue)}</p><p class="muted">Hold it like the picture first.</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
+      out.innerHTML = `<h3>${esc(p.full?.(c) || c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
       if (fresh) p.player(out.querySelector('[data-player]'), { setup: `${c.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), size: 200 });
       el.querySelector('[data-ask]').innerHTML = `<span class="muted">How did it go?</span>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-rate="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}<button class="ghost" data-open>Open the case</button>`;
       el.querySelectorAll('[data-rate]').forEach(b => { b.onclick = () => rate(+b.dataset.rate); }); el.querySelector('[data-open]').onclick = () => p.open(c.id);
+      applyFocus(out);
     };
     let saving = false;
     const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r }); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen === S.gen) { if (r === 1 && queue) queue.push(c.id); next(); } };
@@ -56,20 +58,21 @@ export function algDrill(el, p) {
   return next();
 }
 
-/** Which case is on screen? `p.quiz`: { ask, groups: [[id, name, cases]], turned: c => moves that hide how the picture was held }. */
+/** Which case is on screen? `p.quiz`: { ask, groups: [[id, name, cases]], turned: c => moves that hide how the picture was held,
+ *  or { before, after } when the colours have to change too, words: names without pictures, extra: (c, turned) => html for the answer }. */
 export function nameDrill(el, p) {
   const D = p.data, key = `${p.event}Quiz`; let last = null;
   const ask = () => {
-    const groups = p.quiz.groups(), at = groups.find(g => g[0] === store.getItem(key)) || groups[0], list = at[2], c = last = pick(list.filter(x => x !== last));
-    el.innerHTML = `<div class="row center"><select data-set aria-label="Cases">${groups.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></div><p>${esc(p.quiz.ask)}</p><div data-pic></div>
-      <div class="kinds"></div><div data-out aria-live="polite"></div>`;
+    const groups = p.quiz.groups(), at = groups.find(g => g[0] === store.getItem(key)) || groups[0], list = at[2], c = last = pick(list.filter(x => x !== last)), t = p.quiz.turned(c), { before = '', after = '' } = typeof t === 'string' ? { after: t } : t;
+    el.innerHTML = `<div class="row center" ${groups.length > 1 ? '' : 'hidden'}><select data-set aria-label="Cases">${groups.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></div><p>${esc(p.quiz.ask)}</p><div data-pic></div>
+      <div class="${p.quiz.words ? 'twoans' : 'kinds'}" data-ans></div><div data-out aria-live="polite"></div>`;
     const sel = el.querySelector('[data-set]'); sel.value = at[0]; sel.onchange = () => { store.setItem(key, sel.value); last = null; ask(); };
-    const view = p.player(el.querySelector('[data-pic]'), { setup: `${c.setup} ${p.quiz.turned(c)}`, alg: '', size: 230, bare: true, case: c });
-    choose(el.querySelector('.kinds'), list.map(x => [x.id, x]), c.id, ok => {
-      el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.clue)}</p><div>${p.algHtml(D.active(c))}</div><p class="row center"><button class="ghost" data-behind>See the back</button><button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
+    const view = p.player(el.querySelector('[data-pic]'), { setup: `${before} ${c.setup} ${after}`.trim(), alg: '', size: 230, bare: true, case: c });
+    choose(el.querySelector('[data-ans]'), list.map(x => [x.id, x]), c.id, ok => {
+      el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.hold || '')} ${esc(c.clue)}</p>${p.quiz.extra?.(c, t) || ''}<div>${p.algHtml(D.active(c))}</div><p class="row center"><button class="ghost" data-behind>See the back</button><button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
       let back = false; el.querySelector('[data-behind]').onclick = e => { back = !back; view.look(back); e.currentTarget.textContent = back ? 'See the front' : 'See the back'; };
-      el.querySelector('[data-next]').onclick = ask; el.querySelector('[data-open]').onclick = () => p.open(c.id);
-    }, ask, x => `${p.pic(x, 104, p.views[0][0])}<span>${esc(x.name)}</span>`);
+      el.querySelector('[data-next]').onclick = ask; el.querySelector('[data-open]').onclick = () => p.open(c.id); applyFocus(el);
+    }, ask, x => p.quiz.words ? esc(x.name) : `${p.pic(x, 104, p.home || p.views[0][0])}<span>${esc(x.name)}</span>`);
   };
   ask();
 }

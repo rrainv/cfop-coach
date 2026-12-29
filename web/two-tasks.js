@@ -1,13 +1,13 @@
 // 2x2 exercises that the app can check: a short first side, a first layer, what comes next, the last turn, and cancelling.
-import { $, esc, api, post, S, onViewKey } from './core.js';
-import { switchTab } from './app.js';
+import { $, esc, api, post, S } from './core.js';
 import { chunksHtml, applyFocus } from './cases.js';
 import { mountPlayer } from './cube3d.js';
 import { twoNet } from './two-cube.js';
 import { openTwo } from './two-lib.js';
-import { S2, known, activeFor, fullName, movesWord } from './two-data.js';
+import { S2, fullName } from './two-data.js';
+import { movesWord } from './event-data.js';
+import { choose, pick } from './event-drill.js';
 
-const pick = list => list[Math.floor(Math.random() * list.length)];
 const COLOUR = { W: 'White', Y: 'Yellow', G: 'Green', B: 'Blue', R: 'Red', O: 'Orange' };
 export const TASKS = {
   side: ['First side', 'Finish any side in one colour. Every colour counts, and the colours around it do not have to match.'],
@@ -23,8 +23,8 @@ export function renderTask(host, kind) {
     const mine = ++n; host.innerHTML = '<p class="muted">One moment</p>';
     let more = '';
     if (kind === 'turn') {
-      const cll = S2.cases.filter(c => c.set === 'cll'), mineKnown = cll.filter(c => known(c.id)), list = mineKnown.length > 3 ? mineKnown : cll;
-      last = pick(list.filter(c => c !== last)); more = `&case=${last.id}&alg=${encodeURIComponent(activeFor(last).alg)}`;
+      const cll = S2.cases.filter(c => c.set === 'cll'), mineKnown = cll.filter(c => S2.known(c.id)), list = mineKnown.length > 3 ? mineKnown : cll;
+      last = pick(list.filter(c => c !== last)); more = `&case=${last.id}&alg=${encodeURIComponent(S2.active(last).alg)}`;
     }
     try { const t = await api(`/api/two/task?kind=${kind}${more}`); if (mine === n && gen === S.gen) ({ next: top, flow, turn }[kind] || find)(host, t, next); }
     catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
@@ -33,23 +33,6 @@ export function renderTask(host, kind) {
 }
 const player = (el, setup, alg = '', size = 200) => mountPlayer(el, { setup, alg, bare: !alg, size, two: true });
 
-/** Buttons with one right answer. Number keys choose, space goes on. */
-function choose(el, list, right, then, next) {
-  let done = false;
-  const say = v => {
-    if (done) return; done = true;
-    el.querySelectorAll('[data-say]').forEach(b => { b.disabled = true; b.classList.toggle('isit', b.dataset.say === right); b.classList.toggle('isnot', b.dataset.say === v && v !== right); });
-    then(v === right);
-  };
-  el.innerHTML = list.map(([v, label], i) => `<button data-say="${v}"><span class="muted">${i + 1}</span> ${esc(label)}</button>`).join('');
-  el.querySelectorAll('[data-say]').forEach(b => { b.onclick = e => { if (e.detail) b.blur(); say(b.dataset.say); }; });
-  const off = onViewKey(e => {
-    if (!el.isConnected) return off();
-    if (e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!done && list[+e.key - 1]) { e.preventDefault(); say(list[+e.key - 1][0]); }
-    else if (done && next && (e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('button')) { e.preventDefault(); off(); next(); }
-  });
-}
 const nextRow = '<p class="row center"><button class="primary" data-next>Next</button></p>';
 
 // ---- write moves, and the app checks them
@@ -98,7 +81,7 @@ function flow(el, t, next) {
     out.querySelector('[data-do]').onclick = () => {
       out.innerHTML = ''; view = player(el.querySelector('[data-cube]'), t.setup, t.alg, 210); view.play(); el.querySelector('[data-ask]').textContent = 'Which case is it now?';
       choose(el.querySelector('[data-ans]'), ends.map(x => [x.id, x.name]), t.end, right => {
-        out.innerHTML = `<p><b>${right ? 'Yes' : 'This is it'}: ${esc(c.name)}.</b> ${esc(c.clue)}</p><div>${chunksHtml(activeFor(c))}</div>${nextRow}`; out.querySelector('[data-next]').onclick = next; applyFocus(out);
+        out.innerHTML = `<p><b>${right ? 'Yes' : 'This is it'}: ${esc(c.name)}.</b> ${esc(c.clue)}</p><div>${chunksHtml(S2.active(c))}</div>${nextRow}`; out.querySelector('[data-next]').onclick = next; applyFocus(out);
       }, next);
     };
   });

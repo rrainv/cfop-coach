@@ -2,27 +2,30 @@
 import { $, esc, api, post, S, STATUSES, head, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
+import { applyFocus } from './cases.js';
 import { copyText, label } from './browse.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { movesWord } from './event-data.js';
 
-const KEY = s => s.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
+const KEY = s => s.toLowerCase().replace(/eg-(\d)/g, 'eg$1').replace(/anti[- ]sune/g, 'antisune').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 /** `p`: { event, title, data, sets: [[id, name, about]], views: [[id, words]], place: { label, options: [[value, words]], of: c => value }, pic: (c, size, view),
- *  angle: (net, size), name, algHtml, player: (host, { setup, alg, ... }), odds: c => words, terms: [[word, sets, meaning]] for the words of the clues (or nothing), setupNote, example, credit, ownExample }. */
+ *  angle: (net, size), name, algHtml, player: (host, { setup, alg, ... }), odds: c => words, terms: [[word, sets, meaning]] for the words of the clues (or nothing), setupNote, example, credit, ownExample }.
+ *  Where an event needs it: home (the view it starts with), full: c => the name with its set, search: c => the name to search in, look: c => heading of the clue, sides: { title, label: (angle, i) }, others: c => heading of
+ *  its group, more: c => [heading, cases]. `options` can be a function, for a list that is read from the cases. */
 export function libraryOf(p) {
-  const D = p.data, F = { q: '', place: '', status: '' }, setKey = `${p.event}Set`, viewKey = `${p.event}View`;
-  const setNow = () => { const s = store.getItem(setKey) || ''; return p.sets.some(x => x[0] === s) ? s : ''; }, view = () => store.getItem(viewKey) || p.views[0][0];
+  const D = p.data, home = p.home || p.views[0][0], full = p.full || (c => c.name), F = { q: '', place: '', status: '' }, setKey = `${p.event}Set`, viewKey = `${p.event}View`;
+  const setNow = () => { const s = store.getItem(setKey) || ''; return p.sets.some(x => x[0] === s) ? s : ''; }, view = () => store.getItem(viewKey) || home;
   const drill = ids => { S[`${p.event}Ids`] = ids; switchTab(p.event, 'practice:alg'); };
   function matches(c) {
     if (setNow() && c.set !== setNow() || F.place && p.place.of(c) !== F.place || F.status && D.state(c.id).status !== F.status) return false;
     const q = KEY(F.q); if (!q) return true;
-    const names = [c.name, c.group, ...c.also || []].map(KEY);
+    const names = [p.search?.(c) || full(c), c.group, ...c.also || []].map(KEY);
     return names.some(n => n.includes(q)) || q.split(' ').every(w => names.some(n => n.split(/[ -]/).some(x => x.startsWith(w)))) || D.algs(c).some(a => ` ${KEY(a.alg)} `.includes(` ${q} `) || KEY(a.alg).startsWith(q));
   }
   const card = c => {
     const st = D.state(c.id), a = D.active(c);
     return `<article class="case-card" role="button" tabindex="0" data-id="${c.id}"><div class="fig">${p.pic(c, 112, view())}</div>
-      <div class="hd"><b>${esc(c.name)}</b><span class="nm">${movesWord(a.moves)}</span></div>
+      <div class="hd"><b>${esc(full(c))}</b><span class="nm">${movesWord(a.moves)}</span></div>
       <div class="body">${p.algHtml(a)}<button class="setupline alg" data-act="setup" title="${esc(p.setupNote)} Click to copy.">Setup ${esc(c.setup)}</button></div>
       <div class="ctl"><span class="dot st-${st.status}"></span><select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
         <span class="acts"><button class="ghost ic" data-act="copy" title="Copy the alg">Copy</button><button class="ghost ic" data-act="drill" title="Drill this case">Drill</button></span></div></article>`;
@@ -36,7 +39,7 @@ export function libraryOf(p) {
         <div class="seg" id="tview">${p.views.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div><button class="primary" id="tdrill"></button></div>
       <div class="filters"><div class="seg wrapseg" id="tset">${[['', 'All'], ...p.sets].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>
         <input type="search" id="q" placeholder="Search" title="A name or moves, such as ${esc(p.example)}. Press / to jump here" value="${esc(F.q)}">
-        <select id="tplace" aria-label="${p.place.label}"><option value="">${p.place.any}</option>${p.place.options.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
+        <select id="tplace" aria-label="${p.place.label}"><option value="">${p.place.any}</option>${(p.place.options.call ? p.place.options() : p.place.options).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
         <select id="tstatus" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div></div><div id="tlist"></div>`;
     $('#tplace').value = F.place; $('#tstatus').value = F.status;
     const list = () => D.cases.filter(matches);
@@ -48,6 +51,7 @@ export function libraryOf(p) {
         return `<h2 class="tset">${name} <span class="muted">${about}</span></h2>${groups.map(g => { const cs = mine.filter(c => c.group === g); return `${groups.length > 1 || new Set(D.cases.filter(c => c.set === s).map(c => c.group)).size > 1 ? `<div class="group-head"><h3>${esc(g)}</h3><span>${cs.length}</span></div>` : ''}<div class="grid">${cs.map(card).join('')}</div>`; }).join('')}`;
       }).join('') || '<div class="empty">No cases match these filters.</div>';
       $('#tcount').textContent = `${now.length} of ${D.cases.length}`; $('#tdrill').textContent = `Drill the ${now.length} shown`; $('#tdrill').disabled = !now.length;
+      applyFocus($('#tlist'));
     };
     D.redraw = () => { if ($('#tlist')) draw(); };
     $('#q').oninput = e => { F.q = e.target.value; clearTimeout(render.t); render.t = setTimeout(() => $('#tlist') && draw(), 90); };
@@ -64,7 +68,7 @@ export function libraryOf(p) {
       if (act === 'copy') copyText(D.active(c).alg, e.target); else if (act === 'setup') copyText(c.setup, e.target); else if (act === 'drill') drill([id]);
     };
     el.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('case-card')) { e.preventDefault(); openCase(e.target.dataset.id); } };
-    el.onchange = async e => { if (e.target.dataset.act !== 'status') return; const id = e.target.closest('.case-card').dataset.id; await D.save(id, { status: e.target.value }); toast(`${D.by[id].name} is now ${e.target.value}`); draw(); };
+    el.onchange = async e => { if (e.target.dataset.act !== 'status') return; const id = e.target.closest('.case-card').dataset.id; await D.save(id, { status: e.target.value }); toast(`${full(D.by[id])} is now ${e.target.value}`); draw(); };
     draw();
     if (open && D.by[open]) openCase(open);
   }
@@ -72,13 +76,13 @@ export function libraryOf(p) {
   // ---- the panel of one case
   async function openCase(id) { await D.load(); if (!D.by[id]) return; if (modal.hidden) S.stack = []; S.modalKey = [p.event, id]; panel(id); showModal(); box.scrollTop = 0; }
   const order = id => { const shown = [...document.querySelectorAll('#tlist .case-card')].map(c => c.dataset.id); return shown.includes(id) ? shown : D.cases.map(c => c.id); };
-  const mini = c => `<button class="twin" data-to="${c.id}">${p.pic(c, 84, p.views[0][0])}<span><b>${esc(c.name)}</b><span class="muted">${esc(c.clue)}</span></span></button>`;
+  const mini = (c, name = c.name, clue = c.clue) => `<button class="twin" data-to="${c.id}">${p.pic(c, 84, home)}<span><b>${esc(name)}</b>${clue ? `<span class="muted">${esc(clue)}</span>` : ''}</span></button>`;
   function panel(id) {
-    const c = D.by[id], st = D.state(id), algs = D.algs(c), use = D.activeIndex(c), a = algs[use], ids = order(id), at = ids.indexOf(id), group = D.cases.filter(x => x.set === c.set && x.group === c.group && x !== c);
+    const c = D.by[id], st = D.state(id), algs = D.algs(c), use = D.activeIndex(c), a = algs[use], ids = order(id), at = ids.indexOf(id), group = D.cases.filter(x => x.set === c.set && x.group === c.group && x !== c), other = p.more?.(c);
     const means = text => (p.terms || []).filter(([word, sets]) => sets.includes(c.set) && word.test(text)).map(x => x[2]), main = means(c.clue), more = means((c.angles || []).map(x => x.clue).join(' ')).filter(x => !main.includes(x));
     const tag = x => [x.shortest ? 'shortest there is' : '', x.custom ? 'yours' : '', x.from === 'solver' ? 'found by the app' : ''].filter(Boolean).join(', ');
     const meta = x => `${movesWord(x.moves)}${tag(x) ? `, ${tag(x)}` : ''}`, redo = () => { panel(id); D.redraw?.(); }, to = next => { S.modalKey = [p.event, next]; panel(next); box.scrollTop = 0; };
-    box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(c.name)}</h2>${c.also?.length ? `<span class="muted">Also ${esc(c.also.join(', '))}</span>` : ''}</div>
+    box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(full(c))}</h2>${c.also?.length ? `<span class="muted">Also ${esc(c.also.join(', '))}</span>` : ''}</div>
         <label class="pstatus"><span class="dot st-${st.status}"></span><select id="tst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
         <div class="grow"></div><button class="ghost ic" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" data-step="1" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
       <section class="panel phero"><div class="pfigs">${p.views.map(v => p.pic(c, 170, v[0])).join('')}</div>
@@ -86,12 +90,13 @@ export function libraryOf(p) {
           <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>
         <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div></section>
       <div data-under="${use}"></div>
-      <h3>How to recognise it</h3><dl class="recog precog"><div><dt>What to look for</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
-      ${c.angles?.length ? `<details class="sides"><summary>The same case with the top turned</summary><div class="twins">${c.angles.map(x => `<div class="twin flat">${p.angle(x.net, 84)}<span><b>After ${esc(x.turn)}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div>${more.length ? `<p class="muted">${esc(more.join(' '))}</p>` : ''}</details>` : ''}
+      <h3>How to recognise it</h3><dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
+      ${c.angles?.length ? `<details class="sides"><summary>${p.sides?.title || 'The same case with the top turned'}</summary><div class="twins">${c.angles.map((x, i) => `<div class="twin flat">${p.angle(x.net, 84)}<span><b>${esc(p.sides?.label(x, i) || `After ${x.turn}`)}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div>${more.length ? `<p class="muted">${esc(more.join(' '))}</p>` : ''}</details>` : ''}
       <h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
       ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${p.algHtml(x)}<div class="muted same">${esc(meta(x))}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
       <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example ${esc(p.ownExample)}" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>
-      ${group.length ? `<h3>The others of this group</h3><div class="twins">${group.map(mini).join('')}</div>` : ''}
+      ${other ? `<h3>${esc(other[0])}</h3><div class="twins">${other[1].map(x => mini(x, full(x), '')).join('')}</div>` : ''}
+      ${group.length ? `<h3>${esc(p.others?.(c) || 'The others of this group')}</h3><div class="twins">${group.map(x => mini(x)).join('')}</div>` : ''}
       <p class="muted credit">${p.credit}</p>`;
     $('#tst').onchange = async e => { await D.save(id, { status: e.target.value }); redo(); };
     $('#tdo').onclick = () => { closeModal(); drill([id]); };
@@ -107,6 +112,7 @@ export function libraryOf(p) {
       host.className = 'panel under'; p.player(host, { setup: `${c.setup} ${x.turn}`, alg: `${x.alg} ${x.last}`.trim(), size: 210, note: x.turn ? `Starts after the ${x.turn} from the picture` : '' }).play(); host.scrollIntoView({ block: 'nearest' });
     }; });
     $('#tadd').onclick = async () => { try { const r = await post(`/api/custom_alg/${p.event}/${id}`, { alg: $('#town').value }); await D.reload(); redo(); toast(`Checked and added: ${r.alg}`); } catch (e) { $('#tmsg').textContent = e.message; } };
+    applyFocus(box);
   }
   return { render, open: openCase, view, drill };
 }

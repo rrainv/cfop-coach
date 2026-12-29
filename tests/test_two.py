@@ -251,7 +251,7 @@ def test_every_alg_of_the_app_for_the_top_keeps_the_bottom_layer():
 
 def test_words_have_no_dashes():
     from pathlib import Path
-    for f in ("two-text", "two", "two-cube", "two-tasks", "two-lib"):
+    for f in ("two-text", "two", "two-cube", "two-tasks", "two-lib", "two-data", "event-lib", "event-drill"):
         assert not set("–—") & set((Path(__file__).parent.parent / "web" / f"{f}.js").read_text(encoding="utf-8"))
 
 

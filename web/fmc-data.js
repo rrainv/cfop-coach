@@ -1,6 +1,6 @@
 // The fewest moves library: its sets, what the learner knows of it, and how its pictures are coloured.
 import { api, put } from './core.js';
-import { KNOWN } from './two-data.js';
+import { KNOWN } from './event-data.js';
 import { only } from './bld-data.js';
 
 export const SETS = [['corner', 'Three corners'], ['edge', 'Three edges'], ['eo', 'Bad edges'], ['dr', 'Domino'], ['htr', 'Half turns'], ['end', 'Last pieces']];

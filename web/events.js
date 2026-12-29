@@ -48,12 +48,9 @@ export async function setStart(event, id) {
   if (l[4].length && event === 'bld') {
     const { bldData, SB } = await import('./bld-data.js'); await bldData(true);
     SB.states = await post('/api/bld/known', { ids: SB.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
-  } else if (l[4].length && ['pyra', 'skewb'].includes(event)) {
-    const D = event === 'pyra' ? (await import('./pyra-data.js')).SP : (await import('./skewb-data.js')).SK; await D.load();
-    D.states = await post(`/api/${event}/known`, { ids: D.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
   } else if (l[4].length) {
-    const { twoData, S2 } = await import('./two-data.js'); await twoData();
-    S2.states = await post('/api/two/known', { ids: S2.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
+    const D = event === 'pyra' ? (await import('./pyra-data.js')).SP : event === 'skewb' ? (await import('./skewb-data.js')).SK : (await import('./two-data.js')).S2; await D.load();
+    D.states = await post(`/api/${event}/known`, { ids: D.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
   }
   store.setItem(`start:${event}`, id);
 }

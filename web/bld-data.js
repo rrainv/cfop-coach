@@ -1,7 +1,7 @@
 // The blindfolded library in the learner's own letters, and what they know of it.
 import { api, put } from './core.js';
 import { esc } from './html.js';
-import { KNOWN } from './two-data.js';
+import { KNOWN } from './event-data.js';
 
 export const SETS = [['letters', 'Single letters'], ['corner', 'Corner pairs'], ['edge', 'Edge pairs'], ['turned', 'Flips and twists']];
 export const setName = id => SETS.find(s => s[0] === id)[1];

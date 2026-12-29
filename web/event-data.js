@@ -1,7 +1,8 @@
-// The cases of one event and what you know of them, for events that keep to the common shape (Pyraminx, and more to come).
+// The cases of one event and what you know of them, for the events that keep to the common shape (2x2, Pyraminx, Skewb).
 import { api, put } from './core.js';
 
-const KNOWN = ['comfortable', 'mastered'], FRESH = { status: 'unseen', comfort: 3, active_alg: 0, custom_algs: [], reps: 0 };
+export const KNOWN = ['comfortable', 'mastered'];
+const FRESH = { status: 'unseen', comfort: 3, active_alg: 0, custom_algs: [], reps: 0 };
 /** `stage` names the addresses: /api/<stage>/cases and /api/<stage>/states. */
 export function dataOf(stage) {
   const D = {
