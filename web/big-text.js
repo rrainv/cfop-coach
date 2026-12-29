@@ -171,6 +171,17 @@ const FOUR = [
     'They come up in half of all solves, and each single one is rare. Do not begin here before your centres and edges run well.'],
     list: c => c.group === 'Only edges',
     doit: [['plan', 'Open your plan', 'The cases come in small groups.']] },
+  { id: 'parity-side', level: DEEP, title: 'The best side for the parity alg', about: 'No new alg, and a shorter OLL after it.', text: [
+    'The parity alg turns over the edge in front. It does so with any edge, flipped or not, and it changes corners as well. So you can start it from four sides, and each side leaves another OLL. You choose the one you like best.',
+    ['One yellow edge on top, so three are flipped: always start with a flipped edge in front. Three sides are left to choose from.',
+      'Three yellow edges, so one is flipped: with the flipped edge in front, all four edges are yellow afterwards, and one of the seven crosses is left. This is all you need if you do the OLL in two looks. That is the best side in 16 of the 27 cases.',
+      'In the other 11 a yellow edge in front leaves an OLL that is quicker to turn. Learn these last.'],
+    'All the best sides together lead to 26 different OLLs, so the rest pays once you know the full OLL. With the best side it has nine moves on average, and with just any side eleven. In one case nothing is left at all: it is the first one below.',
+    'All this belongs to the parity alg Rw U2 x Rw U2 Rw U2 Rw\' U2 Lw U2 Rw\' U2 Rw U2 Rw\' U2 Rw\'. With another one, other cases can come out.'],
+    list: c => ['ollp-03fe00', 'ollp-09fa02', 'ollp-07ac09', 'ollp-07a524'].includes(c.id),
+    tail: ['The PLL parity works the same way. Every other case in the library says from which side the alg for opposite edges leaves the easiest PLL.'],
+    slips: ['Another OLL came out than the library says: the top was turned differently when you began, or your parity alg is another one.'],
+    doit: [['library:ollp', 'See the 54 cases', 'Open one to see what each of the four sides leaves.'], ['practice:name', 'Which OLL comes next', 'Choose the group "Parity and OLL".']] },
   { id: 'look', level: DEEP, title: 'Where the time goes', about: 'Turn slower, stop less.', text: [
     'On a 4x4 a lot of the time is spent looking. So the biggest step forward is to find pieces while your hands are busy.',
     'In the centres, decide on the next bar before you close the last one. In the edges, follow the piece that goes to the back: when you swap an edge in, you have just seen both sides of the one that leaves.',

@@ -34,12 +34,13 @@ import * as R from './flash-rules.js';
 import * as V from './views-rules.js';
 
 const shared = (name, D, sets, open) => ({ name, sets: () => sets, load: () => D.load(), cases: s => D.cases.filter(c => c.set === s), status: (s, c) => D.state(c.id).status, open: (s, id) => open(id) });
+// "Parity and OLL" has no names to learn: its own exercise asks for the OLL that comes next.
 export const EVENTS = {
   '333': { name: '3x3', sets: () => [['oll', 'OLL'], ['pll', 'PLL'], ['f2l', 'F2L']], load: async () => {}, cases: s => S.data.stages[s], status: (s, c) => stateOf(s, c.id).status, open: (s, id) => openCase(s, id) },
   sets: FLASH_SETS,
   oh: shared('One-handed', OH, OH_SETS, openOh),
   two: shared('2x2', S2, TWO_SETS, openTwo),
-  ...Object.fromEntries(Object.entries(BIG).map(([e, b]) => [e, shared(b.name, b.D, b.sets, id => LIB[e].open(id))])),
+  ...Object.fromEntries(Object.entries(BIG).map(([e, b]) => [e, shared(b.name, b.D, b.sets.filter(s => s[0] !== 'ollp'), id => LIB[e].open(id))])),
   pyra: shared('Pyraminx', SP, PYRA_SETS, openPyra),
   skewb: shared('Skewb', SK, SKEWB_SETS, openSkewb),
   mega: shared('Megaminx', MG, MEGA_SETS, openMega),

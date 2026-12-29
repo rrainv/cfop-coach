@@ -97,10 +97,11 @@ export function nameDrill(el, p) {
   const D = p.data, key = `${p.event}Quiz`; let last = null;
   const ask = () => {
     const groups = p.quiz.groups(), at = groups.find(g => g[0] === store.getItem(key)) || groups[0], list = at[2], c = last = pick(list.filter(x => x !== last)), t = p.quiz.turned(c), { before = '', after = '' } = typeof t === 'string' ? { after: t } : t;
-    el.innerHTML = `<div class="row center" ${groups.length > 1 ? '' : 'hidden'}><select data-set aria-label="Cases">${groups.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></div><p>${esc(p.quiz.ask)}</p><div data-pic></div>
+    el.innerHTML = `<div class="row center" ${groups.length > 1 ? '' : 'hidden'}><select data-set aria-label="Cases">${groups.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></div><p>${esc(typeof p.quiz.ask === 'function' ? p.quiz.ask(c) : p.quiz.ask)}</p><div data-pic></div>
       <div class="${p.quiz.words || p.quiz.wordy?.(c) ? 'twoans' : 'kinds'}" data-ans></div><div data-out aria-live="polite"></div>`;
     // with `few`, only some of the others are offered, in the order of the list
-    const others = list.filter(x => x !== c && !p.quiz.clash?.(c, x)).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, (p.quiz.few || Infinity) - 1).map(x => x[1]), shown = list.filter(x => x === c || others.includes(x));
+    const others = list.filter(x => x !== c && !p.quiz.clash?.(c, x)).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])
+      .reduce((out, x) => out.length + 1 < (p.quiz.few || Infinity) && !out.some(y => p.quiz.clash?.(x, y)) ? [...out, x] : out, []), shown = list.filter(x => x === c || others.includes(x));
     const sel = el.querySelector('[data-set]'); sel.value = at[0]; sel.onchange = () => { store.setItem(key, sel.value); last = null; ask(); };
     const view = p.player(el.querySelector('[data-pic]'), { setup: `${before} ${c.setup} ${after}`.trim(), alg: '', size: 230, bare: true, case: c });
     choose(el.querySelector('[data-ans]'), shown.map(x => [x.id, x]), c.id, ok => {

@@ -11,10 +11,10 @@ const KEY = s => s.toLowerCase().replace(/eg-(\d)/g, 'eg$1').replace(/anti[- ]su
 let drop = () => {};                                    // forgets the cards of the library drawn last, so only one set is held
 /** `p`: { event, title, data, sets: [[id, name, about]], views: [[id, words]], place: { label, options: [[value, words]], of: c => value }, pic: (c, size, view),
  *  angle: (net, size), name, algHtml, player: (host, { setup, alg, ... }), odds: c => words, terms: [[word, sets, meaning]] for the words of the clues (or nothing), setupNote, example, credit, ownExample }.
- *  Where an event needs it: home (the view it starts with), full: c => the name with its set, search: c => the name to search in, look: c => heading of the clue, sides: { title, label: (angle, i) }, others: c => heading of
+ *  Where an event needs it: home (the view it starts with), copy: a => what Copy gives, full: c => the name with its set, search: c => the name to search in, look: c => heading of the clue, sides: { title, label: (angle, i) }, others: c => heading of
  *  its group, more: c => [heading, cases], tag: (c, alg) => a remark on an alg, extra: () => html in the head, body: () => what else goes along with an alg of your own, place.fits: (c, value) for choices that overlap, count: n => how long an alg is in words, find: the words of the button to the finder. `options` can be a function, for a list that is read from the cases. */
 export function libraryOf(p) {
-  const D = p.data, home = p.home || p.views[0][0], full = p.full || (c => c.name), F = { q: '', place: '', status: '' }, setKey = `${p.event}Set`, viewKey = `${p.event}View`;
+  const D = p.data, textOf = p.copy || (a => a.alg), home = p.home || p.views[0][0], full = p.full || (c => c.name), F = { q: '', place: '', status: '' }, setKey = `${p.event}Set`, viewKey = `${p.event}View`;
   // the set you chose; until you choose, the one you are learning. That guess never narrows a search.
   let guess = '', listed = [];
   const setNow = () => { const s = store.getItem(setKey); return s === null ? (F.q || F.place || F.status ? '' : guess) : p.sets.some(x => x[0] === s) ? s : ''; }, view = () => store.getItem(viewKey) || home;
@@ -101,7 +101,7 @@ export function libraryOf(p) {
       const id = e.target.closest('.case-card')?.dataset.id; if (!id) return;
       const act = e.target.closest('[data-act]')?.dataset.act, c = D.by[id];
       if (!act) return openCase(id);
-      if (act === 'copy') copyText(D.active(c).alg, e.target); else if (act === 'setup') copyText(c.setup, e.target); else if (act === 'drill') drill([id]);
+      if (act === 'copy') copyText(textOf(D.active(c)), e.target); else if (act === 'setup') copyText(c.setup, e.target); else if (act === 'drill') drill([id]);
     };
     el.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('case-card')) { e.preventDefault(); openCase(e.target.dataset.id); } };
     el.onchange = async e => { if (e.target.dataset.act !== 'status') return; const id = e.target.closest('.case-card').dataset.id; kept.delete(id); await D.save(id, { status: e.target.value }); toast(`${full(D.by[id])} is now ${e.target.value}`); draw(); };
@@ -126,8 +126,8 @@ export function libraryOf(p) {
           <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>
         <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div></section>
       <div data-under="${use}"></div>
-      <h3>How to recognise it</h3><dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>${c.check ? `<div><dt>What to check</dt><dd>${esc(c.check)}</dd></div>` : ''}${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
-      ${c.angles?.length ? `<details class="sides"><summary>${p.sides?.title || 'The same case with the top turned'}</summary><div class="twins">${c.angles.map((x, i) => `<div class="twin flat">${p.angle(x.net, 84)}<span><b>${esc(p.sides?.label(x, i) || `After ${x.turn}`)}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div>${more.length ? `<p class="muted">${esc(more.join(' '))}</p>` : ''}</details>` : ''}
+      <h3>How to recognise it</h3><dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>${c.check ? `<div><dt>What to check</dt><dd>${esc(c.check)}</dd></div>` : ''}${c.way ? `<div><dt>Without its own alg</dt><dd>${esc(c.way)}</dd></div>` : ''}${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
+      ${c.angles?.length ? `<details class="sides"><summary>${p.sides?.title || 'The same case with the top turned'}</summary><div class="twins">${c.angles.map((x, i) => `<div class="twin flat">${p.angle(x.net, 84, c)}<span><b>${esc(p.sides?.label(x, i) || `After ${x.turn}`)}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div>${more.length ? `<p class="muted">${esc(more.join(' '))}</p>` : ''}</details>` : ''}
       <h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
       ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${p.algHtml(x)}<div class="muted same">${esc(meta(x))}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
       <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example ${esc(p.ownExample)}" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>
@@ -139,7 +139,7 @@ export function libraryOf(p) {
     $('#tsetup').onclick = e => copyText(c.setup, e.target);
     box.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => to(ids[(at + +b.dataset.step + ids.length) % ids.length]); });
     box.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => to(b.dataset.to); });
-    box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(algs[+b.dataset.copy].alg, b); });
+    box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(textOf(algs[+b.dataset.copy]), b); });
     box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await D.use(id, +b.dataset.use); redo(); }; });
     box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { D.states[id] = await api(`/api/custom_alg/${p.event}/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].alg }) }); await D.reload(); redo(); toast('Alg removed'); }; });
     box.querySelectorAll('[data-watch]').forEach(b => { b.onclick = () => {

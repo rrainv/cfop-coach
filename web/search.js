@@ -75,7 +75,7 @@ function cases333() {
 const common = (event, data, name = c => c.name, extra = () => []) => async () => {
   const D = await data(); await D.load();
   return () => D.cases.map(c => caseEntry(event, c.id, name(c), `${EVENT[event]}, ${c.group}`, () => switchTab(event, `case:${c.id}`),
-    { names: [c.name, ...c.also || [], ...extra(c)], words: words(EVENT[event], c.set, c.group), algs: D.algs(c).map(a => a.alg) }));
+    { names: [c.name, ...c.also || [], ...extra(c)], words: words(EVENT[event], c.set, c.group), algs: D.algs(c).map(a => a.then ? a.then[1] : a.alg).filter(Boolean) }));
 };
 const SHORT = { coll: 'COLL', wv: 'WV', sv: 'SV', zbll: 'ZBLL', vls: 'VLS', ell: 'ELL', cmll: 'CMLL', eo4a: 'EO4a' };
 /** The extra 3x3 sets, by name only: the pictures and clues come when a case is opened. */
@@ -98,7 +98,7 @@ const SOURCES_CASES = {
   mega: common('mega', async () => (await import('./mega-data.js')).MG),
   sq: common('sq', async () => (await import('./sq-data.js')).SQ),
   fto: common('fto', async () => (await import('./fto-data.js')).FT),
-  ...Object.fromEntries(['four', 'five', 'six', 'seven'].map(e => [e, common(e, async () => (await import('./big-data.js')).BIG[e].D)])),
+  ...Object.fromEntries(['four', 'five', 'six', 'seven'].map(e => [e, common(e, async () => (await import('./big-data.js')).BIG[e].D, c => c.name, c => c.set === 'ollp' ? [`Parity leaves ${c.algs[0].then[0] || 'no OLL'}`] : [])])),
   bld: async () => {
     const m = await import('./bld-data.js'); await m.bldData();
     return () => m.SB.cases.map(c => caseEntry('bld', c.id, m.fullName(c), `Blindfolded, ${m.setName(c.set)}`, async () => {

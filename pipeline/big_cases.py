@@ -52,8 +52,8 @@ def _solved_top(s: str, n: int) -> bool:
     return _yellow_top(s, n) and nxn.is_solved(s)
 
 
-GOAL = {"centres": nxn.centres_done, "edges": nxn.reduced, "oll": _yellow_top, "pll": _solved_top}
-BEFORE = {"centres": [f"{a} {b}".strip() for b in ("", "F", "F2", "F'") for a in TOP], "edges": ["", "y2"], "oll": list(TOP), "pll": list(TOP)}
+GOAL = {"centres": nxn.centres_done, "edges": nxn.reduced, "oll": _yellow_top, "ollp": _yellow_top, "pll": _solved_top}
+BEFORE = {"centres": [f"{a} {b}".strip() for b in ("", "F", "F2", "F'") for a in TOP], "edges": ["", "y2"], "oll": list(TOP), "ollp": list(TOP), "pll": list(TOP)}
 AFTER = {"pll": TOP}
 
 
@@ -500,7 +500,8 @@ def drill(event: str, cid: str, rng) -> dict:
 
 
 if __name__ == "__main__":
-    data = build()
+    from . import parity_join
+    data = parity_join.add(build())
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for e in EVENTS:
         print(e, len(data[e]), "cases,", sum(len(c["algs"]) for c in data[e]), "algs", file=sys.stderr)
