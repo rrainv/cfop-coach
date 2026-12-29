@@ -2,16 +2,23 @@
 
 The choice is saved as a place in the list: the listed algs, then your own. data/old_algs.json holds the lists as they were
 (pipeline/old_lists.py). This moves every saved place to where the same alg is now, once for each database and once for each
-older backup that is restored. An alg that is no longer listed in any spelling is kept as one of your own."""
+older backup that is restored. An alg that is no longer listed in any spelling is kept as one of your own.
+
+What was added later (1LLL, the one-handed choices) is a step with a marker of its own, so a place is never moved twice. The
+markers are settings rows, so a backup carries them. A new database gets them all at once (mark_done)."""
 from __future__ import annotations
 
 import json
+import logging
 from functools import lru_cache
 
 from pipeline import normal, oh_cases, sets
 from pipeline.paths import bundle_root
 
 VERSION = 2                                      # the settings row "alg_lists": 2 once the places are moved
+LLL = "sets:1lll-"
+# (settings row, its value): the 3x3 but 1LLL with the F2L choices, then 1LLL, then the one-handed choices
+MARKERS = (("alg_lists", VERSION), ("alg_lists_1lll", 1), ("alg_lists_oh", 1))
 
 
 @lru_cache(None)
@@ -57,41 +64,73 @@ def move_rows(con, cases: dict, keys=None) -> None:
     """Every saved place in the cases whose list changed, or only in ``keys``. The caller holds the lock."""
     for key, old in old_lists().items():
         stage, cid = key.split(":", 1)
-        new = None if stage == "f2l" or keys is not None and key not in keys else _listed(key, cases)
-        row = new is not None and con.execute("SELECT active_alg,custom_algs FROM case_state WHERE stage=? AND case_id=?", (stage, cid)).fetchone()
-        if not row:
+        if stage == "f2l" or keys is not None and key not in keys:
             continue
-        own = json.loads(row["custom_algs"])
-        active, kept = moved(old, new, row["active_alg"], own)
-        if (active, kept) != (row["active_alg"], own):
-            con.execute("UPDATE case_state SET active_alg=?, custom_algs=? WHERE stage=? AND case_id=?", (active, json.dumps(kept), stage, cid))
+        try:                                         # a row that cannot be read stays as it is
+            new = _listed(key, cases)
+            row = new is not None and con.execute("SELECT active_alg,custom_algs FROM case_state WHERE stage=? AND case_id=?", (stage, cid)).fetchone()
+            if not row:
+                continue
+            own = json.loads(row["custom_algs"])
+            active, kept = moved(old, new, row["active_alg"], own)
+            if (active, kept) != (row["active_alg"], own):
+                con.execute("UPDATE case_state SET active_alg=?, custom_algs=? WHERE stage=? AND case_id=?", (active, json.dumps(kept), stage, cid))
+        except Exception:
+            logging.warning("the chosen alg of %s could not be moved", key, exc_info=True)
 
 
-def _move_prefs(con, cases: dict) -> None:
-    """An F2L choice is saved by its text, for each slot: the same moves in the spelling that is listed now."""
+def _move_prefs(con, cases: dict, prefix: str) -> None:
+    """A choice saved by its text, "f2lAlg:<case>:<slot>" or "ohAlg:<case>:<hand>": the same moves in the spelling listed now."""
     row = con.execute("SELECT value FROM settings WHERE key='prefs'").fetchone()
-    prefs = json.loads(row["value"]) if row else {}
+    try:
+        prefs = json.loads(row["value"]) if row else {}
+        names = [n for n in prefs if n.startswith(prefix)]
+    except Exception:
+        logging.warning("the preferences could not be read", exc_info=True)
+        return
     changed = False
-    for name, alg in list(prefs.items()):
-        if not name.startswith("f2lAlg:"):
-            continue
-        key = f"f2l:{name.split(':')[1]}"
-        new = key in old_lists() and _listed(key, cases)
-        if not new or any(a == alg for a, _ in new) or not any(a == alg for a, _ in old_lists()[key]):
-            continue
-        got = _find(new, alg, "")
-        if got is not None:
-            prefs[name], changed = new[got][0], True
+    for name in names:
+        try:
+            alg, (_, cid, last) = prefs[name], name.split(":")
+            key, hand = (f"oh:{cid}", last) if prefix == "ohAlg:" else (f"f2l:{cid}", "")
+            new = key in old_lists() and _listed(key, cases)
+            if not new or (alg, hand) in new or [alg, hand] not in old_lists()[key]:
+                continue
+            got = _find(new, alg, hand)
+            if got is not None:
+                prefs[name], changed = new[got][0], True
+        except Exception:
+            logging.warning("the choice %s could not be moved", name, exc_info=True)
     if changed:
         con.execute("UPDATE settings SET value=? WHERE key='prefs'", (json.dumps(prefs),))
 
 
+def _done(con, name: str, version: int) -> bool:
+    row = con.execute("SELECT value FROM settings WHERE key=?", (name,)).fetchone()
+    try:
+        return row is not None and json.loads(row["value"]) >= version
+    except (TypeError, ValueError):
+        return True                              # a marker nobody can read: moving twice would be worse
+
+
+def _mark(con, name: str, version: int) -> None:
+    con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (name, json.dumps(version)))
+
+
+def mark_done(con) -> None:
+    """For a new database: it has no choice from before. The caller holds the transaction."""
+    for name, version in MARKERS:
+        _mark(con, name, version)
+
+
 def run(con, cases: dict) -> None:
-    """Once: ``cases`` is app.main's {"stage:id": case}."""
-    row = con.execute("SELECT value FROM settings WHERE key='alg_lists'").fetchone()
-    if row and json.loads(row["value"]) >= VERSION:
-        return
-    with con:
-        move_rows(con, cases)
-        _move_prefs(con, cases)
-        con.execute("INSERT INTO settings(key,value) VALUES('alg_lists',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(VERSION),))
+    """Each step once: ``cases`` is app.main's {"stage:id": case}."""
+    lll = {k for k in old_lists() if k.startswith(LLL)}
+    steps = (lambda: (move_rows(con, cases, set(old_lists()) - lll), _move_prefs(con, cases, "f2lAlg:")),
+             lambda: move_rows(con, cases, lll),
+             lambda: _move_prefs(con, cases, "ohAlg:"))
+    for (name, version), step in zip(MARKERS, steps):
+        if not _done(con, name, version):
+            with con:
+                step()
+                _mark(con, name, version)

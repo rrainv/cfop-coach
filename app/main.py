@@ -5,6 +5,7 @@ import csv
 import html
 import io
 import json
+import logging
 from collections import Counter
 import math
 import os
@@ -638,6 +639,8 @@ def _readable(table: str, row: dict) -> bool:
                 return False
         except (TypeError, ValueError):
             return False
+    if table == "case_state" and "active_alg" in row and not (type(row["active_alg"]) is int and row["active_alg"] >= 0):
+        return False                             # a place in a list of algs
     if table == "solves":
         # the rules of solves_api, but a time below zero passes: early versions could save one from a text import
         if "time_ms" in row and not (type(row["time_ms"]) in (int, float) and abs(row["time_ms"]) < 1e15):
@@ -679,11 +682,14 @@ def _restore(body: dict, tables: list, keeper) -> dict:
                 counts[t] = len(body[t])
             keeper._carry(auto_update, con)
             keeper.renew_mark(con)
+            keep_the_plan_you_had()                  # the backup may come from before the plan changed
+            _move_to_classic_corner_buffer()
+            alg_moves.run(con, CASES)                # and from before an alg in two spellings was listed once
     except (sqlite3.Error, OverflowError):
         raise HTTPException(422, "this backup has rows the database cannot hold; nothing was changed")
-    keep_the_plan_you_had()                          # the backup may come from before the plan changed
-    _move_to_classic_corner_buffer()
-    alg_moves.run(con, CASES)                        # and from before an alg in two spellings was listed once
+    except Exception:
+        logging.warning("a backup could not be restored", exc_info=True)
+        raise HTTPException(422, "this backup cannot be restored; nothing was changed")
     queue.configure(_settings())
     return counts
 
@@ -997,6 +1003,9 @@ def import_cstimer(body: dict = Body(...)):
             old = [_sig(r) for r in con.execute("SELECT scramble,time_ms,penalty FROM solves WHERE event=? AND session=? ORDER BY id", (event, name))]
             n = min(len(new), len(old))
             known[event, name] = n if new[:n] == old[:n] else 0
+            # or the whole file is how the session ends (a list added after another, sent again). One equal time proves nothing.
+            if len(new) > 1 and old[-len(new):] == new:
+                known[event, name] = len(new)
         place = Counter()
         for g in groups:
             event, name = g["event"], g["name"]
@@ -1441,7 +1450,9 @@ def apply_program(body: dict = Body(...)):
 
 def _switch_plan(program: list | None, order: list | None = None) -> None:
     """Puts a plan in place and remembers the one it replaces, with the order you gave it."""
-    _put_setting("previous_plan", {"program": _setting("study_program"), "order": _setting(_order_key())})
+    old = {"program": _setting("study_program"), "order": _setting(_order_key())}
+    if old != json.loads(json.dumps({"program": program, "order": order})):      # the same plan again replaces nothing
+        _put_setting("previous_plan", old)
     for key, value in (("study_program", program), ("program_plan", order if program is not None else None),
                        ("study_plan", order if program is None else None)):
         if value is None:
@@ -2933,5 +2944,6 @@ app.include_router(bigbld_router)
 app.include_router(fto_api.router)
 app.include_router(type_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
-profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had()))
+profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had(),
+                                    alg_moves.run(con, CASES)))
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")

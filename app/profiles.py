@@ -26,6 +26,7 @@ from pathlib import Path
 from fastapi import APIRouter, Body, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 
+from . import alg_moves
 from .db import connect
 
 MAIN = "main"
@@ -220,6 +221,7 @@ class Profiles:
                     if theme:
                         new.execute("INSERT INTO settings(key,value) VALUES('prefs',?)", (json.dumps({"theme": theme}),))
                     self._carry(self._auto_update(self.con), new)
+                    alg_moves.mark_done(new)          # nothing in it was chosen from an older list
             finally:
                 new.close()
             (self.folder / f"{pid}.name").write_text(name, "utf-8")
