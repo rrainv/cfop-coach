@@ -19,7 +19,7 @@
 - A graph of recognition and execution time per case. The times are stored already.
 
 **Before a wide release**
-- A new name, and permission from the people whose algs are used.
+- A trademark check of the name, and permission from the people whose algs are used.
 
 ## Done
 - **3x3:** case library, study plans, reviews, drills, lookalikes and quizzes, F2L finder and lessons, look-ahead drills, a beginner route.
