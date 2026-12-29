@@ -19,7 +19,7 @@ n = lambda s: [k for k in CASES if k["set"] == s]
 
 def test_every_lesson_does_what_it_says():
     lessons = node(STUB + "const g = await import(web + '/sq-text.js'); console.log(JSON.stringify(g.LESSONS))", None)
-    assert len({x["id"] for x in lessons}) == len(lessons) == 15
+    assert len({x["id"] for x in lessons}) == len(lessons) == 17
     for x in lessons:
         assert x["text"] and x["about"].endswith(".") and all(i in sc.by_id() for i in x.get("list", []))
         for k in x.get("cases", []):
@@ -28,6 +28,8 @@ def test_every_lesson_does_what_it_says():
             if k["ends"] == "solved":
                 assert after == sq1.SOLVED, k["t"]
                 assert x["id"] != "middle" or (before[:2] == sq1.SOLVED[:2] and before[2] == 1 and k["alg"].count("/") == 3)
+            elif "-" in k["ends"]:                                       # the case that is left
+                assert sc.which(after) == k["ends"], k["t"]
             else:
                 assert sc.done(k["ends"], after) and not sc.done(k["ends"], before), k["t"]
 
@@ -180,3 +182,137 @@ def test_the_corner_places_lesson_ends_in_two_algs():
             continue
         for t in ways(s, (1, 3)):
             assert done(t) or sc.which(t) == "cp-2" and all(done(u) for u in ways(t, (2,))), x["id"]
+
+
+def lesson(i):
+    return node(STUB + f"const g = await import(web + '/sq-text.js'); console.log(JSON.stringify(g.LESSONS.find(l => l.id === '{i}')))", None)
+
+
+def square_case(kind, s):
+    """The positions that each case can be held in: its setup turned by quarter turns, the layers square."""
+    base = sq1.play(next(k for k in n(kind) if k["id"] == s)["setup"])
+    base = sc.turn(base, *sc._square(base))
+    return [sc.turn(base, x, y) for x, y in product((0, 3, 6, 9), repeat=2)]
+
+
+def wrong(s, at):
+    """For each layer the places (0 front, 1 right, 2 back, 3 left) of the pieces that belong in the other one. `at` 1: corners, 0: edges."""
+    return tuple(frozenset(i for i in range(4) if s[layer][3 * i + at] // 12 != layer) for layer in (0, 1))
+
+
+def after(alg, s):
+    out = sq1.play(alg, s)
+    assert sq1.square(out[0]) and sq1.square(out[1]), alg
+    return out
+
+
+def kind(w):
+    return ("across" if w in ({0, 2}, {1, 3}) else "near") if len(w) == 2 else len(w)
+
+
+def test_the_corner_lines_do_every_case():
+    """Every way of holding every corner case that a line of the lesson describes gives what the line says."""
+    lines = [x for x in lesson("corners")["text"] if isinstance(x, list)][0]
+    assert len(lines) == 6
+    one, two = "0,-1 / -3,0 / 0,1", "0,-1 / 0,1"
+    right = lambda w: w == {0, 1}                                        # front right and back right
+    states = [s for k in n("co") for s in square_case("co", k["id"])]
+    used = set()
+
+    def step(s):
+        t, b = wrong(s, 1)
+        sizes, kinds = len(t), (kind(t), kind(b))
+        assert len(t) == len(b)
+        if right(t) and right(b):
+            return 0, two
+        if sizes == 3 and {0, 1} <= t and {0, 1} <= b:
+            return 1, two
+        if sizes == 4:
+            return 2, two
+        if sorted(map(str, kinds)) == ["across", "near"] and right(t if kinds[0] == "near" else b):
+            return 3, two
+        if kinds == ("across", "across") and 0 in t and 1 in b:
+            return 4, two
+        if sizes == 1 and t == {3} and b == {0}:
+            return 5, one
+        return None
+
+    left = {0: (0,), 1: (1,), 2: ((2, "near"),), 3: (1,), 4: ((2, "near"),), 5: (0,)}
+    for s in states:
+        got = step(s)
+        if got is None:
+            continue
+        line, alg = got
+        used.add(line)
+        t, b = wrong(after(alg, s), 1)
+        want = left[line][0]
+        if isinstance(want, tuple):
+            assert (len(t), len(b), kind(t), kind(b)) == (2, 2, "near", "near"), line
+        else:
+            assert len(t) == len(b) == want, line
+    assert used == set(range(6))
+    for k in n("co"):                                                    # each case can be held as some line says
+        assert any(step(s) for s in square_case("co", k["id"])), k["id"]
+
+
+def test_the_edge_table_does_every_case():
+    table = next(x for x in lesson("edges")["text"] if isinstance(x, dict))["table"]
+    algs = {"A": "1,0 / -1,-1 / 0,1", "B": "0,-1 / 0,-3 / 1,1 / 0,3 / -1,0"}
+    assert [sc.by_id()[i]["algs"][0]["alg"] for i in ("eo-1", "eo-2")] == [algs["A"], algs["B"]]
+    names = {"front": 0, "right": 1, "back": 2, "left": 3}
+    places = lambda words: None if words == "anywhere" else frozenset(v for w, v in names.items() if w in words)
+    left = {"nothing": (0, 0), "two neighbours on both": ("near", "near"), "two across on both": ("across", "across"),
+            "across on top, neighbours below": ("across", "near"), "neighbours on top, across below": ("near", "across")}
+    what = {"Two across on both": ("across", "across"), "Two neighbours on both": ("near", "near"), "Neighbours on top, across below": ("near", "across"),
+            "Across on top, neighbours below": ("across", "near"), "All four": (4, 4), "One": (1, 1), "Three": (3, 3)}
+    seen = set()
+    for name, top, bottom, alg, rest in table[1:]:
+        held = [s for k in n("eo") for s in square_case("eo", k["id"]) if tuple(map(kind, wrong(s, 0))) == what[name]
+                and all(p is None or w == p for w, p in zip(wrong(s, 0), (places(top), places(bottom))))]
+        assert held, name
+        for s in held:
+            t, b = wrong(after(algs[alg], s), 0)
+            assert (kind(t), kind(b)) == left[rest], name
+        seen.add(what[name])
+    assert seen == {tuple(map(kind, wrong(square_case("eo", k["id"])[0], 0))) for k in n("eo")}
+
+
+def test_the_shape_table_names_every_layer():
+    table = next(x for x in lesson("count-edges")["text"] if isinstance(x, dict))["table"]
+    rows = {(int(c), "" if g == "none" else g.replace(" ", "")): name for c, g, name in table[1:]}
+
+    def gaps(word):
+        w = word[word.index("c"):] + word[:word.index("c")]
+        g = [len(x) for x in w.split("c")[1:]]
+        ways = [g[i:] + g[:i] for i in range(len(g))]
+        return ["".join(map(str, x)) for x in ways + [x[::-1] for x in ways]]
+
+    for k in n("cs"):
+        s = sq1.play(k["setup"])
+        for name, layer in ((k["top"], s[0]), (k["bottom"], s[1])):
+            word = sq1.shape(layer)
+            corners = word.count("c")
+            assert word.count("e") == 12 - 2 * corners
+            found = {rows[corners, g] for g in gaps(word) if (corners, g) in rows} if corners < 6 else {rows[6, ""]}
+            if corners in (2, 3):
+                plain = name.removeprefix("Left ").removeprefix("Right ")
+                assert not found and (plain in ("8", "6") or sorted(plain.split("-")) == sorted(x for x in gaps(word)[0] if x != "0")), name
+            else:
+                assert len(found) == 1, (name, found)
+                got = found.pop()
+                assert name == got or got.endswith("left or right") and name.split()[1] == got.split(",")[0].lower(), (name, got)
+
+
+def test_no_finger_tricks():
+    assert not any(w in (WEB / "sq-text.js").read_text("utf-8").lower() for w in ("index finger", "wrist"))
+
+
+def test_the_whole_solve_goes_from_the_scramble_to_solved():
+    x = lesson("whole")
+    scramble = x["text"][1]
+    done = sq1.play(scramble)
+    assert not sq1.square(done[0]) and x["cases"][-1]["ends"] == "solved"
+    for k in x["cases"]:
+        assert sq1.play(k["setup"]) == done, k["t"]                     # each picture starts where the one before ended
+        done = sq1.play(k["alg"], done)
+    assert done == sq1.SOLVED
