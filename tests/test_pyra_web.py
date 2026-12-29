@@ -104,3 +104,39 @@ def test_what_the_lesson_on_the_extra_sets_claims():
     for c in flip:                                                           # the front bottom edge is not solved: no V
         assert c["net"]["F"][6] != c["net"]["F"][7] or c["net"]["D"][1] != "Y" or ("U", "LR") not in pyra.done(c["net"], "v")
     assert all(c["net"]["R"][6] == "Y" for c in flip)
+
+
+def test_the_names_of_the_last_three_edges_are_read_as_the_lesson_says():
+    """The list of the lesson against the simulator: which side of the top corner each bar is on, and the two without a bar."""
+    seen = {}
+    for c in (c for c in pc.load()["cases"] if c["set"] == "l3e"):
+        n = pyra.net(c["setup"])
+        bars = sorted((f, "left" if n[f][1] == n[f][2] else "right") for f in "FLR" if n[f][2] in (n[f][1], n[f][3]))
+        seen[c["id"]] = [side for _, side in bars]
+        if c["id"] in ("l3e-sune", "l3e-anti-sune"):
+            front, right = n["F"][2], n["R"][2]
+            third = ({front, right, n["L"][2]} - {front, right}).pop()
+            assert n["F"][1] == n["F"][3] == (right if c["id"] == "l3e-sune" else third), c["id"]
+    assert seen == {"l3e-lefty-bars": ["left", "left"], "l3e-righty-bars": ["right", "right"], "l3e-2-flip": ["left", "right"],
+                    "l3e-sune": [], "l3e-anti-sune": []}
+
+
+def test_the_four_looks_are_in_their_pictures():
+    """Each picture of the lesson shows the thing its look is about."""
+    lessons = node("const g = await import(web + '/pyra-text.js'); console.log(JSON.stringify(g.LESSONS))", None)
+    look = [pyra.net(c["setup"]) for c in next(x for x in lessons if x["id"] == "yellow")["cases"]]
+    yellow, bar, down, block = look
+    assert yellow["F"][3] == "Y"
+    assert bar["F"][1] == bar["F"][2] and down["F"][6] == down["F"][2]
+    assert block["F"][3] == block["F"][2] and block["R"][1] == block["R"][2]
+
+
+def test_first_solve_lessons_say_what_went_wrong_and_link_real_pages():
+    """Every lesson of the first solve has `slips` and `doit`, no lesson keeps a second kind of link, every page exists."""
+    from pipeline import pyra_tasks as pt
+    lessons = node("const g = await import(web + '/pyra-text.js'); console.log(JSON.stringify(g.LESSONS))", None)
+    pages = {"solver", "plan", *(f"library:{c['set']}" for c in pc.load()["cases"]), *(f"practice:{m}" for m in ("alg", "name", *pt.KINDS))}
+    for x in lessons:
+        assert "link" not in x and all(d[0] in pages for d in x.get("doit", [])), x["id"]
+        if x["level"] == "Your first solve":
+            assert x.get("slips") and x.get("doit"), x["id"]
