@@ -42,7 +42,7 @@ def test_the_file_is_what_the_finder_finds():
 
 
 def test_the_first_alg_is_the_easiest_and_a_shortest_one_is_kept():
-    for kind, b in (("corner", "C"), ("edge", "U")):                  # buffers without 3-style algs
+    for kind, b in (("corner", "B"), ("edge", "U")):                  # buffers without 3-style algs
         for r in lib.cycles(kind, b):
             efforts = [lib.effort(a["alg"]) for a in r["algs"]]
             assert efforts[0] == min(efforts)
@@ -90,13 +90,12 @@ def test_the_swapping_turn_of_a_commutator():
             assert q["right"] and set(q["right"]) & set(q["options"])
 
 
-# ---- the 3-style algs of the UR and LUB buffers
-@pytest.mark.parametrize("kind", ["corner", "edge"])
-def test_the_3_style_algs_join_the_stored_ones(kind):
-    buffer = ts.BUFFERS[kind]
+# ---- the 3-style algs of the UR, UF, LUB and UFR buffers
+@pytest.mark.parametrize("kind,buffer", [("corner", "E"), ("corner", "C"), ("edge", "B"), ("edge", "C")])
+def test_the_3_style_algs_join_the_stored_ones(kind, buffer):
     rows = lib.cycles(kind, buffer)
     for r in rows:
-        stored, case = lib.case(r["id"]), ts.load()[kind][r["first"] + r["second"]]
+        stored, case = lib.case(r["id"]), ts.of(kind, buffer)[0][r["first"] + r["second"]]
         listed = [" ".join(ts.cancel(a["alg"].split())) for a in r["algs"]]
         old = [" ".join(ts.cancel(a["alg"].split())) for a in stored["algs"]]
         assert set(listed) == set(old) | {a["m"] for a in case["algs"]}
@@ -115,11 +114,11 @@ def test_the_3_style_algs_join_the_stored_ones(kind):
                 assert {a["ins"], a["int"]} == {a["a"], a["b"]}
     # where each case is learned: every one once, in the order of the file
     learn = sorted((r["algs"][0]["learn"][:2], r["first"] + r["second"]) for r in rows)
-    assert [c for _, c in learn] == [c for lesson in ts.load()["lessons"][kind] for c in lesson["cases"]]
+    assert [c for _, c in learn] == [c for lesson in ts.of(kind, buffer)[1] for c in lesson["cases"]]
 
 
 def test_another_buffer_gets_no_3_style_algs():
-    for kind, b in (("corner", "C"), ("edge", "U")):
+    for kind, b in (("corner", "B"), ("edge", "U")):
         for r in lib.cycles(kind, b):
             assert not any({"key", "k", "learn"} & set(a) for a in r["algs"])
             assert lib.case(r["id"])["also"] == []

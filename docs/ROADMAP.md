@@ -5,9 +5,9 @@
 The goal is the most complete collection there is, also with sets of thousands of algs. Every alg is still checked by the simulator, and
 the big sources are asked for permission before a wide release.
 
-- 3x3: 1LLL, an EOLine trainer.
+- 3x3: a course for advanced F2L, and one-handed orders for COLL and ZBLL.
 - The niche sets and other methods of the newer events, such as edges and corners up in one alg on the Megaminx.
-- Blindfolded: 3-style with several buffers.
+- Blindfolded: 3-style for the remaining buffers, and floating between buffers.
 - FTO: deeper sets for the whole top at once, and step times.
 - Pyraminx: the rest of ML4E (the flipped V edge is in).
 - Pages on plateaus, practice habits and competitions.
@@ -27,11 +27,11 @@ the big sources are asked for permission before a wide release.
 - **Multi-blind:** attempts, lessons, plan and practice.
 - **Reviews** over all events, a recognition trainer, search over everything, and competition rounds.
 - **Cross:** shortest cross, cross plus one pair (XCross), a trainer by number of moves.
-- **Blindfolded:** memo trainer with your own buffers and letters, move lists, commutator finder and library, letter pairs, a full 3-style course, 24 lessons.
+- **Blindfolded:** memo trainer with your own buffers and letters, move lists, commutator finder and library, letter pairs, a full 3-style course for the buffers UR, UF, LUB and UFR, algs against the clock, 24 lessons.
 - **4x4 and 5x5 blindfolded:** library, study plan, lessons, finder and practice.
-- **4x4 to 7x7:** library, study plan, lessons, practice and a case finder. Most depth on the 4x4, then the 5x5.
+- **4x4 to 7x7:** library, study plan, lessons, practice and a case finder. Most depth on the 4x4, then the 5x5. On the 4x4 also the best side for the parity alg.
 - **One-handed:** library with algs for either hand, study plan, lessons, practice, case finder and times.
-- **Fewest moves, 2x2, Pyraminx, Skewb, Megaminx, Square-1 and FTO:** library, study plan, lessons, practice and a solver or finder.
+- **Fewest moves, 2x2, Pyraminx, Skewb, Megaminx, Square-1 and FTO:** library, study plan, lessons, practice and a solver or finder. The Megaminx has a star trainer, and fewest moves looks back at every step of an attempt.
 - **Timer:** inspection, sessions, a list of all solves with export, trend graph, histogram, PB history, csTimer import, times typed by hand, step times, scramble picture, metronome.
 - **Scrambles:** random-state for 3x3, and scrambles for a chosen case.
 - **App:** Windows desktop app that updates itself, backup export and import, levels for every event.

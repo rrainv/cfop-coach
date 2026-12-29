@@ -1,6 +1,6 @@
-"""Full 3-style for the buffers of the blindfolded trainer: edges from UR (Speffz B), corners from LUB (Speffz E).
+"""Full 3-style for the buffers most people use: edges from UR (Speffz B) and UF (C), corners from LUB (E) and UFR (C).
 
-``bld_library`` has short commutators for every buffer. This file goes further for these two buffers: edge commutators
+``bld_library`` has short commutators for every buffer. This file goes further for these buffers: edge commutators
 may use wide turns, the choice is made by how well an alg turns, and every alg says what kind it is and which part is the
 insert and which the interchange, so the app can explain why it works. Nothing is typed in: every alg comes from a search
 on the simulator and is replayed on it before it is written to data/three_style.json.
@@ -11,13 +11,13 @@ A case is ``first + second`` in Speffz sticker letters: the piece in the buffer 
 ``second``, and that one back to the buffer. The case with the two letters swapped is its inverse: same setup, same two
 parts, in the other order, so the two are always listed as inverses of each other.
 
-The file: {"buffers", "edge": {case: row}, "corner": {case: row}, "lessons": {"edge": [...], "corner": [...]}} where a
-row is {"inv": case, "algs": [alg]} and an alg is
+The file: {"buffers", "edge": {case: row}, "corner": {case: row}, "lessons": {"edge": [...], "corner": [...]}} for UR and LUB, the
+buffers the app begins with, and {"more": {"edge": {buffer: {"cases", "lessons"}}, "corner": ...}} for the others. A row is {"inv": case, "algs": [alg]} and an alg is
   m    the moves            n    notation, [setup: [A, B]]     l  number of moves
   k    "pure", "shift" (the setup cancels into the commutator: a cyclic shift), "setup1", "setup2" or "setup3"
   ins  the insert           int  the interchange
   link two of the three letters (buffer and targets): after the setup, one turn of the interchange takes the first of
-       these stickers to the place of the second. Missing in a few of the other algs, where no single turn does that."""
+       these stickers to the place of the second."""
 from __future__ import annotations
 
 import json
@@ -30,6 +30,7 @@ from .paths import bundle_root
 
 FILE = bundle_root() / "data" / "three_style.json"
 BUFFERS = {"edge": "B", "corner": "E"}                       # UR (U sticker) and LUB (L sticker)
+MORE = {"edge": "C", "corner": "C"}                         # UF (U sticker) and UFR (U sticker)
 KEEP = 4                                                     # algs kept for each case
 POOL = 12                                                    # commutators remembered for each cycle
 MAX_SETUP = 3
@@ -137,7 +138,15 @@ def _index(kind: str) -> dict[bytes, list[tuple]]:
                 entry = (effort(alg), len(alg), " ".join(first), " ".join(second))
                 for i in moved:
                     found.setdefault(bytes((i, state[i], state[state[i]])), []).append(entry)
-    return {key: [(a.split(), b.split()) for _, _, a, b in sorted(set(entries))[:POOL]] for key, entries in found.items()}
+    def pool(entries: list[tuple]) -> list[tuple]:
+        """The easiest ones to turn. One alg can be split in many ways, so the plainest split of the first alg is always in."""
+        ranked = sorted(set(entries))
+        parts = [(a.split(), b.split()) for _, _, a, b in ranked[:POOL]]
+        alg = lambda a, b: cancel([*a, *b, *invert(a), *invert(b)])
+        same = [p for p in ((a.split(), b.split()) for e, n, a, b in ranked if (e, n) == ranked[0][:2]) if alg(*p) == alg(*parts[0])]
+        plain = min(same, key=lambda p: len(p[0]) + len(p[1]))
+        return parts if plain in parts else [*parts, plain]
+    return {key: pool(entries) for key, entries in found.items()}
 
 
 @lru_cache(maxsize=None)
@@ -163,9 +172,29 @@ def _kind(setup: list[str], a: list[str], b: list[str], alg: list[str]) -> str:
     return "shift" if len(alg) <= len(core) else f"setup{len(setup)}"
 
 
+def _parted(kind: str, letters: tuple, setup: list[str], a: list[str], b: list[str]) -> tuple[list[str], list[str], str]:
+    """(insert, interchange, link). The interchange is the single turn; with two single turns, the one that is not a slice."""
+    state = _run(setup)
+    where = {letter: state[_LOC_NUM[kind][letter]] for letter in letters}
+
+    def link(turn: list[str]) -> str:
+        if len(turn) != 1:
+            return ""
+        step = _step(turn[0])
+        return next((p + q for p in where for q in where if p != q and step[where[p]] == where[q]), "")
+
+    insert, change = min(((a, b), (b, a)), key=lambda t: (len(t[1]), not link(t[1]), t[1][0][0] not in "UD"))
+    return insert, change, link(change)
+
+
+def _links(kind: str, letters: tuple, setup: list[str], a: list[str], b: list[str]) -> bool:
+    return bool(_parted(kind, letters, setup, a, b)[2])
+
+
 def _search(kind: str, index: dict, buffer: str, first: str, second: str) -> list[tuple]:
     """Up to KEEP answers (setup, X, Y) for the case [setup: [X, Y]], best to turn first."""
-    start = bytes(_LOC_NUM[kind][x] for x in (buffer, first, second))
+    letters = (buffer, first, second)
+    start = bytes(_LOC_NUM[kind][x] for x in letters)
     found: dict[str, tuple] = {}
     enough = None
     for n in range(MAX_SETUP + 1):
@@ -178,7 +207,8 @@ def _search(kind: str, index: dict, buffer: str, first: str, second: str) -> lis
                 text = " ".join(alg)
                 # setup turns count a little extra: of two that turn alike, the plainer idea is easier to learn
                 rank = (effort(alg) + .3 * n, len(alg), n, text)
-                if text not in found or rank < found[text][0]:
+                # the same alg can be split in several ways; one that can be explained goes before one that can not
+                if text not in found or rank < found[text][0] or rank == found[text][0] and not _links(kind, letters, *found[text][1:]) and _links(kind, letters, setup, a, b):
                     found[text] = (rank, setup, a, b)
         if found and enough is None:
             enough = n + 1                  # one length more can still win through turns that cancel
@@ -194,51 +224,45 @@ def _search(kind: str, index: dict, buffer: str, first: str, second: str) -> lis
     return [r[1:] for r in best]
 
 
-def _row(kind: str, case: str, setup: list[str], a: list[str], b: list[str]) -> dict:
+def _row(kind: str, buffer: str, case: str, setup: list[str], a: list[str], b: list[str]) -> dict:
     """One alg as stored, after it has been replayed on the simulator."""
-    buffer = BUFFERS[kind]
     alg = cancel([*setup, *a, *b, *invert(a), *invert(b), *invert(setup)])
     s, x, y = (" ".join(p) for p in (setup, a, b))
     notation = f"[{s}: [{x}, {y}]]" if s else f"[{x}, {y}]"
     moves = " ".join(alg)
     if cancel(cm.expand(notation)) != alg or not cm.verify(kind, [buffer, case[0], case[1]], moves):
-        raise ValueError(f"{kind} {case}: {notation} does not do the case")
-    # the interchange is the single turn; with two single turns, the one that is not a slice
-    state = _run(setup)
-    where = {letter: state[_LOC_NUM[kind][letter]] for letter in (buffer, *case)}
-
-    def link(turn: list[str]) -> str:
-        if len(turn) != 1:
-            return ""
-        step = _step(turn[0])
-        return next((p + q for p in where for q in where if p != q and step[where[p]] == where[q]), "")
-
-    insert, change = min(((a, b), (b, a)), key=lambda t: (len(t[1]), not link(t[1]), t[1][0][0] not in "UD"))
+        raise ValueError(f"{kind} {buffer}{case}: {notation} does not do the case")
+    insert, change, link = _parted(kind, (buffer, *case), setup, a, b)
     row = {"m": moves, "n": notation, "l": len(alg), "k": _kind(setup, a, b, alg), "ins": " ".join(insert), "int": " ".join(change)}
-    if link(change):
-        row["link"] = link(change)
+    if link:
+        row["link"] = link
     return row
 
 
-def cases(kind: str) -> list[str]:
+def cases(kind: str, buffer: str = "") -> list[str]:
     """Every ordered pair of targets: two different pieces, neither of them the buffer's."""
     at = {x: loc[0] for x, loc in LOCS[kind].items()}
-    buf = at[BUFFERS[kind]]
+    buf = at[buffer or BUFFERS[kind]]
     letters = [x for x in sorted(at) if at[x] != buf]
     return [a + b for a in letters for b in letters if at[a] != at[b]]
 
 
-def build_kind(kind: str) -> dict:
-    index, out = _index(kind), {}
-    for case in cases(kind):
+def _table(kind: str, buffer: str, index: dict) -> dict:
+    out = {}
+    for case in cases(kind, buffer):
         if case[0] > case[1]:
             continue
         inverse = case[::-1]
-        answers = _search(kind, index, BUFFERS[kind], case[0], case[1])
-        out[case] = {"inv": inverse, "algs": [_row(kind, case, s, a, b) for s, a, b in answers]}
+        answers = _search(kind, index, buffer, case[0], case[1])
+        out[case] = {"inv": inverse, "algs": [_row(kind, buffer, case, s, a, b) for s, a, b in answers]}
         # [S: [A, B]] undone is [S: [B, A]]
-        out[inverse] = {"inv": case, "algs": [_row(kind, inverse, s, b, a) for s, a, b in answers]}
+        out[inverse] = {"inv": case, "algs": [_row(kind, buffer, inverse, s, b, a) for s, a, b in answers]}
     return dict(sorted(out.items()))
+
+
+def build_kind(kind: str) -> tuple[dict, dict]:
+    index = _index(kind)
+    return _table(kind, BUFFERS[kind], index), _table(kind, MORE[kind], index)
 
 
 def lessons(table: dict) -> list[dict]:
@@ -261,12 +285,21 @@ def load() -> dict:
     return json.loads(FILE.read_text("utf-8"))
 
 
+def of(kind: str, buffer: str) -> tuple[dict, list]:
+    """(cases, lessons) for this buffer; both are empty for one without 3-style algs."""
+    if buffer == BUFFERS[kind]:
+        return load()[kind], load()["lessons"][kind]
+    more = load()["more"][kind].get(buffer)
+    return (more["cases"], more["lessons"]) if more else ({}, [])
+
+
 def build() -> dict:
     from concurrent.futures import ProcessPoolExecutor
     kinds = ("edge", "corner")
     with ProcessPoolExecutor(2) as ex:
         tables = dict(zip(kinds, ex.map(build_kind, kinds)))
-    return {"buffers": BUFFERS, **tables, "lessons": {kind: lessons(tables[kind]) for kind in kinds}}
+    return {"buffers": BUFFERS, **{kind: tables[kind][0] for kind in kinds}, "lessons": {kind: lessons(tables[kind][0]) for kind in kinds},
+            "more": {kind: {MORE[kind]: {"cases": tables[kind][1], "lessons": lessons(tables[kind][1])}} for kind in kinds}}
 
 
 if __name__ == "__main__":

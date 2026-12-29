@@ -4,7 +4,7 @@ twisted corners. Built once by this file into data/bld_library.json, from search
 A case id is ``corner-EBD`` (buffer, first and second target as Speffz stickers), ``flip-AB`` or ``twist-AB`` (one letter
 of each piece; the first corner turns clockwise, the second the other way), or ``op-corner-B`` for a single letter.
 
-For the buffers of data/three_style.json (UR and LUB) the listing also holds its full 3-style algs, see ``_merged``.
+For the buffers of data/three_style.json (UR and UF, LUB and UFR) the listing also holds its full 3-style algs, see ``_merged``.
 Which alg somebody uses is saved as a number, the ``key`` of the alg: the stored ones keep their place (the first of
 them is ``STORED_FIRST`` once the list is sorted anew), your own follow them, the 3-style ones start at ``EXTRA``, and 0
 means none was chosen, which is the first of the list."""
@@ -73,17 +73,17 @@ def _cycle(kind: str, cycle: str, algs: list[dict] | None = None) -> dict:
 
 
 @lru_cache(maxsize=None)
-def _learning(kind: str) -> dict[str, list]:
+def _learning(kind: str, buffer: str) -> dict[str, list]:
     """{case: [lesson, place in it, title of the lesson]} in the learning order of the 3-style file."""
-    return {case: [n, i, lesson["title"]] for n, lesson in enumerate(ts.load()["lessons"][kind]) for i, case in enumerate(lesson["cases"])}
+    return {case: [n, i, lesson["title"]] for n, lesson in enumerate(ts.of(kind, buffer)[1]) for i, case in enumerate(lesson["cases"])}
 
 
 def _extras(kind: str, cycle: str) -> list[dict]:
     """The 3-style algs of this case, in the shape of the library's own. None for another buffer."""
-    if cycle[0] != ts.BUFFERS[kind]:
-        return []
-    out = []
-    for x in ts.load()[kind][cycle[1:]]["algs"]:
+    table, out = ts.of(kind, cycle[0])[0], []
+    if not table:
+        return out
+    for x in table[cycle[1:]]["algs"]:
         setup, a, b = _NOTATION.match(x["n"]).groups()
         out.append({"notation": x["n"], "setup": setup or "", "a": a, "b": b, "alg": x["m"], "length": x["l"],
                     **{k: x[k] for k in ("k", "ins", "int", "link") if k in x}})
@@ -111,7 +111,7 @@ def _merged(kind: str, cycle: str) -> dict:
         else:
             out.append({**x, "key": EXTRA + e})
     out.sort(key=_rank)
-    out[0]["learn"] = _learning(kind)[cycle[1:]]
+    out[0]["learn"] = _learning(kind, cycle[0])[cycle[1:]]
     return _cycle(kind, cycle, out)
 
 
