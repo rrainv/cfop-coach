@@ -130,6 +130,42 @@ fakeMenu();
 // the inspection trainers of the Pyraminx and the 2x2, every grade
 out.inspect = await (await import('./inspect_run.mjs')).run(app, (await import(web + 'store.js')).store);
 
+// A speed round: 2 slow, 5 fast, then from memory among other cases. It saves one round and never reviews.
+{
+  const until = async f => { for (let i = 0; i < 300 && !await f(); i++) await wait(25); };
+  const press = (k, repeat = false) => { const e = { key: k, repeat, target: {}, preventDefault() {}, stopPropagation() {} }; for (const f of document.ls.keydown.slice()) f(e); };
+  const $ = s => document.querySelector(s), { startSpeedRound } = await import(web + 'speed-round.js');
+  const sent = []; hooks.push((u, o) => { if (u === '/api/review' || u === '/api/rounds') sent.push([u, o?.body && JSON.parse(o.body)]); });
+  const [id, ...more] = S.data.stages.oll.slice(20, 24).map(c => String(c.id));
+  for (const x of more) S.user[`oll:${x}`] = { ...S.user[`oll:${x}`], status: 'comfortable' };
+  const n = () => /(\d+ of \d+)<\/div>/.exec(view.innerHTML)?.[1];
+  const round = async rate => {
+    startSpeedRound('oll', id, ['Back to Today', () => {}]);
+    const P = [n(), view.innerHTML.includes('class="chunk'), view.innerHTML.includes('id="clock"')];
+    press(' '); press(' ', true); press(' ');                                             // a held key does not count
+    for (let i = 0; i < 5; i++) { press(' '); press(' '); }
+    P.push(n(), view.innerHTML.includes('class="chunk'), view.innerHTML.includes('Your fast tries'));
+    let own = 0;
+    const steps = +n().split(' of ')[1];
+    for (let i = 7; i < steps; i++) {
+      press(' '); press(' '); press(' ');
+      const x = $('#reveal').innerHTML.includes(`<b>OLL ${id}</b>`);
+      press(x && !rate(own++) ? 'x' : ' ');
+    }
+    await until(() => view.innerHTML.includes('Round done'));
+    return P;
+  };
+  const first = await round(() => true), a = view.innerHTML, second = await round(i => i === 0), b = view.innerHTML;
+  out.speed = {
+    first, a: [a.includes('Turning time'), a.includes('4 of 4 worked'), a.includes('Last round')],
+    b: [b.includes('Turning time'), b.includes('1 of 4 worked'), b.includes('too high'), b.includes('Last round')],
+    sent: sent.map(([u, x]) => [u, x.kind, x.ids, x.tries, x.wrong, x.ms === null]),
+  };
+  const before = sent.length; startSpeedRound('f2l', S.data.stages.f2l[0].id); press(' '); press('Escape'); press(' ');
+  out.speed.left = [sent.length - before, view.innerHTML.includes('Speed round')];
+  hooks.length = 0;
+}
+
 // Data safety: failed saves, cancelled runs, saved files, a profile that did not open, a restore. Last: it leaves the page stale.
 {
   const D = out.safety = {};

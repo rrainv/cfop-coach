@@ -40,8 +40,10 @@ def test_only_cases_you_learned_here_count_as_learned():
     assert c.get("/api/progress").json()["week"]["learned"] == ["oll:44"]
 
 
-def test_a_case_that_graduates_in_review_counts():
-    for _ in range(12):
+def test_a_case_that_graduates_in_review_counts(monkeypatch):
+    real = main._now
+    for back in (12, 9, 0):
+        monkeypatch.setattr(main, "_now", lambda: real() - timedelta(days=back))
         s = c.post("/api/review", json={"stage": "pll", "case_id": "T", "rating": 4}).json()
     assert s["status"] == "comfortable" and c.get("/api/progress").json()["week"]["learned"] == ["pll:T"]
 

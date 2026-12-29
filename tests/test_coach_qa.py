@@ -43,6 +43,14 @@ def test_recognition_and_turning_are_told_apart():
     assert run("m.caseNotes(d[0], d[1])", [[few, moves]])[0] == []
 
 
+def test_a_speed_round_is_for_known_cases_and_not_right_after_one():
+    states = {f"pll:{n}": known([1000] * 6, [1500] * 6) for n in ("Aa", "Ab", "T", "Y")}
+    slow = lambda status: {**states, "pll:H": known([1000] * 6, [4000] * 6, status=status)}
+    moves = {k: 14 for k in slow("mastered")}
+    a, b, c = run("m.caseNotes(...d)", [[slow("mastered"), moves], [slow("learning"), moves], [slow("mastered"), moves, ["pll:H"]]])
+    assert a[0]["action"]["type"] == "speed" and b[0]["action"]["type"] == "open" and "speed round" not in b[0]["todo"] and c == []
+
+
 def test_a_long_alg_is_not_called_slow_for_its_length():
     states = {f"pll:{n}": known([1000] * 6, [1000] * 6) for n in ("Aa", "Ab", "T", "Y")}
     states["pll:F"] = known([1000] * 6, [2000] * 6)

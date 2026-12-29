@@ -11,9 +11,11 @@ import { switchTab } from './app.js';
 const secs = ms => `${(ms / 1000).toFixed(1)} s`;
 const middle = a => { const s = [...a].sort((x, y) => x - y), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
 const caseName = (stage, id) => { const c = caseOf(stage, id); return `${stage.toUpperCase()} ${id}${String(c.name) !== String(id) ? `, ${c.name}` : ''}`; };
-const WHY = { mixed: 'Cases you mix up', learning: 'With a case you are learning', rest: 'All the others' };
+const WHY = { mixed: 'Cases you mix up', back: 'Due again', learning: 'With a case you are learning', rest: 'All the others' };
 const also = p => p.also ? `<span class="muted">${esc(p.also[0].toUpperCase() + p.also.slice(1))}</span>` : '';   // what settles it from this side
 const record = s => s.tries ? `${s.wrong ? `${s.wrong} of your last ${s.tries} wrong` : `Last ${s.tries} all right`}${s.ms ? `, usually ${secs(s.ms)}` : ''}` : s.why === 'mixed' ? 'Mixed up in a quiz' : 'Not tried yet';
+const onDay = d => new Date(`${d}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+const returns = s => s.back && s.why !== 'back' ? `. Back on ${onDay(s.back)}` : '';
 
 export async function renderLookalikes(stage = S.lookStage || 'oll') {
   S.lookStage = stage;
@@ -21,8 +23,8 @@ export async function renderLookalikes(stage = S.lookStage || 'oll') {
   if (gen !== S.gen) return;
   const back = `<button id="lback">Back to ${stage.toUpperCase()}</button>`;
   $('#view').innerHTML = `<div class="page">${head(`${stage.toUpperCase()} lookalikes`, back)}
-    <p>Pick a set. You see each case from all four sides, in the top, front and right view, and say which one it is. This does not change when a case comes up for review.</p>
-    ${Object.entries(WHY).map(([why, title]) => { const mine = sets.filter(s => s.why === why); return mine.length ? `<h3>${title}</h3>${mine.map(s => `<div class="session-item"><b>${esc(s.name)}</b><span class="muted">${s.ids.map(esc).join(', ')}</span><span class="muted">${record(s)}</span><div class="grow"></div>
+    <p>Pick a set. You see each case from all four sides, in the top, front and right view, and say which one it is. This does not change when a case comes up for review. A set you once mixed up comes back on Today 1, 4 and 14 days after rounds that go well.</p>
+    ${Object.entries(WHY).map(([why, title]) => { const mine = sets.filter(s => s.why === why); return mine.length ? `<h3>${title}</h3>${mine.map(s => `<div class="session-item"><b>${esc(s.name)}</b><span class="muted">${s.ids.map(esc).join(', ')}</span><span class="muted">${record(s)}${returns(s)}</span><div class="grow"></div>
       <button class="ghost sm" data-cmp="${esc(s.id)}">Compare</button><button class="sm" data-go="${esc(s.id)}">Drill</button></div>`).join('')}` : ''; }).join('')}</div>`;
   $('#lback').onclick = () => switchTab(stage);
   $('#view').onclick = e => {
@@ -72,10 +74,13 @@ export function startLookalikes(stage, ids, name, back = ['Other sets', () => sw
     });
   };
   const finish = () => {
+    const gen = S.gen, right = log.filter(x => x.said === x.id);
+    post('/api/rounds', { kind: 'look', stage, ids, tries: log.length, wrong: log.length - right.length, ms: right.length ? middle(right.map(x => x.ms)) : null })
+      .then(r => { const h = $('#lback2'); if (h && gen === S.gen && r.back) h.textContent = `This set comes back on Today on ${onDay(r.back)}.`; }).catch(() => toast('That round could not be saved'));
     const rows = ids.map(id => { const mine = log.filter(x => x.id === id), good = mine.filter(x => x.said === id), said = [...new Set(mine.filter(x => x.said !== id).map(x => x.said))];
       return `<tr><td><button class="ghost sm" data-open="${esc(id)}">${esc(caseName(stage, id))}</button></td><td>${good.length} of ${mine.length}</td><td>${good.length ? secs(middle(good.map(x => x.ms))) : ''}</td><td>${said.map(esc).join(', ')}</td></tr>`; }).join('');
     $('#view').innerHTML = `<div class="page">${head('Round done')}<p class="muted">${esc(name)}. The time is your usual one when you were right.</p>
-      <table class="table"><tr><th>Case</th><th>Right</th><th>Time</th><th>Taken for</th></tr>${rows}</table>${mixedTip(stage, log)}${alignTip(stage, ids)}
+      <table class="table"><tr><th>Case</th><th>Right</th><th>Time</th><th>Taken for</th></tr>${rows}</table>${mixedTip(stage, log)}<p class="muted" id="lback2"></p>${alignTip(stage, ids)}
       <p class="row"><button class="primary" id="lagain">Another round <kbd>Space</kbd></button><button id="lquit">${esc(back[0])}</button></p></div>`;
     applyFocus($('#view'));
     const again = () => startLookalikes(stage, ids, name, back);
@@ -89,7 +94,7 @@ export function startLookalikes(stage, ids, name, back = ['Other sets', () => sw
 /** The pair to sort out before another round, with what settles it. */
 function mixedTip(stage, log) {
   const m = mostMixed(log);
-  if (!m) return log.every(x => x.said === x.id) ? '<p>All right this round. To check that it holds, do this set again on another day.</p>' : '';
+  if (!m) return log.every(x => x.said === x.id) ? '<p>All right this round.</p>' : '';
   const [a, b] = m.ids;
   return `<div class="panel"><p>You took ${esc(caseName(stage, a))} and ${esc(caseName(stage, b))} for each other ${m.times} times. Look for this first:</p><p class="cmprule">${tokenize(recognition(stage, caseOf(stage, a), activeAlg(stage, caseOf(stage, a))).check)}</p></div>`;
 }

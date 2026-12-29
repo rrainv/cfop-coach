@@ -258,10 +258,13 @@ def set_state(stage: str, case_id: str, body: dict = Body(...)):
         if not isinstance(body["status"], str) or body["status"] not in STATUSES:
             raise HTTPException(422, "bad status")
         sets.append("status=?"); vals.append(body["status"])
-        was = con.execute("SELECT status,due FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()
+        was = con.execute("SELECT status,due,telemetry FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()
         due = was["due"]
         if was["status"] in queue.SHAKY and body["status"] in queue.KNOWN:
             _learned(stage, case_id)
+        if body["status"] == "unseen" or was["status"] in queue.KNOWN | {"suspended"} and body["status"] in queue.SHAKY:       # you say it is not known: the days count anew
+            tel = json.loads(was["telemetry"])
+            sets.append("telemetry=?"); vals.append(json.dumps({**tel, "held": {"days": [], "last": (tel.get("held") or {}).get("last")}}))
         if body["status"] in queue.SHAKY:                               # practise it now
             sets.append("due=?"); vals.append(_now().isoformat())
         elif body["status"] == "unseen":                                # not learned: nothing to schedule
@@ -293,6 +296,19 @@ def _mixed_up(stage: str, a: str, b: str) -> None:
                 (stage, min(a, b), max(a, b), _now().isoformat()))
 
 
+def _held_before(stage: str, case_id: str) -> dict:
+    """The count for a case last reviewed by a version that did not keep one, from its reviews. An answer that only has a
+    recognition time was a name in the quiz, which says nothing about the alg."""
+    out = None
+    for r in con.execute("SELECT rating,ts,recog_ms IS NOT NULL AND total_ms IS NULL name FROM review_log WHERE stage=? AND case_id=? AND ts IS NOT NULL AND rating IS NOT NULL "
+                         "AND NOT (recog_ms IS NOT NULL AND total_ms IS NULL AND rating>1) ORDER BY id", (stage, case_id)):
+        if r["name"]:                                   # a wrong name ends the count, but is no try of the alg
+            out = {"days": [], "last": (out or {}).get("last")}
+        else:
+            out = queue.held(out, r["rating"], _day(r["ts"]).isoformat())
+    return out
+
+
 def _log_review(body: dict, rating) -> None:
     con.execute("INSERT INTO review_log(stage,case_id,rating,recog_ms,exec_ms,total_ms,auf_ok,ts,angle) VALUES(?,?,?,?,?,?,?,?,?)",
                 (body["stage"], str(body["case_id"]), int(rating), body.get("recog_ms"), body.get("exec_ms"),
@@ -322,7 +338,12 @@ def review(body: dict = Body(...)):
     # The quiz only asks for the name. That says nothing about the alg, so it never starts or finishes learning a case, and a
     # right name does not put off the next review of the alg. A case you know and no longer recognise does count as missed.
     quiz = bool(body.get("quiz"))
+    # a case set back to unseen has no schedule, and what happened before that no longer counts
+    before = row["telemetry"]["held"] if "held" in row["telemetry"] else _held_before(body["stage"], str(body["case_id"])) if row["fsrs"] else None
     if quiz and (row["status"] in ("unseen", "learning") or rating != Rating.Again):
+        if before and "held" not in row["telemetry"]:
+            row["telemetry"]["held"] = before               # before this answer is logged, which would look like a miss later
+            con.execute("UPDATE case_state SET telemetry=? WHERE stage=? AND case_id=?", (json.dumps(row["telemetry"]), body["stage"], str(body["case_id"])))
         if row["status"] not in ("unseen", "learning") and body.get("recog_ms") is not None:
             seen = {**row["telemetry"], "recog_ms": [*row["telemetry"].get("recog_ms", []), float(body["recog_ms"])][-50:]}
             con.execute("UPDATE case_state SET telemetry=? WHERE stage=? AND case_id=?", (json.dumps(seen), body["stage"], str(body["case_id"])))
@@ -330,12 +351,16 @@ def review(body: dict = Body(...)):
         con.commit()
         return _state_of(body["stage"], str(body["case_id"]))
     card = Card.from_dict(row["fsrs"]) if row["fsrs"] else Card()
-    card, _log = sched.review_card(card, rating)
+    card, _log = sched.review_card(card, rating, review_datetime=_now().astimezone(timezone.utc))
     tel = row["telemetry"]
     for k in ("recog_ms", "exec_ms", "total_ms"):
         if body.get(k) is not None:
             tel.setdefault(k, []).append(float(body[k]))
             tel[k] = tel[k][-50:]
+    if quiz:                                            # only a wrong name comes this far: it ends the count, but is no try of the alg
+        tel["held"] = {"days": [], "last": (before or {}).get("last")}
+    else:
+        tel["held"] = queue.held(before, int(rating), _now().astimezone().date().isoformat())
     lapses = row["lapses"] + (1 if rating == Rating.Again else 0)
     status = row["status"]
     if rating == Rating.Again and status in queue.KNOWN:
@@ -343,7 +368,7 @@ def review(body: dict = Body(...)):
     else:
         if status == "unseen":
             status = "learning"
-        if not quiz and status in queue.SHAKY and queue.graduates(int(rating), card.stability or 0, row["reps"] + 1):
+        if not quiz and status in queue.SHAKY and queue.graduates(int(rating), card.stability or 0, len(tel["held"]["days"])):
             status = "comfortable"
             _learned(body["stage"], str(body["case_id"]))
     con.execute("UPDATE case_state SET fsrs_json=?, due=?, reps=reps+1, lapses=?, telemetry=?, status=?, updated=? "
@@ -427,7 +452,7 @@ def session(new_n: int | None = None):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds")
 ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written these; later ones may be missing
 
 
@@ -724,10 +749,53 @@ def _case_names() -> dict[str, str]:
     return {**names, **{c["fingerprint"]: c["id"] for c in DATA["stages"]["pll"]}}
 
 
+def _looks() -> list[dict]:
+    return [{**dict(r), "day": _day(r["ts"]) if r["ts"] else None} for r in con.execute("SELECT stage,shown,said,ms,ts FROM looks ORDER BY id")]
+
+
+def _confusions() -> list[dict]:
+    return [{**dict(r), "day": _day(r["last_ts"]) if r["last_ts"] else None} for r in con.execute("SELECT * FROM confusion")]
+
+
+@app.get("/api/rounds")
+def rounds_of(kind: str = "speed"):
+    return _rounds(kind)
+
+
+def _rounds(kind: str) -> list[dict]:
+    """The finished rounds of one kind, oldest first, each with the day it was done on this computer's calendar."""
+    return [{**dict(r), "ids": r["ids"].split(" "), "day": _day(r["ts"])} for r in
+            con.execute("SELECT stage,ids,tries,wrong,ms,ts FROM rounds WHERE kind=? AND ts IS NOT NULL ORDER BY id", (kind,))]
+
+
 @app.get("/api/lookalikes")
 def lookalike_sets():
-    looks = [dict(r) for r in con.execute("SELECT stage,shown,said,ms FROM looks ORDER BY id")]
-    return lookalikes.ordered(looks, [dict(r) for r in con.execute("SELECT * FROM confusion")], _states())
+    return lookalikes.ordered(_looks(), _confusions(), _states(), _rounds("look"), _now().astimezone().date())
+
+
+@app.post("/api/rounds")
+@_atomic
+def finished_round(body: dict = Body(...)):
+    """A finished round of lookalikes or a speed round. It never touches the review schedule. Answers with the round of the
+    same cases before it and, for lookalikes, the day the set comes back."""
+    kind, stage, ids = body.get("kind"), body.get("stage"), body.get("ids")
+    if kind not in ("look", "speed") or not isinstance(stage, str) or not isinstance(ids, list) or not 1 <= len(ids) <= 12:
+        raise HTTPException(422, "need kind, stage and ids")
+    ids = [str(i) for i in ids]
+    for i in ids:
+        _key(stage, i)
+    tries, wrong = _whole(body.get("tries"), "tries"), _whole(body.get("wrong"), "wrong")
+    if not 0 <= wrong <= tries <= 1000 or not tries:
+        raise HTTPException(422, "wrong is a part of tries")
+    ms = None if body.get("ms") is None else _number(body["ms"], "ms")
+    ids = lookalikes.in_order(stage, ids)
+    last = con.execute("SELECT tries,wrong,ms,ts FROM rounds WHERE kind=? AND stage=? AND ids=? ORDER BY id DESC LIMIT 1", (kind, stage, " ".join(ids))).fetchone()
+    con.execute("INSERT INTO rounds(kind,stage,ids,tries,wrong,ms,ts) VALUES(?,?,?,?,?,?,?)", (kind, stage, " ".join(ids), tries, wrong, ms, _now().isoformat()))
+    out = {"last": dict(last) if last else None}
+    if kind == "look":
+        mine = next((s for s in lookalike_sets() if s["stage"] == stage and s["ids"] == ids), None)
+        out["back"] = mine and mine["back"]
+    return out
 
 
 @app.post("/api/lookalikes")
@@ -1164,10 +1232,10 @@ def suggestions():
     cfg, noes = _settings(), _noes()
     if not cfg["suggest"]:
         return {"on": False, "choices": [], "aside": [], "left": _left_off(), "rule": suggest.RULE}
-    states, confusions = _states(), [dict(r) for r in con.execute("SELECT * FROM confusion")]
-    looks = [dict(r) for r in con.execute("SELECT stage,shown,said,ms FROM looks ORDER BY id")]
+    states, confusions, looks = _states(), _confusions(), _looks()
     found = suggest.choices(queued=queue.daily_session(CASES, states, confusions, _now(), 0), states=states, cases=CASES,
-                            sets=lookalikes.ordered(looks, confusions, states), looks=looks, confusions=confusions,
+                            sets=lookalikes.ordered(looks, confusions, states, _rounds("look"), _now().astimezone().date()), looks=looks, confusions=confusions,
+                            speed=_rounds("speed"),
                             profile=coach.profile(_attempts(), states, CASES, _solve_times()), lessons=_lessons(),
                             at_once=cfg["new_per_day"], noes=noes, now=_now())
     if not _solve_times() and not _attempts() and con.execute("SELECT 1 FROM solves WHERE event!='3x3' LIMIT 1").fetchone():

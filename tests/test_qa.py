@@ -17,6 +17,7 @@ from pipeline.cube import Cube
 c = TestClient(main.app)
 ROOT = Path(__file__).resolve().parent.parent
 TURNS = ["", "U", "U2", "U'"]
+NOW = datetime.now(timezone.utc)
 
 
 @pytest.fixture(autouse=True)
@@ -117,10 +118,18 @@ def test_a_reviewed_case_leaves_today_until_it_is_due():
     assert state("oll:7")["status"] == "comfortable" or "oll:7" in today()
 
 
-def test_a_case_graduates_after_it_has_held():
-    assert review(7, 4)["status"] == "learning"
-    assert review(7, 4)["status"] == "learning"          # twice is not enough
-    assert review(7, 4)["status"] == "comfortable"
+def days(monkeypatch, n):
+    at = NOW + timedelta(days=n)
+    monkeypatch.setattr(main, "_now", lambda: at)
+
+
+def test_a_case_graduates_after_it_has_held(monkeypatch):
+    for _ in range(5):
+        assert review(7, 4)["status"] == "learning"      # one evening is not enough
+    days(monkeypatch, 2)
+    assert review(7, 4)["status"] == "learning"          # nor are two days
+    days(monkeypatch, 9)
+    assert review(7, 3)["status"] == "comfortable"
     assert "oll:7" not in today()
 
 

@@ -78,12 +78,19 @@ def test_a_right_name_does_not_put_off_the_review_of_the_alg():
     assert now["telemetry"]["recog_ms"][-1] == 800
 
 
-def test_the_quiz_can_shake_a_known_case_but_only_a_drill_brings_it_back():
+def test_the_quiz_can_shake_a_known_case_but_only_a_drill_brings_it_back(monkeypatch):
     c, _ = _set("16", status="comfortable")
     say = lambda **k: c.post("/api/review", json={"stage": "oll", "case_id": "16", **k}).json()["status"]
     assert say(rating=1, quiz=True) == "shaky"
     assert {say(rating=4, quiz=True) for _ in range(6)} == {"shaky"}
-    assert "comfortable" in {say(rating=4) for _ in range(6)}
+    from datetime import timedelta
+    from app import main
+    assert {say(rating=4) for _ in range(6)} == {"shaky"}                    # not in one sitting either
+    real, got = main._now, []
+    for day in (2, 9):
+        monkeypatch.setattr(main, "_now", lambda: real() + timedelta(days=day))
+        got.append(say(rating=4))
+    assert got == ["shaky", "comfortable"]
 
 
 def test_every_event_stands_apart_from_the_3x3_pages():

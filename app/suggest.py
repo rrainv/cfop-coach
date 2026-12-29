@@ -4,7 +4,7 @@ Nothing is suggested without data behind it. The order is fixed and said on the 
 forget, then what costs you time, then something new. What you turn down stays away for as long as you said."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from fractions import Fraction
 from statistics import median
 
@@ -14,6 +14,7 @@ SHOWN = 3                                   # choices at once
 AT_ONCE = 10                                # cases in one round of reviews
 LOOKS = 12                                  # a round of lookalikes
 MIXED, SLOW, COST = 2, 1.4, .5              # wrong answers, times your usual time, seconds per solve before it is worth a word
+REST = 3                                    # days a case is left alone after a speed round
 ENOUGH = 5                                  # timings or solves before the app says anything about them
 HOW = {"today": "Not today", "weeks": "Known well enough", "kind": "Not wanted"}
 RULE = "First what you mix up or are about to forget, then what costs you time, then something new."
@@ -81,26 +82,47 @@ def mixed(sets: list[dict], looks: list[dict], confusions: list[dict]) -> list[d
                   [f"{s['stage']}:{i}" for i in (s["ids"] if len(s["ids"]) <= 3 else pair)], rate=rate, **more) for rate, s, why, more, pair in out]
 
 
-def slow(states: dict) -> dict | None:
-    """A case you know that takes clearly longer than your others of the same kind."""
+def returning(sets: list[dict], now: datetime) -> list[dict]:
+    """Sets you once mixed up whose day has come, the longest waiting first. A set you still mix up is in `mixed`."""
+    today = now.astimezone().date()
+    out = []
+    for s in sorted((s for s in sets if s.get("why") == "back"), key=lambda s: s["back"]):
+        days = (today - date.fromisoformat(s["last_look"])).days
+        few = len(s["ids"]) <= 3
+        title = _and([name(f"{s['stage']}:{i}") for i in s["ids"]]) if few else f"{s['stage'].upper()}, {s['name']}"
+        out.append(_item(f"back:{s['id']}", "back", f"Still apart? {title}", [f"You have mixed these up before. You last looked at them {_many(days, 'day')} ago.", "One round shows whether you still tell them apart."], 3,
+                         {"type": "look", "stage": s["stage"], "ids": s["ids"], "name": s["name"]}, [f"{s['stage']}:{i}" for i in s["ids"]]))
+    return out
+
+
+def _moves(key: str, state: dict, cases: dict) -> int:
+    """The length of the alg you use."""
+    algs = [a["alg"] for a in cases[key]["algs"]] + (state.get("custom_algs") or [])
+    return len(algs[min(state.get("active_alg") or 0, len(algs) - 1)].split())
+
+
+def slow(states: dict, cases: dict, rounds: list[dict] = (), now: datetime | None = None) -> dict | None:
+    """A case you know whose alg takes you clearly longer than your others, for its length. Slow recognition is another matter:
+    see the notes of web/coach-notes.js, which use the same limits."""
     best = None
     for stage in ("oll", "pll"):
-        mine = {k: median(t[-10:]) / 1000 for k, s in states.items() if k.startswith(stage + ":") and s["status"] in queue.KNOWN
-                for t in [s.get("telemetry", {}).get("total_ms") or []] if len(t) >= ENOUGH}
+        mine = {k: (median(t[-10:]) / 1000, _moves(k, s, cases)) for k, s in states.items() if k.startswith(stage + ":") and s["status"] in queue.KNOWN
+                for t in [s.get("telemetry", {}).get("exec_ms") or []] if len(t) >= ENOUGH}
         if len(mine) < 4:                                   # nothing to compare with
             continue
-        key = max(mine, key=mine.get)
-        rest = median(v for k, v in mine.items() if k != key)
-        if mine[key] >= SLOW * rest and mine[key] - rest >= .5 and (best is None or mine[key] - rest > best[1] - best[2]):
-            best = (key, mine[key], rest, len(mine) - 1, sorted((k for k in mine if k != key), key=lambda k: -mine[k])[:3])
+        for key, (took, n) in mine.items():
+            want = n * median(t / m for k, (t, m) in mine.items() if k != key)
+            lately = now and any(r["stage"] == stage and r["ids"] == [key.split(":")[1]] and (now.astimezone().date() - r["day"]).days < REST for r in rounds)
+            if took >= SLOW * want and took - want >= .5 and not lately and (best is None or took - want > best[1] - best[2]):
+                best = (key, took, want, n)
     if not best:
         return None
-    key, took, rest, others, mix = best
-    stage = key.split(":")[0]
-    return _item(f"slow:{key}", "slow", f"Speed up {name(key)}", [f"It takes you {took:.1f} s. Your other {others} timed {stage.upper()}s take {rest:.1f} s.",
-                                                                    "The round mixes it with three others, so you still have to recognise it."], 3,
-                 {"type": "drill", "items": [{"kind": "repair", "stage": stage, "case_id": k.split(":")[1], "reason": "Speed round"} for k in (mix[0], key, mix[1], mix[2], key)]}, [key],
-                 bars=[{"label": name(key), "value": round(took, 1)}, {"label": f"Your other {stage.upper()}s", "value": round(rest, 1)}])
+    key, took, want, n = best
+    stage, cid = key.split(":")
+    return _item(f"slow:{key}", "slow", f"Speed round: {name(key)}", [f"Your alg has {n} moves and takes you {took:.1f} s. At the speed of your other {stage.upper()}s it would take {want:.1f} s.",
+                                                                      "Two slow tries, five fast ones, then four timed among other cases."], 5,
+                 {"type": "speed", "stage": stage, "case_id": cid}, [key],
+                 bars=[{"label": "You", "value": round(took, 1)}, {"label": "At your usual speed", "value": round(want, 1)}])
 
 
 PART = {"cross": ("your cross", "crosses"), "f2l": ("your F2L pairs", "pairs"), "oll": ("your OLL", "OLLs"), "pll": ("your PLL", "PLLs")}
@@ -173,11 +195,11 @@ def until(how: str, now: datetime) -> str | None:
 
 
 def choices(*, queued: list[dict], states: dict, cases: dict, sets: list[dict], looks: list[dict], confusions: list[dict], profile: dict,
-            lessons: list[dict], at_once: int, noes: list[dict], now: datetime) -> list[dict]:
+            lessons: list[dict], at_once: int, noes: list[dict], now: datetime, speed: list[dict] = ()) -> list[dict]:
     review, mixes = due(queued, states, now), mixed(sets, looks, confusions)
     waiting = sum(q["kind"] in ("overdue", "repair") for q in queued)
     often = [m for m in mixes if m["rate"] >= .5]
-    ranked = [*often, review, *[m for m in mixes if m not in often], *skill(profile), slow(states),
+    ranked = [*often, review, *[m for m in mixes if m not in often], *returning(sets, now), *skill(profile), slow(states, cases, speed, now),
               fresh(states, cases, at_once, waiting), lesson(lessons), measure(profile)]
     out, kinds = [], set()
     for item in ranked:

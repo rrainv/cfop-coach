@@ -82,12 +82,22 @@ def lineup(states: dict[str, dict]) -> tuple[list[str], list[str]]:
             [k for k in planned if states[k]["status"] == "unseen"])
 
 
-GRADUATE_DAYS, GRADUATE_REPS = 7, 3
+GRADUATE_DAYS, GRADUATE_ON = 7, 3
 
 
-def graduates(rating: int, stability: float, reps: int) -> bool:
-    """A case being learned becomes known once reviews have gone well enough, often enough, to last a week."""
-    return rating >= 3 and stability >= GRADUATE_DAYS and reps >= GRADUATE_REPS
+def held(before: dict | None, rating: int, today: str) -> dict:
+    """The days a case went right on the first try: {"days": the last of them, "last": the day of the latest try}.
+    A later try on the same day shows little, since the alg is still in your hands. A miss starts the count again."""
+    before = before or {"days": [], "last": None}
+    days = [] if rating == 1 else before["days"]
+    if rating >= 3 and before["last"] != today:
+        days = [*days, today][-GRADUATE_ON:]
+    return {"days": days, "last": today}
+
+
+def graduates(rating: int, stability: float, days: int) -> bool:
+    """A case being learned becomes known once it went right on enough different days and is likely to last a week."""
+    return rating >= 3 and stability >= GRADUATE_DAYS and days >= GRADUATE_ON
 
 
 def first_review(key: str, now: datetime) -> datetime:

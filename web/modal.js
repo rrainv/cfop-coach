@@ -10,6 +10,8 @@ import { label, renderGrid, copyText, refresh } from './browse.js';
 import { switchTab } from './app.js';
 import { startDrill, pick } from './practice-screens.js';
 import { startLookalikes } from './lookalikes.js';
+import { startSpeedRound } from './speed-round.js';
+import { heldText } from './event-data.js';
 import { mountPlayer, playback } from './cube3d.js';
 import { term } from './glossary.js';
 import { mountForget, cueOf } from './forget.js';
@@ -53,13 +55,13 @@ function renderModal() {
       <div class="ptitle">${prev ? `<button class="ghost sm" id="back">${prev[0].toUpperCase()} ${esc(prev[1])}</button>` : ''}<h2>${stage.toUpperCase()} ${esc(c.id)}</h2><span class="muted nm">${esc(name)}</span></div>
       <label class="pstatus"><span class="dot st-${st.status}"></span><select id="mst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
       <div class="grow"></div><button class="ghost ic" id="mprev" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" id="mnext" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
-    ${plan ? `<p class="muted pplan">${esc(plan)}</p>` : ''}
+    ${plan ? `<p class="muted pplan">${esc(plan)}</p>` : ''}${heldText(st) ? `<p class="muted pplan">${heldText(st)}</p>` : ''}
     ${stage === 'f2l' ? `<div class="seg pslots" id="mslots" aria-label="Slot">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotOf(c) ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
     <section class="panel phero">
       <div class="pfigs">${diagram(stage, c, act, 150, 'top')}${stage === 'f2l' && slotOf(c) !== 'FR' ? '' : diagram(stage, c, act, 150, 'held')}</div>
       <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${pre(act)}${chunksHtml(act)}</div>${same(act)}
         <div class="muted">${meta(act)}${times.length > 1 ? `. Your last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}` : ''}</div>
-        <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button><button id="mtype">Type the alg</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button><button class="ghost" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost" data-remove="${use}">Remove</button>` : ''}</div>
+        <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button>${['comfortable', 'mastered'].includes(st.status) ? '<button id="mspeed" title="Slow, then fast, then timed among other cases">Speed round</button>' : ''}<button id="mtype">Type the alg</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button><button class="ghost" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost" data-remove="${use}">Remove</button>` : ''}</div>
         ${twoLines(recog, st.telemetry?.exec_ms) || (times.length > 1 ? spark(times) : '')}</div>
       <div class="psetup"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="ghost sm" id="msetup">Copy</button></div>
     </section>
@@ -97,6 +99,7 @@ function renderModal() {
   });
   $('#munflag')?.addEventListener('click', async () => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { comfort: 3 }); renderModal(); refresh(); });
   $('#mdrill').onclick = () => { const back = backTo(stage, id); closeModal(false); startDrill([pick(stage, id)], back); };
+  $('#mspeed')?.addEventListener('click', () => { const back = backTo(stage, id); closeModal(false); startSpeedRound(stage, id, back); });
   box.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
     if (stage === 'f2l') store.setItem(`f2lAlg:${id}:${slotOf(c)}`, algs[+b.dataset.use].alg);
     else S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { active_alg: +b.dataset.use });

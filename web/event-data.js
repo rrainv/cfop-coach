@@ -44,6 +44,12 @@ export function comeAgain(queue, item, seen, key, from = 0) {
   queue.splice(Math.min(from + 3, queue.length), 0, item);
   return true;
 }
+/** How far a case is on the way to known, or '' (app/queue.py `held` and `graduates`). */
+export function heldText(st) {
+  const n = st.telemetry?.held?.days?.length || 0;
+  if (!n || !['learning', 'shaky'].includes(st.status)) return '';
+  return n < 3 ? `Right on the first try on ${n} of the 3 days it needs to count as known.` : 'Right on the first try on three days. It counts as known once its reviews are a week apart.';
+}
 /** When a case comes back, from the date the review gave it. */
 export function comesBack(due, now = new Date()) {
   const d = new Date(due), mins = Math.round((d - now) / 60000), midnight = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), days = Math.round((midnight(d) - midnight(now)) / 86400000);

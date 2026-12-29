@@ -7,6 +7,7 @@ import { waitText } from './plan.js';
 import { switchTab } from './app.js';
 import { startDrill } from './practice-screens.js';
 import { startLookalikes } from './lookalikes.js';
+import { startSpeedRound } from './speed-round.js';
 import { openCase } from './modal.js';
 import { run, skillRows } from './coach.js';
 import { keyName } from './picker.js';
@@ -18,7 +19,7 @@ import { isMine } from './myevents.js';
 import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
-const GO = { drill: 'Start', look: 'Start', coach: 'Start', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer' };
+const GO = { drill: 'Start', look: 'Start', speed: 'Start', coach: 'Start', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer' };
 const NO = [['today', 'Not today', 'Back tomorrow'], ['weeks', 'I know this well enough', 'Back in two weeks'], ['kind', 'I do not want this', 'Stays away until you bring it back']];
 const LEVEL = { new: ['route', 'From your first solve to CFOP', 'One step at a time, on your own cube.'], beginner: ['guide:two-look', '2-look last layer', 'What to look for, and the 16 algs in one place.'] };
 const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -82,7 +83,7 @@ export async function renderToday() {
       <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`;
   const checkup = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
   const begin = {
-    drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), checkup,
+    drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), speed: a => startSpeedRound(a.stage, a.case_id, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), checkup,
     coach: async a => { const items = await api(`/api/coach/plan?only=${a.skill}`); if (gen !== S.gen) return; items.length ? run(items, 'today') : toast('No case of this part is marked as known yet.'); },
   };
   function wire(r) {

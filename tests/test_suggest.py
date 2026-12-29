@@ -81,14 +81,25 @@ def test_old_mix_ups_in_the_quiz_count_until_you_have_looked_again():
 
 
 def test_a_slow_case_is_compared_with_your_own_others():
-    t = lambda s: {"status": "comfortable", "telemetry": {"total_ms": [s * 1000] * 5}}
-    s = suggest.slow(states(oll_1=t(2), oll_2=t(2), oll_3=t(2.2), oll_21=t(3.4)))
-    assert s["id"] == "slow:oll:21" and s["why"] == ["It takes you 3.4 s. Your other 3 timed OLLs take 2.0 s.", "The round mixes it with three others, so you still have to recognise it."]
-    items = s["action"]["items"]
-    assert [i["case_id"] for i in items].count("21") == 2 and len({i["case_id"] for i in items}) == 4
-    assert items[0]["case_id"] != "21" and len({i["reason"] for i in items}) == 1          # nothing gives it away
-    assert suggest.slow(states(oll_1=t(2), oll_2=t(2), oll_3=t(2.2), oll_21=t(2.5))) is None
-    assert suggest.slow(states(oll_1=t(2), oll_21=t(9))) is None
+    n = lambda k: suggest._moves(k, {}, CASES)
+    def t(k, per, **more):
+        return {"status": "comfortable", "telemetry": {"exec_ms": [per * n(k) * 1000] * 5, **more}}
+    known = dict(oll_1=t("oll:1", .2), oll_2=t("oll:2", .2), oll_3=t("oll:3", .2))
+    s = suggest.slow(states(**known, oll_21=t("oll:21", .4)), CASES)
+    took, want = .4 * n("oll:21"), .2 * n("oll:21")
+    assert s["id"] == "slow:oll:21" and s["action"] == {"type": "speed", "stage": "oll", "case_id": "21"}
+    assert s["why"][0] == f"Your alg has {n('oll:21')} moves and takes you {took:.1f} s. At the speed of your other OLLs it would take {want:.1f} s."
+    assert suggest.slow(states(**known, oll_21=t("oll:21", .25)), CASES) is None
+    assert suggest.slow(states(oll_1=t("oll:1", .2), oll_21=t("oll:21", .9)), CASES) is None               # too few to compare with
+    assert suggest.slow(states(**known, oll_21=t("oll:21", .2, total_ms=[9000] * 5)), CASES) is None        # slow to see, not to turn
+
+
+def test_a_speed_round_leaves_the_case_alone_for_three_days():
+    n = lambda k: suggest._moves(k, {}, CASES)
+    st = states(**{k.replace(":", "_"): {"status": "comfortable", "telemetry": {"exec_ms": [per * n(k) * 1000] * 5}} for k, per in (("oll:1", .2), ("oll:2", .2), ("oll:3", .2), ("oll:21", .4))})
+    day = lambda back: [{"stage": "oll", "ids": ["21"], "day": NOW.astimezone().date() - timedelta(days=back)}]
+    assert suggest.slow(st, CASES, day(2), NOW) is None
+    assert suggest.slow(st, CASES, day(3), NOW)["id"] == "slow:oll:21"
 
 
 def test_reviews_say_what_and_how_long():

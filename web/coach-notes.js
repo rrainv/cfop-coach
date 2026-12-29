@@ -51,8 +51,9 @@ export function spreadNote(times, a) {
   };
 }
 
-/** Known cases that are slow, split into finding the case and turning it. `moves` = {key: length of your alg}. */
-export function caseNotes(states, moves = {}) {
+/** Known cases that are slow, split into finding the case and turning it. `moves` = {key: length of your alg},
+ *  `rested` = the cases that had a speed round in the last days. */
+export function caseNotes(states, moves = {}, rested = []) {
   const out = [];
   for (const stage of ['oll', 'pll']) {
     const rows = [];
@@ -78,14 +79,14 @@ export function caseNotes(states, moves = {}) {
         action: { type: 'look', stage, case_id: r.key.split(':')[1], button: 'Practise recognising it' },
       });
     }
-    if (slowTurn && slowTurn.r.key !== slowLook?.r.key) {
-      const { r, want } = slowTurn;
+    if (slowTurn && slowTurn.r.key !== slowLook?.r.key && !rested.includes(slowTurn.r.key)) {
+      const { r, want } = slowTurn, known = ['comfortable', 'mastered'].includes(states[r.key].status);
       out.push({
         id: `turn:${r.key}`, key: r.key, lost: slowTurn.lost, minutes: 5, title: `${label(r.key)}: the turning is slow`,
         why: `Your alg has ${r.n} moves and usually takes you ${sec(r.turn)}. At the speed of your other ${stage.toUpperCase()}s it would take ${sec(want)}.`,
-        todo: 'Do it slowly ten times without a pause, then look at the other algs listed for the case. Switch only if one feels better.',
+        todo: !known ? 'Do it slowly without a pause until it runs by itself, then look at the other algs listed for the case. Switch only if one feels better.' : 'Do a speed round: 2 slow tries, 5 fast ones, then 4 timed among other cases. Try another alg only if one feels better.',
         check: `It helped if it takes under ${sec(SLOWER * want)}.`,
-        action: { type: 'open', stage, case_id: r.key.split(':')[1], button: 'Open the case' },
+        action: known ? { type: 'speed', stage, case_id: r.key.split(':')[1], button: 'Speed round' } : { type: 'open', stage, case_id: r.key.split(':')[1], button: 'Open the case' },
       });
     }
   }
@@ -104,16 +105,16 @@ export function lapseNotes(states, confusions = []) {
         why: `It was marked as missed ${s.lapses} times in reviews and timed attempts.${twins.length ? ` You have also taken it for ${twins.map(t => `${stage.toUpperCase()} ${t}`).join(' and ')}.` : ''}`,
         todo: twins.length ? 'Compare it with the case you take it for, then drill the two mixed.'
           : 'Open it. Press It came out wrong if the cube ends up scrambled, add a cue in your own words, or try another alg.',
-        check: 'It helped when it goes right the next three times and leaves your learning list.',
+        check: 'It helped when it goes right on the first try on three days and leaves your learning list.',
         action: twins.length && stage !== 'f2l' ? { type: 'pair', stage, case_id: id, other: twins[0], button: 'Drill the two' } : { type: 'open', stage, case_id: id, button: 'Open the case' },
       };
     });
 }
 
 /** At most three notes, the largest share of the solve first, and never two about the same case. */
-export function notes({ steps = null, times = [], states = {}, confusions = [], moves = {} }) {
+export function notes({ steps = null, times = [], states = {}, confusions = [], moves = {}, rested = [] }) {
   const seen = new Set();
-  return [stepNote(steps), ...lapseNotes(states, confusions).slice(0, 1), ...caseNotes(states, moves).slice(0, 2), spreadNote(times, steps)]
+  return [stepNote(steps), ...lapseNotes(states, confusions).slice(0, 1), ...caseNotes(states, moves, rested).slice(0, 2), spreadNote(times, steps)]
     .filter(n => n && (!n.key || !seen.has(n.key) && seen.add(n.key))).slice(0, 3);
 }
 

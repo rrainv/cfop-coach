@@ -406,3 +406,12 @@ def test_my_solve_is_split_copied_and_a_wrong_word_is_named(ran):
     assert "Pair 1: blue-red: " in d["copied"] and "OLL skip: skip" in d["copied"]
     assert '"<b>" (line 1, word 2)' in d["wrong"] and d["cleared"]
     assert "do not solve the cube" in d["left"]
+
+
+def test_a_speed_round_saves_one_round_and_never_reviews(ran):
+    got = ran["speed"]
+    assert got["first"] == ["1 of 14", True, False, "8 of 14", False, True]
+    assert got["a"] == [True, True, False] and got["b"] == [False, True, True, True]
+    assert [x[0] for x in got["sent"]] == ["/api/rounds"] * 2
+    assert [x[4:] for x in got["sent"]] == [[0, False], [3, True]]
+    assert got["left"] == [0, False]
