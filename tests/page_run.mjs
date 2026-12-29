@@ -71,6 +71,18 @@ out.lll = (await (await import(web + 'sets-data.js')).SD.load()).cases.map(c => 
 const sd = await import(web + 'sets-data.js'); let rel; hooks.push(u => u.includes('pack=ollcp') ? new Promise(r => { rel = r; }) : null);
 sd.choose('ollcp'); const a = sd.SD.load(); await wait(20); sd.choose('coll'); await sd.SD.load(); rel(); await a; hooks.length = 0;
 out.pack = sd.SD.cases[0].set;
+// Square-1 parity: the lesson, one position answered and counted to the end, and both ways of a marked shape
+await app.switchTab('sq', 'parity'); await wait(800);
+const sqp = () => document.querySelector('#sqpbody').innerHTML, sqq = () => document.querySelector('#sqpq').innerHTML;
+out.sqParity = { learn: [S.sub, (sqp().match(/<li>/g) || []).length, /Show the 73 marked shapes/.test(sqp()), (sqp().match(/<\/text>/g) || []).length] };
+await app.switchTab('sq', 'parity:exercise'); await wait(500);
+const sqAsked = [document.querySelector('#sqpset summary').textContent, /data-answer="1"/.test(sqq())];
+view.onclick({ target: btn({ answer: '1' }) }); const one = [/Right|Not right/.test(sqq()), (sqq().match(/<li>/g) || []).length];
+view.onclick({ target: btn({ step: 'all' }) }); const whole = [(sqq().match(/<li>/g) || []).length, /listed way ends (in|without) parity/.test(sqq())];
+view.onclick({ target: btn({ next: '1' }) }); out.sqParity.exercise = [...sqAsked, ...one, ...whole, /data-answer="0"/.test(sqq())];
+await app.switchTab('sq', 'parity:ways:cs-36'); await wait(500);
+out.sqParity.ways = [/option value="cs-36" selected/.test(sqp()), /This shape has a mark/.test(sqp()), sqp().split('Six numbers even')[1]?.split('Six numbers odd')[0].includes('the other way')];
+
 // a click on an icon style applies it at once and keeps it
 await app.switchTab('settings'); await wait(500);
 const offered = view.innerHTML.match(/data-icons="(\w+)"/g)?.length;

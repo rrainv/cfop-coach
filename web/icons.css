@@ -97,6 +97,7 @@ button.ic::before{width:17px;height:17px;margin:0}
 #tabs [data-tab=learn]{--ic:"";--i:var(--i-bulb)}
 #tabs [data-sub=practice],#tabs [data-sub=algs]{--ic:"";--i:var(--i-target)}
 #tabs [data-sub=solver]{--ic:"";--i:var(--i-wand)}
+#tabs [data-sub=parity]{--ic:"";--i:var(--i-check)}
 #tabs [data-sub=memo]{--ic:"";--i:var(--i-memo)}
 #tabs [data-sub=pairs]{--ic:"";--i:var(--i-type)}
 #tabs [data-sub=attempts]{--ic:"";--i:var(--i-note)}

@@ -8,6 +8,7 @@ import { M, renderLibrary, openSq } from './sq-lib.js';
 import { renderSqPlan } from './sq-plan.js';
 import { TASKS, renderTask } from './sq-tasks.js';
 import { renderFinder } from './sq-find.js';
+import { renderParity } from './sq-parity.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
 import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
@@ -26,6 +27,7 @@ export function renderSq(arg = '') {
   if (tab === 'case') return renderLibrary(id);
   if (tab === 'plan') return renderSqPlan();
   if (tab === 'levels') return renderLevels('sq');
+  if (tab === 'parity') return renderParity((arg || '').split(':').slice(1));
   $('#view').innerHTML = `<div class="page">${head({ lessons: 'Square-1 lessons', practice: 'Square-1 practice', solver: 'Square-1 case finder' }[tab] || 'Square-1')}<div id="sq"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
   return ({ practice: renderPractice, solver: renderFinder }[tab] || renderLessons)($('#sq'), id);

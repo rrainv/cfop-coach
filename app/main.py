@@ -44,6 +44,7 @@ from pipeline import bigbld as bigbld_mod
 from app import bigbld_api, due_api, fto_api, roux_api, scrambles_api, sets_api, solves_api, type_api
 from app import openings_api
 from app.fto_api import states as fto_states
+from app import sq_parity_api
 from app.mbld_api import make_router as mbld_router
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
@@ -2943,6 +2944,7 @@ bigbld_router = bigbld_api.make_router(con, _now)
 app.include_router(bigbld_router)
 app.include_router(fto_api.router)
 app.include_router(type_api.router)
+app.include_router(sq_parity_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had(),
                                     alg_moves.run(con, CASES)))
