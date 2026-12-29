@@ -236,6 +236,19 @@ def test_the_trainers_for_the_start_of_a_solve_work_on_the_page(ran):
     assert "Cheapest first" in o["one"] and o["one"].count("pairrow") == 4 and o["cross"]
 
 
+    assert "Cheapest first" in o["one"] and o["one"].count("pairrow") == 4 and o["cross"]
+
+
+def test_the_inspection_trainers_run_in_every_grade(ran):
+    """Catches a grade that never reaches its answer, a clock that does not move on, or a start that cannot be typed."""
+    o = ran["inspect"]
+    for event in ("pyra", "two"):
+        assert o[event] == {"start": [True, True], "case": [True, True, True], "solve": [True, True]}, o
+    assert o["why"] == ["No start listed here gives a shorter solve than your start: 9 moves in all.",
+                        "B takes 2 moves more to make than your start, but it leaves X, which takes 4 moves instead of 9, so the solve is 3 moves shorter.",
+                        "C takes 1 move fewer to make than the shortest start, and what it leaves takes 3 moves instead of 5, so the solve is 3 moves shorter."]
+
+
 def test_angles_that_look_the_same_are_one_angle(ran):
     one, two = {"20", "H", "Na", "Nb"}, {"1", "21", "55", "56", "57", "E", "Z"}
     assert ran["same"] == {**{c: "0000" for c in one}, **{c: "0101" for c in two}}

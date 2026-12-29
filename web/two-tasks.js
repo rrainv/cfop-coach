@@ -7,6 +7,7 @@ import { openTwo } from './two-lib.js';
 import { S2, fullName } from './two-data.js';
 import { movesWord } from './event-data.js';
 import { choose, pick } from './event-drill.js';
+import { renderInspect } from './inspect-short.js';
 
 const COLOUR = { W: 'White', Y: 'Yellow', G: 'Green', B: 'Blue', R: 'Red', O: 'Orange' };
 export const TASKS = {
@@ -15,9 +16,11 @@ export const TASKS = {
   next: ['Which top comes', 'Do this first side in your head. Which top is left?'],
   flow: ['Both steps', 'One side is done. Read the bottom layer now, before the top alg.'],
   turn: ['Last turn', 'Which turn of the top is left after the alg? Say it before you start.'],
-  cancel: ['Fewer moves', 'The first part ends the first layer, the second is the alg. Write both as one and leave out what cancels.'] };
+  cancel: ['Fewer moves', 'The first part ends the first layer, the second is the alg. Write both as one and leave out what cancels.'],
+  inspect: ['Inspection', 'Plan the start and see which case follows, before the first turn.'] };
 
 export function renderTask(host, kind) {
+  if (kind === 'inspect') return renderInspect(host, 'two');
   const gen = S.gen; let n = 0, last = null;
   const next = async () => {
     const mine = ++n; host.innerHTML = '<p class="muted">One moment</p>';

@@ -5,6 +5,7 @@ import { SP, algHtml, player } from './pyra-data.js';
 import { movesWord } from './event-data.js';
 import { choose, pick } from './event-drill.js';
 import { pyraNet } from './pyra3d.js';
+import { renderInspect } from './inspect-short.js';
 
 const COLOUR = { green: 'Green', red: 'Red', blue: 'Blue', yellow: 'Yellow', G: 'Green', R: 'Red', B: 'Blue', Y: 'Yellow' };
 export const TASKS = {
@@ -12,9 +13,11 @@ export const TASKS = {
   layer: ['A whole layer', 'Finish one layer, with all three corners and all three edges. Any colour counts.'],
   top: ['A top', 'Put the three edges around one corner. The other corners may be turned.'],
   next: ['Where it goes', 'Do this V in your head. Where does the last edge of the layer end up?'],
-  turn: ['Last turn', 'Which turn of the top is left after the alg? Say it before you start.'] };
+  turn: ['Last turn', 'Which turn of the top is left after the alg? Say it before you start.'],
+  inspect: ['Inspection', 'Plan the start and see which case follows, before the first turn.'] };
 
 export function renderTask(host, kind) {
+  if (kind === 'inspect') return renderInspect(host, 'pyra');
   const gen = S.gen; let n = 0, last = null;
   const next = async () => {
     const mine = ++n; host.innerHTML = '<p class="muted">One moment</p>';

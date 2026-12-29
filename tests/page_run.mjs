@@ -415,6 +415,8 @@ await (await import('./start_tour_run.mjs')).run(app, out);
   store.setItem('crossPage', '');
   out.mysolve = { made, copied: copied[0], wrong, cleared, left: el('#mys-out').innerHTML };
 }
+// the inspection trainers of the Pyraminx and the 2x2, every grade
+out.inspect = await (await import('./inspect_run.mjs')).run(app, (await import(web + 'store.js')).store);
 
 // Data safety: failed saves, cancelled runs, saved files, a profile that did not open, a restore. Last: it leaves the page stale.
 {

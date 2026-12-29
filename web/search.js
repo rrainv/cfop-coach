@@ -22,6 +22,7 @@ function pages() {
   });
   for (const stage of ['oll', 'pll']) out.push(entry('page', `page:lookalikes:${stage}`, `${stage.toUpperCase()} lookalikes`, '3x3', () => switchTab('lookalikes', stage), { words: words('3x3', 'compare') }));
   out.push(entry('page', 'page:3style', '3-style groups', 'Blindfolded study plan', () => switchTab('bld', 'plan'), { names: ['3-style', '3style'], words: words('Blindfolded', 'commutator', 'plan') }));
+  for (const ev of ['pyra', 'two']) out.push(entry('page', `page:inspect:${ev}`, `${EVENT[ev]} inspection`, 'Practice', () => switchTab(ev, 'practice:inspect'), { names: [`${EVENT[ev]} inspection trainer`], words: words(EVENT[ev], 'one look', 'start', 'case') }));
   out.push(entry('page', 'page:round', 'Competition round', 'Timer', () => switchTab('round'), { words: ['timer', 'average', 'cutoff', 'wca', 'simulation'] }));
   out.push(entry('page', 'page:mysolve', 'My solve', '3x3', () => { store.setItem('crossPage', 'solve'); switchTab('cross'); }, { names: ['solve step by step'], words: words('3x3', 'reconstruction', 'turns', 'cross') }));
   out.push(entry('page', 'page:type', 'Type the alg', 'Practice', () => switchTab('type'), { words: ['recall', 'check', 'alg'] }));
