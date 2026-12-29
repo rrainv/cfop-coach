@@ -159,6 +159,12 @@ def test_the_plan_holds_every_case_once_in_small_stages(libs):
         assert set(ids) == want
         lessons = node("const m = await import(web + '/bigbld-text.js'); console.log(JSON.stringify(m.LESSONS))", None)
         assert all(1 <= s["n"] <= len(lessons[event]) for s in stages)
+        # a stage goes by the number of its lesson, so a course in another order has to move the numbers with it
+        lead = {"r2": "r2", "parity": "parity", "x-direct": "commutator", "x-setup": "centre-setups", "wing": "wing-commutators", "own": "centre-setups"} if event == "fourbld" \
+            else {"t": "t-commutators", "edge": "midges", "parity": "parity", "r2": "from-four", "x": "from-four", "wing": "from-four", "own": "t-commutators"}
+        for s in stages:
+            key = next(k for k in sorted(lead, key=len, reverse=True) if s["id"] == k or s["id"].startswith(k + "-"))
+            assert lessons[event][s["n"] - 1]["id"] == lead[key], (event, s["id"])
 
 
 def test_no_long_page(libs):

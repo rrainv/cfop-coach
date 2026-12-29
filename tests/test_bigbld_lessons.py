@@ -56,6 +56,22 @@ def test_fourteen_and_nine_plain_lessons(lessons):
                 assert l["link"][0].startswith((f"{event}/practice:", f"{event}/library:")), l["link"]
 
 
+def test_the_course_goes_in_the_order_of_the_solve(lessons):
+    four, five = ([l["id"] for l in lessons[e]] for e in ("fourbld", "fivebld"))
+    assert four.index("centre-letters") < four.index("centre-setups") < four.index("wing-letters") < four.index("parity")
+    assert five[:2] == ["from-four", "hold"] and five.index("t-commutators") < five.index("midges") < five.index("parity")
+    for ls in lessons.values():                                 # each heading stands once
+        heads = [l["level"] for k, l in enumerate(ls) if not k or ls[k - 1]["level"] != l["level"]]
+        assert len(heads) == len(set(heads)), heads
+    assert [l["level"] for l in lessons["fivebld"] if l["id"] == "midges"] == ["Middle edges"]
+    # the order of the sides is told where the first letters come
+    assert "top, left, front, right, back, bottom" in says(lessons, "fourbld", "centre-letters")
+    # the ids people have marked are all still there
+    assert sorted(four) == sorted(["start", "kinds", "wing-letters", "wing-trace", "r2", "r2-slice", "centre-letters", "centre-trace", "hold",
+                                   "commutator", "centre-setups", "parity", "order", "wing-commutators"])
+    assert sorted(five) == sorted(["from-four", "t-letters", "t-trace", "t-commutators", "midges", "hold", "parity", "memo", "whole"])
+
+
 def test_every_example_ends_the_way_it_says(lessons):
     seen = 0
     for event, ls in lessons.items():

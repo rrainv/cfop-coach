@@ -145,15 +145,15 @@ export function stagesOf(event, cases) {
     byLetter(`${set}-setup`, `${name} with setup`, 'A setup, a commutator, and the setup undone.', m, other.filter(c => !c.direct));
   };
   const parity = () => one('parity', 'Parity', 'For an odd number of letters.', five ? 7 : 12, of('parity'));
-  const r2 = () => one('r2', 'r2 letters for wings', 'One wing at a time, so you can solve wings before you know any wing commutator.', five ? 1 : 5, of('r2'));
+  const r2 = () => one('r2', 'r2 letters for wings', 'One wing at a time, so you can solve wings before you know any wing commutator.', five ? 1 : 10, of('r2'));
   if (five) {
-    centres('t', 'T-centres', 4, 4);
-    byLetter('edge', 'Middle edges', 'Your 3x3 pairs that leave the 5x5 alone. A pair you know from the 3x3 is already counted.', 5, of('edge'));
+    centres('t', 'T-centres', 5, 5);
+    byLetter('edge', 'Middle edges', 'Your 3x3 pairs that leave the 5x5 alone. A pair you know from the 3x3 is already counted.', 6, of('edge'));
     parity(); r2(); centres('x', 'X-centres', 1, 1);
   } else {
-    r2(); parity(); centres('x', 'X-centres', 10, 11);
+    r2(); parity(); centres('x', 'X-centres', 6, 7);
   }
   byLetter('wing', 'Wing pairs', 'Two wing letters in one go, in place of two r2 letters.', five ? 1 : 14, of('wing'));
-  byLetter('own', 'Centres on the buffer side', 'One target is on the side of the buffer. These come up mostly at the end of a cycle.', five ? 4 : 11, [...of('x'), ...of('t')].filter(ownSide));
+  byLetter('own', 'Centres on the buffer side', 'One target is on the side of the buffer. These come up mostly at the end of a cycle.', five ? 5 : 7, [...of('x'), ...of('t')].filter(ownSide));
   return out;
 }

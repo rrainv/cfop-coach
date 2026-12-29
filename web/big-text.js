@@ -14,6 +14,12 @@ export const REDUCE = { scramble: "Bw Lw2 U Lw' D' Bw' L B U Lw2 Dw2 Rw2 R B2 L2
   'Rw2', "Uw Rw'", "U' Uw' L2 Uw Fw", "z2 Rw U Rw'", "Fw' U Fw", "F Rw U Fw' L Fw Rw'", "z' Rw2", "U Rw' B' Rw'", "B Lw' D2 Lw' D Lw2", "Rw2 F' Rw2", "Lw' D' Rw' D2 Rw D' Lw", "x 3Lw' U2 3Lw F U' 3Lw' U2 3Lw 3Rw U 3Rw'",
   "Uw L' U' L Uw' Uw R' D2 R Uw' Dw' L' U2 L Dw", "Uw2 L U2 L' Uw2 R U Uw2 B' U' B Uw2 Dw L U2 L' Dw' F Uw' F' D F Uw", "Dw' L' D' L Dw Dw2 F D' F' Dw2 R Uw F' U2 F Uw' B Dw B U B' Dw'", "R2 F' Lw U' R' U R' F R F' Lw'"] };
 const yau = chain(YAU.scramble, YAU.steps), red = chain(REDUCE.scramble, REDUCE.steps);
+// The first edge step of the 5x5 example, one round at a time, and the second bar of its white centre, one move at a time.
+export const ROUNDS = ["Uw L' U' L Uw'", "Uw R' D2 R Uw'", "Dw' L' U2 L Dw"], BAR = ["U' Uw'", 'L2', 'Uw', 'Fw'];
+const after = (step, parts) => i => ({ setup: [red(step).setup, ...parts.slice(0, i)].join(' '), alg: parts[i] });
+const round5 = after(12, ROUNDS), bar = after(2, BAR);
+// Two rounds on a 6x6 and a 7x7: the inner layer on its own, then the outer ones. The position is made for the lesson.
+export const SIX_ROUNDS = ["3U L' U' L 3U'", "Uw L' U' L Uw'"];
 
 const START = 'Your first solve', YAU_ = 'Faster with Yau', DEEP = 'Further in', FAST = 'Getting faster';
 // `cases`: moves on a cube, with `ends`: what is true afterwards, `show`: which colours to show. `list`: the cases of the app shown below the text.
@@ -23,67 +29,82 @@ const FOUR = [
     'An edge is made of two pieces with the same two colours. In a scramble they lie apart, and you have to bring them together again. The two are not the same piece twice: each has its own half of the edge, and it never fits into the other half.',
     'A centre is made of four pieces with one colour each. None of them is fixed, so a centre does not tell you which colour its side will have. You have to know where the colours belong: white is across from yellow, green from blue, red from orange. With white on top and green in front, red is on the right.',
     'There are more than 7 followed by 45 zeros positions. You will only ever need a handful of ideas, and most of them come from the 3x3.'],
-    cases: [{ t: 'An inner layer', p: 'Two layers turn together, four times. Watch the centres on the way: half of each one travels along.', setup: '', alg: 'Rw Rw Rw Rw', ends: 'solved' }] },
+    cases: [{ t: 'An inner layer', p: 'Two layers turn together, four times. Watch the centres on the way: half of each one travels along.', setup: '', alg: 'Rw Rw Rw Rw', ends: 'solved' }],
+    slips: ['Your cube has other colours across from each other: some cubes use another colour scheme. Go by your own cube, and keep that order in mind.'] },
   { id: 'moves', level: START, title: 'How moves are written', about: 'A small w turns two layers. A number in front says which one.', text: [
     'R, U, F, L, D and B are the outer layers, as on a 3x3. A mark means the other direction, a 2 means a half turn.',
     'With a small w behind it, two layers turn together: Rw is R and the layer next to it. Many people write a small r for the same thing, and you may type it that way here.',
     'A number in front without a w is a single layer: 2R is the second layer from the right, alone. A number together with a w says how many layers move: 3Rw takes three. On a 4x4 that is everything except the left side, so 3Rw feels like turning the whole cube while you hold on to the left.',
     'The letters x, y and z turn the whole cube, just as on a 3x3. Official scrambles use only outer turns and wide turns.'],
-    cases: [{ t: 'Outer, wide, inner', p: 'Go through it one move at a time, and do the same on your own cube.', setup: '', alg: "R R' Rw Rw' 2R 2R' 3Rw 3Rw'", ends: 'solved' }, { t: 'The same on top', p: 'Uw takes two layers from the top, 2U only the second.', setup: '', alg: "U U' Uw Uw' 2U 2U'", ends: 'solved' }] },
+    cases: [{ t: 'Outer, wide, inner', p: 'Go through it one move at a time, and do the same on your own cube.', setup: '', alg: "R R' Rw Rw' 2R 2R' 3Rw 3Rw'", ends: 'solved' }, { t: 'The same on top', p: 'Uw takes two layers from the top, 2U only the second.', setup: '', alg: "U U' Uw Uw' 2U 2U'", ends: 'solved' }],
+    slips: ['Your cube looks different from the screen: Rw takes two layers, 2R only the second one. Do the move backwards and try again.'] },
   { id: 'plan', level: START, title: 'Turn it into a 3x3', about: 'Centres first, then edges, then a cube you know.', text: [
     'The usual way to solve a 4x4 is called reduction. First you finish all six centres. Then you join the 24 edge pieces into 12 edges. Now every centre is one block and every edge is one block, and with outer turns alone the cube behaves like a 3x3.',
     'So the last part of the solve is one you know already: cross, pairs, last layer. Two things can happen there that a 3x3 never does. They are called parities, and each has one alg. You look them up at first, and that is fine.',
     'Every step has to keep what came before. That is the whole difficulty, and it has one answer: open the finished part, do your work, and close it again.'],
-    cases: [{ t: 'Open, work, close', p: 'A wide turn opens the centres, three outer turns do something, and the wide turn back closes them. Three edges come together.', ...from("Uw L' U' L Uw'", { show: 'edges' }) }] },
+    cases: [{ t: 'Open, work, close', p: 'A wide turn opens the centres, three outer turns do something, and the wide turn back closes them. Three edges come together.', ...from("Uw L' U' L Uw'", { show: 'edges' }) }],
+    slips: ['A centre is split after your moves: a wide turn was not taken back. Turn it back before you move anything else.'] },
   { id: 'centres', level: START, title: 'The first centres', about: 'Two pieces make a bar, two bars make a centre.', text: [
     'Take one colour, for example white. Bring two white pieces next to each other: that is a bar. Make a second bar. Then bring the two bars side by side, and the centre is done.',
     'To join two bars, one of them has to lie in the way of a wide turn and the other one beside its goal. A bar that lies across is turned upright first, with an outer turn of its side.',
     'After white comes yellow, on the side across from it. White has to stay whole now. When a wide turn takes half of it away, turn the yellow side aside and undo the wide turn. That is the pattern from the last lesson again.',
-    'With white and yellow done, hold them on the left and on the right. From here on, turns of the top and wide turns of the right side leave both alone. Build the next two centres that way.'],
+    'With white and yellow done, hold white on the left and yellow on the right. From here on, turns of the top and wide turns of the right side leave both alone. Build the next two centres that way.'],
     cases: [
       { t: 'Two bars meet', p: 'One yellow bar is on top, the other one is in front. Turn the top bar so that it is upright on the left, and bring the other one up beside it.', ...from('U Rw', { show: 'centres' }) },
       { t: 'The second centre, with the first one below', p: 'The wide turn brings a bar up and opens the white side. Turn the finished half out of the way, and the turn back closes white.', ...from("Rw U2 Rw'", { show: 'centres' }) },
       { t: 'A single piece', p: 'One piece is missing on top, and it is in front at the top right. The same three moves, with a quarter turn in the middle.', ...from("Rw U' Rw'", { show: 'centres' }) }],
-    link: ['four/practice:first', 'Practise the first centre'],
-    tail: ['Watch the order of the colours when you place the third and the fourth centre. With yellow on top and green in front, orange is on the right. If two centres are in the wrong place, the cube cannot be finished, and you notice it only at the very end.'] },
+    tail: ['Watch the order of the other four centres. With white on the left, go round from the top to the front, the bottom and the back: red, green, orange, blue. You may start at any of the four, but the order stays. If two centres are in the wrong place, the cube cannot be finished, and you notice it only at the very end.'],
+    slips: ['A finished centre is split: a wide turn was not turned back. Undo your last moves until it is whole.', 'The bar goes in the wrong way: turn its side once more before the wide turn, so that the bar stands the same way as the one it joins.'],
+    doit: [['practice:first', 'Practise the first centre', 'Finish one centre from a scramble. The page counts your moves.'], ['practice:two', 'Practise two centres', 'Then finish two centres across from each other.']] },
   { id: 'last-centres', level: START, title: 'The last two centres', about: 'Seven cases, and one idea behind all of them.', text: [
     'Four centres are done, and two are left next to each other. Hold them on top and in front. Now count the pieces on each side that belong to the other one. There are only seven different pictures.',
     'The two short cases do most of the work. Three moves swap one piece for one piece, or a bar for a bar. Every other case is two of these in a row, once on the left and once on the right.',
     'So you do not need algs to begin with. Swap whatever you can with three moves, turn the sides, and look again. The cases below only save you a second look.'],
-    list: c => c.set === 'centres', link: ['four/practice:alg', 'Practise the cases'] },
+    list: c => c.set === 'centres',
+    slips: ['Three moves leave the same picture: turn the top or the front first, so that other pieces are in the column that moves.', 'No case matches your picture: tap it into the case finder.'],
+    doit: [['practice:alg', 'Practise the cases', 'Each case comes up on screen, and you do its moves.'], ['solver', 'Open the case finder', 'Tap in your own two centres to find their case.']] },
   { id: 'edges', level: START, title: 'Joining edges', about: 'Slide, swap in a new edge, slide back.', text: [
-    'All centres are done. Now find two pieces of the same edge. Hold one of them in front on the left and the other in front on the right, at different heights. A wide turn of the top brings one next to the other, and the edge is whole.',
-    'The centres are open now, so the wide turn has to go back. But that would take the edge apart again. Therefore you first put the finished edge on top and an unfinished one in its place. Three outer turns do that: L\' U\' L on the left, or R U R\' on the right. Then slide back.',
+    'All centres are done. Now one round joins a pair of edge pieces:',
+    ['Find two pieces of the same edge.', 'Hold one in front on the left and the other in front on the right, at different heights.', 'Turn a wide layer of the top, so that one comes next to the other.', 'Put the joined edge on top and an unfinished one in its place: L\' U\' L on the left, or R U R\' on the right.', 'Slide back with the same wide layer, the other way.'],
+    'The last step repairs the centres. The swap comes first, because sliding back at once would take the edge apart again.',
     'If the two pieces are at the same height, one of the edges is the wrong way round. Flip the right one with R F\' U R\' F, and they are at different heights.',
     'Go on until two edges are left. Keep the finished ones on top and at the bottom, and unfinished ones in the four upright places.'],
     cases: [
       { t: 'One round on the left', p: 'The slide joins an edge on the left. It goes up, another one comes down, and the slide back can join two more.', ...from("Uw L' U' L Uw'", { show: 'edges' }) },
       { t: 'One round on the right', p: 'The mirror image. Use whichever side has the finished edge.', ...from("Uw' R U R' Uw", { show: 'edges' }) },
       { t: 'Flip the right edge', p: 'Only outer sides move, and the front right edge comes back the other way round. Other edges change places, but none comes apart.', setup: '', alg: "R F' U R' F", ends: 'edges', show: 'edges' }],
-    link: ['four/practice:edge', 'Practise joining edges'],
-    tail: ['It does not matter which edge you join first. Look at the piece in front of you, and search for its partner. That is quicker than looking for a certain colour.'] },
+    tail: ['It does not matter which edge you join first. Look at the piece in front of you, and search for its partner. That is quicker than looking for a certain colour.'],
+    slips: ['The centres are broken after the round: the slide back is missing or went the wrong way. Uw goes back with Uw\', Uw\' with Uw.', 'The new edge came apart again: you slid back before swapping it out. Join it once more and swap first.'],
+    doit: [['practice:edge', 'Practise joining edges', 'Join at least one more edge piece and keep the centres whole.']] },
   { id: 'last-edges', level: START, title: 'The last two edges', about: 'There is no unfinished edge left to swap in.', text: [
     'With two edges left, hold them in front, one on the left and one on the right. If their matching pieces are at the same height, slide, flip the right edge, and slide back. That is one alg of seven moves.',
     'If the matching pieces are at different heights, flip the right edge first. Then it is the case from before.'],
-    list: c => c.set === 'edges', link: ['four/practice:alg', 'Practise the cases'] },
+    list: c => c.set === 'edges',
+    slips: ['The pieces are still apart after the alg: they sat at different heights. Flip the right edge first, then do a normal round.'],
+    doit: [['practice:alg', 'Practise the cases', 'Do the two cases until the flip is automatic.']] },
   { id: 'three', level: START, title: 'Now it is a 3x3', about: 'Outer turns only, and one look at the last layer.', text: [
     'Every centre is one colour and every edge is whole. From now on use only outer turns, and solve it as you solve a 3x3. Wide moves in your 3x3 algs would take the edges apart. An Rw of a 3x3 is 3Rw here, and an M is both inner layers together.',
     'You come to the last layer, and in one solve out of four everything goes on as usual. In the others you meet one parity or both. The next two lessons are about them.',
     'If your cross is done and an edge of the first two layers sits the wrong way round, that is no parity. Only the last layer can show one.'],
     cases: [{ t: 'An M on a 4x4', p: 'Both inner layers move, and no edge comes apart.', setup: '', alg: "M U2 M' U2", ends: 'edges' }],
-    link: ['four/practice:parity', 'Practise: parity or not'] },
+    slips: ['An edge came apart in the 3x3 part: a wide turn or a single inner layer moved only half of it. Join it again with a round, then go on with outer turns.'],
+    doit: [['practice:parity', 'Practise: parity or not', 'Say for each position whether a 3x3 could show it.']] },
   { id: 'oll-parity', level: START, title: 'One edge is flipped', about: 'The first parity, called OLL parity.', text: [
     'Count the edges on top that show yellow. On a 3x3 there are none, two or four of them. If you see one or three, a single edge is flipped, and no OLL can fix that.',
     'One alg is enough. Hold the flipped edge in front, whatever the corners do. The alg below turns it over and leaves the first two layers as they are. Then the top looks like a normal OLL, and you go on.',
     'It is long, but nearly all of it is wide turns of the right side and half turns of the top. Only one x and one wide turn on the left are different. Learn it in groups of four moves and say the directions to yourself.'],
-    list: c => c.id === 'oll-front', link: ['four/library:oll', 'Open OLL parity'],
-    tail: ['Many people know another version that ends differently for the corners. If you already have one, keep it. Your own algs can be added in the library, and the app checks them.'] },
+    list: c => c.id === 'oll-front',
+    tail: ['Many people know another version that ends differently for the corners. If you already have one, keep it. Your own algs can be added in the library, and the app checks them.'],
+    slips: ['Parts of the cube are broken after the alg: one turn was an outer turn where it should be wide, or the other way round. Join the broken edges again and redo the 3x3 part.'],
+    doit: [['library:oll', 'Open OLL parity', 'Watch the alg turn by turn, then do it until you no longer need the screen.']] },
   { id: 'pll-parity', level: START, title: 'Two edges are swapped', about: 'The second parity, called PLL parity.', text: [
     'The top is yellow, and the case is none of the 21 you know. Often it is easy to see: the corners are solved and just two edges have to change places. A 3x3 can never look like that.',
     'The alg below swaps the front edge with the back one. It uses only half turns, so it is the easiest one to remember on the whole cube.',
     'If the corners are not solved, or the two edges are next to each other, do the same alg anyway. It takes the parity away, and what is left is a PLL that you know.'],
-    list: c => c.id === 'pll-opposite-edges', link: ['four/practice:parity', 'Practise: parity or not'],
-    tail: ['How do you notice it in time? Look for the bars and blocks you use for PLL. If a side pair and two corners seem to fit no name, check the edges alone: two of them changed places, and the corners are solved or go round as usual.'] },
+    list: c => c.id === 'pll-opposite-edges',
+    tail: ['How do you notice it in time? Look for the bars and blocks you use for PLL. If a side pair and two corners seem to fit no name, check the edges alone: two of them changed places, and the corners are solved or go round as usual.'],
+    slips: ['Centres are broken after the alg: a 2R2 was turned as Rw2, two layers for one. Every turn here is a half turn, so do your turns again from the last back to the first. Then start over.'],
+    doit: [['practice:parity', 'Practise: parity or not', 'Say for each position whether a 3x3 could show it.']] },
 
   { id: 'yau', level: YAU_, title: 'The idea of Yau', about: 'Do most of the cross while the centres are still open.', text: [
     'With reduction you finish everything, and only then look for the cross. Yau changes the order. You join three edges of the cross early, when most of the cube is still free, and carry them along on the left.',
@@ -100,7 +121,7 @@ const FOUR = [
       { t: 'The orange edge', p: 'Rw joins its two pieces, and U\' lays it on the left side at the top.', ...yau(1), ends: 'cross1', show: 'white' },
       { t: 'The green edge', p: 'The back side is turned aside, Rw\' joins the pieces, and the back side brings the edge to its place beside orange.', ...yau(2), ends: 'cross2', show: 'white' },
       { t: 'The blue edge', p: 'It goes in on the other side of orange. L2 then turns the gap to the top. That is where red will go.', ...yau(3), ends: 'cross3', show: 'white' }],
-    link: ['four/practice:two', 'Practise two centres'] },
+    doit: [['practice:two', 'Practise two centres', 'Finish white and yellow from a scramble.']] },
   { id: 'yau-centres', level: YAU_, title: 'The other four centres', about: 'Only the top and the right side move.', text: [
     'White is on the left with three edges, and the gap is on top. This is why the gap matters: you may turn the top as you like, since no cross edge is there. The rest you do with Rw and 3Rw.',
     '3Rw turns everything except the left side. Use it to look for pieces at the bottom and at the back without letting go of the cross, and think of it as rolling the cube against your left hand.',
@@ -124,7 +145,7 @@ const FOUR = [
       { t: 'The first three', p: 'Slide, one swap at the back, one swap in front, slide back.', ...yau(8), ends: 'edges7', show: 'edges' },
       { t: 'The next two', p: 'A single swap in front between the two slides.', ...yau(9), ends: 'edges9', show: 'edges' },
       { t: 'The last three', p: 'Three outer turns bring the right edge into place first. Then slide, one swap, slide back, and everything is joined.', ...yau(10), ends: 'reduced', show: 'edges' }],
-    link: ['four/practice:edge', 'Practise joining edges'] },
+    doit: [['practice:edge', 'Practise joining edges', 'Join edges and keep the centres whole.']] },
   { id: 'yau-end', level: YAU_, title: 'The end of the solve', about: 'Four pairs and the last layer, here with a parity.', text: [
     'It took 72 moves to get here, and the cross is already done. So you begin with the first pair at once. While your hands join the last edges, your eyes can look for it.',
     'This solve has no OLL parity: no edge on top shows yellow, and none is an even number. But then the top is yellow, and no PLL fits.'],
@@ -148,7 +169,8 @@ const FOUR = [
     'Read them like a PLL: look at two sides, find the headlights, bars and blocks. The test in the practice section shows them from every side.',
     'Many algs are a PLL you know with the parity alg at the end, and between them a move or two is saved. So look at the end first: often you only learn where the two parts meet.',
     'They come up in half of all solves, and each single one is rare. Do not begin here before your centres and edges run well.'],
-    list: c => c.group === 'Only edges', link: ['four/plan', 'Open your plan'] },
+    list: c => c.group === 'Only edges',
+    doit: [['plan', 'Open your plan', 'The cases come in small groups.']] },
   { id: 'look', level: DEEP, title: 'Where the time goes', about: 'Turn slower, stop less.', text: [
     'On a 4x4 a lot of the time is spent looking. So the biggest step forward is to find pieces while your hands are busy.',
     'In the centres, decide on the next bar before you close the last one. In the edges, follow the piece that goes to the back: when you swap an edge in, you have just seen both sides of the one that leaves.',
@@ -159,7 +181,7 @@ const FOUR = [
     'Yau is not the only fast method. Hoya begins with four centres, then does the cross with the last two centres still open, and finishes those afterwards. The cross is easier to see there, since it lies at the bottom from the start. The last two centres are a little less free.',
     'With plain reduction you do all centres and then all edges. It is a good way to learn, and on a 6x6 and a 7x7 its ideas come back. On a 4x4 it costs you the time for the cross.',
     'If you are happy with Yau, stay with it. The difference between the methods is small next to the difference between looking and knowing.'],
-    link: ['four/library', 'Open the library'] },
+    doit: [['library', 'Open the library', 'All cases of the 4x4 are there.']] },
 ];
 
 const FIVE = [
@@ -168,12 +190,16 @@ const FIVE = [
     'An edge is made of a middle piece and one piece on each side of it. Those outer ones behave like the edge pieces of a 4x4: they have a left and a right half, and never change over.',
     'A centre has nine pieces: the fixed one, four beside it and four in the corners. A piece from a corner always stays a corner piece, and one from beside the middle always stays beside the middle.',
     'If you can solve a 4x4, you know nearly everything already. Two things are easier here: the colours cannot get into the wrong order, and there is no PLL parity.'],
-    cases: [{ t: 'The middle stays', p: 'Two layers turn four times. Watch the piece in the middle of each centre: it does not move.', setup: '', alg: 'Rw Rw Rw Rw', ends: 'solved' }] },
+    cases: [{ t: 'The middle stays', p: 'Two layers turn four times. Watch the piece in the middle of each centre: it does not move.', setup: '', alg: 'Rw Rw Rw Rw', ends: 'solved' }],
+    link: ['four/lesson:pieces', '4x4: the pieces'],
+    slips: ['The middle piece of a side is not the colour you expect: it never moves, so turn the whole cube until it sits where your scramble hold puts it.'] },
   { id: 'moves', level: START, title: 'How moves are written', about: 'Two layers, three layers, and one in the middle.', text: [
     'Rw takes two layers, 3Rw takes three. A number without a w is a single layer: 2R is the second one, 3R the one in the middle. M, E and S are the middle layers, as on a 3x3.',
     'M goes in the direction of L. So M and 3L are the same turn, and 3R is the opposite one.',
     'You will use Rw, Uw and Lw nearly all the time, and 3Rw mainly for centres.'],
-    cases: [{ t: 'Layer by layer', p: 'One move at a time, on your cube as well.', setup: '', alg: "R R' Rw Rw' 3Rw 3Rw' 2R 2R' M 3R", ends: 'solved' }] },
+    cases: [{ t: 'Layer by layer', p: 'One move at a time, on your cube as well.', setup: '', alg: "R R' Rw Rw' 3Rw 3Rw' 2R 2R' M 3R", ends: 'solved' }],
+    link: ['four/lesson:moves', '4x4: how moves are written'],
+    slips: ['Your cube differs after a middle turn: M goes like L, and 3R goes like R. They are opposite.'] },
   { id: 'centres', level: START, title: 'Centres in bars', about: 'A line through the middle, then a bar on each side.', text: [
     'Begin with white. First make a line: the fixed white piece with a white one on both sides. Then build a bar of three, a corner piece, a middle piece and a corner piece, and bring it in beside the line. Then the bar on the other side.',
     'Yellow comes next, across from white. It goes the same way, and white is opened and closed on the way. Then hold both on the left and on the right, and build the third and the fourth centre with turns of the top, the front, the bottom and the back, and with Rw and Lw.',
@@ -186,7 +212,20 @@ const FIVE = [
       { t: 'Yellow: the line', p: 'White goes to the bottom. Rw opens it, Rw\' closes it.', ...red(3), ends: 'has W', show: 'centres' },
       { t: 'Yellow: the first bar', p: 'The same pattern with the front layers.', ...red(4), ends: 'has W', show: 'centres' },
       { t: 'Yellow: the second bar', p: 'One Rw is open around another Fw. Both close in the end, and two centres are done.', ...red(5), ends: 'has WY', show: 'centres' }],
-    link: ['five/practice:first', 'Practise the first centre'] },
+    link: ['four/lesson:centres', '4x4: the first centres'],
+    slips: ['White is split after a yellow bar: a wide turn was not taken back. Undo until white is whole, then turn the yellow side aside before the way back.'],
+    doit: [['practice:first', 'Practise the first centre', 'Finish one centre from a scramble.'], ['practice:two', 'Practise two centres', 'Then finish two centres across from each other.']] },
+  { id: 'one-bar', level: START, title: 'One bar, turn by turn', about: 'The last white bar, and why each piece moves where it does.', text: [
+    'This is the second bar of white from the last lesson. A line and a bar are done, so three white pieces are still loose: two corner pieces and the middle piece between them.',
+    ['Turn the finished part to one side of the top, so that you know which side is free.', 'Collect the loose pieces on one side face.', 'Make them a bar there.', 'Turn the bar up into the free side.']],
+    cases: [
+      { t: 'Make room', p: 'U\' Uw\' turns the two finished lines to the left half of the top. Two white pieces are now on the left side, one above the other, and the third is in the upper layer in front.', ...bar(0), ends: 'any', show: 'centres' },
+      { t: 'Move the two', p: 'They have to leave a free place for the third. L2 takes them to the front edge of the left side, in the two lower places.', ...bar(1), ends: 'any', show: 'centres' },
+      { t: 'Add the third', p: 'Uw carries the piece from the front into the free place above the two. That is a bar of three.', ...bar(2), ends: 'any', show: 'centres' },
+      { t: 'Bring it up', p: 'Fw tips the bar into the free row of the top. The white centre is done.', ...bar(3), ends: 'has W', show: 'centres' }],
+    link: ['four/lesson:centres', '4x4: the first centres'],
+    slips: ['The bar breaks when it comes up: the last turn took one layer only. Fw takes two.'],
+    doit: [['practice:first', 'Practise the first centre', 'Make each bar on a side face first, then bring it up.']] },
   { id: 'next-centres', level: START, title: 'Centres three and four', about: 'White and yellow at the sides, and free turns between them.', text: [
     'With white and yellow on the right and on the left, the wide turns Rw and Lw can no longer hurt them. So these two centres need less care than the second one.',
     'Choose two that lie next to each other. Then the last two are neighbours as well, and that is what the cases of the next lesson need.',
@@ -197,37 +236,59 @@ const FIVE = [
       { t: 'Orange: the second bar', p: 'The bar is put together at the bottom, then Lw2 brings it up.', ...red(8), ends: 'has WYO', show: 'centres' },
       { t: 'Blue: the first bar', p: 'The line at the back is there already, by luck. One bar joins it from the front.', ...red(9), ends: 'has WYO', show: 'centres' },
       { t: 'Blue: the second bar', p: 'Orange opens and closes on the way. Four centres are done, and red and green are left.', ...red(10), ends: 'has WYOB', show: 'centres' },
-      { t: 'Red and green', p: 'The last two together, in small steps: every wide turn is taken back after the top or the front has moved.', ...red(11), ends: 'centres', show: 'centres' }] },
+      { t: 'Red and green', p: 'The last two together, in small steps: every wide turn is taken back after the top or the front has moved.', ...red(11), ends: 'centres', show: 'centres' }],
+    link: ['four/lesson:centres', '4x4: the first centres'],
+    slips: ['A centre does not go where the middle piece of its side says: the middle piece is always right. Build the colour around it.'],
+    doit: [['practice:first', 'Practise a centre', 'Finish one centre from a scramble.']] },
   { id: 'last-centres', level: START, title: 'The last two centres', about: 'In, turn, out. Three moves fix the most common mistakes.', text: [
     'Hold the two centres on top and in front. The basic move is Rw, a turn of the top, Rw\'. Whatever is in the right column in front changes places with something on top.',
     'First bring the pieces that are wrong into that column, by turning the front. Then turn the top so that the pieces you want are where the column will pass. The three cases below are this one idea.',
     'If only single pieces are wrong, use the longer cases, or do two trips. The case finder tells you the case for any picture you tap in.'],
-    list: c => c.set === 'centres' && ['centres-3', 'centres-7', 'centres-13'].includes(c.id), link: ['five/solver', 'Open the case finder'] },
-  { id: 'edges', level: START, title: 'Joining edges', about: 'Ten edges, one slide at a time.', text: [
-    'An edge is whole when both outer pieces match the middle one. Work with the four upright places. Put an outer piece at the front left and the middle piece it belongs to at the front right, so that a wide turn brings them together.',
-    'You can slide with Uw for the upper pieces and with Dw for the lower ones. After the slide, swap the finished edge for an unfinished one with three outer turns, and slide back.',
-    'It is fine if a slide joins only two of the three pieces. The third comes with a later one. If a piece is the wrong way round, flip its edge with R F\' U R\' F, as on the 4x4.',
-    'The solve from the centre lessons goes on here. Ten edges need eleven rounds.'],
+    list: c => c.set === 'centres' && ['centres-3', 'centres-7', 'centres-13'].includes(c.id), link: ['four/lesson:last-centres', '4x4: the last two centres'],
+    slips: ['More pieces are wrong than before: the column was not turned back. Do Rw and Rw\' as a pair.'],
+    doit: [['solver', 'Open the case finder', 'Tap in your two centres to find their case.']] },
+  { id: 'edges', level: START, title: 'Joining edges', about: 'Three rounds, one at a time, and why each edge was chosen.', text: [
+    'An edge is whole when both outer pieces match the middle one. The outer pieces are called wings. A round is the one of the 4x4: slide, swap, slide back.',
+    ['Pick a middle piece and find a wing that matches it.', 'Hold them in the upright places, so that a slide brings them together: Uw moves the upper wings, Dw the lower ones.', 'Before the swap, look at the wing that the slide took away. The edge to swap in has the middle piece that matches it.', 'Swap with three outer turns, then slide back.'],
+    'It is fine if a round joins only one wing. The other comes later. The three rounds below begin the solve from the centre lessons.'],
     cases: [
-      { t: 'The first rounds', p: 'Three rounds of five moves each. Two edges are whole, and others are half done.', ...red(12), ends: 'edges2', show: 'edges' },
-      { t: 'The middle', p: 'Sometimes an outer turn comes first, to bring an edge into an upright place. Half of the edges are nearly there or done.', ...red(13), ends: 'edges5', show: 'edges' },
-      { t: 'Up to ten', p: 'Now the half edges pay off, and most rounds finish one or two.', ...red(14), ends: 'edges10', show: 'edges' },
+      { t: 'Round 1: a wing to the front left', p: 'The front left has a white and blue middle. A white and blue wing lies at the top of the front right, so Uw brings it across. The slide takes the green and yellow wing away from the front left. So the green and yellow middle from the top goes in, and Uw\' brings that wing back to it.', ...round5(0), ends: 'any', show: 'edges' },
+      { t: 'Round 2: a wing to the back', p: 'The back right has a red and yellow middle and one wing. The second wing is on the left of the bottom. R\' D2 R puts it on the front right, at the top, and Uw\' carries it to the back right. The first edge is whole. This time the slide joins nothing: it is there for the way back.', ...round5(1), ends: 'edges1', show: 'edges' },
+      { t: 'Round 3: the wing comes home', p: 'The front left has a white and blue wing at the bottom, under another middle. The top right has a white and blue middle with one wing. Dw\' slides the loose wing away, L\' U2 L puts that edge at the front left, and Dw brings the wing back under it. Two edges are whole.', ...round5(2), ends: 'edges2', show: 'edges' }],
+    link: ['four/lesson:edges', '4x4: joining edges'],
+    slips: ['The centres are broken after a round: the slide back used another layer. Uw goes back with Uw\', Dw\' with Dw.', 'A round joined nothing: the slide took the wing the wrong way. Look at which wing moves before you turn.'],
+    doit: [['practice:edge', 'Practise joining edges', 'Join at least one more wing and keep the centres whole.']] },
+  { id: 'edges-rest', level: START, title: 'The rest of the edges', about: 'The same rounds, up to the last two.', text: [
+    'The solve goes on. Ten edges need eleven rounds in all, and you have seen three.',
+    'After each slide, look at the edge you are about to swap in. Choose one whose partner lies beside the slide, so that the slide back joins it.',
+    'Sometimes an outer turn comes first, to bring an edge into an upright place. If a wing is the wrong way round, flip its edge with R F\' U R\' F, as on the 4x4.'],
+    cases: [
+      { t: 'More rounds', p: 'Step through them one turn at a time and name the edge that each slide is for. Five edges are whole at the end.', ...red(13), ends: 'edges5', show: 'edges' },
+      { t: 'Up to ten', p: 'Now the half joined edges pay off, and most rounds finish one or two.', ...red(14), ends: 'edges10', show: 'edges' },
       { t: 'The last two', p: 'Two turns bring them to the top, in front and at the back. The rest is one of the cases of the next lesson. Then the cube is a 3x3.', ...red(15), ends: 'reduced', show: 'edges' }],
-    link: ['five/practice:edge', 'Practise joining edges'] },
+    link: ['four/lesson:edges', '4x4: joining edges'],
+    slips: ['A finished edge came apart: it stood in an upright place when you slid. Keep finished edges on top and at the bottom.'],
+    doit: [['practice:edge', 'Practise joining edges', 'Before each slide, name the edge you will swap in.']] },
   { id: 'last-edges', level: START, title: 'The last two edges', about: 'Hold them on top, in front and at the back.', text: [
     'When ten edges are done there is nothing left to swap in. Bring the two open ones to the top, one in front and one at the back. Look at the four outer pieces, and compare each with the middle piece beside it.',
     'Two cases share the same seven moves in the middle, and only the wide turns around them differ. Learn those first. They are below, together with the shortest one.',
     'All 13 are in the library. Four of the 23 ways the last two edges can lie look like none of the pictures. Then turn one edge over with outer turns first. The case finder tells you how. If only one single edge is flipped, that is the parity, and it has its own lesson.'],
-    list: c => ['edges-1', 'edges-2', 'edges-4'].includes(c.id), link: ['five/practice:alg', 'Practise the cases'] },
+    list: c => ['edges-1', 'edges-2', 'edges-4'].includes(c.id), link: ['four/lesson:last-edges', '4x4: the last two edges'],
+    slips: ['No picture matches: turn one of the two edges over with outer turns, then look again.'],
+    doit: [['practice:alg', 'Practise the cases', 'Do each alg until you know it without the screen.'], ['solver', 'Open the case finder', 'Tap in your own two edges.']] },
   { id: 'parity', level: START, title: 'The only parity', about: 'Both outer pieces of one edge are the wrong way round.', text: [
     'Everything is joined but one edge: its middle piece is right, and the two beside it show the other colour. This is the OLL parity of the 4x4, seen earlier. An odd number of quarter turns of the second layer is missing.',
     'You do it before the 3x3 part begins, so it cannot surprise you later. Hold the edge on top, in front.',
     'There is no PLL parity on a 5x5. The middle pieces are those of a real 3x3, and the rest follows them.'],
-    list: c => c.id === 'edges-6', tail: ['It comes up in half of all solves, sometimes hidden in another case of the last two edges. The algs of the library take care of it.'] },
+    list: c => c.id === 'edges-6', tail: ['It comes up in half of all solves, sometimes hidden in another case of the last two edges. The algs of the library take care of it.'],
+    link: ['four/lesson:oll-parity', '4x4: one edge flipped'],
+    slips: ['Centres are broken after the alg: a wide turn and a single layer were mixed up. Build the centres and join the edges again.'],
+    doit: [['library:edges', 'Open the last two edges', 'The parity case is among them.']] },
   { id: 'three', level: START, title: 'The 3x3 at the end', about: 'Nothing new, only a bigger cube in your hands.', text: [
     'Solve it like a 3x3, with outer turns. There is no parity left, so the last layer is one of the OLL and PLL cases you know.',
     'Turn a little slower than on a 3x3. A layer that stands a bit crooked blocks more here, and an edge that comes apart costs you more than the time you win.'],
-    link: ['timer/5x5', 'Open the timer'] },
+    link: ['timer/5x5', 'Open the timer'],
+    slips: ['One edge looks flipped on the last layer: its wings do not match its middle piece. It was never joined, so run the parity alg on it.'] },
 
   { id: 'yau', level: FAST, title: 'Yau on a 5x5', about: 'The cross early, as on the 4x4.', text: [
     'The order from the 4x4 works here too. Two centres across from each other, three cross edges on the left, the other four centres, the last cross edge, and then the other eight edges with the cross at the bottom.',
@@ -239,23 +300,27 @@ const FIVE = [
     'You do not have to close the centres after each edge. Leave the slide open, join an edge, swap it for an unfinished one, slide on in either direction, and join the next. The centres are put right once at the end. This is called free slicing.',
     'It saves many of the wide turns. The price is that you see less: the centres no longer help you to tell the sides apart, so you go by the pieces alone.',
     'Use it for the first five or six edges. After that there are fewer places for new ones, and normal rounds are safer.'],
-    cases: [{ t: 'Two edges, one slide open', p: 'Slide, swap on the left, slide twice as far, swap on the right, and close.', ...from("Uw L' U' L Uw2 R U R' Uw", { show: 'edges' }) }] },
+    cases: [{ t: 'Two edges, one slide open', p: 'Slide, swap on the left, slide twice as far, swap on the right, and close.', ...from("Uw L' U' L Uw2 R U R' Uw", { show: 'edges' }) }],
+    link: ['four/lesson:edges', '4x4: joining edges'] },
   { id: 'all-centres', level: FAST, title: 'Centre cases worth knowing', about: 'Single pieces need longer algs.', text: [
     'A bar for a bar takes three moves, and you hardly have to think. Most of the time goes into the last one or two pieces. There are two cases with a single piece on each side, one for the corner pieces and one for those beside the middle.',
     'Learn those two first. They are below. The others are combinations: two trips with a turn of the top between them.',
     'Better still, avoid them. If you look for the last bar as a whole, you rarely end with single pieces.'],
-    list: c => ['centres-1', 'centres-2'].includes(c.id), link: ['five/library:centres', 'Open all centre cases'] },
+    list: c => ['centres-1', 'centres-2'].includes(c.id), link: ['four/lesson:last-centres', '4x4: the last two centres'],
+    doit: [['library:centres', 'Open all centre cases', 'Learn the two single piece cases first.']] },
   { id: 'all-edges', level: FAST, title: 'All cases of the last two edges', about: '13 cases, and fewer ideas than that.', text: [
     'Look at the front edge first. Does the left piece match the middle? Does the right one? Is a piece from the other edge there? Then look at the back in the same way. These few questions name nearly every case. For the few that look like no picture, use the case finder.',
     'You will notice pairs: many cases have a mirror image, and its alg is the same with left and right exchanged. So there is much less to learn than the number says.',
     'Without the alg you can always go on in two steps. So take your time, and learn them in the order of your plan.'],
-    list: c => c.set === 'edges' && ['edges-3', 'edges-8', 'edges-9'].includes(c.id), link: ['five/plan', 'Open your plan'] },
+    list: c => c.set === 'edges' && ['edges-3', 'edges-8', 'edges-9'].includes(c.id), link: ['four/lesson:last-edges', '4x4: the last two edges'],
+    doit: [['plan', 'Open your plan', 'The cases come in the order to learn them.']] },
   { id: 'look', level: FAST, title: 'Where the time goes', about: 'Find out which part takes you longest.', text: [
     'For most people the centres take longest at first, and later the edges. Time each part once on its own. It tells you what to practise.',
     'In the centres, look for whole bars and not for single pieces. When you place one bar, your eyes should already be on the next side.',
     'In the edges, decide while you swap: which piece will be beside the slide next, and where is its partner? Turning steadily without stops is worth more than fast turns with pauses.',
     'In inspection, plan the line and the first bar of white. Better solvers plan the whole first centre.'],
-    link: ['five/practice', 'Practise'] },
+    link: ['four/lesson:look', '4x4: where the time goes'],
+    doit: [['practice', 'Practise', 'Time your centres and your edges apart.']] },
 ];
 
 const SIX = [
@@ -264,38 +329,52 @@ const SIX = [
     'New are the centre pieces that lie neither in a corner nor in the middle. They come in two kinds, left ones and right ones, and a left one can never take the place of a right one. That is why a piece sometimes seems to fit and does not.',
     'An edge has two outer pieces and two inner ones. The outer ones stay outer, and the inner ones stay inner.',
     'You need no new idea: centres, edges, 3x3. Both parities of the 4x4 are back.'],
-    cases: [{ t: 'Two and three layers', p: 'Rw takes two layers, 3Rw takes three, which is half of the cube.', setup: '', alg: "Rw Rw' 3Rw 3Rw' 2R 2R' 3R 3R'", ends: 'solved' }] },
+    cases: [{ t: 'Two and three layers', p: 'Rw takes two layers, 3Rw takes three, which is half of the cube.', setup: '', alg: "Rw Rw' 3Rw 3Rw' 2R 2R' 3R 3R'", ends: 'solved' }],
+    link: ['four/lesson:pieces', '4x4: the pieces'],
+    slips: ['A piece will not fit a place that looks right: it is of the other kind, left or right. Look for its mirror twin.'] },
   { id: 'centres', level: START, title: 'Four bars for a centre', about: 'The two in the middle first.', text: [
     'A centre is four bars of four pieces. Build the two bars in the middle first and join them. They form a block of two by four. Then add the outer bars, one on each side.',
     'An outer bar has a corner piece at each end, and between them one left and one right piece. If two pieces refuse to fit together, you probably have two of the same kind.',
     'The order is that of the 4x4: white, yellow across from it, then the other four with white and yellow at the sides. 3Rw brings in the bars near the middle, Rw the outer ones.',
-    'Compare the colours before you begin the third and the fourth centre. With yellow on top and green in front, orange is on the right.'],
+    'Compare the colours before you begin the third and the fourth centre. With white on the left, go round from the top to the front, the bottom and the back: red, green, orange, blue. You may start at any of the four, but the order stays.'],
     cases: [
       { t: 'The inner bars', p: 'Three layers go in, the top turns, and they come out again. Half a centre goes from one side to the other.', ...from("3Rw U2 3Rw'", { show: 'centres' }) },
       { t: 'An outer bar', p: 'The same with two layers. Only the outer bar changes over.', ...from("Rw U2 Rw'", { show: 'centres' }) }],
-    link: ['six/practice:first', 'Practise the first centre'] },
+    link: ['five/lesson:one-bar', '5x5: one bar, turn by turn'],
+    slips: ['Two bars refuse to make a centre: one of the pieces is of the wrong kind, left or right. Swap it with its twin.'],
+    doit: [['practice:first', 'Practise the first centre', 'Finish one centre from a scramble.']] },
   { id: 'last-centres', level: START, title: 'The last two centres', about: 'Full bars first, then single pieces.', text: [
     'Swap full bars as long as you can. What is left are one to four single pieces on each side, and for these the library has 32 cases with the names of SpeedCubeDB.',
     'You need two of them in the beginning: one swaps a single inner piece, one a single outer piece. Everything else is a mix, and doing two short ones is fine.',
     'Tap your centres into the case finder if you are lost. It shows the case, or the full bars you should swap first.'],
-    list: c => c.group === 'One to swap', link: ['six/solver', 'Open the case finder'] },
+    list: c => c.group === 'One to swap', link: ['four/lesson:last-centres', '4x4: the last two centres'],
+    slips: ['No case matches: swap the full bars first, then look again or use the case finder.'],
+    doit: [['solver', 'Open the case finder', 'Tap in your two centres.']] },
   { id: 'edges', level: START, title: 'Four pieces for an edge', about: 'Two slides, one for the outer pieces and one for the inner ones.', text: [
+    'The first two pictures are one position made for this lesson. Each round is chosen the same way: see what the front left lacks and slide that layer alone. The slide takes a piece away from the front left, so swap in the edge it belongs to: the slide back gives it back.',
     'Join the inner two first, or an inner with an outer one, and collect the rest in later rounds. The round is the one you know: slide, swap, slide back. Now you can slide with Uw for the outer pieces, or with 3Uw for both at once.',
     'On the way, treat an edge with three matching pieces as nearly done, and look for the fourth.',
     'With two edges left, hold them in front and at the back of the top. If outer or inner pieces of one edge are flipped, the cases below join it.',
     'With one such edge you cannot see which two pieces are the flipped ones, because there is no middle piece to compare them with. Either alg joins the edge. If you turned the other pair, the whole edge is flipped, and that is the OLL parity at the end.'],
-    cases: [{ t: 'Three layers at once', p: 'The inner and the outer pieces travel together, so three edges can be finished in one round.', ...from("3Uw L' U' L 3Uw'", { show: 'edges' }) }, { t: 'Only the outer pieces', p: 'The same moves with two layers.', ...from("Uw L' U' L Uw'", { show: 'edges' }) }],
-    list: c => c.set === 'edges', link: ['six/practice:edge', 'Practise joining edges'] },
+    cases: [
+      { t: 'Round 1: an inner piece', p: 'The front left is yellow and green except one inner piece, second from the top. The missing piece is at the front right at the same height. 3U moves that layer alone and takes it across. It takes a yellow and orange piece away, so the edge with two yellow and orange pieces comes in from the top, and 3U\' gives it the third.', ...from(SIX_ROUNDS[0], { setup: undo(SIX_ROUNDS.join(' ')), ends: 'edges9', show: 'edges' }) },
+      { t: 'Round 2: an outer piece', p: 'Now only outer pieces are wrong. The front left wants its top piece, and the front right has it, so Uw slides it over. That takes the green and red piece away to the back. So the green and red edge comes in from the top, and Uw\' brings the piece back as its fourth. All edges are whole.', ...from(SIX_ROUNDS[1], { show: 'edges' }) },
+      { t: 'Three layers at once', p: 'The inner and the outer pieces travel together, so three edges can be finished in one round.', ...from("3Uw L' U' L 3Uw'", { show: 'edges' }) }],
+    list: c => c.set === 'edges', link: ['four/lesson:edges', '4x4: joining edges'],
+    slips: ['The centres are broken after a round: the slide back used another layer. 3U goes back with 3U\', Uw with Uw\'.'],
+    doit: [['practice:edge', 'Practise joining edges', 'Join at least one more piece and keep the centres whole.']] },
   { id: 'parity', level: START, title: 'The parities at the end', about: 'The 4x4 algs with one layer more.', text: [
     'The 3x3 part can end with the same two surprises as on a 4x4. One flipped edge is the OLL parity. Two edges that changed places are the PLL parity.',
     'The algs are the same ones, with three layers wherever the 4x4 has two. Rw becomes 3Rw. Where the 4x4 turns a single inner layer, two inner layers turn here. That is written with two moves: 3Rw2 R2 turns three layers and then takes the outer one back.',
     'If only the outer or only the inner pieces of an edge are flipped, you are still in the edges, and the last lesson has the alg.'],
-    list: c => c.id === 'oll-front' || c.id === 'pll-opposite-edges', link: ['six/practice:parity', 'Practise: parity or not'] },
+    list: c => c.id === 'oll-front' || c.id === 'pll-opposite-edges', link: ['four/lesson:oll-parity', '4x4: one edge flipped'],
+    slips: ['The centres are broken after a parity alg: a turn moved two layers where the 6x6 wants three. Build them again, then redo the alg slowly.'],
+    doit: [['practice:parity', 'Practise: parity or not', 'Say for each position whether a 3x3 could show it.']] },
   { id: 'look', level: FAST, title: 'Faster on a big cube', about: 'The centres decide.', text: [
     'The centres are the longest part of a 6x6 solve. So practise them alone: scramble, do the six centres, scramble again.',
     'Learn to see bars and halves of bars at a glance. While you add one bar, find the pieces for the next. A steady speed without stops is the goal.',
     'Yau works here as well, with three cross edges after the first two centres. Many fast solvers use it. Others do all the centres first, because the cross edges are long to build. Try both when your centres run well.'],
-    link: ['timer/6x6', 'Open the timer'] },
+    link: ['four/lesson:yau', '4x4: the idea of Yau'] },
 ];
 
 const SEVEN = [
@@ -303,7 +382,9 @@ const SEVEN = [
     'A 7x7 has 218 pieces that you can see. The middle of each centre is fixed again, so the colours cannot get into the wrong order. A centre has 25 pieces, and an edge has five.',
     'As on the 6x6 there are left and right pieces in the centres. As on the 5x5 there is a middle edge piece, and no parity in the 3x3 part.',
     'It is the largest cube that is solved in competitions. It is long, but nothing on it is harder than on the 5x5 and the 6x6.'],
-    cases: [{ t: 'Two, three and the middle', p: 'Rw takes two layers, 3Rw three. M is only the layer in the middle.', setup: '', alg: "Rw Rw' 3Rw 3Rw' M M'", ends: 'solved' }] },
+    cases: [{ t: 'Two, three and the middle', p: 'Rw takes two layers, 3Rw three. M is only the layer in the middle.', setup: '', alg: "Rw Rw' 3Rw 3Rw' M M'", ends: 'solved' }],
+    link: ['five/lesson:pieces', '5x5: what is new'],
+    slips: ['A centre piece will not fit a place that looks right: left and right pieces cannot take each other\'s place. Look for its mirror twin.'] },
   { id: 'centres', level: START, title: 'Five bars for a centre', about: 'From the middle to the outside.', text: [
     'Make the line through the fixed piece first: five pieces. Then a bar on each side of it, and at last the two outer bars. The line needs M or two wide turns, the inner bars 3Rw, and the outer bars Rw.',
     'Collect two bars at once if you can. An inner and an outer bar next to each other are a block of two by five, and 3Rw takes both in with a single trip.',
@@ -312,17 +393,27 @@ const SEVEN = [
       { t: 'Two bars in one trip', p: '3Rw carries the outer and the inner bar together.', ...from("3Rw U2 3Rw'", { show: 'centres' }) },
       { t: 'Only the outer bar', p: 'Two layers, and the inner bar stays.', ...from("Rw U2 Rw'", { show: 'centres' }) },
       { t: 'Only the inner bar', p: 'The third layer alone, there and back.', ...from("3R U2 3R'", { show: 'centres' }) }],
-    link: ['seven/practice:first', 'Practise the first centre'] },
+    link: ['five/lesson:one-bar', '5x5: one bar, turn by turn'],
+    slips: ['A finished centre is split: a wide or middle turn was not turned back. Undo until it is whole.'],
+    doit: [['practice:first', 'Practise the first centre', 'Finish one centre from a scramble.']] },
   { id: 'last-centres', level: START, title: 'The last two centres', about: 'The cases of the 5x5, with blocks for pieces.', text: [
     'Think of the centre as a 5x5 centre: the four pieces in a corner are one block, and the two pieces between the corners are another one. If your blocks are whole, the 5x5 cases work with 3Rw in place of Rw.',
     'If the blocks are not whole, use smaller trips: Rw for the outer part, a single 3R for the inner one. Go from the big to the small.'],
-    list: c => ['centres-3', 'centres-7', 'centres-13'].includes(c.id), link: ['seven/solver', 'Open the case finder'] },
+    list: c => ['centres-3', 'centres-7', 'centres-13'].includes(c.id), link: ['five/lesson:last-centres', '5x5: the last two centres'],
+    slips: ['A 5x5 case breaks your blocks: the blocks were not whole. Use smaller trips for the pieces that are loose.'],
+    doit: [['solver', 'Open the case finder', 'Tap in your two centres.']] },
   { id: 'edges', level: START, title: 'Five pieces for an edge', about: 'The middle piece leads.', text: [
+    'The first two pictures are one position made for this lesson. Each round is chosen the same way: see what the front left lacks and slide that layer alone. The slide takes a wing away from the front left, so swap in the edge it belongs to: the slide back gives it back.',
     'The middle piece tells you the edge, and four more belong to it: an inner and an outer one on each side. Slide with 3Uw when both on one side are together, with Uw when only the outer one is missing.',
     'It pays to collect the two on one side first, then add them with a single slide. For the first half of the edges it is fine to leave the centres open, as in the 5x5 lesson about sliding.',
     'The last two edges have the 13 cases of the 5x5 with three layers for two. If only one layer is flipped, there is an alg for each layer. They are below.'],
-    cases: [{ t: 'Inner and outer together', p: 'Three layers slide, three outer turns swap, and three layers go back.', ...from("3Uw L' U' L 3Uw'", { show: 'edges' }) }],
-    list: c => /wings/.test(c.id), link: ['seven/practice:edge', 'Practise joining edges'] },
+    cases: [
+      { t: 'Round 1: the inner wing', p: 'The front left is yellow and green except one wing beside the outer one, second from the top. The missing wing is at the front right at the same height, so 3U takes it across. It takes a yellow and orange wing away, so the yellow and orange edge comes in from the top: it has its middle and two wings, and 3U\' gives it the third.', ...from(SIX_ROUNDS[0], { setup: undo(SIX_ROUNDS.join(' ')), ends: 'edges9', show: 'edges' }) },
+      { t: 'Round 2: the outer wing', p: 'Only outer wings are wrong now. The front left wants its top piece, and the front right has it, so Uw slides it over. That takes the green and red wing away to the back. So the green and red edge comes in from the top, and Uw\' brings the wing back as its last one. All edges are whole.', ...from(SIX_ROUNDS[1], { show: 'edges' }) },
+      { t: 'Inner and outer together', p: 'Three layers slide, three outer turns swap, and three layers go back.', ...from("3Uw L' U' L 3Uw'", { show: 'edges' }) }],
+    list: c => /wings/.test(c.id), link: ['five/lesson:freeslice', '5x5: sliding without going back'],
+    slips: ['An edge is whole except one layer: only one layer is flipped. Use the alg for that layer.'],
+    doit: [['practice:edge', 'Practise joining edges', 'Join at least one more piece and keep the centres whole.']] },
   { id: 'look', level: FAST, title: 'Keep it steady', about: 'A solve of several minutes needs a rhythm.', text: [
     'The centres are by far the longest part. Divide them in your head: two centres, four centres, all six. Compare these times from week to week. They tell you more than the time of the whole solve.',
     'A 7x7 is heavy, and a hurried turn locks up. Turn at the speed at which you can still look ahead.',

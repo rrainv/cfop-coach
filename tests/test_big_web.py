@@ -133,11 +133,103 @@ def test_every_lesson_is_complete_and_leads_somewhere(lessons):
         for l in ls:
             assert l["title"] and l["about"].endswith(".") and l["text"], l["id"]
             assert not isinstance(l.get("tail"), str), l["id"]
+            # every lesson of the first solve says what usually goes wrong; "Now do it" leads to a page that exists
+            assert l["level"] != "Your first solve" or l.get("slips"), (event, l["id"])
+            for page, words, what in l.get("doit", []):
+                name, _, sub = page.partition(":")
+                assert words and what.endswith("."), (event, l["id"])
+                assert page in ("solver", "plan", "library", "practice") or name == "practice" and sub in (*tasks[event], "alg", "name") \
+                    or name == "library" and sub in {c["set"] for c in bc.load()[event]}, (event, l["id"], page)
+                assert not l.get("link") or l["link"][0] != f"{event}/{page}", (event, l["id"])
             if "link" in l:
                 tab, _, rest = l["link"][0].partition("/")
                 page, _, sub = rest.partition(":")
                 assert tab == "timer" or (tab, page) in menu or page == "lesson" and sub in {x["id"] for x in lessons[tab]}, l["link"]
                 assert page != "practice" or sub in (*tasks[tab], "alg", "name", ""), l["link"]
+
+
+# ---------------- one round and one bar at a time ----------------
+def _edges(s, n):
+    """For each of the twelve edges the pieces along it, each as the set of its two colours and the two as they lie."""
+    out = {}
+    for g in nxn.edge_groups(n):
+        out["".join(nxn.SIDES[i // (n * n)] for i in g[0])] = [s[a] + s[b] for a, b in g]
+    return out
+
+
+def _is(piece, colours):
+    return set(piece) == set(colours)
+
+
+def _cases(lessons, event, ident):
+    n = bc.EVENTS[event]
+    for c in next(l for l in lessons[event] if l["id"] == ident)["cases"]:
+        s = nxn.play(c.get("setup", ""), n)
+        yield _edges(s, n), _edges(nxn.play(c["alg"], n, s), n)
+
+
+def test_each_5x5_round_moves_the_pieces_it_says(lessons):
+    """Upright edges are listed from the bottom up: 0 is the lower wing, 1 the middle piece, 2 the upper wing."""
+    (b1, a1), (b2, a2), (b3, a3) = _cases(lessons, "five", "edges")
+    # round 1: a white and blue wing comes over from the front right, and the green and yellow one is sent off and fetched back
+    assert _is(b1["FL"][1], "WB") and b1["RF"][2] == b1["FL"][1]
+    assert _is(b1["FL"][2], "GY") and _is(b1["UL"][1], "GY") and a1["FL"][2] == a1["FL"][1] and _is(a1["FL"][1], "GY")
+    assert any(v[1] == v[2] and _is(v[1], "WB") for v in a1.values())
+    # round 2: the second red and yellow wing is on the bottom left and ends at the back right
+    assert _is(b2["RB"][1], "RY") and b2["RB"][0] == b2["RB"][1] and b2["RB"][2] != b2["RB"][1] and any(_is(p, "RY") for p in b2["DL"])
+    assert len(set(a2["RB"])) == 1 and _is(a2["RB"][1], "RY")
+    # round 3: the white and blue wing at the bottom of the front left comes home under the edge from the top right
+    assert _is(b3["FL"][0], "WB") and not _is(b3["FL"][1], "WB") and _is(b3["UR"][1], "WB") and b3["UR"][1] in (b3["UR"][0], b3["UR"][2])
+    assert len(set(a3["FL"])) == 1 and _is(a3["FL"][1], "WB") and a3["RF"][0] == a3["RF"][1] and _is(a3["RF"][1], "YB")
+
+
+@pytest.mark.parametrize("event", ["six", "seven"])
+def test_the_two_rounds_of_the_6x6_and_7x7_move_the_pieces_they_say(lessons, event):
+    n = bc.EVENTS[event]
+    (b1, a1), (b2, a2), _ = _cases(lessons, event, "edges")
+    top = n - 3                                                    # pieces of an edge are 0 .. n - 3, from the bottom up
+    wing = b1["FL"][0]
+    assert _is(wing, "YG") and [i for i in range(n - 2) if b1["FL"][i] != wing] == [top - 1]
+    assert b1["RF"][top - 1] == wing and _is(b1["FL"][top - 1], "YO")
+    assert sum(_is(p, "YO") for p in b1["UB"]) == (2 if n == 6 else 3)
+    assert [i for i in range(n - 2) if a1["FL"][i] != a1["FL"][0]] == [top] and _is(a1["FL"][0], "YO")
+    assert [i for i in range(n - 2) if b2["FL"][i] != b2["FL"][0]] == [top] and b2["RF"][top] == b2["FL"][0]
+    assert _is(b2["FL"][top], "GR") and sum(_is(p, "GR") for p in b2["UL"]) == n - 3           # the piece the slide takes away
+    assert _is(a2["FL"][0], "GR")
+    assert all(len(set(v)) == 1 for v in a2.values())
+
+
+def test_the_bar_is_built_the_way_the_lesson_says(lessons):
+    def whites(s, side):
+        f = nxn.faces(s)[side]                                     # the inner nine, rows from the top, without the fixed one
+        return {(r, c) for r in (1, 2, 3) for c in (1, 2, 3) if f[r * 5 + c] == "W"}
+    states = []
+    for c in next(l for l in lessons["five"] if l["id"] == "one-bar")["cases"]:
+        s = nxn.play(c["setup"], 5)
+        states += [s] if not states else []
+        states.append(nxn.play(c["alg"], 5, s))
+    start, room, moved, bar, done = states
+    assert len(whites(start, "U") - {(2, 2)}) == 5                  # a line and a bar, without the fixed piece
+    assert whites(room, "L") == {(1, 1), (2, 1)} and whites(room, "F") == {(1, 3)}
+    assert whites(moved, "L") == {(2, 3), (3, 3)} and whites(moved, "F") == {(1, 3)}
+    assert whites(bar, "L") == {(1, 3), (2, 3), (3, 3)} and whites(bar, "F") == set()
+    assert len(whites(done, "U")) == 9
+
+
+def test_the_split_rounds_are_the_moves_of_the_solve():
+    got = node("const m = await import(web + '/big-text.js'); console.log(JSON.stringify([m.REDUCE.steps, m.ROUNDS, m.BAR]))", None)
+    steps, rounds, bar = got
+    assert " ".join(rounds) == steps[12] and " ".join(bar) == steps[2]
+
+
+def test_the_colour_order_of_the_hold_with_white_on_the_left(lessons):
+    s = nxn.play("z", 4)
+    f = nxn.faces(s)
+    assert f["L"][5] == "W" and f["R"][5] == "Y" and [f[x][5] for x in "UFDB"] == ["R", "G", "O", "B"]
+    for event, ident in (("four", "centres"), ("six", "centres")):
+        l = next(l for l in lessons[event] if l["id"] == ident)
+        words = " ".join([*(t for t in l["text"] if isinstance(t, str)), *l.get("tail", [])])
+        assert "red, green, orange, blue" in words and "orange is on the right" not in words
 
 
 def test_the_lists_in_the_lessons_find_their_cases():

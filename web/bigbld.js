@@ -35,7 +35,7 @@ export async function renderBigbld(event, arg = '') {
 function renderLessons(el, event, go) {
   const list = LESSONS[event], seen = opened(event), next = list.find(l => !seen.includes(l.id)); let level = '';
   el.innerHTML = list.map((l, i) => `${l.level && l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about || '')}</span></span><span class="p muted">${isDone(event, l.id) ? 'Done' : seen.includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
-  el.onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
+  el.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) go(b.dataset.go); };
 }
 function renderLesson(event, l, go) {
   const list = LESSONS[event], n = list.indexOf(l), next = list[n + 1];
@@ -48,6 +48,6 @@ function renderLesson(event, l, go) {
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case]; mountBig(el, c.n || EVENT[event].n, { setup: c.setup || '', alg: c.alg, size: 230, paint: PAINT[c.show || 'all'], note: c.note || '' }); });
   $('#view').onclick = e => {
     const x = e.target.closest('[data-go]'), to = e.target.closest('[data-to]');
-    if (x) go(x.dataset.go); else if (to) { const [tab, ...rest] = to.dataset.to.split('/'); switchTab(tab, rest.join('/') || undefined); }
+    if (x?.dataset.go) go(x.dataset.go); else if (to) { const [tab, ...rest] = to.dataset.to.split('/'); switchTab(tab, rest.join('/') || undefined); }
   };
 }

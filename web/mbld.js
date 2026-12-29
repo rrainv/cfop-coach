@@ -22,7 +22,7 @@ export async function renderMbld(arg = S.mbldSub || 'attempt') {
   $('#view').innerHTML = `<div class="page">${head('Multi-blind: ' + TITLES[sub])}<div id="mbody"></div></div>`;
   const body = $('#mbody');
   if (sub === 'lessons') return more ? lesson(body, more) : lessons(body);
-  if (sub === 'practice') return practice(body);
+  if (sub === 'practice') { if (MODES.some(([k]) => k === more)) store.setItem('mbldMode', more); return practice(body); }   // a lesson names its exercise
   if (sub === 'results') return results(body);
   return mountAttempt(body);
 }
@@ -42,7 +42,7 @@ function lesson(body, id) {
   body.innerHTML = `<div class="rlesson"><h2>${i + 1}. ${esc(l.title)}</h2>${textHtml(l.text)}
     ${partsHtml(l)}
     <p class="row rfoot">${doneBox('mbld', l.id)}<button data-all>All lessons</button><span class="grow"></span><button class="primary" data-next>${next ? `Next: ${esc(next.title)}` : 'Try an attempt'}</button></p></div>`;
-  body.onclick = e => { const b = e.target.closest('[data-go]'); if (b) switchTab('mbld', b.dataset.go); };
+  body.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) switchTab('mbld', b.dataset.go); };   // an exercise button has an empty data-go
   body.querySelector('[data-all]').onclick = () => switchTab('mbld', 'lessons');
   body.querySelector('[data-next]').onclick = () => switchTab('mbld', next ? `lesson:${next.id}` : 'attempt');
 }

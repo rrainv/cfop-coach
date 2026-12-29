@@ -22,13 +22,13 @@ export const WHOLE5 = {
 };
 const whole = i => ({ setup: ['z2', WHOLE5.scramble, ...WHOLE5.steps.slice(0, i)].join(' '), alg: WHOLE5.steps[i] });
 
-const PIECES = 'The pieces', WINGS = 'Wings', CENTRES = 'Centres', FINISH = 'Finishing';
+const PIECES = 'The pieces', CENTRES = 'Centres', MIDGES = 'Middle edges', WINGS = 'Wings', FINISH = 'Finishing';
 
 const FOUR = [
   { id: 'start', level: PIECES, title: 'Before you start', about: 'Which 3x3 skills this needs, and what is new.', text: [
     'This is for someone who solves the 3x3 blindfolded, with Old Pochmann or with M2. You should be able to memorise a whole scramble and finish it without looking at least some of the time. If that is not yet so, do the 3x3 lessons first.',
     'You keep the important ideas. A buffer, a letter for each target, pairs of letters as pictures, and a step for an odd number of letters. Your corner algs work here unchanged.',
-    'What is new: the middle edges are gone, and instead there are 24 wings and 24 centre pieces. Wings are solved with a method close to M2. Centres need a new kind of alg, the commutator, which three of the lessons explain.',
+    'What is new: the middle edges are gone, and instead there are 24 wings and 24 centre pieces. Centres need a new kind of alg, the commutator, and the lessons on centres come first, as centres are solved first. Wings are solved with a method close to M2.',
     'A scramble is about 50 letters. That is more than twice a 3x3, so expect slow first tries. Practise one kind of piece at a time before you put a whole cube together.'],
     link: ['fourbld/practice:trace', 'Try tracing one kind of piece'] },
   { id: 'kinds', level: PIECES, title: 'Three kinds of piece', about: 'Corners, wings and centres never mix.', text: [
@@ -36,33 +36,8 @@ const FOUR = [
     'Here the moves matter. R, U and F turn the outer layer. 2R turns only the second layer from the right, alone. Rw turns both right layers together. In this course, and in every alg of the app, 2R is written that way. Many solvers write a small r for 2R, but this app reads r as Rw, so type 2R.',
     'Nothing on a 4x4 is fixed, not even the colours of the sides. White is across from yellow, green from blue and red from orange. In the examples, and in the letters, white is on top and green in front.'],
     cases: [{ t: 'One inner layer', p: 'Four quarter turns of 2R bring everything back. On the way, wings and centres travel and the corners stay.', setup: 'z2', alg: '2R 2R 2R 2R', ends: 'solved' }] },
-  { id: 'wing-letters', level: WINGS, title: 'Letters for wings', about: 'One letter for one wing.', text: [
-    'On the 3x3 an edge has two letters, because it can sit two ways round. A wing can sit in each place only one way. It cannot be flipped in place. So one letter per wing is enough, and there are 24 letters for 24 wings.',
-    'A wing has two stickers, and only one of them carries the letter. Look at one side of the cube and go round it clockwise. On each edge, the first wing you meet carries the letter of that side. The letters run A to X in the same order of sides as on the 3x3: top, left, front, right, back, bottom.',
-    'Your buffer is the wing at the bottom of the front, just right of the middle. It is the wing DFr. Its standard letter is K and you read its front sticker, so the app writes its place as FDr, the side of the sticker first. You may set other letters and another buffer in the setup. The r2 moves in this course always use this one.'],
-    cases: [{ t: 'The buffer and its partner', p: 'A half turn of 2R swaps the wing at DFr with the wing at UBr, which is Q. It moves other pieces too, so the example turns it twice. The next lessons deal with that.', setup: 'z2', alg: '2R2 2R2', ends: 'solved' }] },
-  { id: 'wing-trace', level: WINGS, title: 'Tracing wings', about: 'Longer cycles, but no flips.', text: [
-    'Trace wings like 3x3 edges. Look at the sticker on the buffer you use for letters. Its colour, together with the colour on the other side of the same wing, says where the piece belongs. Write the letter of that place, then look at the wing sitting there and go on.',
-    'Two wings share the same two colours. They are not the same piece. In one of them the lettered sticker shows the first colour, in the other the second. So the colour of the lettered sticker always matters.',
-    'When you meet the wing that belongs in the buffer, it gets no letter and the cycle ends. Then break into a new cycle on any unsolved wing. A scramble takes about 24 wing letters, against about 12 edge letters on a 3x3.'],
-    cases: [{ t: 'Two letters, one cycle', p: 'The piece in the buffer belongs at B, and the piece at B belongs at J. The memo is BJ, and the alg that solves it moves three wings in a ring.', ...from("U 2R U' R U 2R' U' R'") }],
-    link: ['fourbld/practice:trace', 'Practise tracing wings'] },
-  { id: 'r2', level: WINGS, title: 'r2: one slice in place of M2', about: 'A setup, 2R2, the setup undone.', text: [
-    'For wings the app uses r2. It is M2 moved to one slice. To shoot a letter you make a short setup that brings the target to the wing at UBr, turn 2R2, and undo the setup. The setup must leave the buffer where it is.',
-    'For 17 of the 23 targets a setup like that exists. Q is just 2R2 on its own. 2R2 also moves centres and wings in its slice. After an even number of letters all of that is back, so two letters of r2 do exactly one ring of three wings.',
-    'You need the letters in pairs anyway, and you never turn the slice back by hand. With an odd number of letters, the last one uses the parity alg instead. That is in the parity lesson.'],
-    cases: [
-      { t: 'The letter B', p: 'The setup is B prime R B, and it is undone after 2R2. Here the cube ends with the centres of the slice moved, which is expected after one letter.', setup: 'z2', alg: "B' R B 2R2 B' R' B", ends: 'any' },
-      { t: 'B and D together', p: 'Two letters. Now the centres are back and only three wings have moved.', ...from("B' R B 2R2 B' R' B B L' B' 2R2 B L B'") }],
-    link: ['fourbld/library:r2', 'See the r2 moves'] },
-  { id: 'r2-slice', level: WINGS, title: 'r2 inside the slice', about: 'Six special letters, and two that trade.', text: [
-    'Six targets have no setup: A, C, I, S, U and W. Two of them, C and W, lie in the right slice itself, and the other four lie in the left one. For these six the app gives a commutator followed by 2R2. The effect is the same as a setup: a swap with the buffer, plus the side effects of 2R2.',
-    'C and W trade places on every second letter, just as UF and DB do in M2. If C is the second, fourth or sixth wing letter of the memo, do the moves of W. If W is, do the moves of C. All other letters keep their own moves.',
-    'Count the letters you have already shot. The same letter can need either set of moves, depending on whether it is at an odd or an even place.'],
-    cases: [{ t: 'B, then C', p: 'C is the second letter, so its moves are those of W.', ...from("B' R B 2R2 B' R' B U D R2 D' 2R D R2 D' 2R' U' 2R2") }],
-    link: ['fourbld/library:r2', 'Open the six special letters'] },
   { id: 'centre-letters', level: CENTRES, title: 'Letters for centres', about: 'Four places hold the same colour.', text: [
-    'Each side has four centre pieces, one in each corner of the middle square. They are called x-centres. They get one letter each, clockwise from the top left as you look at the side. There are 24 letters, in the same order of sides as everywhere.',
+    'Each side has four centre pieces, one in each corner of the middle square. They are called x-centres. They get one letter each, clockwise from the top left as you look at the side. There are 24 letters, A to X, and the sides come in the same order as on the 3x3: top, left, front, right, back, bottom.',
     'Each of the six colours is on four pieces that look alike. So you cannot tell which white piece is which, and you do not need to. Any white piece fits any of the four white places.',
     'Your buffer is the centre at the front right of the top side, Ufr. Its standard letter is C.'],
     cases: [{ t: 'A centre cycle', p: 'Three centre pieces go round and nothing else moves. The colours show where each one went.', show: 'centres', ...from("U 2R 2U 2R' U' 2R 2U' 2R'") }] },
@@ -91,6 +66,31 @@ const FOUR = [
     'One setup turn is enough for most of the rest, and a few need two. The library shows the notation for each, so you learn the shape instead of the whole list of moves.'],
     cases: [{ t: 'A setup of one turn', p: 'One turn of U, then the commutator, then that turn undone. The commutator itself begins with U2, so the two melt into one turn, and you play U prime first. It solves the memo AF.', show: 'centres', ...from("U' 2R' 2U' 2R U2 2R' 2U 2R U'") }],
     link: ['fourbld/library:x', 'Open the centre pairs'] },
+  { id: 'wing-letters', level: WINGS, title: 'Letters for wings', about: 'One letter for one wing.', text: [
+    'On the 3x3 an edge has two letters, because it can sit two ways round. A wing can sit in each place only one way. It cannot be flipped in place. So one letter per wing is enough, and there are 24 letters for 24 wings.',
+    'A wing has two stickers, and only one of them carries the letter. Look at one side of the cube and go round it clockwise. On each edge, the first wing you meet carries the letter of that side. The letters run A to X in the same order of sides as on the 3x3: top, left, front, right, back, bottom.',
+    'Your buffer is the wing at the bottom of the front, just right of the middle. It is the wing DFr. Its standard letter is K and you read its front sticker, so the app writes its place as FDr, the side of the sticker first. You may set other letters and another buffer in the setup. The r2 moves in this course always use this one.'],
+    cases: [{ t: 'The buffer and its partner', p: 'A half turn of 2R swaps the wing at DFr with the wing at UBr, which is Q. It moves other pieces too, so the example turns it twice. The next lessons deal with that.', setup: 'z2', alg: '2R2 2R2', ends: 'solved' }] },
+  { id: 'wing-trace', level: WINGS, title: 'Tracing wings', about: 'Longer cycles, but no flips.', text: [
+    'Trace wings like 3x3 edges. Look at the sticker on the buffer you use for letters. Its colour, together with the colour on the other side of the same wing, says where the piece belongs. Write the letter of that place, then look at the wing sitting there and go on.',
+    'Two wings share the same two colours. They are not the same piece. In one of them the lettered sticker shows the first colour, in the other the second. So the colour of the lettered sticker always matters.',
+    'When you meet the wing that belongs in the buffer, it gets no letter and the cycle ends. Then break into a new cycle on any unsolved wing. A scramble takes about 24 wing letters, against about 12 edge letters on a 3x3.'],
+    cases: [{ t: 'Two letters, one cycle', p: 'The piece in the buffer belongs at B, and the piece at B belongs at J. The memo is BJ, and the alg that solves it moves three wings in a ring.', ...from("U 2R U' R U 2R' U' R'") }],
+    link: ['fourbld/practice:trace', 'Practise tracing wings'] },
+  { id: 'r2', level: WINGS, title: 'r2: one slice in place of M2', about: 'A setup, 2R2, the setup undone.', text: [
+    'For wings the app uses r2. It is M2 moved to one slice. To shoot a letter you make a short setup that brings the target to the wing at UBr, turn 2R2, and undo the setup. The setup must leave the buffer where it is.',
+    'For 17 of the 23 targets a setup like that exists. Q is just 2R2 on its own. 2R2 also moves centres and wings in its slice. After an even number of letters all of that is back, so two letters of r2 do exactly one ring of three wings.',
+    'You need the letters in pairs anyway, and you never turn the slice back by hand. With an odd number of letters, the last one uses the parity alg instead. That is in the parity lesson.'],
+    cases: [
+      { t: 'The letter B', p: 'The setup is B prime R B, and it is undone after 2R2. Here the cube ends with the centres of the slice moved, which is expected after one letter.', setup: 'z2', alg: "B' R B 2R2 B' R' B", ends: 'any' },
+      { t: 'B and D together', p: 'Two letters. Now the centres are back and only three wings have moved.', ...from("B' R B 2R2 B' R' B B L' B' 2R2 B L B'") }],
+    link: ['fourbld/library:r2', 'See the r2 moves'] },
+  { id: 'r2-slice', level: WINGS, title: 'r2 inside the slice', about: 'Six special letters, and two that trade.', text: [
+    'Six targets have no setup: A, C, I, S, U and W. Two of them, C and W, lie in the right slice itself, and the other four lie in the left one. For these six the app gives a commutator followed by 2R2. The effect is the same as a setup: a swap with the buffer, plus the side effects of 2R2.',
+    'C and W trade places on every second letter, just as UF and DB do in M2. If C is the second, fourth or sixth wing letter of the memo, do the moves of W. If W is, do the moves of C. All other letters keep their own moves.',
+    'Count the letters you have already shot. The same letter can need either set of moves, depending on whether it is at an odd or an even place.'],
+    cases: [{ t: 'B, then C', p: 'C is the second letter, so its moves are those of W.', ...from("B' R B 2R2 B' R' B U D R2 D' 2R D R2 D' 2R' U' 2R2") }],
+    link: ['fourbld/library:r2', 'Open the six special letters'] },
   { id: 'parity', level: FINISH, title: 'Parity', about: 'Odd wings, odd corners, or both.', text: [
     'Letters come in pairs. If wings or corners give an odd number of letters, one letter is left over, and it needs its own alg. Wings and corners are counted apart, so there are four situations.',
     'Odd wings: a 15-turn alg swaps two wings and leaves everything else looking the same. A setup moves your buffer and last target into its place. Do it instead of the r2 letter, after all the pairs.',
@@ -121,6 +121,11 @@ const FIVE = [
     'Corners, wings and x-centres behave as on the 4x4. Their letters, their buffers and the algs from the 4x4 work unchanged, because an alg of second-layer and outer turns does the same to them on both cubes.',
     'New are the t-centres and the middle edges. Middle edges need their own rule about M, and odd corners now always come together with odd middle edges. The wings are still odd or even on their own.'],
     cases: [{ t: 'The same alg on a 5x5', p: 'A 4x4 x-centre commutator, unchanged. It moves three x-centres and nothing else.', show: 'centres', n: 5, ...from("U 2R 2U 2R' U' 2R 2U' 2R'") }] },
+  { id: 'hold', level: PIECES, title: 'The hold is fixed', about: 'The middle pieces decide it.', text: [
+    'On a 4x4 you choose your hold. On a 5x5 the six middle pieces show which colour each side has, so there is one right hold: the one that matches your top and front colours.',
+    'Scrambles for blindfolded end with a turn of the whole cube. Turn it back until the middle of the top and of the front have your colours. Then trace.',
+    'So the hold is not something to train here. Practise turning the cube to your hold quickly and without a second look.'],
+    cases: [{ t: 'The middles stay', p: 'Wide turns move two layers, and the middle piece of each side never leaves its place.', n: 5, setup: 'z2', alg: 'Rw Rw Rw Rw Uw Uw Uw Uw', ends: 'solved' }] },
   { id: 't-letters', level: CENTRES, title: 'T-centres and their letters', about: 'The pieces beside the middle of each side.', text: [
     'Between the middle piece and each edge of a side there is a t-centre. There are four on each side, 24 in all, and they are lettered clockwise from the top: top, right, bottom, left.',
     'Like x-centres, there are four of each colour. Your buffer is the t-centre at the front of the top side, Uf, with the standard letter C.'],
@@ -136,18 +141,13 @@ const FIVE = [
       { t: 'Without a setup', p: 'It solves the memo JQ.', show: 'centres', n: 5, ...from("M U' 2R U M' U' 2R' U") },
       { t: 'With a setup', p: 'It solves the memo IT.', show: 'centres', n: 5, ...from("U' 2R' U' M' U 2R U' M U2") }],
     link: ['fivebld/library:t', 'Open the t-centre pairs'] },
-  { id: 'midges', level: WINGS, title: 'Middle edges on a big cube', about: 'M is the middle layer only.', text: [
+  { id: 'midges', level: MIDGES, title: 'Middle edges on a big cube', about: 'M is the middle layer only.', text: [
     'Middle edges are the edges of a 3x3, with the same letters and buffer as your 3x3 blindfolded ones. But on a big cube M means only the middle layer. So a 3x3 alg is fine here only if it changes nothing else you can see on the 5x5.',
     'The library holds the three-cycles that are clean. Use those for middle edges, two letters at a time.',
     'Your 3x3 habits are not safe here. The T perm that Old Pochmann uses moves whole edges, wings included. And shooting middle edges with M2, two letters at a time, leaves t-centres on the wrong sides for more than half of the pairs. After you have solved the centres that is a failed solve.',
     'Flips are also done from the library, as one alg for two pieces that are turned in place.'],
     cases: [{ t: 'Three middle edges', p: 'A clean three-cycle. It solves the memo AC.', n: 5, ...from("M2 U D2 M D2 M' U' M2") }],
     link: ['fivebld/library:edge', 'Open the middle edges'] },
-  { id: 'hold', level: PIECES, title: 'The hold is fixed', about: 'The middle pieces decide it.', text: [
-    'On a 4x4 you choose your hold. On a 5x5 the six middle pieces show which colour each side has, so there is one right hold: the one that matches your top and front colours.',
-    'Scrambles for blindfolded end with a turn of the whole cube. Turn it back until the middle of the top and of the front have your colours. Then trace.',
-    'So the hold is not something to train here. Practise turning the cube to your hold quickly and without a second look.'],
-    cases: [{ t: 'The middles stay', p: 'Wide turns move two layers, and the middle piece of each side never leaves its place.', n: 5, setup: 'z2', alg: 'Rw Rw Rw Rw Uw Uw Uw Uw', ends: 'solved' }] },
   { id: 'parity', level: FINISH, title: 'Parity on the 5x5', about: 'Which kinds go together.', text: [
     'Corners and middle edges are odd or even together, always. So you never have one without the other. Wing parity is independent, and centres never have a parity.',
     'When corners and middle edges are odd, do all their pairs first. Then one alg swaps the last middle edge with its buffer and the last corner with its buffer. It is a swap alg with a setup, and the app gives it for your last two letters.',
