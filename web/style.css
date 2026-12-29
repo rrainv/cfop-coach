@@ -556,3 +556,4 @@ dialog.ask.search .answer{margin:0}
 .sopt>.alg{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 #searchsay{margin:8px 10px 0;font-size:12px}
 #searchsay:empty{display:none}
+.seg[data-mark]{flex-wrap:nowrap}

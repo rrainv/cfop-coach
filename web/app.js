@@ -123,7 +123,7 @@ document.addEventListener('keydown', e => {
   }
   else if (e.key === 'Escape' && !e.defaultPrevented && !modal.hidden) closeModal();
   else if (e.key === '/' && !typing && modal.hidden) { e.preventDefault(); $('#q')?.focus(); }
-  else if (e.key === '?' && !e.target.matches?.('input,select,textarea')) showHelp();
+  else if (e.key === '?' && modal.hidden && !e.target.matches?.('input,select,textarea')) showHelp();
 });
 document.addEventListener('visibilitychange', () => document.hidden && [...S.timers].forEach(h => h.stop()));
 

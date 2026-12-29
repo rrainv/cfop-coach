@@ -117,14 +117,14 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
     const { turns, at: part } = P.move(m, to > at);
     const time = Math.min(wait() * .75, 520) * (turns === 2 ? 1.4 : 1), t0 = performance.now();
     const step = now => {
-      if (!canvas.isConnected) return stop();
+      if (!canvas.offsetParent) return stop();             // gone, or in a panel that was closed
       const t = Math.min(1, (now - t0) / time), eased = t * t * (3 - 2 * t);
       if (t < 1) { show({ ...part(eased), index }); frame = requestAnimationFrame(step); return; }
       at = to; show(); then?.();
     };
     frame = requestAnimationFrame(step);
   };
-  const run = () => { if (!playing || at >= moves.length) { const over = playing && ended; stop(); show(); if (over) { ended = null; over(); } return; } go(at + 1, () => setTimeout(() => playing && canvas.isConnected && run(), wait() * .25)); };
+  const run = () => { if (!playing || at >= moves.length) { const over = playing && ended; stop(); show(); if (over) { ended = null; over(); } return; } go(at + 1, () => setTimeout(() => playing && (canvas.offsetParent ? run() : stop()), wait() * .25)); };
   host.onclick = e => {
     const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
     if (b.dataset.at) { stop(); at = +b.dataset.at; return show(); }
