@@ -392,6 +392,26 @@ await (await import('./start_tour_run.mjs')).run(app, out);
   P.againEvent = [sent.map(x => x.case_id === first), seen, box.innerHTML.includes('5 cases practised')];
   hooks.length = 0;
   globalThis.gone = null;
+// My solve, step by step: a solve is split, a wrong word is named, the texts stay
+{
+  store.setItem('crossPage', 'solve'); await app.switchTab('cross'); await wait(100);
+  const el = s => document.querySelector(s), form = () => el('#mys-form'), send = () => form().onsubmit({ preventDefault() {} });
+  el('#mys-scramble').value = "F R U' R' U R U R2 F' R U R U' R' R U R' U' y' R U R' U' y' R U R' U' y' R U R' U' D' L' F R D' D' D' D' U U' R' F'";
+  el('#mys-solution').value = "F R U U' D D D D R' F' L D U R U' R' y U R U' R' y U R U' R' y U R U' R' R U R' U' R' F R2 U' R' U' R U R' F' // done";
+  await send();
+  const made = el('#mys-out').innerHTML;
+  await el('#mys-out').onclick({ target: btn({ show: '1' }) });
+  const copied = []; const was = navigator.clipboard;
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { copied.push(t); } } });
+  const copy = btn({ doCopy: '' }); copy.classList = new El('copy').classList;
+  await el('#mys-out').onclick({ target: copy });
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: was });
+  el('#mys-solution').value = 'R <b>';
+  await send();
+  const wrong = el('#mys-msg').textContent, cleared = el('#mys-out').innerHTML === '';
+  el('#mys-solution').value = 'U'; await send();
+  store.setItem('crossPage', '');
+  out.mysolve = { made, copied: copied[0], wrong, cleared, left: el('#mys-out').innerHTML };
 }
 
 // Data safety: failed saves, cancelled runs, saved files, a profile that did not open, a restore. Last: it leaves the page stale.

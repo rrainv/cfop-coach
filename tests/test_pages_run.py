@@ -421,3 +421,14 @@ def test_the_square1_parity_page_teaches_drills_and_shows_both_ways(ran):
     assert got["learn"] == ["parity", 13, True, 32]          # 8 + 4 + 4 pieces numbered, corners and edges
     assert got["exercise"] == ["Shapes to practise: 5 of 169", True, True, 1, 7, True, True]
     assert got["ways"] == [True, True, True]
+
+
+def test_my_solve_is_split_copied_and_a_wrong_word_is_named(ran):
+    """Catches a page that does not draw the steps, a copy without them, or an old answer left under an error."""
+    d = ran["mysolve"]
+    for name in ("Cross", "Pair 4: green-red", "OLL skip", "PLL T"):
+        assert f"<b>{name}</b>" in d["made"]
+    assert "The cross took 12 turns." in d["made"] and "Practise the cross" in d["made"] and "Open PLL T" in d["made"]
+    assert "Pair 1: blue-red: " in d["copied"] and "OLL skip: skip" in d["copied"]
+    assert '"<b>" (line 1, word 2)' in d["wrong"] and d["cleared"]
+    assert "do not solve the cube" in d["left"]
