@@ -23,7 +23,7 @@ const solveStr = s => s.penalty === 'DNF' ? 'DNF' : fmt(s.time_ms + (s.penalty =
  *  Returns {destroy()}; destroy cancels every rAF loop and key listener. */
 export function mountTimer(root, opts) {
   const names = opts.steps?.names || [], more = () => st.splits.length < names.length - 1;       // is another step still to come?
-  const st = { state: 'idle', raf: 0, t0: 0, splits: [], cur: null, insp0: 0, armTimer: 0, holdAt: 0, dead: false, session: opts.session || 'main' };
+  const st = { state: 'idle', raf: 0, t0: 0, splits: [], cur: null, insp0: 0, armTimer: 0, holdAt: 0, dead: false, dropped: 0, session: opts.session || 'main' };
   root.innerHTML = `<div class="timer">
     <div class="scr alg" id="tScr">…</div><div class="muted" id="tExtra"></div>
     <div class="row center scr-nav"><button class="ghost sm" id="tPrev">Previous</button><button class="ghost sm" id="tCopy">Copy</button><button class="ghost sm" id="tNew">Next scramble</button></div>
@@ -76,6 +76,8 @@ export function mountTimer(root, opts) {
       clock.textContent = left > 0 ? Math.ceil(left) : left > -2 ? '+2' : 'DNF'; clock.className = 'clock insp' + (left < 3 ? ' warn' : '');
     });
   }
+  // after a cancelled run or a failed save there is no "solve you just did": the one before must not be changed for it
+  const dropLast = () => { st.last = null; st.dropped++; ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = true; }); };
   async function finish() {
     const total = performance.now() - st.t0; stopLoop(); st.state = 'saving'; st.stopped = st.t0 + total;
     let penalty = '';
@@ -86,7 +88,7 @@ export function mountTimer(root, opts) {
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: Math.round(total), penalty, splits, extra: { ...st.cur?.extra, ...(opts.steps?.kind ? { steps: opts.steps.kind } : {}) } };
     let r;
     try { r = await send('POST', '/api/solves', body); }
-    catch (e) { st.state = 'idle'; st.splits = []; setHint(); strip(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
+    catch (e) { st.state = 'idle'; st.splits = []; dropLast(); setHint(); strip(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
     st.last = { id: r.id, ...body }; clock.textContent = solveStr(body);
     $('#tSteps').innerHTML = ''; $('#tAfter').innerHTML = '';
     if (['3bld', '4bld', '5bld'].includes(opts.event)) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
@@ -158,7 +160,7 @@ export function mountTimer(root, opts) {
     if (st.state === 'ready') { startRun(); pulse(clock); }
     else if (st.state === 'arming') { st.state = st.prev; clock.className = 'clock' + (st.prev === 'inspecting' ? ' insp' : ''); setHint(); sayCall(); }
   };
-  const abort = () => { stopLoop(); st.state = 'idle'; st.insp0 = 0; st.splits = []; clock.textContent = '0.00'; clock.className = 'clock'; setHint(); strip(); };
+  const abort = () => { stopLoop(); dropLast(); st.state = 'idle'; st.insp0 = 0; st.splits = []; clock.textContent = '0.00'; clock.className = 'clock'; setHint(); strip(); };
   // on these, Space keeps its usual job
   const ownSpace = e => e.target.matches?.('input,select,textarea,summary,button:not(.tchip)');
   const kd = e => {
@@ -202,7 +204,10 @@ export function mountTimer(root, opts) {
     const ms = Math.round(((+(m[1] || 0)) * 60 + +m[2]) * 1000);
     stopLoop(); clearTimeout(st.armTimer); st.insp0 = 0; st.state = 'idle';       // an inspection that was running is over
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: ms, penalty: '', splits: [], extra: { typed: true } };
-    const r = await send('POST', '/api/solves', body); st.last = { id: r.id, ...body };
+    let r;
+    try { r = await send('POST', '/api/solves', body); }
+    catch (e) { dropLast(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
+    st.last = { id: r.id, ...body };
     clock.textContent = fmt(ms); $('#tAfter').innerHTML = ''; if (opts.lookBack) lookBack(st.last, 'The solve you just did');
     await refreshList(); if (!st.dead) newScramble(true);
   };
@@ -211,7 +216,7 @@ export function mountTimer(root, opts) {
   root.addEventListener('click', letGo);
   newScramble(); refreshList();
   // what the keys and the additions around the clock work with
-  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, rows: () => st.rows || [], press: down, refresh: refreshList };
+  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList };
   const noKeys = timerKeys(timer, root, opts);
   return { timer, destroy() { noKeys(); tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

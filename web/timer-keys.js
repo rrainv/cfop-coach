@@ -13,16 +13,17 @@ export function timerKeys(timer, root, opts) {
   async function remove() {
     const x = timer.last(); if (!x) return;
     timer.setLast(null);                                   // cleared first: a double press deletes once
+    const at = timer.dropped(), still = () => timer.dropped() === at;   // no run cancelled and no save failed since
     let gone;
     try { gone = (await post('/api/solve-list/delete', { ids: [x.id] })).deleted; }
-    catch (e) { timer.setLast(x); return toast('Not deleted: ' + e.message); }
+    catch (e) { if (still()) timer.setLast(x); return toast('Not deleted: ' + e.message); }
     await timer.refresh();
     const box = document.querySelector('#toast');
     box.setAttribute('role', 'status'); box.innerHTML = 'Solve deleted. <button class="sm" data-undo>Undo</button>'; box.hidden = false;
     clearTimeout(toast.t); toast.t = setTimeout(() => { box.hidden = true; }, 8000);
     box.querySelector('[data-undo]').onclick = async () => {
       try { await post('/api/solve-list/restore', { rows: gone }); } catch (e) { return toast('Not restored: ' + e.message); }
-      if (!timer.last()) timer.setLast(x);
+      if (!timer.last() && still()) timer.setLast(x);
       toast('Solve restored'); await timer.refresh();
     };
   }

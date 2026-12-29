@@ -248,6 +248,63 @@ out.lessons = {};
     } catch (e) { steps.push(e.message); }
   }
   document.documentElement.classList.remove('welcoming');
+// Data safety: failed saves, cancelled runs, saved files, a profile that did not open, a restore. Last: it leaves the page stale.
+{
+  const D = out.safety = {};
+  const until = async f => { for (let i = 0; i < 400 && !await f(); i++) await wait(25); };
+  const press = k => { const e = { key: k, code: k === ' ' ? 'Space' : '', target: {}, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; } };
+    for (const f of document.ls.keydown.slice()) if (!e.stopped) f(e); };
+  const release = () => document.ls.keyup.slice().forEach(f => f({ code: 'Space', key: ' ', target: {}, preventDefault() {} }));
+  globalThis.gone = s => s.includes('details.menu');
+  S.settings = { ...S.settings, hold_to_start: false, any_key_stop: false };
+  S.timerSession = { skewb: 'safety' }; await app.switchTab('timer', 'skewb');
+  const el = s => document.querySelector('#tmount').querySelector(s), timer = () => S.mounted.timer;
+  const rows = async () => (await J('/api/solve-list?event=skewb&session=safety')).rows;
+  const ready = () => until(() => timer().state() === 'idle' && el('#tScr').textContent && el('#tScr').textContent !== '…');
+  const start = async () => { await ready(); press(' '); await until(() => timer().state() === 'ready'); release(); await until(() => timer().state() === 'running'); };
+  const saved = async () => { const n = (await rows()).length; await start(); press(' '); release(); await until(async () => (await rows()).length > n && timer().state() === 'idle' && el('#tPlus').disabled === false); };
+  const late = () => until(() => performance.now() - timer().stopped() > 700);            // keys are dead just after a stop
+  const buttons = () => ['#tPlus', '#tDnf', '#tDel'].map(s => el(s).disabled);
+  const touched = () => { log.length = 0; press('2'); press('d'); press('Delete'); return log.filter(x => /^(PATCH|DELETE)|\/delete/.test(x)); };
+
+  await saved();
+  hooks.push((u, o) => { if (u === '/api/solves' && o?.method === 'POST') throw new TypeError('Failed to fetch'); });
+  await start(); press(' '); release(); await until(() => el('#tAfter').innerHTML.includes('not saved')); hooks.length = 0;
+  await late(); D.failed = [buttons(), touched()];
+  await saved();
+  await start(); press('Escape'); release(); await late(); D.cancelled = [buttons(), touched()];
+  D.kept = (await rows()).map(x => x.penalty);
+  // a solve deleted, a run cancelled, then the delete undone: the solve comes back but is not "the one you just did"
+  await saved(); await late();
+  const bar = document.querySelector('#toast'), was = bar.sets || 0;
+  press('Delete'); await until(() => (bar.sets || 0) > was && bar.innerHTML.includes('data-undo'));
+  const undo = bar.querySelector('[data-undo]').onclick;
+  await start(); press('Escape'); release(); await undo(); D.undone = [(await rows()).length, timer().last()];
+  globalThis.gone = null;
+
+  // saved files: fetched like everything else, under the name the server gives
+  const made = [], create = document.createElement;
+  document.createElement = t => { const a = create(t); if (t === 'a') made.push(a); return a; };
+  const said = () => bar.textContent + bar.innerHTML;
+  const exportCsv = async () => { bar.innerHTML = ''; bar.textContent = ''; await view.onclick({ target: btn({ export: 'csv' }) }); await until(() => /saved/i.test(said())); return said(); };
+  await app.switchTab('solves', { event: '3x3', session: 'main' });
+  const ok = await exportCsv();
+  D.csv = [made.map(a => [a.href.startsWith('blob:'), a.download]), ok.includes('Saved to your downloads')];
+  made.length = 0;
+  const { bldWords } = await import(web + 'bld-words.js'); await bldWords();
+  const exportWords = document.querySelector('#wexport').onclick; await exportWords?.();
+  D.words = [made.map(a => a.download), document.querySelector('#wmsg').textContent];
+  D.unopened = document.body.innerHTML.match(/<div id="unopened"[^>]*>(.*?)<button/)?.[1];
+
+  // another window restores a backup: this one is refused, and saves no file
+  await send('/api/import/backup', await J('/api/export'), 'POST');
+  D.restored = await api('/api/prefs').then(() => 'answered', e => e.message);
+  await app.switchTab('solves', { event: '3x3', session: 'main' }).catch(() => {});
+  made.length = 0;
+  await bldWords().catch(() => {});
+  await exportWords?.();
+  D.staleWords = [made.length, document.querySelector('#wmsg').textContent];
+  document.createElement = create;
 }
 
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);

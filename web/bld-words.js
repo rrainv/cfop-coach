@@ -1,6 +1,7 @@
 // Your letter-pair images: every pair from AA to ZZ, typed by you or imported from a CSV file.
 import { appear } from './motion.js';
 import { $, esc, api, put, post, S } from './core.js';
+import { download } from './download.js';
 
 const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -11,7 +12,7 @@ export async function bldWords() {
   let pick = 'AA';
   const count = () => `${Object.keys(words).length} of ${AZ.length ** 2} pairs have a word`;
   body.innerHTML = `<div class="row" style="justify-content:space-between"><span class="muted" id="wcount">${count()}</span>
-      <div class="row"><label><input type="checkbox" id="wreplace"> Replace my words on import</label><button id="wimport">Import a list</button><a class="button" href="/api/bld/words.csv" download>Export CSV</a></div></div>
+      <div class="row"><label><input type="checkbox" id="wreplace"> Replace my words on import</label><button id="wimport">Import a list</button><button id="wexport">Export CSV</button></div></div>
     <input type="file" id="wfile" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden><div id="wmsg" class="muted" aria-live="polite"></div>
     <div class="panel wedit"><b class="pairc" id="wpair"></b><input id="wword" maxlength="120" placeholder="your word or image" autocomplete="off" aria-label="Word for this pair">
       <span class="muted">Enter saves and moves to the next pair.</span><a class="muted" id="wlook" target="_blank" rel="noopener">See ideas on CoLPI ↗</a><div id="wideas" class="row"></div></div>
@@ -49,6 +50,10 @@ export async function bldWords() {
     if (i < 676) open(AZ[Math.floor(i / 26)] + AZ[i % 26], true);
   };
   $('#wimport').onclick = () => $('#wfile').click();
+  $('#wexport').onclick = async () => {
+    try { await save(); await download('/api/bld/words.csv'); $('#wmsg').textContent = 'Saved to your downloads'; }
+    catch (err) { $('#wmsg').textContent = 'Not saved: ' + err.message; }
+  };
   $('#wfile').onchange = async e => {
     const file = e.target.files[0];
     if (!file) return;

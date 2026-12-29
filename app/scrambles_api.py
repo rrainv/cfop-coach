@@ -9,6 +9,7 @@ from pipeline import fto, mega, nxn, pyra, skewb, sq1
 
 router = APIRouter(prefix="/api/own-scrambles")
 MOST, TEXT_MOST = 1000, 100000
+ONE_MOST = 1000                                            # no scramble of any event is half as long
 CUBES = {"2x2": 2, "3x3": 3, "oll": 3, "pll": 3, "ll": 3, "f2l": 3, "3x3-oh": 3, "3bld": 3,
          "4x4": 4, "4bld": 4, "5x5": 5, "5bld": 5, "6x6": 6, "7x7": 7}
 OTHERS = {"pyra": pyra.parse, "skewb": skewb.parse, "megaminx": mega.parse, "square1": sq1.parse, "fto": fto.parse}
@@ -73,6 +74,9 @@ def check(body: dict = Body(...)):
         raise HTTPException(422, f"paste 1 to {MOST} scrambles")
     good, bad = [], []
     for line, one in parts:
+        if len(one) > ONE_MOST:
+            bad.append({"line": line, "why": f"This is longer than {ONE_MOST} characters, too long for one scramble"})
+            continue
         if event == "megaminx":                            # name the very line when a word on it is wrong
             found = None
             for i, row in enumerate(one.split("\n")):

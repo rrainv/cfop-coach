@@ -11,6 +11,6 @@ let profile = '', stale = () => {};
 export function onStaleProfile(fn) { stale = fn; }
 export async function request(url, options) {
   const sent = profile ? { ...options, headers: { ...options?.headers, 'x-profile': profile } } : options;
-  try { const r = await fetch(url, sent); back(); profile ||= r.headers?.get('x-profile') || ''; if (r.headers?.get('x-profile-stale')) stale(); return r; }
+  try { const r = await fetch(url, sent); back(); profile ||= r.headers?.get('x-profile') || ''; const why = r.headers?.get('x-profile-stale'); if (why) stale(why); return r; }
   catch (e) { if (e.name !== 'AbortError' && !lost) { lost = true; tell(false); look(); } throw e; }
 }

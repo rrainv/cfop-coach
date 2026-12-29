@@ -13,16 +13,22 @@ export function profileLine(data) {
   line.textContent = line.hidden ? '' : `Profile: ${openName(data)}`;
 }
 
-function showStale() {
+function showStale(why) {
   if (showStale.shown) return; showStale.shown = true;
-  document.body.insertAdjacentHTML('beforeend', '<div id="stale" class="offline" role="alert">Another profile has been opened since this page was loaded. Nothing is saved from here. <button id="stalereload">Reload</button></div>');
+  const what = why === 'restore' ? 'This profile was restored from a backup' : 'Another profile has been opened';
+  document.body.insertAdjacentHTML('beforeend', `<div id="stale" class="offline" role="alert">${what} since this page was loaded. Nothing is saved from here. <button id="stalereload">Reload</button></div>`);
   $('#stalereload').onclick = () => location.reload();
+}
+
+function showUnopened({ name, main }) {
+  document.body.insertAdjacentHTML('beforeend', `<div id="unopened" class="offline" role="alert">The profile ${esc(name)} could not be opened, so ${esc(main)} is open. <button id="unopenedok">Close</button></div>`);
+  $('#unopenedok').onclick = () => $('#unopened').remove();
 }
 
 export function initProfiles(openList) {
   onStaleProfile(showStale);
   const line = $('#who'); if (line) line.onclick = openList;
-  return listProfiles().then(profileLine).catch(() => {});
+  return listProfiles().then(data => { profileLine(data); if (data.unopened) showUnopened(data.unopened); }).catch(() => {});
 }
 
 const count = n => n === null ? 'cannot be read' : `${n} ${n === 1 ? 'solve' : 'solves'}`;

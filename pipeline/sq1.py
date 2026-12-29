@@ -30,7 +30,8 @@ def is_corner(u: int) -> bool:
 def parse(text: str) -> list:
     """The moves one by one: "/" or a pair of turns. ValueError names the first thing that is not a move."""
     text = re.sub(r"[()\[\]]", " ", str(text)).replace("\u2212", "-").replace("\u2013", "-")
-    text = re.sub(r"\s*,\s*", ",", text.replace("\\", "/")).replace("/", " / ")
+    text = re.sub(r"\s+", " ", text)                          # first: looking for a comma in a long run of spaces took very long
+    text = re.sub(r" ?, ?", ",", text.replace("\\", "/")).replace("/", " / ")
     out = []
     for word in text.split():
         if word == "/":

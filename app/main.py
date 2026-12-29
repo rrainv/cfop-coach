@@ -633,6 +633,12 @@ def _readable(table: str, row: dict) -> bool:
                 return False
         except (TypeError, ValueError):
             return False
+    if table == "solves":
+        # the rules of solves_api, but a time below zero passes: early versions could save one from a text import
+        if "time_ms" in row and not (type(row["time_ms"]) in (int, float) and abs(row["time_ms"]) < 1e15):
+            return False
+        if "penalty" in row and row["penalty"] not in solves_api.PENALTIES:
+            return False
     return True
 
 
@@ -647,15 +653,27 @@ def import_backup(body: dict = Body(...)):
         known = {r["name"] for r in con.execute(f"PRAGMA table_info({t})")}
         if not all(isinstance(r, dict) and r and set(r) <= known and _readable(t, r) for r in body[t]):
             raise HTTPException(422, f"this backup has rows that do not fit the {t} table; nothing was changed")
+    keeper = app.state.profiles
+    try:                                             # alone: nothing made for the old ids may run across the restore
+        with keeper.gate.alone(profiles.WAIT, mine=1):
+            return _restore(body, tables, keeper)
+    except TimeoutError:
+        raise HTTPException(409, "the app is still busy with something; try again in a moment")
+
+
+def _restore(body: dict, tables: list, keeper) -> dict:
     counts = {}
     try:
         with con:
+            auto_update = keeper._auto_update(con)   # it belongs to the computer, not to the backup
             for t in tables:
                 con.execute(f"DELETE FROM {t}")
                 for r in body[t]:
                     cols = ",".join(r)
                     con.execute(f"INSERT INTO {t}({cols}) VALUES({','.join('?' * len(r))})", list(r.values()))
                 counts[t] = len(body[t])
+            keeper._carry(auto_update, con)
+            keeper.renew_mark(con)
     except (sqlite3.Error, OverflowError):
         raise HTTPException(422, "this backup has rows the database cannot hold; nothing was changed")
     keep_the_plan_you_had()                          # the backup may come from before the plan changed
@@ -932,37 +950,68 @@ def _moment(seconds) -> str:
     return _now().isoformat()
 
 
+def _sig(solve) -> tuple:
+    """A solve as a text export keeps it: the time in hundredths, the penalty and the scramble on one line."""
+    return math.floor(solve["time_ms"] / 10 + .5), solve["penalty"], " ".join((solve["scramble"] or "").split())
+
+
 @app.post("/api/import/cstimer")
 def import_cstimer(body: dict = Body(...)):
     """body: {data: <csTimer JSON export object | text of times>, event?: str, session?: str}.
     JSON exports create one session per csTimer session (prefixed 'cs:'); text goes into one session."""
-    data, ev = body.get("data"), body.get("event")
+    data, ev, into = body.get("data"), body.get("event"), body.get("session")
+    if not all(x is None or isinstance(x, str) for x in (ev, into)):
+        raise HTTPException(422, "event and session are text")
     if isinstance(data, str):
         try:
             data = json.loads(data)
         except ValueError:
             pass
     groups = (cstimer.parse_json(data) if isinstance(data, dict)
-              else [{"name": body.get("session", "imported"), "event": ev or "3x3", "solves": cstimer.parse_text(str(data or ""))}])
+              else [{"name": "imported" if into is None else into, "event": ev or "3x3", "solves": cstimer.parse_text(str(data or ""))}])
     summary, skipped = [], 0
+    incoming = {}                                     # (event, session) -> the solves this file has for it, in order
+    for g in groups:
+        g["event"] = ev or g["event"]
+        if isinstance(data, dict):
+            g["name"] = into or "cs:" + g["name"]
+        incoming.setdefault((g["event"], g["name"]), []).extend(_sig(s) for s in g["solves"])
     with con:
-        there = {}                                    # event -> the solves it had before this import, counted
+        # what was there before this import, counted: dated solves, and solves by time and scramble (in any session)
+        dated, mixed = Counter(), Counter()
+        for event in {e for e, _ in incoming}:
+            for r in con.execute("SELECT scramble,time_ms,penalty,ts FROM solves WHERE event=?", (event,)):
+                dated[(event, r["ts"], r["time_ms"], r["scramble"])] += 1
+                mixed[(event, *_sig(r)[::2])] += 1
+        # A solve with no date and no scramble: an equal time proves nothing. It is known only when the file repeats the
+        # session from its first solve on, so far as both go (the same file again, or a longer export of it).
+        known = {}
+        for (event, name), new in incoming.items():
+            old = [_sig(r) for r in con.execute("SELECT scramble,time_ms,penalty FROM solves WHERE event=? AND session=? ORDER BY id", (event, name))]
+            n = min(len(new), len(old))
+            known[event, name] = n if new[:n] == old[:n] else 0
+        place = Counter()
         for g in groups:
-            event = ev or g["event"]
-            name = (body.get("session") or ("cs:" + g["name"])) if isinstance(data, dict) else g["name"]
-            if event not in there:
-                there[event] = Counter()
-                for r in con.execute("SELECT session,scramble,time_ms,penalty,ts FROM solves WHERE event=?", (event,)):
-                    there[event][("dated", r["ts"], r["time_ms"], r["scramble"])] += 1
-                    there[event][("plain", r["session"], r["time_ms"], r["penalty"], r["scramble"])] += 1
+            event, name = g["event"], g["name"]
             added = 0
             for sv in g["solves"]:
-                when = _moment(sv["ts"])
-                # with a date of its own a solve is known in any session; without one, only in the session it goes to
-                key = (("dated", when, sv["time_ms"], sv["scramble"]) if isinstance(sv["ts"], (int, float))
-                       else ("plain", name, sv["time_ms"], sv["penalty"], sv["scramble"]))
-                if there[event][key]:
-                    there[event][key] -= 1
+                when, (hundredths, _, line) = _moment(sv["ts"]), _sig(sv)
+                at = place[event, name]
+                place[event, name] += 1
+                short = (event, hundredths, line)
+                if isinstance(sv["ts"], (int, float)):          # with a date of its own it is known by that
+                    key = (event, when, sv["time_ms"], sv["scramble"])
+                    found = dated[key] > 0
+                    if found:
+                        dated[key] -= 1
+                        mixed[short] -= 1
+                elif line:
+                    found = mixed[short] > 0
+                    if found:
+                        mixed[short] -= 1
+                else:
+                    found = at < known[event, name]
+                if found:
                     skipped += 1
                     continue
                 con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES(?,?,?,?,?,?,?)",

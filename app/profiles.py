@@ -24,17 +24,20 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Body, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 
 from .db import connect
 
 MAIN = "main"
 MAIN_NAME = "Main"
 NAME_MOST = 40
-WAIT = 20.0                                                   # seconds a switch waits for running requests
+WAIT = 5.0                  # seconds a switch waits for running requests; new ones are held meanwhile, so it is short
 _ID = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")                   # a file name and nothing else: no dots, no slashes
 _BIDI = set(range(0x202A, 0x202F)) | set(range(0x2066, 0x206A))
 STALE = "Another profile has been opened since this page was loaded, so nothing was done. Reload the page."
-NO_DATABASE = ("/api/version", "/api/update/")                # these may take minutes and touch no profile
+RESTORED = "This profile was restored from a backup since this page was loaded, so nothing was done. Reload the page."
+# these may take a long time and touch no profile
+NO_DATABASE = ("/api/version", "/api/update/", "/api/eo/", "/api/inspect/", "/api/tools/xxcross")
 
 
 class Gate:
@@ -55,14 +58,15 @@ class Gate:
             self._cond.notify_all()
 
     @contextmanager
-    def alone(self, wait: float):
+    def alone(self, wait: float, mine: int = 0):
+        """``mine``: how many of the requests inside are the caller's own, for one that has to be alone."""
         with self._cond:
             until = time.monotonic() + wait
             while self._switching:                            # one switch at a time
-                if not self._cond.wait(until - time.monotonic()) and time.monotonic() >= until:
+                if mine or not self._cond.wait(until - time.monotonic()) and time.monotonic() >= until:
                     raise TimeoutError
             self._switching = True                            # nobody new comes in from here on
-            while self._inside:
+            while self._inside > mine:
                 left = until - time.monotonic()
                 if left <= 0:
                     self._switching = False
@@ -106,6 +110,7 @@ class Profiles:
         self.folder, self.listing = places(self.main_path)
         self.open_id = MAIN
         self.gate, self.lock = Gate(), threading.RLock()
+        self.unopened = None                                  # the profile that could not be opened at the start
 
     # ---------------- the files ----------------
     def path(self, pid: str) -> Path:
@@ -178,6 +183,19 @@ class Profiles:
         finally:
             if raw:
                 raw.close()
+
+    # ---------------- restores ----------------
+    def mark(self) -> str:
+        """What a page is made for and sends back: the profile, and which restore of it. The database keeps the latter."""
+        with self.con.locked():
+            row = self.con.execute("SELECT value FROM settings WHERE key='restored'").fetchone()
+            return f"{self.open_id}.{row['value'].strip(chr(34))}" if row else self.open_id
+
+    @staticmethod
+    def renew_mark(con) -> None:
+        """After a restore: ids may now mean other solves, so pages made before it are refused."""
+        con.execute("INSERT INTO settings(key,value) VALUES('restored',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                    (json.dumps(secrets.token_hex(8)),))
 
     # ---------------- what you can do ----------------
     def listed(self) -> dict:
@@ -310,11 +328,14 @@ class Profiles:
     def resume(self) -> None:
         """At the start: the profile that was open last, or Main if anything is wrong with it."""
         current = self.read()["current"]
-        if current != MAIN and current in self.ids():
+        if current == MAIN:
+            return
+        if current in self.ids():
             try:
-                self.open(current, carry=False)
+                return self.open(current, carry=False)
             except HTTPException:
                 pass
+        self.unopened = {"name": self.name(current) if _ID.match(current) else current[:NAME_MOST], "main": self.name(MAIN)}
 
 
 class ProfileGate:
@@ -331,15 +352,17 @@ class ProfileGate:
             while not self.profiles.gate.enter():
                 await asyncio.sleep(.01)
         try:
-            open_id = self.profiles.open_id.encode()
+            mark = (await run_in_threadpool(self.profiles.mark)).encode()
             sent = dict(scope["headers"]).get(b"x-profile")
-            if sent and sent != open_id:
-                await send({"type": "http.response.start", "status": 409, "headers": [(b"content-type", b"application/json"), (b"x-profile-stale", b"1")]})
-                return await send({"type": "http.response.body", "body": json.dumps({"detail": STALE}).encode()})
+            if sent and sent != mark:
+                restored = sent.partition(b".")[0] == mark.partition(b".")[0]
+                await send({"type": "http.response.start", "status": 409,
+                            "headers": [(b"content-type", b"application/json"), (b"x-profile-stale", b"restore" if restored else b"1")]})
+                return await send({"type": "http.response.body", "body": json.dumps({"detail": RESTORED if restored else STALE}).encode()})
 
             async def named(message):
                 if message["type"] == "http.response.start":
-                    message = {**message, "headers": [*message.get("headers", []), (b"x-profile", open_id)]}
+                    message = {**message, "headers": [*message.get("headers", []), (b"x-profile", mark)]}
                 await send(message)
             await self.app(scope, receive, named)
         finally:
@@ -357,7 +380,10 @@ def _router(p: Profiles) -> APIRouter:
 
     @api.get("/api/profiles")
     def listed():
-        return p.listed()
+        out = p.listed()
+        if p.unopened:                                        # said once, to the first page that asks
+            out["unopened"], p.unopened = p.unopened, None
+        return out
 
     @api.post("/api/profiles")
     def create(body: dict = Body(...)):

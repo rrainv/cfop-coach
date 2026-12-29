@@ -7,6 +7,7 @@ import { store } from './store.js';
 import { switchTab } from './app.js';
 import { EVENTS, NO_FILTERS, parseTime, solveText, averageText, query, filtered, leftOut, goalText, solves } from './solve-list.js';
 import { effective } from './solve-stats.js';
+import { download } from './download.js';
 
 const NO_TIMER = ['cross', 'bld-memo', 'free'];                          // the timer page has no such event
 const NOTE_MOST = 2000;
@@ -199,8 +200,8 @@ export async function renderSolves(arg) {
       view.filters = { ...NO_FILTERS, first: x.first, last: x.last }; view.record = b.dataset.record; view.page = 0; view.open = null; fill(); return load();
     }
     if (b?.dataset.export) {
-      const a = document.createElement('a'); a.href = '/api/solve-list/export?' + new URLSearchParams({ event: view.event, session: view.session, kind: b.dataset.export }); a.download = ''; a.click();
-      return toast('Saved to your downloads');
+      return download('/api/solve-list/export?' + new URLSearchParams({ event: view.event, session: view.session, kind: b.dataset.export }))
+        .then(() => toast('Saved to your downloads'), err => toast('Not saved: ' + err.message));
     }
     if (b?.id === 'stimer') { S.timerSession = { ...S.timerSession, [view.event]: view.session }; return switchTab('timer', view.event); }
     if (b?.id === 'fclear') return acts.all();
