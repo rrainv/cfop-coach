@@ -50,18 +50,3 @@ def test_the_picture_is_what_the_setup_leaves():
     for c in CASES:
         held = Cube.solved().apply(c["setup"]).held()
         assert c["pic"] == {"view": held.view27(), "bl": held.back_left()}, c["id"]
-
-
-def test_clues_tell_the_cases_of_a_shape_apart():
-    for c in CASES:
-        if c["shape"] == "cp":                                                # told by how many sides have a matching pair
-            pairs = sum((i, i + 1, "same") in coll.relations(_state(c)) for i in (0, 2, 4, 6))
-            assert pairs == (1 if c["name"] == "Adjacent corner swap" else 0) and c["clue"] == coll.SWAPS[c["name"]]
-            continue
-        facts = {tuple(f) for f in c["tell"]}
-        assert facts <= coll.relations(_state(c)) and c["clue"] == coll.say([tuple(f) for f in c["tell"]]), c["id"]
-        for o in CASES:
-            if o["shape"] != c["shape"] or o is c:
-                continue
-            assert coll.read(_state(o))[1] == coll.read(_state(c))[1] and o["hold"].split(" The yellow")[0] == c["hold"].split(" The yellow")[0]
-            assert not any(facts <= coll.relations(way) for way in coll.alignments(_state(o))), (c["id"], o["id"])

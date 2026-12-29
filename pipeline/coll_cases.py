@@ -14,7 +14,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import normal
+from . import clue_words, normal
 from .algs import mirror_alg
 from .cube import Cube, parse_moves
 from .ingest import parse_page
@@ -351,60 +351,44 @@ def alignments(state: bytes) -> list[bytes]:
     return [state_of(*turned(cp, co, a)) for a in range(4) if turned(cp, co, a)[1] == co]
 
 
-def _weight(f: tuple) -> tuple:
-    a, b, kind = f
-    side = {"front": 0, "right": 1, "left": 3, "back": 5}
-    return (side[SEEN[a][0]] + side[SEEN[b][0]] + (SEEN[a][0] != SEEN[b][0]), {"same": 0, "opposite": 1, "next": 3}[kind], a, b)
+HOLD_AT = {"Fl": ("in front", "at the left"), "Fr": ("in front", "at the right"),
+           "Rn": ("on the right side", "at the near end"), "Rf": ("on the right side", "at the far end")}
 
 
-def tell(state: bytes, others: list[bytes]) -> list[tuple]:
-    """The least you have to see to know this case among those with the same yellow stickers. Some cases can lie more than one
-    way with the yellow where it is (H, and the corners that only change places): what is true every way is said if it can be."""
-    ways = [relations(s) for s in alignments(state)]
-    rest = [relations(o) for s in others for o in alignments(s)]
-    for mine in (set.intersection(*ways), relations(state)):
-        mine = sorted(mine, key=_weight)
-        for n in (1, 2, 3, 4):
-            found = [s for s in combinations(mine, n) if not any(set(s) <= r for r in rest)]
-            if found:
-                return list(min(found, key=lambda s: (sum(_weight(f)[0] + _weight(f)[1] for f in s), [_weight(f) for f in s])))
-    raise ValueError("no clue tells this case apart")
-
-
-def say(facts: list[tuple]) -> str:
-    out = []
-    for a, b, kind in facts:
-        (sa, wa, _), (sb, wb, _) = SEEN[a], SEEN[b]
-        if sa == sb:
-            what = {"same": "match", "opposite": "are opposite colours", "next": "are neighbouring colours"}[kind]
-            text = f"{WHERE[sa]}, the two corner stickers {what}"
-        else:
-            what = {"same": "matches", "opposite": "is the opposite colour of", "next": "is a neighbouring colour of"}[kind]
-            text = f"the {wa} corner sticker {WHERE[sa]} {what} the {wb} one {WHERE[sb]}"
-        out.append(text[0].upper() + text[1:] + ".")
-    return " ".join(out)
-
-
-def hold_text(co: tuple) -> str:
-    """Where the yellow stickers are, the same for every case of a group."""
-    if not any(co):
-        return "All four corners show yellow on top."
-    stickers = {CORNERS[i][t] for i, t in enumerate(co) if t}
+def hold_text(cube: dict) -> str:
+    """Where the yellow stickers are that you see, the same for every case of a group."""
+    spots = [s for s in clue_words.CORNER_SPOTS if clue_words.at(cube, s) == "Y"]
     parts = []
-    for side in ("front", "right", "left", "back"):
-        here = [w for s, w, i in SEEN if s == side and i in stickers]
+    for side, a, b in (("in front", "Fl", "Fr"), ("on the right side", "Rn", "Rf")):
+        here = [s for s in (a, b) if s in spots]
         if len(here) == 2:
-            parts.append(f"two yellow stickers {WHERE[side]}")
+            parts.append(f"two yellow stickers {side}")
         elif here:
-            parts.append(f"a yellow sticker {WHERE[side]} at the {here[0]}")
-    tops = [i for i, t in enumerate(co) if not t]
-    names = [_place(CORNERS[i][0]) for i in range(4)]
+            parts.append(f"a yellow sticker {side} {HOLD_AT[here[0]][1]}")
+    tops = [clue_words.PLACE[s] for s in ("Ufl", "Ufr", "Ubl", "Ubr") if s in spots]
+    if len(tops) == 4:
+        return "All four corners show yellow on top."
     if tops:
-        parts.append("yellow on top at the " + " and the ".join(names[i] for i in tops))
-    else:
-        parts.append("no corner with yellow on top")
-    text = "Hold it with " + ", ".join(parts[:-1]) + " and " + parts[-1] + "."
-    return text
+        parts.append("yellow on top at the " + clue_words.listing(tops))
+    return "Hold it with " + clue_words.listing(parts) + "."
+
+
+MORE_WAYS = " The yellow can be like this in more than one way: turn the top until the clue fits."
+
+
+def write_clues(cases: list[dict]) -> None:
+    """The clue and the hold of every case, told apart from the other cases of its shape."""
+    seen = {}
+    for c in cases:
+        shown = clue_words.look(c["setup"])
+        ways = [clue_words.look(f"{c['setup']} {t}") for t in TURNS]
+        seen[c["id"]] = shown, [w for w in ways if clue_words.yellow_spots(w) == clue_words.yellow_spots(shown)]
+    for c in cases:
+        shown, ways = seen[c["id"]]
+        others = [w for o in cases if o["shape"] == c["shape"] and o is not c for w in seen[o["id"]][1]]
+        c["clue"], always = clue_words.colour_clue(ways, shown, others)
+        c["hold"] = hold_text(shown) + ("" if always else MORE_WAYS)
+        c.pop("tell", None)
 
 
 def _place(sticker: int) -> str:
@@ -456,10 +440,6 @@ def _cases() -> list[dict]:
     return out
 
 
-SWAPS = {"Adjacent corner swap": "Exactly one side has two corner stickers that match. Turn the top to bring them to the front.",
-         "Diagonal corner swap": "No side has two corner stickers that match: in front they are opposite colours, and so on all the way round."}
-
-
 def build(say_time=lambda text: None, raw: Path = ROOT / "data" / "raw") -> dict:
     started = time.time()
     cases = _cases()
@@ -487,16 +467,10 @@ def build(say_time=lambda text: None, raw: Path = ROOT / "data" / "raw") -> dict
         setup = next(s for a in algs if (s := setup_of(c["state"], a)))
         state = c["state"]
         real = Cube.solved().apply(setup).held()
-        others = [o["state"] for o in cases if o["shape"] == c["shape"] and o is not c]
-        # with all yellow on top there are only two cases, and one plain look at all four sides tells them apart
-        facts = [] if c["shape"] == "cp" else tell(state, others)
-        hold = hold_text(read(state)[1])
-        clue = SWAPS[c["name"]] if c["shape"] == "cp" else say(facts)
-        if any(not set(facts) <= relations(a) for a in alignments(state)):
-            hold += " The yellow can be like this in more than one way: turn the top until the clue fits."
         out.append({"id": c["id"], "set": "coll", "group": c["group"], "shape": c["shape"], "name": c["name"], "odds": c["odds"],
-                    "setup": setup, "clue": clue, "tell": facts, "hold": hold,
+                    "setup": setup, "clue": "", "hold": "",
                     "pic": {"view": real.view27(), "bl": real.back_left()}, "algs": algs})
+    write_clues(out)
     return {"source": "speedcubedb.com/a/3x3/COLL", "cases": out}
 
 
@@ -523,6 +497,9 @@ def by_id() -> dict[str, dict]:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_clues)
+        sys.exit()
     data = build(lambda text: print(text, file=sys.stderr, flush=True))
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(len(data["cases"]), "cases,", sum(len(c["algs"]) for c in data["cases"]), "algs,", OUT.stat().st_size // 1024, "KB", file=sys.stderr)

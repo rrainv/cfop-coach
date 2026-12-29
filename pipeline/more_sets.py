@@ -23,7 +23,7 @@ from itertools import combinations, permutations, product
 from pathlib import Path
 
 from . import coll_cases as coll
-from . import normal
+from . import clue_words, normal
 from .cube import Cube, parse_moves
 from .ingest import parse_page
 
@@ -454,10 +454,9 @@ def cmll(say) -> tuple[list, list]:
         number[c["shape"]] = number.get(c["shape"], 0) + 1
         cid = f"cmll-{c['shape']}-{number[c['shape']]}"
         states[cid] = cmll_state(c["state"])
-        others = [o["state"] for o in base if o["shape"] == c["shape"] and o is not c]
         name = c["name"] if c["shape"] == "cp" else f"{c['group']} {number[c['shape']]}"
         meta.append({"id": cid, "set": "cmll", "group": c["group"], "name": name,
-                     "clue": coll.say(coll.tell(c["state"], others)), "odds": c["odds"]})
+                     "clue": "", "hold": "", "odds": c["odds"]})
     s = Set(CMLL_GOAL, states)
     found: dict = {c: {} for c in states}
     dropped: list = []
@@ -466,7 +465,27 @@ def cmll(say) -> tuple[list, list]:
     say(f"cmll: filed, {sum(different(found[c]) < LEAST for c in states)} cases short")
     for faces, deep, near in (("RUr", 6, 6), ("RUF", 6, 6), ("RUrF", 6, 5)):
         search(s, found, faces, deep, near)
-    return finish(s, meta, found), dropped
+    out = finish(s, meta, found)
+    cmll_clues(out)
+    return out, dropped
+
+
+def cmll_clues(cases: list[dict]) -> None:
+    """The clue and the hold of every CMLL case, told apart from the other cases of its shape."""
+    seen = {}
+    for c in cases:
+        ways = [clue_words.of_state(apply(CMLL_GOAL, join(c["setup"], t))) for t in TURNS]
+        seen[c["id"]] = ways[0], [w for w in ways if clue_words.yellow_spots(w) == clue_words.yellow_spots(ways[0])]
+    for c in cases:
+        shown, ways = seen[c["id"]]
+        others = [w for o in cases if o["group"] == c["group"] and o is not c for w in seen[o["id"]][1]]
+        c["clue"], always = clue_words.colour_clue(ways, shown, others)
+        c["hold"] = coll.hold_text(shown) + ("" if always else coll.MORE_WAYS)
+
+
+def write_clues(cases: list[dict]) -> None:
+    """The clues of the cases of one of the three files."""
+    cmll_clues([c for c in cases if c["set"] == "cmll"])
 
 
 # ---------------- EO4A ----------------
@@ -534,6 +553,10 @@ def build(say=lambda text: None) -> tuple[dict, dict]:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the files as they are
+        for name in ("vls_cases.json", "ell_cases.json", "roux_cases.json"):
+            clue_words.rewrite(ROOT / "data" / name, write_clues)
+        sys.exit()
     files, dropped = build(lambda text: print(text, file=sys.stderr, flush=True))
     for name, data in files.items():
         (ROOT / "data" / name).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
