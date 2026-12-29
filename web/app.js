@@ -77,6 +77,7 @@ const PAGES = { roux: arg => renderRoux(arg), solves: arg => renderSolves(arg), 
 const SUBS = { oh: ohSub, two: twoSub, four: bigSub, five: bigSub, six: bigSub, seven: bigSub, pyra: pyraSub, skewb: skewbSub, mega: megaSub, sq: sqSub, fto: ftoSub, bld: bldSub, mbld: mbldSub, fourbld: bigbldSub, fivebld: bigbldSub, fmc: fmcSub };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
+  const field = document.activeElement; if (field?.matches?.('input,textarea,select') && $('#view').contains(field)) field.blur();        // a field that saves when you leave it gets to save
   const main = $('#main'), again = tab === S.tab;
   if ($('#grid')) remembered[S.tab] = { q: S.q, group: S.group, status: S.status, scroll: main.scrollTop };
   cancelTimers(); S.tab = tab; S.slot = null; const view = $('#view'); view.onclick = view.onchange = null;
@@ -141,4 +142,5 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
   window.__S = S; foldEvents(); applySimple();
   if ((await api('/api/welcome')).needed) { startDots(); renderWelcome(); } else switchTab('oll');
   initWindowChrome(); autoUpdate();
+  const said = sessionStorage.getItem('said'); if (said) { sessionStorage.removeItem('said'); toast(said); }      // left there by a restore
 })();

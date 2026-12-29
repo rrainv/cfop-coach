@@ -1,0 +1,62 @@
+// Runs the real pages against a test server and prints what happened as JSON. See tests/test_pages_run.py.
+import { El, log, hooks, wait, web, btn } from './page_stub.mjs';
+document.documentElement.style.removeProperty = () => {};
+const { S } = await import(web + 'core.js'), app = await import(web + 'app.js'); await wait(1500);
+const view = document.querySelector('#view'), out = {}, J = async u => (await fetch(u)).json();
+const send = (u, b, method = 'PUT') => fetch(u, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+const total = async (e, s) => (await J(`/api/solve-list?event=${e}&session=${s}`)).total;
+
+// every alg drill, from its last case to the Done page
+const { EVENT } = await import(web + 'progress.js');
+out.drills = {};
+for (const [event, id] of Object.entries(JSON.parse(process.env.DRILLS))) {
+  const v = EVENT[event] || { tab: 'sets', page: 'due:coll', ids: 'setsIds' };
+  S[v.ids] = [id]; await app.switchTab(v.tab, v.page);
+  const el = document.querySelector('#tq'), skip = () => el.querySelector('[data-skip]');
+  for (let i = 0; i < 100 && !skip().onclick; i++) await wait(50);
+  try { await skip().onclick(); await wait(50); out.drills[event] = [/<h3>Done/.test(el.innerHTML), /data-go="plan"/.test(el.innerHTML)]; }
+  catch (e) { out.drills[event] = e.message; }
+}
+
+// All solves opens the event it was asked for
+out.asked = {};
+for (const ev of ['fto', '4bld', '5bld', 'free', 'something']) { log.length = 0; S.timerSession = {}; await app.switchTab('solves', { event: ev, session: 'main' }); out.asked[ev] = log.find(x => x.includes('/api/solve-list?')); }
+
+// a failed undo can be tried again
+await app.switchTab('solves', { event: '3x3', session: 'other' });
+const id = (await J('/api/solve-list?event=3x3&session=other')).rows[0].id;
+await view.onclick({ target: btn({ toggle: String(id) }) }); await view.onclick({ target: btn({ act: 'one' }) });
+out.deleted = await total('3x3', 'other');
+hooks.push(u => { if (u.includes('/restore')) throw new TypeError('Failed to fetch'); });
+await view.onclick({ target: btn({ act: 'undo' }) }).catch(() => {}); hooks.length = 0;
+await view.onclick({ target: btn({ act: 'undo' }) }); out.undone = await total('3x3', 'other');
+
+// Mark all, and another session before the answer
+let go; hooks.push(u => u.includes('/ids') ? new Promise(r => { go = r; }) : null);
+const marking = view.onclick({ target: btn({ act: 'markall' }) }); await wait(50);
+await view.onchange({ target: { id: 'sses', value: 'main', dataset: {} } }); go(); await marking; await wait(50); hooks.length = 0;
+out.marked = /\d+ marked/.test(document.querySelector('#sbar').innerHTML);
+
+// Next scramble, and the solve starts before it has come
+const { mountTimer } = await import(web + 'timer.js'), root = new El('t'); let slow = null, k = 0;
+const t = mountTimer(root, { event: 'fto', session: 'race', hold: 0, scramble: () => ++k === 1 ? Promise.resolve({ scramble: 'first', extra: {} }) : new Promise(r => { slow = () => r({ scramble: 'second', extra: {} }); }) });
+const key = n => document.ls[n].slice().forEach(f => f({ code: 'Space', key: ' ', target: {}, preventDefault() {} }));
+await wait(200); root.querySelector('#tNew').onclick(); await wait(20); key('keydown'); await wait(40); key('keyup'); await wait(60);
+slow(); await wait(60); key('keydown'); await wait(20); key('keyup'); await wait(400);
+out.raced = (await J('/api/solve-list?event=fto&session=race')).rows.map(x => x.scramble); t.destroy();
+
+// where the 4x4 corner parity is repeated
+const { placeOf } = await import(web + 'progress.js');
+await send('/api/state/bigbld/cpar-4', { status: 'learning' });
+const v = placeOf('bigbld', ['cpar-4']); S[v.ids] = ['cpar-4']; await app.switchTab(v.tab, v.page); await wait(500);
+out.parity = [v.tab, document.querySelector('#bbdr').innerHTML.includes('No case is due')];
+out.mixed = placeOf('bigbld', ['cpar-4', 't-CAB']).tab;
+
+// the plan of big blindfolded does not draw over another page
+const { BB } = await import(web + 'bigbld-data.js'); BB.redraw = () => {}; await app.switchTab('fourbld', 'lessons'); out.redraw = BB.redraw;
+
+// a slow pack does not replace the one that is open
+const sd = await import(web + 'sets-data.js'); let rel; hooks.push(u => u.includes('pack=ollcp') ? new Promise(r => { rel = r; }) : null);
+sd.choose('ollcp'); const a = sd.SD.load(); await wait(20); sd.choose('coll'); await sd.SD.load(); rel(); await a; hooks.length = 0;
+out.pack = sd.SD.cases[0].set;
+console.log('RESULT' + JSON.stringify(out)); process.exit(0);

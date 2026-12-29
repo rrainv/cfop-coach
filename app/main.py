@@ -2068,9 +2068,10 @@ def mega_states():
 
 
 def bigbld_states():
-    """What you know of the wings and centres. The 4x4 and the 5x5 share them."""
+    """What you know of the wings and centres, with the buffers you use now. The 4x4 and the 5x5 share them."""
     rows = con.execute("SELECT * FROM case_state WHERE stage='bigbld'").fetchall()
-    return {r["case_id"]: row_to_state(r) for r in rows if bigbld_api.exists(r["case_id"])}
+    mine = bigbld_router.mine() if rows else ()
+    return {r["case_id"]: row_to_state(r) for r in rows if r["case_id"] in mine}
 
 
 @app.post("/api/mega/known")
@@ -2843,7 +2844,8 @@ app.include_router(sets_api.router)
 app.include_router(due_api.router)
 app.include_router(roux_api.router)
 app.include_router(solves_api.router)
-app.include_router(bigbld_api.make_router(con, _now))
+bigbld_router = bigbld_api.make_router(con, _now)
+app.include_router(bigbld_router)
 app.include_router(fto_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")

@@ -5,7 +5,7 @@ import { triggers } from './triggers.js';
 import { ask } from './dialog.js';
 import { mountTimer, fmt } from './timer.js';
 import { STEPS, stepsHtml } from './steps.js';
-import { takeScramble } from './solve-list.js';
+import { takeScramble, EVENTS as SOLVE_EVENTS } from './solve-list.js';
 import { trendChart } from './charts.js';
 import { histogram, records, trend, spread } from './solve-stats.js';
 import { histogramSvg, trendSvg, short } from './solve-charts.js';
@@ -49,7 +49,7 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   $('#tev').onchange = e => renderTimer(e.target.value); $('#tround').onclick = () => switchTab('round'); $('#tall').onclick = () => switchTab('solves', { event: ev, session: cur });
   if (ev === '3x3') $('#tsteps').onchange = e => { const p = stepPrefs(); if (e.target.value) p[cur] = e.target.value; else delete p[cur]; store.setItem('timerSteps', JSON.stringify(p)); renderTimer(ev); };
   if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
-  const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
+  const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
   $('#tsess').onchange = e => { S.timerSession[ev] = e.target.value; renderTimer(ev); };
   $('#tnew').onclick = async () => { const n = await ask({ title: 'New session', input: '' }); if (n) { S.timerSession[ev] = n.slice(0, 40); renderTimer(ev); } };
   // a failed blindfolded solve can be read back
@@ -96,7 +96,7 @@ export function renderCross() {
 
 // ---------- Solve history (graphs, sessions, csTimer import) ----------
 const BIG = ['4x4', '5x5', '6x6', '7x7'];
-const HIST_EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3x3-oh': 'One-handed', '3bld': '3BLD', '4bld': '4BLD', '5bld': '5BLD', 'bld-memo': 'BLD memo checks', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO' };
+const HIST_EVENTS = SOLVE_EVENTS;
 const middle = times => { const m = spread(times, 100); return m.ok < 2 ? '' : `<p class="muted">Last ${m.count} ${m.count === 1 ? 'solve' : 'solves'}: median ${short(m.median)}, middle half ${short(m.q1)} to ${short(m.q3)}.</p>`; };
 async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSession || 'main') {
   S.histEvent = ev; S.histSession = session;

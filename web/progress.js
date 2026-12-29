@@ -5,6 +5,8 @@ import { keyName } from './picker.js';
 import { switchTab } from './app.js';
 
 export const EVENT = { oh: { name: 'One-handed', tab: 'oh', page: 'practice:alg', ids: 'ohIds' }, two: { name: '2x2', tab: 'two', page: 'practice:alg', ids: 'twoIds' }, four: { name: '4x4', tab: 'four', page: 'practice:alg', ids: 'fourIds' }, five: { name: '5x5', tab: 'five', page: 'practice:alg', ids: 'fiveIds' }, six: { name: '6x6', tab: 'six', page: 'practice:alg', ids: 'sixIds' }, seven: { name: '7x7', tab: 'seven', page: 'practice:alg', ids: 'sevenIds' }, pyra: { name: 'Pyraminx', tab: 'pyra', page: 'practice:alg', ids: 'pyraIds' }, skewb: { name: 'Skewb', tab: 'skewb', page: 'practice:alg', ids: 'skewbIds' }, mega: { name: 'Megaminx', tab: 'mega', page: 'practice:alg', ids: 'megaIds' }, sq: { name: 'Square-1', tab: 'sq', page: 'practice:alg', ids: 'sqIds' }, fto: { name: 'FTO', tab: 'fto', page: 'practice:alg', ids: 'ftoIds' }, bigbld: { name: '4x4 and 5x5 blindfolded', tab: 'fivebld', page: 'drill', ids: 'fivebldIds' }, bld: { name: 'Blindfolded', tab: 'bld', page: 'algs', ids: 'bldIds' }, fmc: { name: 'Fewest moves', tab: 'fmc', page: 'practice', ids: 'fmcIds' } };
+/** Where the chosen cases of an event are repeated. Of big blindfolded only the 5x5 has t-centres and only the 4x4 the corner parity alg. */
+export const placeOf = (event, ids) => event === 'bigbld' && ids.includes('cpar-4') && !ids.some(i => i.startsWith('t-')) ? { ...EVENT.bigbld, tab: 'fourbld', ids: 'fourbldIds' } : EVENT[event];
 const AT_ONCE = 10;
 /** The events with a library of their own, on Today: only those where something waits or is being learned. */
 export function eventsToday(list) {
@@ -14,7 +16,7 @@ export function eventsToday(list) {
 }
 export function wireEvents(root, list) {
   const at = b => list.find(e => e.event === (b.dataset.repeat || b.dataset.eplan));
-  root.querySelectorAll('[data-repeat]').forEach(b => { b.onclick = () => { const e = at(b), v = EVENT[e.event]; S[v.ids] = e.due.slice(0, AT_ONCE); switchTab(v.tab, v.page); }; });
+  root.querySelectorAll('[data-repeat]').forEach(b => { b.onclick = () => { const e = at(b), ids = e.due.slice(0, AT_ONCE), v = placeOf(e.event, ids); S[v.ids] = ids; switchTab(v.tab, v.page); }; });
   root.querySelectorAll('[data-eplan]').forEach(b => { b.onclick = () => switchTab(EVENT[at(b).event].tab, 'plan'); });
 }
 /** The same events as a table, for Statistics. */

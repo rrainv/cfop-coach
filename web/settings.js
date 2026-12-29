@@ -89,13 +89,14 @@ async function exportBackup() {
   a.href = URL.createObjectURL(b); a.download = `cubing-atlas-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
 }
 async function importBackup(e) {
+  let said;
   try {
     const j = JSON.parse(await e.target.files[0].text());
     if (j.format === 'cfop-coach-backup') {
       if (!await ask({ title: 'Restore this backup?', body: 'It replaces all current progress, solves and triggers.' })) return;
-      const c = await post('/api/import/backup', j); toast(`Restored ${c.case_state} cases and ${c.solves} solves`);
-    } else { const r = await post('/api/import/v4', j); toast(`Imported ${r.imported} cases${r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`); }
-    [S.user, S.settings] = await Promise.all([api('/api/state'), api('/api/settings')]); setTriggers(await api('/api/triggers')); applySimple(); switchTab('oll');
+      const c = await post('/api/import/backup', j); said = `Restored ${c.case_state} cases and ${c.solves} solves`;
+    } else { const r = await post('/api/import/v4', j); said = `Imported ${r.imported} cases${r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`; }
+    sessionStorage.setItem('said', said); return location.reload();       // every page keeps some of the old data, so start afresh
   } catch (err) { toast('Import failed: ' + err.message); }
   e.target.value = '';
 }

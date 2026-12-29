@@ -5,7 +5,9 @@ import json
 import math
 import re
 
-SCR_EVENT = {"333": "3x3", "333ni": "3bld", "444bld": "4bld", "555bld": "5bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "sqrs": "square1", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7"}
+SCR_EVENT = {"333": "3x3", "333ni": "3bld", "444bld": "4bld", "555bld": "5bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "sqrs": "square1", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7", "ftoso": "fto", "fto": "fto"}
+# a word of a scramble on any puzzle here: R, Uw2, 3Rw', BR', R++, D--, (1,0), -3,-1 and /
+_MOVE = re.compile(r"\d?(?:B[RL]|[UDFBRLMESudfbrlxyz]w?)\d?'?|[RD](?:\+\+|--)|\(?-?\d+,-?\d+\)?|/")
 
 
 def _time_to_ms(tok: str) -> float:
@@ -15,6 +17,12 @@ def _time_to_ms(tok: str) -> float:
     return round((int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + float(m.group(3))) * 1000, 1)
 
 
+def _scramble(rest: str) -> str | None:
+    """What follows a time, when every word of it is a turn."""
+    words = rest.split()
+    return " ".join(words) if words and all(_MOVE.fullmatch(w) for w in words) else None
+
+
 def parse_text(text: str) -> list[dict]:
     """One solve per line: '12.34', '1:02.50', '12.34+' (+2), 'DNF', optionally followed by a scramble."""
     out = []
@@ -22,18 +30,18 @@ def parse_text(text: str) -> list[dict]:
         line = line.strip()
         if not line:
             continue
-        note, comment = "", re.match(r"^(?:\d+[.)]\s+)?[^\s\[]+\[(.*?)\]", line)        # csTimer: 12.34[comment]
+        note, comment = "", re.match(r"^(?:\d+[.)]\s+)?[^\s\[]+\[(.*)\]", line)        # csTimer: 12.34[comment]
         if comment:
             note, line = comment.group(1), line[:comment.start(1) - 1] + " " + line[comment.end():]
         tok = re.sub(r"^\d+[.)]\s+", "", line).split()[0] if re.match(r"^\d+[.)]\s+\S", line) else line.split()[0]
-        pen = ""
+        pen, scramble = "", _scramble(re.sub(r"^\d+[.)]\s+(?=\S)", "", line)[len(tok):])
         if tok.upper().startswith("DNF"):
             m = re.search(r"\(([\d:.]+)\)", line)
             try:
                 ms = _time_to_ms(m.group(1)) if m else 0.0
             except ValueError:
                 ms = 0.0
-            out.append({"time_ms": ms, "penalty": "DNF", "scramble": None, "note": note, "ts": None})
+            out.append({"time_ms": ms, "penalty": "DNF", "scramble": scramble, "note": note, "ts": None})
             continue
         if tok.endswith("+"):
             tok, pen = tok[:-1], "+2"
@@ -43,7 +51,7 @@ def parse_text(text: str) -> list[dict]:
             continue
         if pen and ms <= 2000:                                   # the time shown has the 2 seconds in it
             continue
-        out.append({"time_ms": ms - (2000 if pen else 0), "penalty": pen, "scramble": None, "note": note, "ts": None})
+        out.append({"time_ms": ms - (2000 if pen else 0), "penalty": pen, "scramble": scramble, "note": note, "ts": None})
     return out
 
 

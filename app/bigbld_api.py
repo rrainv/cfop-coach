@@ -362,6 +362,8 @@ def make_router(con, now) -> APIRouter:
                     out.append((s, "cpar-4"))
         return out
 
+    api.mine = lambda: {i for e in EVENT_SETS for _, i in ids(e, config())}          # another buffer has other cases
+
     def case_row(cfg, set_id: str, case_id: str) -> dict:
         head, _, tail = case_id.rpartition("-")
         orbit = {"r2": "wing", "wpar": "wing", "cpar": "corner", "edge": "midge", "flip": "midge", "twist": "corner"}.get(head, head)

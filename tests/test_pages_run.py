@@ -1,0 +1,124 @@
+"""The real pages, run in Node with a stub page (page_stub.mjs) against this server on a temporary database.
+These are the things that only go wrong when a page is used: the end of a drill, a lost request, an answer that comes too late."""
+import json, os, shutil, socket, subprocess, tempfile, threading, time
+from pathlib import Path
+
+os.environ.setdefault("CFOP_DB", os.path.join(tempfile.mkdtemp(), "t.db"))
+
+import pytest
+import uvicorn
+from fastapi.testclient import TestClient
+
+from app import cstimer, main
+
+ROOT = Path(__file__).resolve().parent.parent
+c = TestClient(main.app)
+FIRST = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "mega": "mega", "sq": "sq", "fto": "fto"}
+
+
+def first_case(event):
+    url = "/api/sets/cases?pack=coll" if event == "sets" else f"/api/{event}/cases"
+    return c.get(url).json()["cases"][0]["id"]
+
+
+@pytest.fixture(scope="module")
+def ran():
+    if not shutil.which("node"):
+        pytest.skip("needs node")
+    with main.con:
+        main.con.execute("DELETE FROM solves")
+        for event, session, n in (("3x3", "main", 6), ("3x3", "other", 4), ("fto", "main", 3)):
+            for i in range(n):
+                main.con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES(?,?,'R U',?,'','','2026-01-01T00:00:00+00:00')", (event, session, 9000 + i))
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(main.app, host="127.0.0.1", port=port, log_level="error"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    until = time.monotonic() + 60
+    while not server.started and time.monotonic() < until:
+        time.sleep(.05)
+    drills = {e: first_case(e) for e in [*FIRST, "sets"]}
+    env = {**os.environ, "BASE": f"http://127.0.0.1:{port}", "WEB": (ROOT / "web").as_uri(), "DRILLS": json.dumps(drills)}
+    r = subprocess.run([shutil.which("node"), str(ROOT / "tests" / "page_run.mjs")], env=env, capture_output=True, text=True, encoding="utf-8", timeout=240)
+    server.should_exit = True
+    thread.join(20)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("RESULT")), None)
+    assert line, r.stdout[-2000:] + r.stderr[-2000:]
+    return json.loads(line[6:])
+
+
+def test_every_alg_drill_ends_with_the_done_page(ran):
+    assert ran["drills"] == {**{e: [True, True] for e in FIRST}, "sets": [True, False]}           # the extra sets have no plan
+
+
+def test_all_solves_never_opens_another_event_than_the_one_asked_for(ran):
+    for event, request in ran["asked"].items():
+        assert f"event={event}&" in request
+
+
+def test_an_undo_that_failed_can_be_tried_again(ran):
+    assert (ran["deleted"], ran["undone"]) == (3, 4)
+
+
+def test_mark_all_does_not_reach_into_another_session(ran):
+    assert ran["marked"] is False
+
+
+def test_a_solve_started_before_the_next_scramble_came_is_saved_with_the_one_it_began_with(ran):
+    assert ran["raced"] == ["first"]
+
+
+def test_the_4x4_corner_parity_is_repeated_on_the_4x4(ran):
+    assert ran["parity"] == ["fourbld", False] and ran["mixed"] == "fivebld"
+
+
+def test_pages_do_not_draw_over_each_other(ran):
+    assert ran["redraw"] is None and ran["pack"] == "coll"
+
+
+def test_due_big_blind_cases_follow_the_buffer():
+    before = c.get("/api/bigbld/setup").json()
+    buffers = {k: v for k, v in before.get("buffers", {}).items()} if isinstance(before.get("buffers"), dict) else {}
+    old = before["orbits"]["wing"]["buffer"]
+    mine = next(x["id"] for x in c.get("/api/fourbld/cases").json()["cases"] if x["set"] == "wing")
+    assert c.put(f"/api/state/bigbld/{mine}", json={"status": "learning"}).status_code == 200
+    due = lambda: next(e for e in c.get("/api/events/overview").json() if e["event"] == "bigbld")["due"]
+    assert mine in due()
+    letters = before["orbits"]["wing"]["scheme"]
+    other = next(x for x in letters if x not in (old, letters["ABCDEFGHIJKLMNOPQRSTUVWX".index(old)] if old in "ABCDEFGHIJKLMNOPQRSTUVWX" else old))
+    try:
+        assert c.put("/api/bigbld/setup", json={"wing_buffer": other}).status_code == 200
+        assert mine not in due()
+    finally:
+        c.put("/api/bigbld/setup", json={"wing_buffer": letters["ABCDEFGHIJKLMNOPQRSTUVWX".index(old)]})
+    assert mine in due()
+
+
+def test_a_text_export_comes_back_with_its_scrambles_and_comments():
+    rows = [("fto", "BR F' R' BL U'", 61230, "", "a [b] c"), ("megaminx", "R++ D-- U'\nR-- D++ U", 90000, "+2", ""), ("square1", "(1,0) / -3,-1 /", 20000, "DNF", "x"), ("6x6", "3Rw2 Uw' F", 200000, "", "")]
+    with main.con:
+        main.con.execute("DELETE FROM solves WHERE session='text'")
+        for e, s, t, p, n in rows:
+            main.con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES(?,'text',?,?,?,?,'')", (e, s, t, p, n))
+    for e, s, t, p, n in rows:
+        text = c.get("/api/solve-list/export", params={"event": e, "session": "text", "kind": "txt"}).text
+        [got] = cstimer.parse_text(text)
+        assert (got["scramble"], got["time_ms"], got["penalty"], got["note"]) == (" ".join(s.split()), t, p, n)
+    assert [x["scramble"] for x in cstimer.parse_text("12.34 a good one\n13.00\n2. 14.00")] == [None, None, None]
+
+
+def test_the_name_of_an_emptied_session_can_be_used_again_and_its_note_is_kept():
+    api = "/api/solve-list"
+    with main.con:
+        main.con.execute("DELETE FROM solves WHERE event='pyra'")
+        for s in ("A", "B"):
+            main.con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES('pyra',?,'R',5000,'','','')", (s,))
+    assert c.put(f"{api}/info", json={"event": "pyra", "session": "A", "note": "old words"}).status_code == 200
+    assert c.post(f"{api}/rename", json={"event": "pyra", "session": "B", "name": "A"}).status_code == 409
+    ids = [r["id"] for r in c.get(api, params={"event": "pyra", "session": "A"}).json()["rows"]]
+    c.post(f"{api}/move", json={"ids": ids, "session": "B"})
+    assert c.post(f"{api}/rename", json={"event": "pyra", "session": "B", "name": "A"}).status_code == 200
+    r = c.get(api, params={"event": "pyra", "session": "A"}).json()
+    assert r["total"] == 2 and "old words" in json.dumps(r)

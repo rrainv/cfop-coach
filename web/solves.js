@@ -5,11 +5,10 @@ import { fmt } from './timer.js';
 import { STEPS, stripHtml } from './steps.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { NO_FILTERS, parseTime, solveText, averageText, query, filtered, leftOut, goalText, solves } from './solve-list.js';
+import { EVENTS, NO_FILTERS, parseTime, solveText, averageText, query, filtered, leftOut, goalText, solves } from './solve-list.js';
 import { effective } from './solve-stats.js';
 
-const EVENTS = { '3x3': '3x3', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3x3-oh': 'One-handed', '3bld': '3BLD', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', cross: 'Cross', 'bld-memo': 'BLD memo checks' };
-const NO_TIMER = ['cross', 'bld-memo'];                          // the timer page has no such event
+const NO_TIMER = ['cross', 'bld-memo', 'free'];                          // the timer page has no such event
 const NOTE_MOST = 2000;
 
 // kept while the app runs, so that leaving the page does not lose the way back
@@ -27,11 +26,12 @@ export async function renderSolves(arg) {
   const event = (typeof arg === 'string' ? arg : arg?.event) || S.timerEvent || view.event;
   const session = arg?.session || S.timerSession?.[event] || (event === view.event ? view.session : 'main');
   if (event !== view.event || session !== view.session) fresh();
-  Object.assign(view, { event: EVENTS[event] ? event : '3x3', session });
+  const events = EVENTS[event] ? EVENTS : { ...EVENTS, [event]: event };          // never another event than the one asked for: the tools here change its solves
+  Object.assign(view, { event, session });
   const gen = S.gen;
   let data = null, asked = 0, typing = 0;
 
-  $('#view').innerHTML = `${head('All solves', `<label>Event <select id="sev">${Object.entries(EVENTS).map(([k, v]) => `<option value="${k}" ${k === view.event ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+  $('#view').innerHTML = `${head('All solves', `<label>Event <select id="sev">${Object.entries(events).map(([k, v]) => `<option value="${esc(k)}" ${k === view.event ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>Session <select id="sses"></select></label>${NO_TIMER.includes(view.event) ? '' : '<button id="stimer" class="ghost">Timer</button>'}`)}
     <div class="panel">
       <div class="row"><span id="sgoaltext"></span><div class="grow"></div><label class="muted">Goal time <input id="sgoal" inputmode="decimal" style="width:90px" placeholder="15.00"></label></div>
@@ -101,7 +101,7 @@ export async function renderSolves(arg) {
   const detail = x => {
     const kind = STEPS[x.extra?.steps];
     return `<div class="alg${x.scramble?.includes('\n') ? ' scrlines' : ''}" style="overflow-wrap:anywhere">${esc(x.scramble || 'No scramble was saved.')}</div>
-      ${kind && x.splits.length ? stripHtml(kind.names, x.splits) : x.splits?.length === 2 && view.event === '3bld' ? `<div class="muted">Memo ${fmt(x.splits[0])}, execution ${fmt(x.splits[1])}</div>` : ''}
+      ${kind && x.splits.length ? stripHtml(kind.names, x.splits) : x.splits?.length === 2 && ['3bld', '4bld', '5bld'].includes(view.event) ? `<div class="muted">Memo ${fmt(x.splits[0])}, execution ${fmt(x.splits[1])}</div>` : ''}
       ${x.note ? `<p class="scrlines">${esc(x.note)}</p>` : ''}
       <div class="row" style="margin-top:8px"><button class="sm" data-pen="">${x.penalty ? 'OK' : '<b>OK</b>'}</button><button class="sm" data-pen="+2">${x.penalty === '+2' ? '<b>+2</b>' : '+2'}</button><button class="sm" data-pen="DNF">${x.penalty === 'DNF' ? '<b>DNF</b>' : 'DNF'}</button>
       <button class="sm" data-act="note">${x.note ? 'Edit comment' : 'Comment'}</button>${x.scramble ? '<button class="sm" data-act="copy">Copy scramble</button>' : ''}${x.scramble && !NO_TIMER.includes(view.event) ? '<button class="sm" data-act="again">Scramble again</button>' : ''}
@@ -135,11 +135,15 @@ export async function renderSolves(arg) {
   const nameOf = async title => (await ask({ title, input: '' }))?.slice(0, 40).trim();
 
   const acts = {
-    async undo() { const u = undo; if (!u) return; undo = null; await post('/api/solve-list/restore', { rows: u.rows }); await reload(); },
+    async undo() { const u = undo; if (!u) return; await post('/api/solve-list/restore', { rows: u.rows }); if (undo === u) undo = null; await reload(); },     // forgotten only once they are back
     noundo() { undo = null; draw(); },
     all() { view.filters = { ...NO_FILTERS }; view.record = null; view.page = 0; fill(); return load(); },
     unmark() { view.marked.clear(); draw(); },
-    async markall() { const r = await api('/api/solve-list/ids?' + query(view.event, view.session, view.filters)); r.ids.forEach(id => view.marked.add(id)); draw(); },
+    async markall() {
+      const asks = () => query(view.event, view.session, view.filters), was = asks(), r = await api('/api/solve-list/ids?' + was);
+      if (gen !== S.gen || was !== asks()) return;                // the page shows another list by now
+      r.ids.forEach(id => view.marked.add(id)); draw();
+    },
     async delete() {
       const ids = [...view.marked];
       if (await ask({ title: `Delete ${solves(ids.length)}?`, body: 'Undo stays on this page until you delete again or close the app.', actions: [{ label: `Delete ${solves(ids.length)}`, value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) await remove(ids);

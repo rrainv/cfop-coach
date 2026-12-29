@@ -237,6 +237,11 @@ def _new_name(body: dict, key: str) -> str:
     return v
 
 
+def _taken(event: str, session: str) -> bool:
+    """A session is there while it has solves. The note of an emptied one does not keep the name."""
+    return bool(_con().execute("SELECT 1 FROM solves WHERE event=? AND session=? LIMIT 1", (event, session)).fetchone())
+
+
 def _used(event: str, session: str) -> bool:
     return bool(_con().execute("SELECT 1 FROM solves WHERE event=? AND session=? LIMIT 1", (event, session)).fetchone()
                 or _con().execute("SELECT 1 FROM settings WHERE key=?", (_key(event, session),)).fetchone())
@@ -265,9 +270,10 @@ def rename(body: dict = Body(...)):
     event, old, new, con = _text(body, "event"), _text(body, "session"), _new_name(body, "name"), _con()
     with con:
         if new != old:
-            if _used(event, new):
+            if _taken(event, new):
                 raise HTTPException(409, "There is a session with that name. Use Merge to put the two together.")
-            info = _info(event, old)
+            info, left = _info(event, old), _info(event, new)          # left: from a session that has no solves any more
+            info = {"note": "\n".join(x for x in (left["note"], info["note"]) if x)[:SESSION_NOTE_MOST], "goal_ms": info["goal_ms"] or left["goal_ms"]}
             con.execute("UPDATE solves SET session=? WHERE event=? AND session=?", (new, event, old))
             _keep_info(event, new, info)
             _keep_info(event, old, {})
@@ -299,10 +305,10 @@ def split(body: dict = Body(...)):
     with con:
         if type(start) is not int or not con.execute("SELECT 1 FROM solves WHERE id=? AND event=? AND session=?", (start, event, old)).fetchone():
             raise HTTPException(404, "That solve is no longer in this session.")
-        if _used(event, new):
+        if _taken(event, new):
             raise HTTPException(409, "There is a session with that name. Choose a new one.")
         n = con.execute("UPDATE solves SET session=? WHERE event=? AND session=? AND id>=?", (new, event, old, start)).rowcount
-        _keep_info(event, new, {"note": "", "goal_ms": _info(event, old)["goal_ms"]})
+        _keep_info(event, new, {"note": _info(event, new)["note"], "goal_ms": _info(event, old)["goal_ms"]})
     return {"moved": n, "session": new}
 
 

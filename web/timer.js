@@ -49,11 +49,12 @@ export function mountTimer(root, opts) {
   // the steps under the clock: filled in while you solve
   const strip = () => { $('#tSteps').innerHTML = opts.steps?.kind ? stripHtml(names, st.state === 'running' ? durations() : [], { now: st.state === 'running' ? st.splits.length : -1 }) : ''; };
 
+  let wanted = 0;                                          // the newest request for a scramble; starting a solve drops it, so the clock keeps the scramble it began with
   async function newScramble(keep) {
-    let next;
+    const mine = ++wanted; let next;
     try { next = await opts.scramble(); }
-    catch (e) { if (st.dead) return; st.cur = null; $('#tScr').textContent = e.message; $('#tScr').classList.remove('scrlines'); st.state = 'idle'; return; }
-    if (st.dead) return;
+    catch (e) { if (st.dead || mine !== wanted) return; st.cur = null; $('#tScr').textContent = e.message; $('#tScr').classList.remove('scrlines'); st.state = 'idle'; return; }
+    if (st.dead || mine !== wanted) return;
     if (st.cur) history.push(st.cur);
     show(next, keep);
   }
@@ -61,12 +62,12 @@ export function mountTimer(root, opts) {
   const stopLoop = () => cancelAnimationFrame(st.raf);
 
   function startRun() {
-    stopLoop(); st.state = 'running'; st.t0 = performance.now(); st.splits = []; clock.className = 'clock run'; setHint(); strip();
+    wanted++; stopLoop(); st.state = 'running'; st.t0 = performance.now(); st.splits = []; clock.className = 'clock run'; setHint(); strip();
     if (opts.hideRunning) clock.textContent = 'solve';
     loop(() => { if (!opts.hideRunning) clock.textContent = fmt(performance.now() - st.t0).replace(/(\.\d)\d$/, '$1'); });
   }
   function startInspection() {
-    st.state = 'inspecting'; st.insp0 = performance.now(); st.call = 0; setHint();
+    wanted++; st.state = 'inspecting'; st.insp0 = performance.now(); st.call = 0; setHint();
     loop(() => {
       const left = 15 - (performance.now() - st.insp0) / 1000;
       const call = left <= 3 ? 12 : left <= 7 ? 8 : 0;
@@ -189,8 +190,8 @@ export function mountTimer(root, opts) {
   async function penal(p) { const x = st.last; if (!x) return; await send('PATCH', `/api/solves/${x.id}`, { penalty: p }); x.penalty = p; if (st.state !== 'running' && st.state !== 'inspecting') clock.textContent = solveStr(x); await refreshList(); }
   $('#tDel').onclick = async () => { const x = st.last; if (!x) return; st.last = null; await send('DELETE', `/api/solves/${x.id}`); await refreshList(); };      // cleared first: a double click deletes once
   const free = () => st.state === 'idle' || st.state === 'inspecting';
-  $('#tNew').onclick = () => { if (!free()) return; stopLoop(); st.insp0 = 0; newScramble(); };
-  $('#tPrev').onclick = () => { if (free() && history.length) { stopLoop(); st.insp0 = 0; show(history.pop()); } };
+  $('#tNew').onclick = () => { if (!free()) return; if (st.state === 'inspecting') abort(); newScramble(); };
+  $('#tPrev').onclick = () => { if (free() && history.length) { wanted++; stopLoop(); st.insp0 = 0; show(history.pop()); } };
   $('#tCopy').onclick = () => st.cur && navigator.clipboard?.writeText(st.cur.scramble).catch(() => {});
   $('#tType').onclick = async () => {
     if (st.state === 'running' || st.state === 'saving') return;

@@ -34,7 +34,7 @@ export function algDrill(el, p) {
   p.left = () => queue && shown && el.isConnected ? [shown, ...queue] : null;
   const next = async () => {
     off?.(); shown = null;
-    if (queue && !queue.length) { el.innerHTML = `<h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.</p><p class="row center">${O.noPlan ? '<button class="primary" data-go="library">The cases</button>' : '<button data-go="library">Library</button><button class="primary" data-go="plan">Study plan</button>'}</p>`; return; }
+    if (queue && !queue.length) { el.innerHTML = `<h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.</p><p class="row center">${p.noPlan ? '<button class="primary" data-go="library">The cases</button>' : '<button data-go="library">Library</button><button class="primary" data-go="plan">Study plan</button>'}</p>`; return; }
     const list = D.cases.filter(c => c.set === from), due = list.filter(c => D.due(c.id)), c = last = queue ? D.by[queue.shift()] : pick((due.length > 1 ? due : list).filter(x => x !== last));
     shown = c.id;
     const { scramble } = await api(`/api/${p.event}/drill?case=${c.id}${p.query?.() || ''}`); if (gen !== S.gen) return;

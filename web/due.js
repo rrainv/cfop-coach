@@ -4,7 +4,7 @@ import { $, esc, api, S, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { startDrill } from './practice-screens.js';
-import { EVENT } from './progress.js';
+import { EVENT, placeOf } from './progress.js';
 import { PACKS } from './sets-text.js';
 
 const SETS = Object.keys(PACKS).map(p => `sets-${p}`);          // the extra 3x3 sets, a pack each
@@ -78,7 +78,7 @@ async function practise(step) {
   if (step.event === 'pairs') { store.setItem('bldPairs', 'drill'); watch(step, 'bld'); return switchTab('bld', 'pairs'); }
   const pack = packOf(step.event);
   if (pack) { S.setsIds = [...step.ids]; watch(step, 'sets'); return switchTab('sets', `due:${pack}`); }
-  const v = EVENT[step.event];
+  const v = placeOf(step.event, step.ids);
   S[v.ids] = [...step.ids]; watch(step, v.tab); switchTab(v.tab, v.page);
 }
 

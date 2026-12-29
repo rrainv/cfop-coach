@@ -2,7 +2,7 @@
 import { $, esc, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
 import { switchTab, markTab } from './app.js';
-import { EVENT, load } from './bigbld-data.js';
+import { BB, EVENT, load } from './bigbld-data.js';
 import { renderLibrary, renderDrill } from './bigbld-lib.js';
 import { renderPlan } from './bigbld-plan.js';
 import { renderFinder } from './bigbld-find.js';
@@ -16,7 +16,7 @@ export const bigbldSub = arg => { const t = (arg || 'library').split(':')[0]; re
 const opened = event => (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
 
 export async function renderBigbld(event, arg = '') {
-  cancelTimers(); $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
+  cancelTimers(); BB.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, ...rest] = (arg || 'library').split(':'), id = rest.join(':') || undefined, go = (to = '') => switchTab(event, to), gen = S.gen;
   S.sub = bigbldSub(arg); if (S.tab === event) markTab(event);
   if (tab === 'lesson') return renderLesson(event, LESSONS[event].find(l => l.id === id) || LESSONS[event][0], go);

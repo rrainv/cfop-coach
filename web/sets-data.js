@@ -20,7 +20,9 @@ SD.load = async () => {
     const { pack, group, ids } = here;
     const get = ids ? post('/api/sets/cases', { pack, ids }) : fetched.get(key) || api(`/api/sets/cases?pack=${encodeURIComponent(pack)}&group=${encodeURIComponent(group)}`);
     const [{ cases: list }, states] = await Promise.all([get, api('/api/sets/states')]);
-    if (!ids) fetched.set(key, { cases: list }); SD.cases = list; SD.states = states; list.forEach(c => { SD.by[c.id] = c; });
+    if (!ids) fetched.set(key, { cases: list });
+    if (here.pack !== pack || here.group !== group || here.ids !== ids) return SD;      // another pack was opened meanwhile
+    SD.cases = list; SD.states = states; list.forEach(c => { SD.by[c.id] = c; });
   }
   return SD;
 };

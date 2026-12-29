@@ -1,6 +1,8 @@
 // What the page with all solves works out. Pure functions, no page code.
 import { effective, trimOf } from './solve-stats.js';
 
+/** Every event a solve can be saved under. The one list for Statistics and the page with all solves. */
+export const EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3x3-oh': 'One-handed', '3bld': '3BLD', '4bld': '4BLD', '5bld': '5BLD', 'bld-memo': 'BLD memo checks', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO', free: 'Other imported solves' };
 /** Seconds or m:ss.cc as milliseconds; null when it is no time above zero. */
 export function parseTime(text) {
   const m = String(text).trim().replace(',', '.').match(/^(?:(\d+):)?(\d+(?:\.\d*)?|\.\d+)$/);
