@@ -370,6 +370,10 @@ def test_a_star_is_checked_and_compared_with_the_shortest_way(ran):
     assert ran["practice"]["star"] == [True] * 4
 
 
+def test_a_timed_round_of_blindfolded_algs(ran):
+    assert ran["practice"]["timed"] == [True, 12, True, True, 12]         # ten cases, two of them once more, and every try is kept
+
+
 def test_statistics_start_with_times_and_keep_pictures_behind_a_button(ran):
     times_first, pictures_at_once, pictures_asked, two, three, button = ran["practice"]["stats"]
     assert times_first and not pictures_at_once and pictures_asked

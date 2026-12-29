@@ -16,6 +16,7 @@ import { SB, bldData } from './bld-data.js';
 import { renderLib } from './bld-lib.js';
 import { bldPlan } from './bld-plan.js';
 import { mountAlgs } from './bld-algs.js';
+import { mountTimed } from './bld-timed.js';
 import { renderLevels } from './levels.js';
 
 // ---------- BLD scramble conditions (csTimer-style: constrain parity, targets, cycle breaks, flips, twists) ----------
@@ -53,8 +54,8 @@ function contextOf(ms) {
     method: held ? ['op', 'm2'].find(uses) : undefined, speffz: scheme.corner === ALPHA && scheme.edge === ALPHA };
 }
 export const bldContext = async () => contextOf(await api('/api/bld/methods'));
-const BLD_PAGES = { library: 'library', course: 'lessons', memo: 'memo', train: 'practice', algs: 'practice', moves: 'setups', comm: 'commutators for any buffer', pairs: 'letter pairs' };
-const BLD_ENTRY = { train: 'algs', moves: 'library', comm: 'library', lesson: 'course' };
+const BLD_PAGES = { library: 'library', course: 'lessons', memo: 'memo', train: 'practice', algs: 'practice', timed: 'practice', moves: 'setups', comm: 'commutators for any buffer', pairs: 'letter pairs' };
+const BLD_ENTRY = { train: 'algs', timed: 'algs', moves: 'library', comm: 'library', lesson: 'course' };
 /** Which entry of the menu a page belongs to. */
 export const bldSub = arg => { const t = (arg || S.bldSub || 'library').split(':')[0]; return BLD_ENTRY[t] || t; };
 export async function renderBld(arg = S.bldSub || 'library', id) {
@@ -95,16 +96,16 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
   const ctx = contextOf(ms);
   ctx.use = async m => { const b = ms.methods[m]; await put('/api/settings', { bld_corner_buffer: user('corner', b.corner), bld_edge_buffer: user('edge', b.edge), bld_method: m }); };
   ctx.reload = id => renderBld('course', id);
-  if (['library', 'plan', 'algs'].includes(sub)) {
+  if (['library', 'plan', 'algs', 'timed'].includes(sub)) {
     await bldData(true); if (gen !== S.gen) return;
     if (sub === 'plan') return bldPlan(ctx);
     if (sub === 'library') return renderLib($('#bldbody'), ctx);
   }
-  if (['algs', 'train'].includes(sub)) {
-    $('#bldbody').insertAdjacentHTML('beforebegin', `<div class="seg twomodes" id="bpr">${[['algs', 'Algs'], ['train', 'Tracing']].map(([k, l]) => `<button data-v="${k}" class="${k === sub ? 'on' : ''}">${l}</button>`).join('')}</div>`);
+  if (['algs', 'timed', 'train'].includes(sub)) {
+    $('#bldbody').insertAdjacentHTML('beforebegin', `<div class="seg twomodes" id="bpr">${[['algs', 'Algs'], ['timed', 'Against the clock'], ['train', 'Tracing']].map(([k, l]) => `<button data-v="${k}" class="${k === sub ? 'on' : ''}">${l}</button>`).join('')}</div>`);
     $('#bpr').onclick = e => { const v = e.target.dataset.v; if (v && v !== sub) switchTab('bld', v); };
   }
-  if (sub === 'algs') mountAlgs($('#bldbody'), ctx); else if (sub === 'course') bldCourse(ctx, id); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
+  if (sub === 'algs') mountAlgs($('#bldbody'), ctx); else if (sub === 'timed') mountTimed($('#bldbody'), ctx).catch(e => { if (gen === S.gen) $('#bldbody').innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }); else if (sub === 'course') bldCourse(ctx, id); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
 }
 // letter pairs: drill the ones that are due, or write and import words for any pair
 function bldPairTabs(view = store.getItem('bldPairs') || 'drill') {

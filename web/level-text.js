@@ -226,7 +226,7 @@ export const LADDER = {
       ['Corner pairs', 'A pair takes about 36 moves with single letters and about 9 as a commutator. Nothing else saves as much.', 'Open your plan', 'bld', 'plan'],
       ['Edge pairs', 'From M2 the gain is smaller, about 15 moves to 8, so they come second.', 'Look them up', 'bld', 'library:edge']] },
     { goal: 'You know all your pairs, and memorising takes less time than solving.', work: [
-      ['Every pair, and none slow', 'Keep the ones you hesitate on coming back.', 'Practise', 'bld', 'algs:corner'],
+      ['Every pair, and none slow', 'Time them one by one. The app finds the ones that hold you up.', 'Time your algs', 'bld', 'timed'],
       ['Straight from the cube', 'At this speed memorising is the longer half.', 'Open the lesson', 'bld', 'lesson:blind']] }] },
   roux: { name: 'Roux', unit: 'seconds', ask: 'Your usual average with Roux', limits: [30, 16, 9], timer: null,
     note: 'These are the time limits of the 3x3 levels. The public WCA results do not record which method a solve used, so there are no limits of their own for Roux. Only the skills are different. The Timer does not know your method either, so type your average here.', levels: [

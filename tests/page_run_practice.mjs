@@ -27,6 +27,14 @@ fakeMenu();
   go(); if (!$('#view').innerHTML.includes('I know it')) await wait(20); go(); go(); press('3'); await until(() => /<h3>Done/.test(view.innerHTML));
   P.done3 = [view.innerHTML.includes(`OLL ${oll} comes back`), view.innerHTML.includes('Same case again'), view.innerHTML.includes('id="nextstep"')];
 
+  // timed algs: nothing met yet, then a whole round with the two slow ones once more
+  store.setItem('bldTimedAll', '0'); await app.switchTab('bld', 'timed'); const tb = () => $('#bldbody').innerHTML;
+  await until(() => tb().includes('data-learn')); P.timed = [tb().includes('Learn a few first')];
+  store.setItem('bldTimedAll', '1'); await app.switchTab('bld', 'timed'); await until(() => tb().includes('data-go'));
+  press(' '); let went = 0;
+  for (; went < 20 && !tb().includes('<h3>Done'); went++) { const was = tb(); press(' '); press(went === 2 ? 'x' : ' '); await until(() => tb() !== was); }
+  P.timed.push(went, tb().includes('11 of 12 went right'), tb().includes('went wrong'), (await J('/api/rounds?kind=timed')).length);
+
   // the memo: the cube goes away, an empty answer saves nothing, one result for each scramble
   const memos = async () => (await J('/api/solves/series?event=bld-memo&session=main')).times.length;
   await app.switchTab('bld', 'memo'); await until(() => $('#mdone').onclick);

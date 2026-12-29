@@ -63,7 +63,7 @@ def test_every_practise_button_opens_the_thing_it_names(ran):
 
 # the targets that are neither a lesson nor a drill mode named in the address: the heading, and what is switched on
 OPEN = {"ahead|": ("F2L", "Look ahead"), "cross|": ("Cross", None), "oll|": ("OLL", None), "pll|": ("PLL", None), "sets|pack:cmll": ("CMLL", None),
-        "oh|plan": ("One-handed study plan", None), "bld|memo": ("Blindfolded: memo", None), "bld|train": ("Blindfolded: practice", None),
+        "oh|plan": ("One-handed study plan", None), "bld|memo": ("Blindfolded: memo", None), "bld|timed": ("Blindfolded: practice", None),
         **{f"{e}|practice:{k}": (f"{n} blindfolded practice", on) for e, n in (("fourbld", "4x4"), ("fivebld", "5x5"))
            for k, on in (("recall", "Recall after a pause"), ("solve", "One orbit blind"))}}
 

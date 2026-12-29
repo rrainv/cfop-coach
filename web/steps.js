@@ -78,7 +78,7 @@ const PLAIN = {
   square1: at('sq', { Shape: ['practice:shape', 'Solve a shape'], 'Corners up': ['practice:corners', 'Corners up'], 'Edges up': ['practice:edges', 'Edges up'], 'Places and parity': ['lesson:parity', 'The parity lesson'] }),
   fto: at('fto', { 'First centre': ['practice:centre', 'Build the first centre'], 'First triples': ['practice:triple', 'Build a triple'], 'Other centres': ['lesson:centres', 'The centres lesson'],
     'Last bottom triple': ['lesson:last-bottom', 'The bottom triple lesson'], Corners: ['lesson:pair', 'The corners lesson'], 'Top triples': ['practice:finish', 'Finish a centre'] }),
-  '3bld': at('bld', { Memo: ['memo', 'Practise memorising'], Execution: ['train', 'Practise executing'] }),
+  '3bld': at('bld', { Memo: ['memo', 'Practise memorising'], Execution: ['timed', 'Time your algs'] }),
   '4bld': at('fourbld', { Memo: ['practice:recall', 'Practise memorising'], Execution: ['practice:solve', 'Practise solving'] }),
   '5bld': at('fivebld', { Memo: ['practice:recall', 'Practise memorising'], Execution: ['practice:solve', 'Practise solving'] }),
 };
