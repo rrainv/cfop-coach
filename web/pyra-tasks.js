@@ -28,15 +28,17 @@ export function renderTask(host, kind) {
   };
   return next();
 }
-const show = (el, setup, alg = '', size = 210) => player(el.querySelector('[data-cube]'), { setup, alg, size, bare: !alg });
+const show = (el, setup, size = 180) => player(el.querySelector('[data-cube]'), { setup, alg: '', size, bare: true });
+/** Opens below the way that was clicked, or below the answer. */
+const watch = (el, setup, alg, row) => { const host = el.querySelector('[data-film]') || document.createElement('div'); host.dataset.film = ''; host.ariaLive = 'off'; if (row) row.after(host); else el.append(host); player(host, { setup, alg, size: 210 }).play(); host.scrollIntoView({ block: 'nearest' }); };
+const pics = t => `<div class="fpair"><div class="bnet">${pyraNet(t.net, 180)}</div><div data-cube></div></div>`;
 
 // ---- write moves, and the app checks them
 function find(el, t, next) {
   const gen = S.gen;
-  el.innerHTML = `<p>${TASKS[t.kind][1]}</p><div class="scrline alg">${esc(t.scramble)}</div>
-    <div class="ftwo"><div class="bnet">${pyraNet(t.net, 230)}</div><div data-cube></div></div><p class="muted">Yellow at the bottom, green in front. The tips are left out here.</p>
+  el.innerHTML = `<div class="fsplit">${pics(t)}<div><p>${TASKS[t.kind][1]}</p><div class="scrline alg">${esc(t.scramble)}</div><p class="muted">Yellow at the bottom, green in front. The tips are left out here.</p>
     <form class="row"><input class="alg grow" aria-label="Your moves" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your moves"><button class="primary">Check</button></form>
-    <div data-out aria-live="polite"></div><p class="row center"><button data-show>Show short ways</button><button data-next>Next</button></p>`;
+    <p class="row"><button data-show>Show short ways</button><button data-next>Next</button></p></div></div><div data-out aria-live="polite"></div>`;
   const out = el.querySelector('[data-out]'), input = el.querySelector('input'); show(el, t.scramble); input.focus({ preventScroll: true });
   const list = best => best.map(b => `<div class="algrow"><div class="ralg"><span class="alg">${esc(b.alg) || 'nothing to do'}</span><div class="muted same">${movesWord(b.moves)}, ${t.kind === 'top' ? `across from ${COLOUR[b.colour].toLowerCase()}` : COLOUR[b.colour].toLowerCase()}</div></div>${b.alg ? `<button class="sm" type="button" data-play="${esc(b.alg)}">Watch</button>` : ''}</div>`).join('');
   const send = async text => {
@@ -49,19 +51,19 @@ function find(el, t, next) {
   };
   el.querySelector('form').onsubmit = e => { e.preventDefault(); if (input.value.trim()) send(input.value.trim()); else out.innerHTML = '<p class="muted">Write your moves first.</p>'; };
   el.querySelector('[data-show]').onclick = () => send(''); el.querySelector('[data-next]').onclick = next;
-  out.onclick = e => { const b = e.target.closest('[data-play]'); if (b) { show(el, t.scramble, b.dataset.play).play(); el.querySelector('[data-cube]').scrollIntoView({ block: 'nearest' }); } };
+  out.onclick = e => { const b = e.target.closest('[data-play]'); if (b) watch(el, t.scramble, b.dataset.play, b.closest('.algrow')); };
 }
 
 // ---- the last edge of the layer during a V
 const GOES = [['top', 'To the top'], ['done', 'Into its place, right'], ['flipped', 'Into its place, flipped']], SAYS = { top: 'It ends up at the top.', done: 'It ends up in its place, the right way round.', flipped: 'It ends up in its place, the wrong way round.' };
 function follow(el, t, next) {
   const c = SP.by[t.case];
-  el.innerHTML = `<p>${TASKS.next[1]}</p><div class="scrline alg">${esc(t.scramble)}</div><div class="ftwo"><div class="bnet">${pyraNet(t.net, 230)}</div><div data-cube></div></div>
-    <p>${COLOUR[t.colour]} V: <span class="alg">${esc(t.alg)}</span></p><p class="muted">Follow the ${esc(t.edge)} edge.</p><div class="twoans" data-ans></div><div data-out aria-live="polite"></div>`;
+  el.innerHTML = `<div class="fsplit">${pics(t)}<div><p>${TASKS.next[1]}</p><div class="scrline alg">${esc(t.scramble)}</div>
+    <p>${COLOUR[t.colour]} V: <span class="alg">${esc(t.alg)}</span></p><p class="muted">Follow the ${esc(t.edge)} edge.</p><div class="twoans" data-ans></div></div></div><div data-out aria-live="polite"></div>`;
   show(el, t.scramble);
   choose(el.querySelector('[data-ans]'), GOES, t.answer, ok => {
     el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes. ' : ''}${SAYS[t.answer]}</b>${c ? ` The case is ${esc(c.name)}.` : ''}</p><p class="row center">${c ? '<button class="ghost" data-open>Open the case</button>' : ''}<button data-watch>Watch the V</button><button class="primary" data-next>Next</button></p>`;
-    el.querySelector('[data-watch]').onclick = () => { show(el, t.scramble, t.alg).play(); el.querySelector('[data-cube]').scrollIntoView({ block: 'nearest' }); };
+    el.querySelector('[data-watch]').onclick = () => watch(el, t.scramble, t.alg);
     el.querySelector('[data-open]')?.addEventListener('click', () => openPyra(c.id)); el.querySelector('[data-next]').onclick = next;
   }, next);
 }
@@ -71,11 +73,11 @@ const OFF = { '': 'The top corner fits before you start.', U: 'Before you start,
 const SUM = { '': 'the alg brings the top back to where it was', U: 'the alg turns it one step on', "U'": 'the alg turns it one step back' };
 function turn(el, t, next) {
   const c = SP.by[t.case];
-  el.innerHTML = `<p>${TASKS.turn[1]}</p><div data-cube></div><p class="muted">${esc(c.name)}, held so that the alg starts right away</p><div class="bigalg">${algHtml({ alg: t.alg })}</div><div class="twoans" data-ans></div><div data-out aria-live="polite"></div>`;
-  player(el.querySelector('[data-cube]'), { setup: t.setup, alg: '', size: 230, bare: true });
+  el.innerHTML = `<div class="fsplit"><div data-cube></div><div><p>${TASKS.turn[1]}</p><p class="muted">${esc(c.name)}, held so that the alg starts right away</p><div class="bigalg">${algHtml({ alg: t.alg })}</div><div class="twoans" data-ans></div></div></div><div data-out aria-live="polite"></div>`;
+  show(el, t.setup, 230);
   choose(el.querySelector('[data-ans]'), [['', 'None'], ['U', 'U'], ["U'", "U'"]], t.last, ok => {
     el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${t.last || 'no turn'}.</b> ${OFF[t.off]} Counting its U turns, ${SUM[t.sum]}.</p><p class="row center"><button class="ghost" data-open>Open the case</button><button data-watch>Watch</button><button class="primary" data-next>Next</button></p>`;
-    el.querySelector('[data-watch]').onclick = () => { show(el, t.setup, `${t.alg} ${t.last}`.trim(), 230).play(); el.querySelector('[data-cube]').scrollIntoView({ block: 'nearest' }); };
+    el.querySelector('[data-watch]').onclick = () => watch(el, t.setup, `${t.alg} ${t.last}`.trim());
     el.querySelector('[data-open]').onclick = () => openPyra(c.id); el.querySelector('[data-next]').onclick = next;
   }, next);
 }

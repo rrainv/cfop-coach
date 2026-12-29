@@ -124,9 +124,30 @@ def fits(start: str | dict, alg: str, c: dict | None = None) -> tuple[str, str] 
 
 
 # ---------------- the clue ----------------
-WHERE = {"UL": "left", "UR": "right", "UB": "back"}
-SIDES = {"F": "in front", "L": "on the left side", "R": "on the right side"}
-THE = {"F": "front", "L": "left side", "R": "right side"}
+# You hold it with the front and the right side in view, so no clue asks for the left side or the back.
+SPOT = {("UL", "F"): "on the left", ("UR", "F"): "on the right", ("LR", "F"): "at the bottom", ("UR", "R"): "at the near end", ("UB", "R"): "at the far end"}
+HUE = {"F": "the front's colour", "R": "the right side's colour", "L": "the third colour", "Y": "yellow"}
+YELLOW = {("LR", "D"): "The layer is done.",
+          ("UL", "L"): "The yellow edge is in front on the left and shows its other colour.", ("UB", "L"): "The yellow edge is at the far end of the right side and shows its other colour."}
+
+
+def _by_side(seen: list[tuple]) -> str:
+    """(side, what, where) in words, the front first. The same thing in two places is said once."""
+    out = []
+    for side, start in (("F", "In front, "), ("R", "On the right side, ")):
+        things: dict[str, list] = {}
+        for f, what, where in seen:
+            if f == side:
+                things.setdefault(what, []).append(where)
+        both = {"on the left and on the right": "on both sides of the top corner", "at the near end and at the far end": "at both ends"}
+        said = [join(what, both.get(w := " and ".join(w for w in where if w), w)) for what, where in things.items()]
+        if said:
+            out.append(start + _and(said) + ".")
+    return " ".join(out)
+
+
+def _and(parts: list[str]) -> str:
+    return " and ".join([", ".join(parts[:-1]), parts[-1]] if parts[1:] else parts)
 
 
 def _colour(s: dict, piece: str, side: str) -> str:
@@ -148,48 +169,50 @@ def yellow(s: dict) -> tuple[str, str]:
     return next(k for k, v in facts(s).items() if v == "Y")
 
 
-def _start(s: dict) -> str:
-    e, f = yellow(s)
-    if e == "LR":
-        return "The bottom layer is done." if f == "D" else "The front bottom edge is in its place and shows yellow in front."
-    return f"The edge at the top {WHERE[e]} shows yellow {SIDES[f]}."
+def _shapes(s: dict) -> list[tuple]:
+    """What there is to see in front and on the right: (how hard it is to see, the stickers it is made of).
+    A bar is an edge with the colour of the top corner beside it, a block matches it on both sides."""
+    f, here = facts(s), yellow(s)[0]
+    v = {k: f[k] for k in SPOT if k[0] != here}
+    ul, ur, near, far = ("UL", "F"), ("UR", "F"), ("UR", "R"), ("UB", "R")
+    out = [(1 if g == k[1] else 2.3 if g == "L" else 2, {k: g}) for k, g in v.items()]
+    if v.get(ur) == "F" and v.get(near) == "R":
+        out.append((.9, BLOCK))
+    for one, two in ((ul, ur), (near, far)):
+        if one in v and v[one] == v.get(two):
+            out.append((.9 if v[one] == one[1] else 1.7, {one: v[one], two: v[one]}))
+    return out
 
 
-def _say(e: str, sides: list, got: list) -> str:
-    name = "the front bottom edge" if e == "LR" else f"the {WHERE[e]} edge"
-    if len(sides) == 2 and got == sides:
-        return f"{name} matches the top corner on both sides"
-    f, g = sides[0], got[0]
-    if f == g:
-        return f"{name} matches the top corner {SIDES[f]}"
-    if e == "LR":
-        return f"{name} has the colour that the top corner shows {SIDES[g]}"
-    return f"{name} shows {SIDES[f]} the colour that the top corner has {SIDES[g]}"
+BLOCK = {("UR", "F"): "F", ("UR", "R"): "R"}
+
+
+def _say(see: dict, here: tuple) -> str:
+    """The stickers of a clue in words, and the yellow one."""
+    text, see = "", dict(see)
+    if BLOCK.items() <= see.items():
+        text, see = "A block at the front right.", {k: g for k, g in see.items() if k not in BLOCK}
+    seen = [(here[1], HUE["Y"], SPOT[here])] if here in SPOT else []
+    for f, one, two in (("F", "UL", "UR"), ("R", "UR", "UB")):
+        if see.get((one, f)) == see.get((two, f)) == f:
+            seen.append((f, "a full row", ""))
+            see = {k: g for k, g in see.items() if k not in ((one, f), (two, f))}
+    for k in SPOT:
+        if k in see:
+            bar = see[k] == k[1]
+            seen.append((k[1], "a bar pointing down", "") if bar and k[0] == "LR" else (k[1], "a bar" if bar else HUE[see[k]], SPOT[k]))
+    return join(YELLOW.get(here, ""), text, _by_side(seen))
 
 
 def clue(s: dict, others: list[dict]) -> str:
     """The least you have to see to know this case among those with the yellow in the same place."""
-    f, mine = facts(s), []
     here = yellow(s)
     rest = [facts(o) for o in others if yellow(o) == here]
-    for e in ("LR", *TOPS):
-        if e == here[0]:
-            continue
-        both = [x for x in "FLR" if (e, x) in f]
-        if len(both) == 2 and all(f[e, x] == x for x in both):
-            mine.append((0, e, both, both))
-        for x in both:
-            if f[e, x] != "Y":
-                mine.append(((1 if f[e, x] == x else 2) + (x != "F") * .5, e, [x], [f[e, x]]))
-    fits_other = lambda items, o: all(o.get((e, x)) == g for _, e, xs, gs in items for x, g in zip(xs, gs))
-    for n in range(0, 4):
-        found = [c for c in combinations(sorted(mine, key=lambda m: m[0]), n) if not any(fits_other(c, o) for o in rest)]
-        if found:
-            best = min(found, key=lambda c: sum(m[0] for m in c))
-            said = [_say(e, xs, gs) for _, e, xs, gs in best]
-            more = " and ".join(said)
-            return join(_start(s), more[:1].upper() + more[1:] + "." if more else "")
-    raise ValueError("nothing tells this case apart")
+    found = [c for n in range(4) for c in combinations(_shapes(s), n) if not any(all(o[k] == g for x in c for k, g in x[1].items()) for o in rest)]
+    if not found:
+        raise ValueError("nothing in front and on the right tells this case apart")
+    best = min(found, key=lambda c: (sum(x[0] for x in c), len(c)))
+    return _say({k: g for x in best for k, g in x[1].items()}, here)
 
 
 def _views(s: dict) -> list[dict]:
@@ -276,8 +299,8 @@ def _find(start: str, far: dict, more: int = 0) -> list[str]:
 
 # the last edge of a layer. The setup of each is the way back from its alg
 INSERT = [("insert-right", "From the right", "R U' R'"), ("insert-left", "From the left", "L' U L"), ("insert-flip", "Flipped in place", "L' U L U' R U' R'")]
-INSERT_CLUE = {"insert-right": "The yellow edge is at the top left. Yellow is on the left side, and the front matches the front side.",
-               "insert-left": "The yellow edge is at the top right. Yellow is on the right side, and the front matches the front side.",
+INSERT_CLUE = {"insert-right": "The yellow edge is in front on the left and shows its other colour, the same as the front below it.",
+               "insert-left": "In front on the right, an edge with the same colour as the front below it. On the right side it shows yellow.",
                "insert-flip": "The edge is in its place and shows yellow in front."}
 
 
@@ -289,13 +312,6 @@ def _corner_words(tw: tuple) -> tuple[str, str]:
         for t in (1, 2):
             n = pyra.play(c + ("" if t == 1 else "'"))
             side[c, t] = next(f for f in "FLR" if c in pyra.FACES[f] and n[pyra.AT[c], pyra._N[f]] == "Y")
-    parts = [f"the {pyra.PLACE[c]} corner shows yellow {SIDES[side[c, t]]}" for c, t in zip("LRB", tw) if t]
-    if len(parts) == 3:
-        same = len(set(tw)) == 1
-        text = "All three corners are turned. " if same else ""
-    else:
-        text = ""
-    more = ", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else parts[0]
     n = [t for t in tw if t]
     way = {1: "clockwise", 2: "anticlockwise"}
     if len(n) == 1:
@@ -306,7 +322,21 @@ def _corner_words(tw: tuple) -> tuple[str, str]:
         name = f"Two corners, {'away from' if side['L', tw[0]] == 'L' else 'towards'} each other"
     else:
         name = f"Three corners, two {way[max(set(n), key=n.count)]}"
-    return name, text + more[0].upper() + more[1:] + "."
+    return name, _corner_clue(tw)
+
+
+def _corner_clue(tw: tuple) -> str:
+    """The three lower corners by what they show in front and on the right."""
+    s = pyra.play(" ".join(c + ("" if t == 1 else "'") for c, t in zip("LRB", tw) if t))
+    seen, fit = [], []
+    for c, t in zip("LRB", tw):
+        name = {"L": "left", "R": "right", "B": "far"}[c]
+        if not t:
+            fit.append(name)
+            continue
+        f = next((f for f in "FR" if c in pyra.FACES[f] and _colour(s, c, f) == "Y"), None)
+        seen.append((f or ("F" if c == "L" else "R"), HUE["Y" if f else "L"], f"on the {'near' if c + (f or '') == 'RR' else name} corner"))
+    return join(_by_side(seen), "The other two corners fit." if len(fit) == 2 else f"The {fit[0]} corner fits." if fit else "")
 
 
 def _turn_cases() -> list[dict]:
@@ -339,23 +369,23 @@ def _turn_cases() -> list[dict]:
     return out
 
 
-LOWER = (("LR", "F", "front"), ("LB", "L", "left"), ("RB", "R", "right"))
+LOWER = (("LR", "F"), ("LB", "L"), ("RB", "R"))
 
 
 def _base_words(s: dict) -> tuple[str, str]:
     """A name and a clue for the three edges of the bottom side, everything else being solved."""
     own = {"G": "F", "R": "L", "B": "R", "Y": "Y"}
-    shows = {f: own[s[pyra.AT[e], pyra._N[f]]] for e, f, _ in LOWER}
-    side = {"F": "front", "L": "left side", "R": "right side"}
-    say = {f: "is right" if shows[f] == f else "shows yellow" if shows[f] == "Y" else f"has the colour of the {side[shows[f]]}" for f in shows}
+    shows = {f: own[s[pyra.AT[e], pyra._N[f]]] for e, f in LOWER}
     flips = sum(v == "Y" for v in shows.values())
     same = sum(v == f for f, v in shows.items())
     # which way the pieces have to go around, as you look at the bottom
-    piece = {e: next(i for i, x in enumerate(pyra.EDGES) if frozenset(s[k] for k in pyra.SLOTS[e]) == frozenset(pyra._HOME[x])) for e, _, _ in LOWER}
+    piece = {e: next(i for i, x in enumerate(pyra.EDGES) if frozenset(s[k] for k in pyra.SLOTS[e]) == frozenset(pyra._HOME[x])) for e, _ in LOWER}
     way = "" if same else "clockwise" if pyra.EDGES[piece["LR"]] == "RB" else "anticlockwise"
     name = "Two flipped" if same else f"Three go around {way}" + (", two flipped" if flips else "")
-    f, l, r = (say[x] for x in "FLR")
-    return name, f"The bottom edge in front {f}, the left one {l} and the right one {r}."
+    front, right = shows["F"], shows["R"]
+    if right == "R":
+        return name, f"At the bottom, {HUE[front]} in front. The edge on the right side fits."
+    return name, f"At the bottom, {HUE[front]} in front and {'' if front == right else HUE[right] + ' '}on the right side."
 
 
 def _base_cases() -> list[dict]:

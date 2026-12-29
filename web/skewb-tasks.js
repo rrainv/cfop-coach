@@ -21,13 +21,16 @@ export function renderTask(host, kind) {
   };
   return next();
 }
-const show = (el, t, alg = '') => player(el.querySelector('[data-cube]'), { setup: fromWca(t.scramble), alg, size: 210, bare: !alg });
-const top = t => `<p>${TASKS[t.kind][1]}</p><div class="scrline alg">${esc(t.scramble)}</div><div class="ftwo"><div class="bnet">${skewbNet(t.net, 230)}</div><div data-cube></div></div><p class="muted">${HOLD}</p>`;
+const show = (el, t) => player(el.querySelector('[data-cube]'), { setup: fromWca(t.scramble), alg: '', size: 180, bare: true });
+/** Opens below the way that was clicked, or below the answer. */
+const watch = (el, t, alg, row) => { const host = el.querySelector('[data-film]') || document.createElement('div'); host.dataset.film = ''; host.ariaLive = 'off'; if (row) row.after(host); else el.append(host); player(host, { setup: fromWca(t.scramble), alg, size: 210 }).play(); host.scrollIntoView({ block: 'nearest' }); };
+const split = (t, work) => `<div class="fsplit"><div class="fpair"><div class="bnet">${skewbNet(t.net, 180)}</div><div data-cube></div></div><div><p>${TASKS[t.kind][1]}</p><div class="scrline alg">${esc(t.scramble)}</div><p class="muted">${HOLD}</p>${work}</div></div>
+  <div data-out aria-live="polite"></div>`;
 
 function find(el, t, next) {
   const gen = S.gen;
-  el.innerHTML = `${top(t)}<form class="row"><input class="alg grow" aria-label="Your moves" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your moves, such as r' B r"><button class="primary">Check</button></form>
-    <div data-out aria-live="polite"></div><p class="row center"><button data-show>Show short ways</button><button data-next>Next</button></p>`;
+  el.innerHTML = split(t, `<form class="row"><input class="alg grow" aria-label="Your moves" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your moves, such as r' B r"><button class="primary">Check</button></form>
+    <p class="row"><button data-show>Show short ways</button><button data-next>Next</button></p>`);
   const out = el.querySelector('[data-out]'), input = el.querySelector('input'); show(el, t); input.focus({ preventScroll: true });
   const list = best => best.map(b => `<div class="algrow"><div class="ralg"><span class="alg">${esc(b.alg) || 'nothing to do'}</span><div class="muted same">${movesWord(b.moves)}, ${WORD[b.colour].toLowerCase()}</div></div>${b.alg ? `<button class="sm" type="button" data-play="${esc(b.alg)}">Watch</button>` : ''}</div>`).join('');
   const send = async text => {
@@ -40,17 +43,17 @@ function find(el, t, next) {
   };
   el.querySelector('form').onsubmit = e => { e.preventDefault(); if (input.value.trim()) send(input.value.trim()); else out.innerHTML = '<p class="muted">Write your moves first.</p>'; };
   el.querySelector('[data-show]').onclick = () => send(''); el.querySelector('[data-next]').onclick = next;
-  out.onclick = e => { const b = e.target.closest('[data-play]'); if (b) { show(el, t, b.dataset.play).play(); el.querySelector('[data-cube]').scrollIntoView({ block: 'nearest' }); } };
+  out.onclick = e => { const b = e.target.closest('[data-play]'); if (b) watch(el, t, b.dataset.play, b.closest('.algrow')); };
 }
 
 const SAYS = { pi: 'The corners are a Pi.', peanut: 'The corners are a Peanut.', done: 'The corners are right already.' };
 function follow(el, t, next) {
   const c = SK.by[t.case];
-  el.innerHTML = `${top(t)}<p>${WORD[t.colour]} layer: <span class="alg">${esc(t.alg)}</span></p><div class="twoans" data-ans></div><div data-out aria-live="polite"></div>`;
+  el.innerHTML = split(t, `<p>${WORD[t.colour]} layer: <span class="alg">${esc(t.alg)}</span></p><div class="twoans" data-ans></div>`);
   show(el, t);
   choose(el.querySelector('[data-ans]'), CORNERS, t.answer, ok => {
     el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes. ' : ''}${SAYS[t.answer]}</b>${c ? ` With the centres, the case is ${esc(c.name)}.` : ''}</p><p class="row center">${c ? '<button class="ghost" data-open>Open the case</button>' : ''}<button data-watch>Watch the layer</button><button class="primary" data-next>Next</button></p>`;
-    el.querySelector('[data-watch]').onclick = () => { show(el, t, t.alg).play(); el.querySelector('[data-cube]').scrollIntoView({ block: 'nearest' }); };
+    el.querySelector('[data-watch]').onclick = () => watch(el, t, t.alg);
     el.querySelector('[data-open]')?.addEventListener('click', () => openSkewb(c.id)); el.querySelector('[data-next]').onclick = next;
   }, next);
 }

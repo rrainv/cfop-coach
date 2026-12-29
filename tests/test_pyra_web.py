@@ -35,6 +35,12 @@ def test_words_have_no_dashes():
         assert not re.search("[\u2013\u2014]", f.read_text("utf-8")), f.name
 
 
+def test_every_word_of_a_clue_is_explained():
+    text = (WEB / "pyra-lib.js").read_text("utf-8")
+    for word in ("bar pointing down", "full row", "block", "third"):
+        assert word in text[text.index("TERMS = ["):text.index("export const P")]
+
+
 def test_every_lesson_does_what_it_says():
     lessons, scramble, ways = node("const g = await import(web + '/pyra-text.js'); console.log(JSON.stringify([g.LESSONS, g.SCRAMBLE, g.WAYS]))", None)
     sets = {c["set"] for c in pc.load()["cases"]}

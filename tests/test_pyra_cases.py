@@ -1,5 +1,6 @@
 """The Pyraminx library: every case there is, every alg checked, clues that tell the cases apart."""
 import random
+import re
 from itertools import product
 
 import pytest
@@ -74,6 +75,86 @@ def test_clues_tell_the_cases_apart():
             assert seen.setdefault(text, c["id"]) == c["id"], text
             assert " not " not in text and "no " not in text.lower()
     assert len({c["clue"] for c in SET("turn")}) == len(SET("turn")) == 10
+
+
+SPOTS = {"front": {"on the left": 1, "on the right": 3, "at the bottom": 6}, "right": {"at the near end": 1, "at the far end": 3}}
+CORNERS = {"front": {"on the left corner": 5, "on the right corner": 7}, "right": {"on the near corner": 5, "on the far corner": 7}}
+
+
+def _read(text):
+    """What a clue claims, as (side, sticker) -> what is there. Written apart from the code that makes the clues."""
+    out = {}
+    for line in text.rstrip(".").split(". "):
+        if line == "A block at the front right":
+            out |= {("F", 3): "bar", ("R", 1): "bar"}
+        elif line == "The layer is done":
+            out["layer"] = True
+        elif line.startswith("The yellow edge is "):
+            out["hidden"] = {"in front on the left": ("F", 1), "at the far end of the right side": ("R", 3)}[line[19:].removesuffix(" and shows its other colour")]
+        elif m := re.fullmatch("The other two corners fit|The (left|right|far) corner fits", line):
+            out["fits"] = m[1] or "two"
+        else:
+            start, side = next((s, k) for s, k in (("In front, ", "front"), ("On the right side, ", "right")) if line.startswith(s))
+            left = line[len(start):].replace("on both sides of the top corner", "on the left and on the right").replace("at both ends", "at the near end and at the far end").replace("a bar pointing down", "a bar at the bottom")
+            left = left.replace("a full row", f"a bar {'on the left and on the right' if side == 'front' else 'at the near end and at the far end'}")
+            what = None
+            while left:
+                m = re.match("(?:, | and )?(?:(a bar|yellow|the third colour|the front's colour|the right side's colour) )?(" + "|".join([*CORNERS[side], *SPOTS[side]]) + ")", left)
+                assert m, (text, left)
+                what = m[1] or what
+                out[side[0].upper(), (CORNERS[side] | SPOTS[side])[m[2]]] = what.removeprefix("a ")
+                left = left[m.end():]
+    return out
+
+
+def _true(says, net):
+    """Does all of it hold for this picture?"""
+    f, r = net["F"][2], net["R"][2]
+    third = next(c for c in "GRB" if c not in (f, r))
+    colour = {"yellow": "Y", "the third colour": third, "the front's colour": f, "the right side's colour": r}
+    hidden = {("F", 1): ("L", 3), ("R", 3): ("L", 1)}
+    if ("layer" in says) != (net["D"][2] == "Y" and set(net["D"]) == {"Y"}) or "hidden" in says and net[hidden[says["hidden"]][0]][hidden[says["hidden"]][1]] != "Y":
+        return False
+    return all(net[k[0]][k[1]] == (net[k[0]][2] if v == "bar" else colour[v]) for k, v in says.items() if isinstance(k, tuple))
+
+
+def test_every_clue_is_true_and_fits_no_other_case():
+    views = [(c["id"], c["net"], c["clue"]) for c in SET("l3e") + SET("l4e")] + [(c["id"], a["net"], a["clue"]) for c in SET("l3e") + SET("l4e") for a in c["angles"]]
+    assert len(views) == 105
+    for i, net, text in views:
+        says = _read(text)
+        assert _true(says, net), (i, text)
+        # with the yellow known, nothing else looks like this
+        spot = lambda n: next((f, k) for f in "FLRD" for k in (1, 3, 6) if n[f][k] == "Y" and (f != "D" or set(n["D"]) == {"Y"}))
+        assert [j for j, other, _ in views if j != i and spot(other) == spot(net) and _true(says, other)] == [], (i, text)
+        assert "hidden" in says or "layer" in says or "yellow" in says.values(), text
+
+
+def test_corner_clues_are_true():
+    for c in SET("turn"):
+        says = _read(c["clue"])
+        assert _true({k: v for k, v in says.items() if k != "fits"}, c["net"] | {"D": "Y" * 9} if "layer" in says else c["net"]), c["clue"]
+        fit = {"left": c["net"]["F"][5] == c["net"]["F"][2], "far": c["net"]["R"][7] == c["net"]["R"][2], "right": c["net"]["F"][7] == c["net"]["F"][2]}
+        assert sum(fit.values()) == {None: 0, "two": 2}.get(says.get("fits"), 1) and fit.get(says.get("fits"), True), c["clue"]
+
+
+def test_insert_and_bottom_clues_are_true():
+    says = {"insert-right": ("F", 1), "insert-left": ("F", 3)}
+    for cid, (f, k) in says.items():                                         # the other colour of the yellow edge, like the front below it
+        net = next(c["net"] for c in CASES if c["id"] == cid)
+        assert net[f][k] == net["F"][6 - 1] == net["F"][7]
+    assert next(c["net"] for c in CASES if c["id"] == "insert-left")["R"][1] == "Y" == next(c["net"] for c in CASES if c["id"] == "insert-flip")["F"][6]
+    hue = {"yellow": "Y", "the front's colour": "G", "the right side's colour": "B", "the third colour": "R"}
+    for c in SET("base"):
+        m = re.fullmatch("At the bottom, (.+?) in front(?: and (.*?) ?on the right side|. The edge on the right side (fits)).", c["clue"])
+        assert m, c["clue"]
+        assert c["net"]["F"][6] == hue[m[1]] and c["net"]["R"][6] == ("B" if m[3] else hue[m[2] or m[1]]), c["clue"]
+
+
+def test_clues_stay_in_front_and_on_the_right():
+    for c in CASES:
+        for text in [c["clue"], *[a["clue"] for a in c["angles"]]]:
+            assert "back" not in text and "left side" not in text and len(text) < 190, text
 
 
 def test_a_case_is_known_however_it_is_held():

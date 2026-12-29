@@ -8,7 +8,7 @@ import { movesWord } from './event-data.js';
 
 const KEY = s => s.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 /** `p`: { event, title, data, sets: [[id, name, about]], views: [[id, words]], place: { label, options: [[value, words]], of: c => value }, pic: (c, size, view),
- *  angle: (net, size), name, algHtml, player: (host, { setup, alg, ... }), odds: c => words, setupNote, example, credit, ownExample }. */
+ *  angle: (net, size), name, algHtml, player: (host, { setup, alg, ... }), odds: c => words, terms: [[word, sets, meaning]] for the words of the clues (or nothing), setupNote, example, credit, ownExample }. */
 export function libraryOf(p) {
   const D = p.data, F = { q: '', place: '', status: '' }, setKey = `${p.event}Set`, viewKey = `${p.event}View`;
   const setNow = () => { const s = store.getItem(setKey) || ''; return p.sets.some(x => x[0] === s) ? s : ''; }, view = () => store.getItem(viewKey) || p.views[0][0];
@@ -75,6 +75,7 @@ export function libraryOf(p) {
   const mini = c => `<button class="twin" data-to="${c.id}">${p.pic(c, 84, p.views[0][0])}<span><b>${esc(c.name)}</b><span class="muted">${esc(c.clue)}</span></span></button>`;
   function panel(id) {
     const c = D.by[id], st = D.state(id), algs = D.algs(c), use = D.activeIndex(c), a = algs[use], ids = order(id), at = ids.indexOf(id), group = D.cases.filter(x => x.set === c.set && x.group === c.group && x !== c);
+    const means = text => (p.terms || []).filter(([word, sets]) => sets.includes(c.set) && word.test(text)).map(x => x[2]), main = means(c.clue), more = means((c.angles || []).map(x => x.clue).join(' ')).filter(x => !main.includes(x));
     const tag = x => [x.shortest ? 'shortest there is' : '', x.custom ? 'yours' : '', x.from === 'solver' ? 'found by the app' : ''].filter(Boolean).join(', ');
     const meta = x => `${movesWord(x.moves)}${tag(x) ? `, ${tag(x)}` : ''}`, redo = () => { panel(id); D.redraw?.(); }, to = next => { S.modalKey = [p.event, next]; panel(next); box.scrollTop = 0; };
     box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(c.name)}</h2>${c.also?.length ? `<span class="muted">Also ${esc(c.also.join(', '))}</span>` : ''}</div>
@@ -85,8 +86,8 @@ export function libraryOf(p) {
           <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>
         <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div></section>
       <div data-under="${use}"></div>
-      <h3>How to recognise it</h3><dl class="recog precog"><div><dt>What to look for</dt><dd>${esc(c.clue)}</dd></div>${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
-      ${c.angles?.length ? `<details class="sides"><summary>The same case with the top turned</summary><div class="twins">${c.angles.map(x => `<div class="twin flat">${p.angle(x.net, 84)}<span><b>After ${esc(x.turn)}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div></details>` : ''}
+      <h3>How to recognise it</h3><dl class="recog precog"><div><dt>What to look for</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
+      ${c.angles?.length ? `<details class="sides"><summary>The same case with the top turned</summary><div class="twins">${c.angles.map(x => `<div class="twin flat">${p.angle(x.net, 84)}<span><b>After ${esc(x.turn)}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div>${more.length ? `<p class="muted">${esc(more.join(' '))}</p>` : ''}</details>` : ''}
       <h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
       ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${p.algHtml(x)}<div class="muted same">${esc(meta(x))}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
       <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example ${esc(p.ownExample)}" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>

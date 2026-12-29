@@ -61,7 +61,8 @@ export const LESSONS = [
     'Hold the open place in front. The edge that belongs there is the only one with yellow that is not in the layer yet. Where is it? This one question sorts all the cases.',
     'In three of four solves it is somewhere at the top. Turn the top until its yellow looks at you. Now it is either at the top right or at the top left. Each side has 12 cases, and every case on one side is the mirror image of one on the other.',
     'If it is in its place already, it is either right, and you have one of the five cases of the last three edges, or it is flipped. There are six cases with a flipped yellow edge.',
-    'After that you only compare the other edges with the top corner: do they make a bar or not? The library tells you for every case what is enough to see.'],
+    'After that you only look at the front and the right side, and compare the other edges with the top corner. An edge at the top with the same colour as the top corner beside it makes a bar. If the bottom edge in front has the colour of the top corner, that is a bar pointing down. The edge at the front right can match the corner on both sides, and that is a block. Everything else shows one of the two other colours of the top corner.',
+    'You never have to look at the back. The front and the right side are enough for every case, and the library tells you what to look for.'],
     link: ['practice:name', 'Practise naming the cases'],
     tail: 'To mirror an alg, swap R and L, and turn everything the other way: R\' L R L\' becomes L R\' L\' R.' },
   { id: 'families', level: 'Fewer moves', title: 'Algs that belong together', about: 'Six groups, and what their algs are made of.', text: [
