@@ -34,6 +34,15 @@ fakeMenu();
   press(' '); let went = 0;
   for (; went < 20 && !tb().includes('<h3>Done'); went++) { const was = tb(); press(' '); press(went === 2 ? 'x' : ' '); await until(() => tb() !== was); }
   P.timed.push(went, tb().includes('11 of 12 went right'), tb().includes('went wrong'), (await J('/api/rounds?kind=timed')).length);
+  // multi-blind: the route that rested is offered, and starting the clock marks it as used
+  const mb = () => $('#mbody').innerHTML, today = new Date().toISOString(), places = n => Array.from({ length: n }, (_, i) => `spot ${i + 1}`);
+  store.setItem('mbldRoutes', JSON.stringify([{ id: 'r1', name: 'Home', places: places(8), used: today }, { id: 'r2', name: 'School', places: places(12), used: null }]));
+  store.setItem('mbldCount', '2'); await app.switchTab('mbld', 'attempt'); const mq = s => $('#mbody').querySelector(s); await until(() => mq('[data-make]').onclick);
+  P.routes = [mq('[data-route]').value, mq('[data-advice]').textContent];
+  mq('[data-n]').value = '2'; mq('[data-make]').onclick(); await until(() => mb().includes('data-go')); P.routes.push(mb().includes('School: spot 5, spot 6, spot 7, spot 8'));
+  mq('[data-go]').onclick({ target: { blur() {} } }); await until(async () => (await J('/api/mbld/current')).attempt?.phase === 'memo');
+  P.routes.push(mb().includes('School: spot 1, spot 2'), JSON.parse(store.getItem('mbldRoutes')).map(r => !!r.used && r.used >= today));
+  await send('/api/mbld/current', {}, 'DELETE'); store.removeItem('mbldRoutes');
 
   // the memo: the cube goes away, an empty answer saves nothing, one result for each scramble
   const memos = async () => (await J('/api/solves/series?event=bld-memo&session=main')).times.length;

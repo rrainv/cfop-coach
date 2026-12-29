@@ -24,7 +24,7 @@ the big sources are asked for permission before a wide release.
 - **3x3:** case library, study plans, reviews, drills, lookalikes and quizzes, F2L finder and lessons, look-ahead drills, a beginner route.
 - **More 3x3 sets:** COLL, Winter and Summer Variation, CLS, ZBLL, VLS, ELL, CMLL, EO4a and OLLCP.
 - **Roux:** lessons, a study plan, levels, exercises and a look-up for the last six edges.
-- **Multi-blind:** attempts, lessons, plan and practice.
+- **Multi-blind:** attempts, saved routes with a rest between uses, notes on your results, lessons, plan and practice.
 - **Reviews** over all events, a recognition trainer, search over everything, and competition rounds.
 - **Cross:** shortest cross, cross plus one pair (XCross), a trainer by number of moves.
 - **Blindfolded:** memo trainer with your own buffers and letters, move lists, commutator finder and library, letter pairs, a full 3-style course for the buffers UR, UF, LUB and UFR, algs against the clock, 24 lessons.

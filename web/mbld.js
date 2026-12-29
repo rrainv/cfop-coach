@@ -10,6 +10,8 @@ import { planOf } from './event-plan.js';
 import { STARTS } from './events.js';
 import { LESSONS } from './mbld-text.js';
 import { mountAttempt, clockText, scoreText } from './mbld-attempt.js';
+import { nextCount, perCube, weakPart } from './mbld-rules.js';
+import { mountPlaces } from './mbld-places.js';
 import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
 
 const TITLES = { attempt: 'attempt', lessons: 'lessons', plan: 'study plan', practice: 'practice', results: 'results' };
@@ -77,17 +79,14 @@ async function plan() {
 }
 
 // ---- practice
-const MODES = [['recall', 'Recall several cubes'], ['memo', 'Memo only'], ['delayed', 'Delayed recall'], ['whole', 'Whole attempt'], ['places', 'My places']];
+const MODES = [['recall', 'Recall several cubes'], ['memo', 'Memo only'], ['delayed', 'Delayed recall'], ['whole', 'Whole attempt'], ['places', 'My routes']];
 function practice(body) {
   const mode = store.getItem('mbldMode') || 'recall';
   body.innerHTML = `<div class="seg" id="mmode">${MODES.map(([k, l]) => `<button data-v="${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div id="mex"></div>`;
   $('#mmode').onclick = e => { const v = e.target.dataset.v; if (v && v !== mode) { store.setItem('mbldMode', v); renderMbld('practice'); } };
   const el = $('#mex');
   if (mode === 'whole') { el.innerHTML = '<div class="panel center"><p>The whole attempt, with the clock and the marking. It counts in your results.</p><button class="primary">Open the attempt</button></div>'; el.querySelector('button').onclick = () => switchTab('mbld', 'attempt'); return; }
-  if (mode === 'places') {
-    el.innerHTML = `<div class="panel"><p>Your route, one place on a line, in the order you walk it.</p><textarea rows="12" style="width:100%" aria-label="Your places">${esc(store.getItem('mbldPlaces') || '')}</textarea><p class="muted">Saved as you type.</p></div>`;
-    el.querySelector('textarea').onchange = e => store.setItem('mbldPlaces', e.target.value); return;
-  }
+  if (mode === 'places') return mountPlaces(el);
   exercise(el, mode);
 }
 const THINGS = { edge: 'Edges', corner: 'Corners' };
@@ -163,9 +162,12 @@ async function results(body) {
   try { r = await api('/api/mbld/results'); } catch (e) { if (gen === S.gen) body.innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
   if (gen !== S.gen) return;
   if (!r.results.length) { body.innerHTML = '<div class="panel center"><p>No attempts yet.</p><button class="primary">Start an attempt</button></div>'; body.querySelector('button').onclick = () => switchTab('mbld', 'attempt'); return; }
-  const best = r.results.find(x => x.id === r.best);
-  body.innerHTML = `${best ? `<p>Best result: <b>${scoreText(best)}</b>, ${best.points} points.</p>` : ''}<div class="tablebox"><table class="table mres"><tr><th>Date</th><th>Result</th><th>Points</th><th>Memo</th><th></th></tr>${r.results.map(x => `<tr><td>${esc((x.ts || '').slice(0, 10))}</td><td><b>${scoreText(x)}</b></td><td>${x.points}</td><td class="muted">${clockText(x.cubes.reduce((n, c) => n + (c.memo_ms || 0), 0))}</td><td><button class="ghost sm" data-del="${x.id}">Delete</button></td></tr>`).join('')}</table></div>`;
+  const best = r.results.find(x => x.id === r.best), each = perCube(r.results.slice(0, 5)), notes = [nextCount(r.results)?.text, weakPart(r.results)?.text, each && `In your last ${r.results.length > 1 ? `${Math.min(5, r.results.length)} attempts` : 'attempt'} a cube took ${clockText(each.memo)} to memorise, with its reviews, and ${clockText(each.exec)} to solve.`].filter(Boolean);
+  const cubes = x => `<tr data-cubes="${x.id}" hidden><td colspan="5"><div class="tablebox"><table class="table"><tr><th>Cube</th><th>Memo</th><th>Solving</th><th>Result</th></tr>${x.cubes.map((c, i) => `<tr><td>${i + 1}</td><td>${clockText(c.memo_ms || 0)}</td><td>${clockText(c.exec_ms || 0)}</td><td class="${c.ok ? '' : 'bad'}">${c.ok ? c.plus2 ? 'Solved, +2' : 'Solved' : 'Not solved'}</td></tr>`).join('')}</table></div></td></tr>`;
+  body.innerHTML = `${best ? `<p>Best result: <b>${scoreText(best)}</b>, ${best.points} points.</p>` : ''}${notes.map(t => `<p>${t}</p>`).join('')}<div class="tablebox"><table class="table mres"><tr><th>Date</th><th>Result</th><th>Points</th><th>Memo</th><th></th></tr>${r.results.map(x => `<tr><td>${esc((x.ts || '').slice(0, 10))}</td><td><b>${scoreText(x)}</b></td><td>${x.points}</td><td class="muted">${clockText(x.cubes.reduce((n, c) => n + (c.memo_ms || 0), 0))}</td><td><button class="ghost sm" data-see="${x.id}" aria-expanded="false">Cubes</button><button class="ghost sm" data-del="${x.id}">Delete</button></td></tr>${cubes(x)}`).join('')}</table></div>`;
   body.onclick = async e => {
+    const see = e.target.closest('[data-see]');
+    if (see) { const row = body.querySelector(`[data-cubes="${see.dataset.see}"]`); row.hidden = !row.hidden; see.setAttribute('aria-expanded', String(!row.hidden)); return; }
     const b = e.target.closest('[data-del]'); if (!b) return;
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Click again to delete'; return; }
     await api('/api/solves/' + b.dataset.del, { method: 'DELETE' }); if (gen === S.gen) results(body);

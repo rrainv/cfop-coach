@@ -42,8 +42,9 @@ export const LESSONS = [
     'Choose rooms or spots you know well and put them in a fixed order, for example the walk from your front door to your bed. Each place holds a few pictures.',
     'Give every cube its own places. A common plan is one place for two or three pairs, so a cube takes about four to five places for its edges and corners.',
     'Cube one: front door, hall, kitchen, stairs. Cube two begins in the next room. Two pairs at the door could be: the cat rips open the box. When you solve cube one, you walk only its four places.',
-    'Always walk the route the same way.'],
-    doit: [['practice:places', 'Write down your route', 'One place on a line, in the order you walk it. Eight places are enough for two cubes.']] },
+    'Always walk the route the same way.',
+    'Have more than one route. When you use the same places again on the same day, pictures from the last attempt can still be there. Let a route rest for a few days and take another one. The app remembers when you used each route and offers the one that rested longest.'],
+    doit: [['practice:places', 'Write down your routes', 'One place on a line, in the order you walk it. Eight places are enough for two cubes.']] },
   { id: 'worked', level: 'Memory', title: 'A memo of two cubes', about: 'Two real scrambles, their letters, and where each picture goes.', text: [
     'Take two cubes, white on top and green in front, and scramble them with these moves. The letters are the standard ones, with the buffers UR for edges and LUB for corners.',
     { table: [['Cube', 'Scramble', 'Edges', 'Corners'], ...WORKED.map((c, i) => [`${i + 1}`, c.scramble, c.edges, c.corners])] },
@@ -69,7 +70,7 @@ export const LESSONS = [
     'Your points are the solved cubes minus the unsolved cubes. Trying one more cube adds a point if you solve it and takes one away if you miss it.',
     'So add a cube only when your last attempts were clean or nearly clean. If you often miss two or more, try fewer and make them reliable.',
     'Also check the clock. Up to six cubes, each cube adds 10 minutes. From six on the limit stays at 60 minutes, so another cube only fits if you had time left.'],
-    doit: [['results', 'Look at your results', 'See how many cubes your last attempts missed before you choose the number.']] },
+    doit: [['results', 'Look at your results', 'After three attempts with the same number of cubes, the page says which number to try next.']] },
   { id: 'score', level: 'The result', title: 'Time and scoring', about: 'The limit, penalties, DNF and ties.', text: [
     'The limit is 10 minutes for each cube below 6 cubes, and 60 minutes from 6 cubes on. So 2 cubes get 20 minutes and 5 cubes get 50. At the limit the attempt stops and the limit is your time.',
     'A cube that is one turn away from solved gets +2: it counts as solved and 2 seconds are added. Penalties add up and may pass the limit. Time is cut to whole seconds.',

@@ -4,12 +4,16 @@ import { netSvg } from './tools.js';
 import { store } from './store.js';
 import { bldContext } from './bld.js';
 import { mountFinder } from './bld-solve.js';
+import { advice, offer, placesFor } from './mbld-rules.js';
+import { markUsed, perCubePlaces, routes } from './mbld-places.js';
 
 export const clockText = ms => {
   const s = Math.floor(ms / 1000), m = Math.floor(s / 60);
   return `${m}:${String(s % 60).padStart(2, '0')}`;
 };
 export const scoreText = r => `${r.solved}/${r.attempted} ${clockText(r.time_ms)}${r.dnf ? ' (DNF)' : ''}`;
+/** The route of the open attempt, if you chose one and it still exists. */
+const route = () => routes().find(r => r.id === store.getItem('mbldRoute'));
 const hold = 'Scramble with white on top and green in front.';
 
 export async function mountAttempt(el) {
@@ -46,22 +50,33 @@ export async function mountAttempt(el) {
 
   function start() {
     stopClock();
-    const n = +(store.getItem('mbldCount') || 2);
+    const n = +(store.getItem('mbldCount') || 2), mine = routes().filter(r => r.places.length);
     el.innerHTML = `<div class="panel center recall"><p>Choose how many cubes. You see all scrambles first, and the clock starts when you say so.</p>
-      <p class="row center"><label>Cubes <input type="number" data-n min="2" max="100" value="${n}" style="width:6em"></label><button class="primary" data-make>Make the scrambles</button></p><p class="muted" data-limit></p></div>`;
-    const limit = () => { const v = +q('[data-n]').value; q('[data-limit]').textContent = v >= 2 ? `Time limit: ${Math.min(60, v < 6 ? v * 10 : 60)} minutes.` : 'Two cubes is the smallest attempt.'; };
+      <p class="row center"><label>Cubes <input type="number" data-n min="2" max="100" value="${n}" style="width:6em"></label><button class="primary" data-make>Make the scrambles</button></p><p class="muted" data-limit></p>
+      ${mine.length ? `<p class="row center"><label>Route <select data-route><option value="">None</option>${mine.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select></label></p><p class="muted" data-advice aria-live="polite"></p>` : ''}</div>`;
+    const pick = q('[data-route]'); let chosen = false;
+    /** Until you choose a route yourself, the one that rested longest is set for each number of cubes. */
+    const suggest = () => {
+      if (!pick) return; const n = +q('[data-n]').value || 2, now = new Date(), per = perCubePlaces();
+      if (!chosen) pick.value = offer(mine, n, per, now)?.id || '';
+      const r = mine.find(x => x.id === pick.value), p = q('[data-advice]'), say = r ? advice(r, mine, n, per, now) : { text: offer(mine, n, per, now) ? '' : `None of your routes has ${n * per} places, which ${n} cubes need.` };
+      p.textContent = say.text; p.classList.toggle('muted', !say.warn);
+    };
+    if (pick) pick.onchange = () => { chosen = true; suggest(); };
+    const limit = () => { const v = +q('[data-n]').value; q('[data-limit]').textContent = v >= 2 ? `Time limit: ${Math.min(60, v < 6 ? v * 10 : 60)} minutes.` : 'Two cubes is the smallest attempt.'; suggest(); };
     q('[data-n]').oninput = limit; limit();
     q('[data-make]').onclick = async () => {
       const count = +q('[data-n]').value, b = q('[data-make]'); b.disabled = true; b.textContent = 'Making the scrambles…';
-      try { const r = await put('/api/mbld/current', { count }); store.setItem('mbldCount', count); if (live()) { take(r); draw(); } } catch (e) { b.disabled = false; fail(e); }
+      try { const r = await put('/api/mbld/current', { count }); store.setItem('mbldCount', count); store.setItem('mbldRoute', pick?.value || ''); if (live()) { take(r); draw(); } } catch (e) { b.disabled = false; fail(e); }
     };
   }
 
   const giveUp = '<button class="ghost" data-drop>Throw this attempt away</button>';
+  const spots = i => { const r = route(), p = r ? placesFor(r, i, perCubePlaces()) : []; return p.length ? `<p class="muted">${esc(r.name)}: ${p.map(esc).join(', ')}</p>` : ''; };
   function ready() {
-    el.innerHTML = `<div class="panel"><p>${hold} Scramble every cube and number them. Then start.</p><ol>${a.cubes.map(c => `<li class="alg">${esc(c.scramble)}</li>`).join('')}</ol>
+    el.innerHTML = `<div class="panel"><p>${hold} Scramble every cube and number them. Then start.</p><ol>${a.cubes.map((c, i) => `<li><span class="alg">${esc(c.scramble)}</span>${spots(i)}</li>`).join('')}</ol>
       <p class="row center"><button class="primary" data-go>Start the clock</button>${giveUp}</p></div>`;
-    q('[data-go]').onclick = e => { e.target.blur(); zero = performance.now(); a.mark_ms = 0; a.phase = 'memo'; a.at = 0; draw(); send(); };
+    q('[data-go]').onclick = e => { e.target.blur(); zero = performance.now(); a.mark_ms = 0; a.phase = 'memo'; a.at = 0; const r = route(); if (r) markUsed(r.id); draw(); send(); };
   }
   const bar = () => `<div class="seg" data-cubes>${a.cubes.map((c, i) => `<button data-v="${i}" class="${i === a.at ? 'on' : ''}">${i + 1}${c.done ? ' ✓' : ''}</button>`).join('')}</div>`;
   const wireBar = phase => { q('[data-cubes]').onclick = e => { const v = e.target.dataset.v; if (v !== undefined && +v !== a.at) { e.target.blur(); step(phase, +v); } }; };
@@ -69,7 +84,7 @@ export async function mountAttempt(el) {
 
   function memo() {
     const c = a.cubes[a.at], last = a.cubes.length - 1;
-    el.innerHTML = `<div class="panel center recall">${head()}${bar()}<h3>Cube ${a.at + 1} of ${a.cubes.length}${c.done ? ', already solved' : ''}</h3><div class="scr alg">${esc(c.scramble)}</div><div class="bnet" data-net></div>
+    el.innerHTML = `<div class="panel center recall">${head()}${bar()}<h3>Cube ${a.at + 1} of ${a.cubes.length}${c.done ? ', already solved' : ''}</h3><div class="scr alg">${esc(c.scramble)}</div>${spots(a.at)}<div class="bnet" data-net></div>
       <p class="row center"><button data-back ${a.at ? '' : 'disabled'}>Back</button><button data-next ${a.at < last ? '' : 'disabled'}>Next</button><button class="ghost" data-review>Review from cube 1</button></p>
       <p class="row center"><button class="primary" data-blind ${c.done ? 'disabled' : ''}>Blindfold on, solve cube ${a.at + 1} (Space)</button><button class="ghost" data-stop>Stop the attempt</button></p></div>`;
     picture(q('[data-net]'), c.scramble); wireBar('memo');
