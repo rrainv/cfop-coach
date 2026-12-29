@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import due_api, main
+from pipeline import sets
 
 c = TestClient(main.app)
 own = FastAPI()                                   # the router alone, so the test does not depend on where main includes it
@@ -27,7 +28,7 @@ def _later(monkeypatch, days=400):
 
 def test_every_event_is_listed_and_only_the_3x3_knows_its_new_cases():
     got = _all()
-    assert list(got) == ["333", *main.OTHER, "pairs"]
+    assert list(got) == ["333", *main.OTHER, *(f"sets-{p}" for p in sets.packs()), "pairs"]
     for name, e in got.items():
         assert isinstance(e["due"], list) and e["seconds"] > 0 and e["measured"] in ("own", "other", "guess")
         assert (e["next"] is None) == (name != "333")
@@ -77,6 +78,15 @@ def test_the_time_comes_from_the_pauses_between_ratings():
             main.con.execute("DELETE FROM review_log WHERE stage='skewb' AND case_id='x'")
 
 
+def test_the_extra_sets_come_up_a_pack_each(monkeypatch):
+    for case in ("coll-sune-1", "wv-1"):
+        assert c.post("/api/review", json={"stage": "sets", "case_id": case, "rating": 3}).status_code == 200
+    _later(monkeypatch)
+    got = _all()
+    assert got["sets-coll"]["due"] == ["coll-sune-1"] and got["sets-wv"]["due"] == ["wv-1"]
+    assert got["sets-ell"]["due"] == [] and got["sets-coll"]["touched"]
+
+
 def test_it_only_reads_the_log():
     before = main.con.execute("SELECT COUNT(*) n FROM review_log").fetchone()["n"]
     d.get("/api/due")
@@ -87,4 +97,5 @@ def test_the_page_names_every_event():
     page = (main.ROOT / "web" / "due.js").read_text(encoding="utf-8")
     for event in ("333", "pairs", *main.OTHER):
         assert f"'{event}'" in page, event
+    assert "due:${pack}" in page and "PACKS" in page
     assert "–" not in page and "—" not in page

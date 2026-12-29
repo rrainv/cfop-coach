@@ -11,6 +11,7 @@ from pipeline import sets
 from pipeline.cube import parse_moves
 
 router = APIRouter()
+LARGE = 100                                   # as in web/sets.js: a larger pack is opened one part at a time
 
 
 def _case(cid: str) -> dict:
@@ -41,6 +42,26 @@ def cases(pack: str, group: str = ""):
     if not mine:
         raise HTTPException(404, "no such pack")
     return {"cases": [{**c, "set": pack, "pic": sets.picture(c["id"])} for c in mine]}
+
+
+@router.post("/api/sets/cases")
+def some_cases(body: dict = Body(...)):
+    """The cases of one pack with these ids, for a round of reviews."""
+    pack, ids = body.get("pack"), body.get("ids")
+    if not isinstance(ids, list):
+        raise HTTPException(422, "ids: a list")
+    wanted = {str(i) for i in ids}
+    mine = [c for c in sets.packs().get(str(pack), []) if c["id"] in wanted]
+    if not mine:
+        raise HTTPException(404, "no such cases")
+    return {"cases": [{**c, "set": pack, "pic": sets.picture(c["id"])} for c in mine]}
+
+
+@router.get("/api/sets/names")
+def names():
+    """Every case with its name and algs and no picture, for the search."""
+    return {"cases": [{"id": c["id"], "name": c["name"], "pack": pid, "part": sets.part_of(c), "group": c["group"], "large": len(cases) > LARGE,
+                       "algs": [a["alg"] for a in c["algs"]]} for pid, cases in sets.packs().items() for c in cases]}
 
 
 @router.get("/api/sets/states")

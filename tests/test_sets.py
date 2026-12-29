@@ -69,6 +69,11 @@ def test_addresses(made_up):
     assert web.get("/api/sets/drill", params={"case": "wv-a"}).json()["scramble"]
     assert web.get("/api/sets/drill", params={"case": "x"}).status_code == 404
     assert web.get("/api/sets/states").status_code == 200
+    names = web.get("/api/sets/names").json()["cases"]
+    assert [c["id"] for c in names] == ["coll-a", "wv-a", "sv-a"] and names[0]["algs"] == [SUNE]
+    some = web.post("/api/sets/cases", json={"pack": "coll", "ids": ["coll-a", "wv-a"]}).json()["cases"]
+    assert [c["id"] for c in some] == ["coll-a"] and some[0]["set"] == "coll"
+    assert web.post("/api/sets/cases", json={"pack": "coll", "ids": "coll-a"}).status_code == 422
 
 
 def test_the_parts_of_a_large_pack():

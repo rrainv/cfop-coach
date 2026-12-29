@@ -5,15 +5,19 @@ import { store } from './store.js';
 import { switchTab } from './app.js';
 import { startDrill } from './practice-screens.js';
 import { EVENT } from './progress.js';
+import { PACKS } from './sets-text.js';
+
+const SETS = Object.keys(PACKS).map(p => `sets-${p}`);          // the extra 3x3 sets, a pack each
+const packOf = event => event.startsWith('sets-') ? event.slice(5) : '';
 
 // in the order of the round: all that one puzzle serves stays together, so you pick each puzzle up once
-const PUZZLES = [['333', '3x3 cube', ['333', 'oh', 'bld', 'fmc']], ['two', '2x2', ['two']], ['four', '4x4', ['four']], ['five', '5x5', ['five']], ['six', '6x6', ['six']], ['seven', '7x7', ['seven']],
+const PUZZLES = [['333', '3x3 cube', ['333', ...SETS, 'oh', 'bld', 'fmc']], ['two', '2x2', ['two']], ['four', '4x4', ['four']], ['five', '5x5', ['five']], ['six', '6x6', ['six']], ['seven', '7x7', ['seven']],
   ['pyra', 'Pyraminx', ['pyra']], ['skewb', 'Skewb', ['skewb']], ['mega', 'Megaminx', ['mega']], ['sq', 'Square-1', ['sq']], ['none', 'Letter pairs (no cube)', ['pairs']]];
 const ORDER = PUZZLES.flatMap(p => p[2]);
 const MINUTES = [['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['30', '30 min'], ['0', 'All of it']];
 const PAIRS_AT_ONCE = 30, PAIRS_NEW = 8;                          // what the letter pair drill takes by itself
 
-const nameOf = event => event === '333' ? '3x3' : event === 'pairs' ? 'Letter pairs' : EVENT[event].name;
+const nameOf = event => event === '333' ? '3x3' : event === 'pairs' ? 'Letter pairs' : packOf(event) ? PACKS[packOf(event)].name : EVENT[event].name;
 const count = (n, one = 'case', many = 'cases') => `${n} ${n === 1 ? one : many}`;
 const away = () => (store.getItem('dueAway') || '').split(',').filter(Boolean);
 const minutes = () => MINUTES.some(m => m[0] === store.getItem('dueMinutes')) ? store.getItem('dueMinutes') : '10';
@@ -72,18 +76,20 @@ async function practise(step) {
     return startDrill(items, ['Back to Reviews', () => { watcher?.disconnect(); switchTab('due'); }]);
   }
   if (step.event === 'pairs') { store.setItem('bldPairs', 'drill'); watch(step, 'bld'); return switchTab('bld', 'pairs'); }
+  const pack = packOf(step.event);
+  if (pack) { S.setsIds = [...step.ids]; watch(step, 'sets'); return switchTab('sets', `due:${pack}`); }
   const v = EVENT[step.event];
   S[v.ids] = [...step.ids]; watch(step, v.tab); switchTab(v.tab, v.page);
 }
 
-const openPlan = event => event === '333' ? switchTab('plan') : event === 'pairs' ? switchTab('bld', 'pairs') : switchTab(EVENT[event].tab, 'plan');
+const openPlan = event => packOf(event) ? switchTab('sets', `pack:${packOf(event)}`) : event === '333' ? switchTab('plan') : event === 'pairs' ? switchTab('bld', 'pairs') : switchTab(EVENT[event].tab, 'plan');
 
 /** One line per event that has something, or that you have started. */
 function rows(events) {
   return ORDER.map(id => events.find(e => e.event === id)).filter(e => e && (e.touched || e.due.length)).map(e => {
     const parts = [e.due.length ? `${count(e.due.length, e.event === 'pairs' ? 'pair' : 'case', e.event === 'pairs' ? 'pairs' : 'cases')} due` : 'nothing due',
       e.learning.length && `${e.learning.length} being learned`, e.next?.length && `${e.next.length} new next in the plan`];
-    return `<div class="session-item"><b>${nameOf(e.event)}</b><span class="muted">${parts.filter(Boolean).join(', ')}</span><div class="grow"></div><button class="ghost sm" data-plan="${e.event}">${e.event === 'pairs' ? 'Open' : 'Study plan'}</button></div>`;
+    return `<div class="session-item"><b>${nameOf(e.event)}</b><span class="muted">${parts.filter(Boolean).join(', ')}</span><div class="grow"></div><button class="ghost sm" data-plan="${e.event}">${e.event === 'pairs' || packOf(e.event) ? 'Open' : 'Study plan'}</button></div>`;
   }).join('');
 }
 
@@ -134,16 +140,18 @@ function trim(events) {
 
 export async function renderDue() {
   const gen = S.gen; watcher?.disconnect();
-  $('#view').innerHTML = `<div class="page">${head('Reviews')}</div>`;
+  const recognition = '<button data-flash>Recognition</button>';
+  $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}</div>`;
   const { events } = await api('/api/due');
   if (gen !== S.gen) return;
   if (round) trim(events);
   const draw = () => {
-    $('#view').innerHTML = `<div class="page">${head('Reviews')}${round ? between(events) : `${start(events)}${rows(events) ? `<h3>By event</h3>${rows(events)}<p class="muted">New cases of the other events are chosen in their study plans.</p>` : ''}`}</div>`;
+    $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}${round ? between(events) : `${start(events)}${rows(events) ? `<h3>By event</h3>${rows(events)}<p class="muted">New cases of the other events are chosen in their study plans.</p>` : ''}`}</div>`;
   };
   $('#view').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.puzzle) { const off = away(), id = b.dataset.puzzle; store.setItem('dueAway', (off.includes(id) ? off.filter(x => x !== id) : [...off, id]).join(',')); draw(); $(`[data-puzzle="${id}"]`)?.focus(); }
+    if ('flash' in b.dataset) switchTab('flash');
+    else if (b.dataset.puzzle) { const off = away(), id = b.dataset.puzzle; store.setItem('dueAway', (off.includes(id) ? off.filter(x => x !== id) : [...off, id]).join(',')); draw(); $(`[data-puzzle="${id}"]`)?.focus(); }
     else if (b.dataset.min) { store.setItem('dueMinutes', b.dataset.min); draw(); $(`[data-min="${b.dataset.min}"]`)?.focus(); }
     else if (b.dataset.plan) openPlan(b.dataset.plan);
     else if (b.id === 'dgo') { round ||= plan(events); practise(round.steps.find(s => !s.done)); }

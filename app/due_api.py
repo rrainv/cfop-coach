@@ -6,7 +6,9 @@ from statistics import median
 
 from fastapi import APIRouter
 
-from . import queue
+from pipeline import sets
+
+from . import queue, sets_api
 
 router = APIRouter()
 
@@ -91,6 +93,10 @@ def everything_due():
     out = [entry("333", "333", found, upcoming[:max(0, at_once - len(learning))] if found["touched"] else [])]
     for event, stage in main.OTHER.items():
         out.append(entry(event, stage, _sorted(_states_of(main, event), now), None))
+    mine = sets_api.states()                 # the extra 3x3 sets, one entry a pack so that a round does not mix them
+    for pack, cases in sets.packs().items():
+        ids = {c["id"] for c in cases}
+        out.append(entry(f"sets-{pack}", "sets", _sorted({k: s for k, s in mine.items() if k in ids}, now), None))
     rows = main.con.execute("SELECT case_id, status, comfort, due, lapses, reps FROM case_state WHERE stage='bld'").fetchall()
     out.append(entry(PAIRS, "bld", _sorted({r["case_id"]: dict(r) for r in rows}, now), None))
     week = (now - timedelta(days=7)).isoformat()

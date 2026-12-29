@@ -1,5 +1,5 @@
 // The cases of the extra 3x3 sets, fetched one pack or part at a time, and how the app draws them.
-import { api } from './core.js';
+import { api, post } from './core.js';
 import { dataOf } from './event-data.js';
 import { esc } from './html.js';
 import { chunksHtml } from './cases.js';
@@ -11,14 +11,16 @@ const SLOT = ['wv', 'sv', 'vls'];
 export const isSlot = pack => SLOT.includes(pack);
 const fetched = new Map();
 let here = { pack: '', group: '' };
-/** Which pack, or part of one, the pages are about. */
-export const choose = (pack, group = '') => { here = { pack, group }; SD.cases = null; };
+/** Which pack, or part of one, the pages are about. With `ids`, only those cases of it. */
+export const choose = (pack, group = '', ids = null) => { here = { pack, group, ids }; SD.cases = null; };
 export const current = () => here;
 SD.load = async () => {
   const key = `${here.pack}|${here.group}`;
   if (!SD.cases) {
-    const [list, states] = await Promise.all([fetched.get(key) || api(`/api/sets/cases?pack=${encodeURIComponent(here.pack)}&group=${encodeURIComponent(here.group)}`).then(x => x.cases), api('/api/sets/states')]);
-    fetched.set(key, list); SD.cases = list; SD.states = states; list.forEach(c => { SD.by[c.id] = c; });
+    const { pack, group, ids } = here;
+    const get = ids ? post('/api/sets/cases', { pack, ids }) : fetched.get(key) || api(`/api/sets/cases?pack=${encodeURIComponent(pack)}&group=${encodeURIComponent(group)}`);
+    const [{ cases: list }, states] = await Promise.all([get, api('/api/sets/states')]);
+    if (!ids) fetched.set(key, { cases: list }); SD.cases = list; SD.states = states; list.forEach(c => { SD.by[c.id] = c; });
   }
   return SD;
 };

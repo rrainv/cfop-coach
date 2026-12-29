@@ -36,6 +36,10 @@ function open(pack, group = '') {
   O.sets = [[pack, info.name, info.short]];
   O.views = [['flat', isSlot(pack) ? 'Cube' : 'From above']];
 }
+/** Opens one case from anywhere in the app. `part` only for a pack that is opened part by part. */
+export function openSetCase(pack, part, id) {
+  store.setItem('setsAt', `${pack}|${part}`); switchTab('sets', `case:${id}`);
+}
 const at = () => { const [pack, group] = (store.getItem('setsAt') || '').split('|'); return { pack, group: group || '' }; };
 
 export async function renderSets(arg = '') {
@@ -44,10 +48,15 @@ export async function renderSets(arg = '') {
   const [tab, a, ...rest] = (arg || '').split(':');
   if (tab === 'pack') return renderPack(a, rest.join(':'));
   if (tab === 'lesson') return renderLesson(a);
+  if (tab === 'due') {                                    // a round of reviews: only the cases it asks for
+    open(a); choose(a, '', [...S.setsIds || []]);
+    O.title = infoOf(a).name;
+    return renderPractice('alg', `pack:${a}`);
+  }
   const last = at();
   if (!last.pack || !['library', 'case', 'practice', 'solver'].includes(tab)) return renderOverview();
   if (tab === 'solver') return renderLesson(last.pack);
-  if (current().pack !== last.pack || current().group !== last.group) open(last.pack, last.group);
+  if (current().pack !== last.pack || current().group !== last.group || current().ids) open(last.pack, last.group);
   if (tab === 'practice') return renderPractice(a);
   return cases(a);
 }
@@ -58,7 +67,7 @@ async function renderOverview() {
   const card = p => {
     const i = infoOf(p.id);
     return `<article class="tcard"><div class="ttext"><h2>${esc(i.name)}</h2><p>${esc(i.about)}</p>
-      <dl class="recog">${[['Learn first', i.before], ['Cases', String(p.count)], ['How often', i.often], ['What it saves', i.saves], ['Worth it for', i.who], ['You know', `${p.known} of ${p.count}`]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <dl class="recog" style="display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:3px 10px;align-items:baseline">${[['Learn first', i.before], ['Cases', String(p.count)], ['How often', i.often], ['What it saves', i.saves], ['Worth it for', i.who], ['You know', `${p.known} of ${p.count}`]].map(([k, v]) => `<dt style="margin:0">${k}</dt><dd style="margin:0">${esc(v)}</dd>`).join('')}</dl>
       <div class="row"><button class="primary" data-go="pack:${p.id}">Open the cases</button><button data-go="lesson:${p.id}">Lesson</button></div></div></article>`;
   };
   $('#view').innerHTML = `<div class="page">${head('More sets')}<p class="muted">Extra alg sets for the 3x3. A good CFOP solve needs none of them: learn full OLL and PLL first.</p>
@@ -85,10 +94,10 @@ async function cases(id) {
 }
 
 const MODES = [['alg', 'Do the alg'], ['name', 'Which case']];
-async function renderPractice(want) {
+async function renderPractice(want, back = 'library') {
   const mode = MODES.some(m => m[0] === want) ? want : store.getItem('setsMode') || 'alg', gen = S.gen;
   store.setItem('setsMode', mode);
-  $('#view').innerHTML = `<div class="page">${head(esc(`Practice: ${O.title}`), '<button data-go="library">The cases</button><button data-go="">All sets</button>')}
+  $('#view').innerHTML = `<div class="page">${head(esc(`Practice: ${O.title}`), '<button data-go="${back}">The cases</button><button data-go="">All sets</button>')}
     <div class="seg">${MODES.map(([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div class="panel drill ftask" id="tq"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go === 'plan' ? '' : b.dataset.go); };
   await SD.load(); if (gen !== S.gen) return;

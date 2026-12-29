@@ -170,7 +170,10 @@ def drill(cid: str, rng) -> dict:
         if _hold(pack_of(c), s) == "" and fits(pack_of(c), s, c["algs"][0]["alg"]):
             lines.append(undone)
     base = rng.choice(lines) if lines else c["setup"]
-    return {"scramble": " ".join(f"{base} {rng.choice(TURNS)}".split())}
+    moves, quarters = base.split(), TURNS.index(rng.choice(TURNS))
+    while moves and moves[-1][0] == "U":                      # one turn of the top at the end, not two in a row
+        quarters += TURNS.index(moves.pop())
+    return {"scramble": " ".join(moves + [TURNS[quarters % 4]] * bool(quarters % 4))}
 
 
 # ---------------- the picture ----------------
