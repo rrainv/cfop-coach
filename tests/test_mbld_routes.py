@@ -13,8 +13,9 @@ def route(rid, places, used=None):
     return {"id": rid, "name": rid.upper(), "places": [f"p{i}" for i in range(places)], "used": used}
 
 
-def result(oks, each=300000, memo=200000):
-    return {"attempted": len(oks), "time_ms": each * len(oks), "cubes": [{"ok": bool(o), "memo_ms": memo, "exec_ms": 60000} for o in oks]}
+def result(oks, each=300000, memo=200000, plus=0, untried=()):
+    return {"attempted": len(oks), "raw_ms": each * len(oks), "time_ms": each * len(oks) + plus,
+            "cubes": [{"ok": bool(o), "memo_ms": memo, "exec_ms": 0 if i in untried else 60000} for i, o in enumerate(oks)]}
 
 
 def test_days_are_counted_by_the_calendar():
@@ -39,6 +40,7 @@ def test_the_route_that_rested_longest_is_offered():
     assert say(0, 3) == {"warn": True, "text": "You used it yesterday. Pictures from then may still be there. B has rested longer."}
     assert say(1, 3) == {"warn": False, "text": "12 places, used 6 days ago."}
     assert say(2, 2) == {"warn": True, "text": "This route has places for 1 cube. 2 cubes need 8 places."}
+    assert say(0, 5)["text"] == "This route has places for 3 cubes. 5 cubes need 20 places. You used it yesterday. Pictures from then may still be there."
     assert run(f"m.advice(data[0], data, 3, 4, {NOW})", rs[:1])["text"].endswith("still be there.")
 
 
@@ -53,7 +55,14 @@ def test_how_many_cubes_next():
     assert say(clean, bad, result([1, 1]), clean, clean)["text"].count("7 of 9") == 1          # other sizes do not count
     six = result([1] * 6, each=590000)
     late = say(six, six, six)
-    assert late["n"] == 6 and "69 minutes, and the limit is 60" in late["text"]
+    assert late["n"] == 6 and "7 cubes do not fit into 60 minutes" in late["text"]
+    edge = result([1] * 6, each=60 * 60000 / 7)                                                # seven would end exactly at the limit
+    assert say(edge, edge, edge)["n"] == 6
+    full = result([1, 1, 1], each=600000, plus=2000)
+    assert say(full, full, clean) == {"n": 3, "text": "In your last three attempts with 3 cubes you solved 9 of 9, and 2 of the three ran out of time. Stay with 3 until they fit the time."}
+    assert say(result([1, 1, 1], each=599500, plus=2000), clean, clean)["n"] == 4                 # the +2 seconds are no time on the clock
+    long = result([1] * 8, each=450000)
+    assert say(long, long, long)["n"] == 7
     for n in range(2, 12):
         assert run(f"Math.min({n}, 6) * 600000") == mbld.limit_ms(n)
 
@@ -64,7 +73,21 @@ def test_the_part_that_loses_cubes():
     last = say([result([1, 1, 0])] * 6)
     assert last["part"] == 2 and "6 of 6 were not solved" in last["text"]
     assert say([result([0, 1, 1])] * 6)["part"] == 0 and say([result([1, 0, 1])] * 6)["part"] == 1
+    assert say([result([1, 1, 0], untried=[2])] * 6) is None                                  # never begun: the clock, not the memory
+    assert say([result([0, 1, 1]), result([1, 0, 1])] * 3) is None                            # two parts are equally bad
     assert say([result([0, 0, 0])] * 6) is None and say([result([1, 1])] * 9) is None
+
+
+def test_long_routes_are_kept():
+    from fastapi.testclient import TestClient
+    from app.main import LONG_PREFS, app
+    c, most = TestClient(app), LONG_PREFS["mbldRoutes"]
+    assert c.put("/api/prefs", json={"mbldRoutes": "x" * most}).status_code == 200 and len(c.get("/api/prefs").json()["mbldRoutes"]) == most
+    assert c.put("/api/prefs", json={"mbldRoutes": "x" * (most + 1)}).status_code == 422
+    assert c.put("/api/prefs", json={"other": "x" * 2001}).status_code == 422
+    c.put("/api/prefs", json={"mbldRoutes": None})
+    from pathlib import Path
+    assert f"const MOST = {most};" in (Path(__file__).parent.parent / "web" / "mbld-places.js").read_text("utf-8")
 
 
 def test_time_for_one_cube_and_plain_text():

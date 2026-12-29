@@ -5,15 +5,13 @@ import { store } from './store.js';
 import { bldContext } from './bld.js';
 import { mountFinder } from './bld-solve.js';
 import { advice, offer, placesFor } from './mbld-rules.js';
-import { markUsed, perCubePlaces, routes } from './mbld-places.js';
+import { keepRoute, keptRoute, markUsed, perCubePlaces, routes } from './mbld-places.js';
 
 export const clockText = ms => {
   const s = Math.floor(ms / 1000), m = Math.floor(s / 60);
   return `${m}:${String(s % 60).padStart(2, '0')}`;
 };
 export const scoreText = r => `${r.solved}/${r.attempted} ${clockText(r.time_ms)}${r.dnf ? ' (DNF)' : ''}`;
-/** The route of the open attempt, if you chose one and it still exists. */
-const route = () => routes().find(r => r.id === store.getItem('mbldRoute'));
 const hold = 'Scramble with white on top and green in front.';
 
 export async function mountAttempt(el) {
@@ -67,16 +65,16 @@ export async function mountAttempt(el) {
     q('[data-n]').oninput = limit; limit();
     q('[data-make]').onclick = async () => {
       const count = +q('[data-n]').value, b = q('[data-make]'); b.disabled = true; b.textContent = 'Making the scrambles…';
-      try { const r = await put('/api/mbld/current', { count }); store.setItem('mbldCount', count); store.setItem('mbldRoute', pick?.value || ''); if (live()) { take(r); draw(); } } catch (e) { b.disabled = false; fail(e); }
+      try { const r = await put('/api/mbld/current', { count }); store.setItem('mbldCount', count); keepRoute(mine.find(r => r.id === pick?.value), count, perCubePlaces()); if (live()) { take(r); draw(); } } catch (e) { b.disabled = false; fail(e); }
     };
   }
 
   const giveUp = '<button class="ghost" data-drop>Throw this attempt away</button>';
-  const spots = i => { const r = route(), p = r ? placesFor(r, i, perCubePlaces()) : []; return p.length ? `<p class="muted">${esc(r.name)}: ${p.map(esc).join(', ')}</p>` : ''; };
+  const spots = i => { const r = keptRoute(), p = r ? placesFor(r, i, r.per) : []; return p.length ? `<p class="muted">${esc(r.name)}: ${p.map(esc).join(', ')}</p>` : ''; };
   function ready() {
     el.innerHTML = `<div class="panel"><p>${hold} Scramble every cube and number them. Then start.</p><ol>${a.cubes.map((c, i) => `<li><span class="alg">${esc(c.scramble)}</span>${spots(i)}</li>`).join('')}</ol>
       <p class="row center"><button class="primary" data-go>Start the clock</button>${giveUp}</p></div>`;
-    q('[data-go]').onclick = e => { e.target.blur(); zero = performance.now(); a.mark_ms = 0; a.phase = 'memo'; a.at = 0; const r = route(); if (r) markUsed(r.id); draw(); send(); };
+    q('[data-go]').onclick = e => { e.target.blur(); zero = performance.now(); a.mark_ms = 0; a.phase = 'memo'; a.at = 0; const r = keptRoute(); if (r) markUsed(r.id); draw(); send(); };
   }
   const bar = () => `<div class="seg" data-cubes>${a.cubes.map((c, i) => `<button data-v="${i}" class="${i === a.at ? 'on' : ''}">${i + 1}${c.done ? ' ✓' : ''}</button>`).join('')}</div>`;
   const wireBar = phase => { q('[data-cubes]').onclick = e => { const v = e.target.dataset.v; if (v !== undefined && +v !== a.at) { e.target.blur(); step(phase, +v); } }; };

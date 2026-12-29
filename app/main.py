@@ -1444,10 +1444,13 @@ def get_prefs():
     return json.loads(r["value"]) if r else {}
 
 
+LONG_PREFS = {"mbldRoutes": 20000, "mbldRoute": 20000}      # your own lists; web/mbld-places.js says so when one gets too long
+
+
 @app.put("/api/prefs")
 def put_prefs(body: dict = Body(...)):
     """Merge a patch; a null value removes the key."""
-    if any(len(k) > 40 or (v is not None and (not isinstance(v, str) or len(v) > 2000)) for k, v in body.items()):
+    if any(len(k) > 40 or (v is not None and (not isinstance(v, str) or len(v) > LONG_PREFS.get(k, 2000))) for k, v in body.items()):
         raise HTTPException(422, "preferences are short strings")
     with con:
         prefs = get_prefs()

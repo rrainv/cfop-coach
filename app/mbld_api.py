@@ -133,7 +133,7 @@ def make_router(con, scramble, now, clock=time.time) -> APIRouter:
                 continue
             r = mbld.result(cubes, e.get("raw_ms", row["time_ms"]))
             r["dnf"] = r["dnf"] or row["penalty"] == "DNF"
-            out.append({"id": row["id"], "ts": row["ts"], **r, "cubes": cubes})
+            out.append({"id": row["id"], "ts": row["ts"], **r, "raw_ms": min(e.get("raw_ms", row["time_ms"]), r["limit_ms"]), "cubes": cubes})
         ranked = sorted((r for r in out if not r["dnf"]), key=mbld.rank_key)
         return {"results": out, "best": ranked[0]["id"] if ranked else None}
 
