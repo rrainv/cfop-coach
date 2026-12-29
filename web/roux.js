@@ -8,6 +8,7 @@ import { TASKS, renderTask } from './roux-tasks.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { renderRouxPlan } from './roux-plan.js';
+import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
 
 const go = (arg = '') => switchTab('roux', arg);
 const opened = () => (store.getItem('rouxOpened') || '').split(',').filter(Boolean);
@@ -28,15 +29,16 @@ export function renderRoux(arg = '') {
 // ---- lessons
 function renderLessons(el) {
   const done = opened(), next = LESSONS.find(l => !done.includes(l.id)); let level = '';
-  el.innerHTML = '<p>Two blocks, the four top corners, and the last six edges.</p>' + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${done.includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
+  el.innerHTML = '<p>Two blocks, the four top corners, and the last six edges.</p>' + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('roux', l.id) ? 'Done' : done.includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
 }
 function renderLesson(l) {
   const n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('rouxOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">All lessons</button>')}${l.text.map(p => `<p>${esc(p)}</p>`).join('')}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">All lessons</button>')}${textHtml(l.text)}
     ${l.link ? `<p><button class="sm" data-to="${l.link[0]}">${esc(l.link[1])}</button></p>` : ''}
     ${l.cases.map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
-    <p class="row rfoot">${l.practice ? `<button data-go="practice:${l.practice}">Practise: ${esc(TASKS[l.practice][0].toLowerCase())}</button>` : ''}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise</button>'}</p></div>`;
+    ${partsHtml(l)}
+    <p class="row rfoot">${doneBox('roux', l.id)}${l.practice ? `<button data-go="practice:${l.practice}">Practise: ${esc(TASKS[l.practice][0].toLowerCase())}</button>` : ''}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise</button>'}</p></div>`;
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case]; mountPlayer(el, { setup: c.setup, alg: c.alg, size: 190, left: !!c.left }); });
   $('#view').onclick = e => {
     const b = e.target.closest('[data-go]'), to = e.target.closest('[data-to]')?.dataset.to;

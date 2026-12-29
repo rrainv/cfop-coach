@@ -41,7 +41,11 @@ def ran():
         time.sleep(.05)
     drills = {e: first_case(e) for e in [*FIRST, "sets"]}
     env = {**os.environ, "BASE": f"http://127.0.0.1:{port}", "WEB": (ROOT / "web").as_uri(), "DRILLS": json.dumps(drills)}
-    r = subprocess.run([shutil.which("node"), str(ROOT / "tests" / "page_run.mjs")], env=env, capture_output=True, text=True, encoding="utf-8", timeout=240)
+    try:
+        r = subprocess.run([shutil.which("node"), str(ROOT / "tests" / "page_run.mjs")], env=env, capture_output=True, text=True, encoding="utf-8",
+                           timeout=int(os.environ.get("PAGE_RUN_SECONDS", 240)))
+    except subprocess.TimeoutExpired as e:
+        pytest.fail(f"page_run.mjs hangs after: {(e.stdout or b'')[-600:]!r}")
     server.should_exit = True
     thread.join(20)
     line = next((x for x in r.stdout.splitlines() if x.startswith("RESULT")), None)
@@ -235,3 +239,18 @@ def test_angles_that_look_the_same_are_one_angle(ran):
 
 def test_with_only_the_4x4_picked_its_blindfolded_cases_open_there(ran):
     assert ran["at4"] == ["fivebld", "fourbld", "fivebld"]
+
+
+def test_every_event_draws_its_lessons_with_the_shared_parts(ran):
+    assert ran["lessons"] and all(v == [True] for v in ran["lessons"].values()), ran["lessons"]
+    text, parts, ticked, off = ran["parts"]
+    assert text == ('<p>a &lt;b&gt;</p><ol class="lsteps"><li>one</li><li>two</li></ol>'
+                    '<div class="tablebox"><table class="table"><tr><th>h</th></tr><tr><td>c</td></tr></table></div>')
+    assert 'data-go="practice:x"' in parts and "It does not look like the picture?" in parts and (ticked, off) == (True, False)
+
+
+def test_setting_up_gets_to_its_last_step_with_every_answer(ran):
+    others = "Do you solve anything else?"
+    assert ran["welcome"]["all"] == [others] and ran["welcome"]["other"] == ["Which events do you want to learn?"]
+    assert ran["welcome"]["beginner"][-1] == others and len(ran["welcome"]["beginner"]) == 3
+    assert all(ran["welcome"][k][-1] == others and len(ran["welcome"][k]) == 4 for k in ("twolook", "some")), ran["welcome"]

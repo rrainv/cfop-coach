@@ -30,7 +30,7 @@ export async function renderWelcome(again = false) {
   // the menu is hidden here, so its shortcuts must not switch pages behind it
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && /^[0-9k]$/i.test(e.key)) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, signal: S.scope.signal });
   const known = new Set(), answer = { level: null, prefs: null, first: 'pll', pace: 2, averages: Object.fromEntries(Object.keys(LADDER).map(e => [e, averageOf(e)])), events: Object.fromEntries(Object.keys(STARTS).map(e => [e, startOf(e)])) };
-  let step = 0, program = null;
+  let step = 0, program = null, loading = false;
   const leave = async (tab, arg, skipped = false) => {
     if (!skipped) Object.entries(answer.averages).forEach(([e, v]) => { if (v) store.setItem(`avg:${e}`, v); });
     await api('/api/welcome/done', { method: 'POST' }).catch(() => {});
@@ -50,7 +50,7 @@ export async function renderWelcome(again = false) {
       ${answer.level && steps.length > 1 ? `<span class="muted">Step ${n + 1} of ${steps.length}</span>` : ''}<button class="ghost" data-w="skip">${again ? 'Cancel' : 'Skip setup'}</button></div></div>`;
     $('#main').scrollTop = 0; $('.welcome h1').focus({ preventScroll: true });
     $('#view').onclick = async e => {
-      const w = e.target.closest('[data-w]')?.dataset.w; if (!w) return;
+      const w = e.target.closest('[data-w]')?.dataset.w; if (!w || e.detail > 1 || loading && w !== 'skip') return;      // a double click must not run past a step
       if (w === 'skip') return leave(again ? 'settings' : 'oll', undefined, true);      // Cancel goes back to where you came from
       const all = path(), i = all.indexOf(step);
       if (w === 'back') { step = all[i - 1]; return draw(); }
@@ -110,10 +110,13 @@ export async function renderWelcome(again = false) {
       pick('[data-first]', v => { answer.first = v; }); pick('[data-pace]', v => { answer.pace = +v; });
     } else if (step === 4) {
       frame(answer.level === 'other' ? 'Which events do you want to learn?' : 'Do you solve anything else?', 'Every event has its own group in the menu. Your answer decides where you start in each one. You can change it there at any time.',
-        Object.entries(STARTS).map(([e, v]) => `<label class="evq"><b>${esc(v.name)}</b><select data-event-level="${e}"><option value="">Not now</option>${v.levels.map(([id, t]) => `<option value="${id}" ${answer.events[e] === id ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><span class="evavg"><input data-avg="${e}" inputmode="decimal" autocomplete="off" aria-label="${esc(v.name)}: ${LADDER[e].ask}" placeholder="${e === 'fmc' ? 'Moves' : 'Average'}, if you know it" value="${esc(answer.averages[e] && showAverage(answer.averages[e]))}"> <span class="muted" data-lvl="${e}"></span></span></label>`).join(''), 'Finish'); averages();
+        Object.entries(STARTS).map(([e, v]) => `<label class="evq"><b>${esc(v.name)}</b><select data-event-level="${e}"><option value="">Not now</option>${v.levels.map(([id, t]) => `<option value="${id}" ${answer.events[e] === id ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><span class="evavg">${LADDER[e] ? `<input data-avg="${e}" inputmode="decimal" autocomplete="off" aria-label="${esc(v.name)}: ${LADDER[e].ask}" placeholder="${e === 'fmc' ? 'Moves' : 'Average'}, if you know it" value="${esc(answer.averages[e] && showAverage(answer.averages[e]))}"> <span class="muted" data-lvl="${e}"></span>` : ''}</span></label>`).join(''), 'Finish'); averages();
       $('.welcome').onchange = e => { const s = e.target.closest('[data-event-level]'); if (s) answer.events[s.dataset.eventLevel] = s.value; };
     } else {
-      const gen2 = S.gen; program = await post('/api/program/preview', { known: [...known], prefs: { ...answer.prefs, first: answer.first } }); if (gen2 !== S.gen) return;
+      const gen2 = S.gen; loading = true;
+      try { program = await post('/api/program/preview', { known: [...known], prefs: { ...answer.prefs, first: answer.first } }); }
+      catch (e) { if (gen2 === S.gen) { step = 2; toast(e.message); } return; } finally { loading = false; }
+      if (gen2 !== S.gen) return;
       const total = program.stages.reduce((n, s) => n + s.cases.length, 0), first = program.stages[0];
       frame(total ? 'Your plan' : 'Nothing left to learn', total ? `${total} cases in ${program.stages.length} stages. You can move any of them later.` : 'You ticked every case, so the app will just keep them fresh.',
         first ? `<h2>First: ${esc(first.name)}</h2><div class="firsts">${first.cases.slice(0, 3).map(key => { const [p, id] = key.split(':'), c = caseOf(p, id), a = c.algs[program.algs[key]];

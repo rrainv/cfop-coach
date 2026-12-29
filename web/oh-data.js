@@ -1,4 +1,5 @@
 // The one-handed cases, the hand you use, and how the app draws them. Names, clues and pictures are those of the 3x3; only the algs differ.
+import { mapText } from './lesson-parts.js';
 import { dataOf } from './event-data.js';
 import { caseOf, S } from './core.js';
 import { esc } from './html.js';
@@ -35,7 +36,7 @@ OH.use = async (id, i) => { store.setItem(choice(id), OH.algs(OH.by[id])[i].alg)
 export const forHand = l => {
   if (handNow() === 'left') return l;
   const say = l.both ? x => x : mirrorWords;
-  return { ...l, title: say(l.title), about: say(l.about), text: l.text.map(say), list: l.other || l.list, link: l.link && [l.link[0], say(l.link[1])],
+  return { ...l, title: say(l.title), about: say(l.about), text: mapText(l.text, say), slips: l.slips?.map(say), doit: l.doit?.map(([to, words, what]) => [to, say(words), say(what)]), list: l.other || l.list, link: l.link && [l.link[0], say(l.link[1])],
     cases: l.cases?.map(c => c.fixed ? c : { ...c, t: say(c.t), p: say(c.p), setup: mirror(c.setup), alg: mirror(c.alg) }) };
 };
 

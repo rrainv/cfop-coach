@@ -653,3 +653,5 @@ body.sheetpage{overflow:auto;background:#fff}body.sheetpage #sheet{position:stat
 /* 1LLL: the OLL shapes to pick from, each with its picture */
 .lesson-row.bare.shaped{grid-template-columns:56px minmax(0,1fr) auto}
 @media(max-width:560px){.lesson-row.bare.shaped{grid-template-columns:56px minmax(0,1fr)}.lesson-row.bare.shaped .p{grid-column:2}}
+/* lesson parts (lesson-parts.js): numbered steps in a lesson */
+.lsteps{margin:10px 0;padding-left:24px;display:grid;gap:8px;max-width:62ch}.lsteps li{padding-left:4px}.lsteps li::marker{color:var(--muted);font-variant-numeric:tabular-nums}

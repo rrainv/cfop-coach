@@ -14,6 +14,7 @@ import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
 import { S2, SETS, algHtml, picOf, fullName, onlyYellow } from './two-data.js';
 import { TASKS, renderTask } from './two-tasks.js';
+import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
 
 const go = (arg = '') => switchTab('two', arg);
 const opened = () => (store.getItem('twoOpened') || '').split(',').filter(Boolean);
@@ -49,17 +50,18 @@ export function renderTwo(arg = '') {
 // ---- lessons
 function renderLessons(el) {
   const next = nextLesson('two', LESSONS, id => opened().includes(id)); let level = '';
-  el.innerHTML = '<div id="tstart"></div>' + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${opened().includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
+  el.innerHTML = '<div id="tstart"></div>' + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('two', l.id) ? 'Done' : opened().includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
   mountStart($('#tstart'), 'two', () => go('lessons'));
 }
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('twoOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">2x2 lessons</button>')}${l.text.map(p => `<p>${esc(p)}</p>`).join('')}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">2x2 lessons</button>')}${textHtml(l.text)}
     ${l.link ? `<p><button class="sm" data-to="${l.link[0]}">${esc(l.link[1])}</button></p>` : ''}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.list ? '<div id="llist"></div>' : ''}${l.tail ? `<p>${esc(l.tail)}</p>` : ''}
-    <p class="row rfoot"><button data-go="solver">Try it on a scramble</button><span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise the cases</button>'}</p></div>`;
+    ${partsHtml(l)}
+    <p class="row rfoot">${doneBox('two', l.id)}<button data-go="solver">Try it on a scramble</button><span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise the cases</button>'}</p></div>`;
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case]; cube(el, c.setup, { alg: c.alg, size: 190, bare: false }); });
   $('#view').onclick = e => {
     const b = e.target.closest('[data-go]'), to = e.target.closest('[data-to]')?.dataset.to;

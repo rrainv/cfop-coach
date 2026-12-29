@@ -1,4 +1,5 @@
 // The blindfolded course: a list of lessons, each with an example you step through and exercises on short scrambles.
+import { doneBox, isDone, partsHtml as lessonParts } from './lesson-parts.js';
 import { $, esc, api, S, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -36,7 +37,7 @@ function list(ctx) {
     if (l.pieces !== undefined && runs.length) return runs.length > 1 ? `${runs.filter(Boolean).length} of your last ${runs.length} solved` : runs[0] ? 'Solved once' : 'Tried once';
     if (runs.length === 1) return `${l.did || 'Traced'} once${runs[0] ? ', no mistakes' : ''}`;
     if (runs.length) return `${runs.filter(Boolean).length} of your last ${runs.length} without a mistake`;
-    return done[l.id] ? 'Opened' : l === next ? 'Up next' : '';
+    return isDone('bld', l.id) ? 'Done' : done[l.id] ? 'Opened' : l === next ? 'Up next' : '';
   };
   $('#bldbody').innerHTML = `<p>From your first letter to a whole scramble in your head. The lessons use your own buffers and letters, which you can change under Setup.</p><div id="bstart"></div>
     ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="n">${LESSONS.indexOf(l) + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}`;
@@ -53,9 +54,9 @@ async function lesson(ctx, l) {
     .replace(/\{e:([A-X])\}/g, (_, x) => `<b>${ctx.scheme.edge['ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(x)]}</b>`)          // a sticker that is the same for everyone, in your letter
     .replace('{parity}', `<span class="alg">${esc(table?.parity || '')}</span>`);
   const text = [...l.text.all, ...(l.text[method] || []), ...(ctx.speffz ? l.text.speffz || [] : [])];
-  body.onclick = null;
-  body.innerHTML = `<div class="rlesson bcourse">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, '<button id="cback">All lessons</button>')}${text.map(t => `<p>${fill(t)}</p>`).join('')}<div id="cbody"></div>
-    <p class="row rfoot"><span class="grow"></span>${next ? `<button id="cnext">Next: ${LESSONS.indexOf(next) + 1}. ${esc(next.title)}</button>` : '<button id="cnext">All lessons</button>'}</p></div>`;
+  body.onclick = e => { const b = e.target.closest('[data-go]'); if (b) switchTab('bld', b.dataset.go); };
+  body.innerHTML = `<div class="rlesson bcourse">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, '<button id="cback">All lessons</button>')}${text.map(t => Array.isArray(t) ? `<ol class="lsteps">${t.map(x => `<li>${fill(x)}</li>`).join('')}</ol>` : `<p>${fill(t)}</p>`).join('')}<div id="cbody"></div>
+    ${lessonParts(l)}<p class="row rfoot">${doneBox('bld', l.id)}<span class="grow"></span>${next ? `<button id="cnext">Next: ${LESSONS.indexOf(next) + 1}. ${esc(next.title)}</button>` : '<button id="cnext">All lessons</button>'}</p></div>`;
   $('#cback').onclick = () => bldCourse(ctx); $('#cnext').onclick = () => bldCourse(ctx, next?.id);
   const box = $('#cbody');
   if (l.show === 'swap') swap(ctx, box, table);

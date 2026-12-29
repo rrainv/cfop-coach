@@ -5,7 +5,8 @@ const { S } = await import(web + 'core.js'), app = await import(web + 'app.js');
 const view = document.querySelector('#view');
 for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('id="grid"')); i++) await wait(25);   // the app starts by itself, slower on a busy machine
 await wait(300);
-const out = {}, J = async u => (await fetch(u)).json();
+// each result is named as it comes, so a run that hangs says where
+const out = new Proxy({}, { set(o, k, v) { console.log('AT', k); o[k] = v; return true; } }), J = async u => (await fetch(u)).json();
 const send = (u, b, method = 'PUT') => fetch(u, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 const total = async (e, s) => (await J(`/api/solve-list?event=${e}&session=${s}`)).total;
 
@@ -218,4 +219,35 @@ out.mixed_round = { packs: [...new Set(SD.cases.map(c => c.set))].sort(), back: 
 for (let n = 0; n < 40 && !/<h3>Done/.test(round.innerHTML); n++) { await round.querySelector('[data-skip]').onclick?.(); await wait(80); }
 out.mixed_round.done = /<h3>Done/.test(round.innerHTML);
 await app.switchTab('stats'); await app.switchTab('sets', 'lesson:sbls'); out.mixed_round.cleared = !view.innerHTML.includes('data-go="roux"');
+// a lesson of every event is drawn with its parts, and the tick changes its line in the list
+out.lessons = {};
+{
+  const deep = el => (el.innerHTML || '') + [...el.kids.values()].map(deep).join(''), all = () => deep(view) + [...document.kids.values()].map(deep).join('');
+  const until = async f => { let v; for (let t = 0; t < 120 && !(v = f()); t++) await wait(25); return v; };
+  for (const ev of ['fto', 'mega', 'sq', 'four', 'two', 'pyra', 'skewb', 'oh', 'fourbld', 'fmc', 'roux', 'mbld', 'bld']) {
+    app.switchTab(ev, ev === 'bld' ? 'course' : 'lessons');
+    const first = await until(() => all().match(ev === 'mbld' || ev === 'bld' ? /lesson-row[^>]*data-l="([\w-]+)"/ : /lesson-row[^>]*data-go="lesson:([\w-]+)"/)?.[1]);
+    app.switchTab(ev, `lesson:${first}`);
+    out.lessons[ev] = [first ? !!await until(() => all().includes(`data-did="${ev}:`)) : 'no list'];
+  }
+}
+{ const P = await import(web + 'lesson-parts.js');
+  out.parts = [P.textHtml(['a <b>', ['one', 'two'], { table: [['h'], ['c']] }]), P.partsHtml({ slips: ['s'], doit: [['practice:x', 'Go', 'Do it.']] })];
+  document.ls.change?.forEach(f => f({ target: { dataset: { did: 'fto:centre' }, checked: true } })); out.parts.push(P.isDone('fto', 'centre')); P.setDone('fto', 'centre', false); out.parts.push(P.isDone('fto', 'centre')); }
+
+// setting up: every step can be drawn and passed, for each of the answers
+{
+  const { renderWelcome } = await import(web + 'welcome.js'); out.welcome = {};
+  for (const level of ['beginner', 'twolook', 'some', 'all', 'other']) {
+    const steps = out.welcome[level] = [], h1 = () => view.innerHTML.match(/<h1[^>]*>([^<]*)/)?.[1];
+    try {
+      await renderWelcome(true);
+      const pick = { target: { closest: s => s === '[data-level]' ? { dataset: { level } } : null } }, next = { detail: 1, target: { closest: s => s === '[data-w]' ? { dataset: { w: 'next' } } : null } };
+      await document.querySelector('.choices').onclick(pick); await wait(150); steps.push(h1());
+      for (let i = 0; i < 5 && !view.innerHTML.includes('>Finish</button>'); i++) { const was = h1(); view.onclick(next); view.onclick({ ...next, detail: 2 }); for (let t = 0; t < 60 && h1() === was; t++) await wait(50); steps.push(h1()); }     // twice: a double click skips nothing
+    } catch (e) { steps.push(e.message); }
+  }
+  document.documentElement.classList.remove('welcoming');
+}
+
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);
