@@ -56,7 +56,18 @@ def test_every_lesson_does_what_it_says():
             before = P(skewb.play(""), c["setup"])
             after, what = P(before, c["alg"]), (x["id"], c["t"])
             seen += 1
-            assert {"solved": skewb.solved, "corners": corners_right, "layer": layer}[c["ends"]](after), what
+            assert {"solved": skewb.solved, "corners": corners_right, "layer": layer, "second": lambda s: s != before, "top": lambda s: s != before}[c["ends"]](after), what
+            if c["ends"] in ("second", "top"):
+                base = P(skewb.play(""), "z2")
+                home = lambda s, x: all(s[i] == base[i] for i in skewb.SLOTS[x])
+                mine = {base[i] for i in skewb.SLOTS["DFR"]}
+                if c["ends"] == "second":
+                    assert home(before, "DFL") and not home(before, "DBL") and not home(before, "DBR"), what
+                    assert home(after, "DFR") and home(after, "DFL"), what
+                else:
+                    assert {before[i] for i in skewb.SLOTS["DBL"]} == mine and {after[i] for i in skewb.SLOTS["UBR"]} == mine, what
+                    assert home(after, "DFL") and home(after, "DBR"), what
+                    assert any(after[i] == "W" for i in skewb.SLOTS["UBR"] if i // 5 == skewb.FACES.index("U")), what
             if c["ends"] == "corners":
                 assert not corners_right(before) and layer(before) and (sc.layer(before, "B") or sc.layer(before, "D")), what
             if c["ends"] == "layer":
@@ -176,3 +187,27 @@ def test_what_the_lesson_on_the_twisted_corner_claims():
     assert sum(c["odds"] for c in corners) == 1080 and 1080 // len(full) == 30
     assert len({sc.twist_kind(skewb.state(c["net"])) for c in corners}) == 18          # nine for each side of the white
     assert all(sc.corners_done(sc.play(sc.join(c["setup"], a["turn"], a["alg"]))) for c in corners for a in c["algs"])
+
+
+def test_the_steps_of_the_first_layer_work_for_every_corner():
+    """The pictures move no other corner of the layer, so they serve the second and third as well as the fourth; a corner in
+    the other open place of its group comes to the top with y2 F y2."""
+    base = P(skewb.play(""), "z2")
+    others = [i for c in ("DFL", "DBL", "DBR") for i in skewb.SLOTS[c]] + [AT("D", 2)]
+    for alg in ("F", "F'", "R' F R", "L F' L'"):
+        for start in (skewb.play(""), base):
+            assert all(P(start, alg)[i] == start[i] for i in others), alg
+    after = P(base, "y2 F y2")
+    assert all(after[i] == base[i] for c in ("DFR", "DFL", "DBR") for i in skewb.SLOTS[c]) and after[AT("D", 2)] == "W"
+    mine = {base[i] for i in skewb.SLOTS["DBL"]}
+    assert any({after[i] for i in skewb.SLOTS[c]} == mine for c in ("UBL", "UBR", "UFL", "UFR"))
+
+
+def test_first_solve_lessons_say_what_went_wrong_and_link_real_pages():
+    """Every lesson of the first solve has `slips` and `doit`, no lesson keeps a second kind of link, every page exists."""
+    lessons = node("const g = await import(web + '/skewb-text.js'); console.log(JSON.stringify(g.LESSONS))", None)
+    pages = {"solver", "plan", "lesson:whole", *(f"library:{c['set']}" for c in sc.load()["cases"]), *(f"practice:{m}" for m in ("alg", "name", *st.KINDS))}
+    for x in lessons:
+        assert "link" not in x and all(d[0] in pages for d in x.get("doit", [])), x["id"]
+        if x["level"] == "Your first solve":
+            assert x.get("slips") and x.get("doit"), x["id"]
