@@ -82,9 +82,9 @@ export function libraryOf(p) {
         }).join('')}`;
       }).join('') || '<div class="empty">No cases match these filters. Clear the search, or set the filters back to all.</div>';
       fill([...$('#tlist').querySelectorAll('[data-grid]')], rows);
-      $('#tcount').textContent = `${now.length} of ${D.cases.length}`; $('#tdrillall').textContent = `Drill all shown (${now.length})`; $('#tdrillall').disabled = !now.length;
+      $('#tcount').textContent = `${now.length} of ${D.cases.length}`; $('#tdrillall').textContent = `Drill all (${now.length})`; $('#tdrillall').disabled = !now.length;
       const due = whatsNext(D, now).length;
-      $('#tdrill').textContent = `Practise what is next${due ? ` (${due})` : ''}`; $('#tdrill').disabled = !due;
+      $('#tdrill').textContent = `Practise next${due ? ` (${due})` : ''}`; $('#tdrill').disabled = !due;
       applyFocus($('#tlist'));
     };
     D.redraw = () => { if ($('#tlist')) draw(); };

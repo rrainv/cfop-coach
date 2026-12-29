@@ -11,7 +11,7 @@ function stages() {
   return [of('insert', 'Put the last bottom triple in', 'Short cases. The last bottom triple ends with one of these or with a join case.', 'last-bottom'),
     of('join', 'Join the last triangle', 'The case where one triangle of the last bottom triple is still apart.', 'last-bottom'),
     of('triple', 'Top triples home', 'After them every solve with formed triples ends in one alg.', 'finish'),
-    of('centre3', 'Finish the last centres', 'Three edges, or two triangles that trade places, in the white and green centres. Learn them as you meet them.', 'centres'),
+    of('centre3', 'Finish the last centres', 'Three edges, or two triangles that trade places, in the white and green centres. Learn them as you meet them.', 'white-centre'),
     of('tri3', 'Three triangles', 'For when only three top triangles are left.', 'triangles'),
     of('tri', 'The other triangles', 'Two, four, five or six wrong triangles. For later: most take a longer alg.', 'triangles')].filter(s => s.cases.length);
 }

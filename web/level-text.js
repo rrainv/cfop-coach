@@ -158,7 +158,7 @@ export const LADDER = {
       ['Naming a case at once', 'The algs are quick. Seeing which one you need often is not.', 'Practise naming them', 'mega', 'practice:name']] },
     { goal: 'You find the next pair while you solve this one, all the way to the top.', work: [
       ['Better algs for the same case', 'Each case has more than one. Keep the one that fits your hands.', 'Open the library', 'mega', 'library'],
-      ['Turning well', 'Two fifths in one push, and no force.', 'Open the lesson', 'mega', 'lesson:hands']], later: 'Edges and corners up in one alg, and both home in one, are not in the app yet.' }] },
+      ['Turning well', 'How to hold it, and which version of an alg to keep.', 'Open the lesson', 'mega', 'lesson:hands']], later: 'Edges and corners up in one alg, and both home in one, are not in the app yet.' }] },
   fto: { name: 'FTO', unit: 'seconds', ask: 'Your usual average', limits: [120, 60, 30], timer: 'fto', levels: [
     { goal: 'You solve the FTO without looking anything up.', work: [['Your first solve', 'Centres, triples and a few short moves for the top.', 'Open the lessons', 'fto', 'lesson:parts']] },
     { goal: 'You build blocks without breaking the ones you have.', work: [
@@ -192,7 +192,7 @@ export const LADDER = {
       ['The other parity algs', 'They finish the solve when only the top is left, and give you a choice when it is not.', 'Open the library', 'sq', 'library:par']] },
     { goal: 'You see the whole shape, and the corners after it, before you start the clock.', work: [
       ['Better algs for the same case', 'Most cases have more than one. Keep the one that fits your hands.', 'Open the library', 'sq', 'library'],
-      ['Turning well', 'Slices up and down in turn, and both layers at once.', 'Open the lesson', 'sq', 'lesson:hands']], later: 'Seeing parity before the first slice is not in the app yet.' }] },
+      ['Turning well', 'Where the slice sticks, and turning both layers at once.', 'Open the lesson', 'sq', 'lesson:hands']], later: 'Seeing parity before the first slice is not in the app yet.' }] },
   skewb: { name: 'Skewb', unit: 'seconds', ask: 'Your usual average', limits: [13, 9, 4.5], timer: 'skewb', levels: [
     { goal: 'You solve the Skewb without looking anything up.', work: [['Your first solve', 'One layer without algs, and one trigger of four moves for the rest.', 'Open the lessons', 'skewb', 'lesson:pieces']] },
     { goal: 'You finish the corners and then the centres without hesitating.', work: [

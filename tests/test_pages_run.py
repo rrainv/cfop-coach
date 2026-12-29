@@ -445,7 +445,7 @@ def test_the_setup_line_does_not_take_the_click_of_a_card(ran):
 
 def test_a_long_library_opens_folded_and_a_search_is_not_hidden_by_it(ran):
     headings, many, opened, known, main, quiet = ran["practice"]["library"]
-    assert headings == 1 and many and opened == 1 and known and main == "Practise what is next (10)" and quiet
+    assert headings == 1 and many and opened == 1 and known and main == "Practise next (10)" and quiet
     assert ran["practice"]["searched"] == [True, True]
 
 

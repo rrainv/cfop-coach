@@ -329,7 +329,7 @@ await (await import('./start_tour_run.mjs')).run(app, out);
   // a long library opens folded, on one set; a search opens what it finds
   store.removeItem('sqSet'); await app.switchTab('sq', 'library'); await until(() => $('#tlist').innerHTML.includes('case-card') || $('#tlist').innerHTML.includes('tset'));
   const folds = () => [...$('#tlist').innerHTML.matchAll(/<details class="fold"[^>]*?( open)?>/g)].map(m => !!m[1]), headings = () => ($('#tlist').innerHTML.match(/class="tset"/g) || []).length;
-  P.library = [headings(), folds().length > 1, folds().filter(Boolean).length, /\d+ of \d+ known/.test($('#tlist').innerHTML), $('#tdrill').textContent, /^Drill all shown \(\d+\)$/.test($('#tdrillall').textContent)];
+  P.library = [headings(), folds().length > 1, folds().filter(Boolean).length, /\d+ of \d+ known/.test($('#tlist').innerHTML), $('#tdrill').textContent, /^Drill all \(\d+\)$/.test($('#tdrillall').textContent)];
   $('#q').oninput({ target: { value: 'a' } }); await wait(300);
   P.searched = [headings() > 1, folds().length > 0 && folds().every(Boolean)];
   $('#q').oninput({ target: { value: '' } }); await wait(300);
