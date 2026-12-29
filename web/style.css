@@ -577,3 +577,13 @@ dialog.ask.search .answer{margin:0}
 .openings #eomoves input{flex:1;min-width:140px}.openings #eon{width:70px}.opclock{font-size:40px;font-variant-numeric:tabular-nums}.opcover{height:240px;display:grid;place-items:center;background:var(--surface);border-radius:12px;color:var(--muted)}
 #plform label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}#plform[hidden]{display:none}
 @media(max-width:1000px){.opgrid{grid-template-columns:minmax(0,1fr)}}
+/* learning tools: type the alg, partial views, angles, two times, glossary marks */
+.term.gl{border-bottom-color:color-mix(in srgb,var(--muted) 60%,transparent);cursor:help}
+.typed,.angles{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:8px 0}
+.typed figure,.angles figure{margin:0;text-align:center}
+.typed figcaption{max-width:220px;overflow-wrap:anywhere}
+.angles figure{padding:6px;border:1px solid transparent;border-radius:8px}
+.angles figure.slowest{border-color:var(--muted)}
+.angles figcaption{display:grid}
+.lines div{display:grid;font-size:12px}
+#tin{min-width:0;max-width:100%}

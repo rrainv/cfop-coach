@@ -26,6 +26,18 @@ export function histogram(times, w = 380, h = 150) {
     <text x="10" y="${h - 4}" font-size="10" fill="var(--muted)">${sec(lo)}</text><text x="${w - 10}" y="${h - 4}" font-size="10" text-anchor="end" fill="var(--muted)">${sec(hi)}</text></svg>`;
 }
 
+/** Recognising time and doing time as two lines on one scale that starts at 0. Each is its own last answers, newest at
+ *  the right. A line needs two values. */
+export function twoLines(recog, exec, w = 220, h = 44) {
+  const lines = [['recog', 'Recognising', recog, 'var(--muted)', '4 3'], ['exec', 'Doing the alg', exec, 'var(--accent)', '']].filter(l => l[2]?.length > 1);
+  if (!lines.length) return '';
+  const hi = Math.max(...lines.flatMap(l => l[2])) || 1, n = Math.max(...lines.map(l => l[2].length));
+  const x = i => 2 + i * (w - 4) / (n - 1), y = v => h - 2 - v / hi * (h - 4);
+  const path = v => v.map((t, i) => `${i ? 'L' : 'M'}${x(n - v.length + i).toFixed(1)},${y(t).toFixed(1)}`).join('');
+  return `<div class="lines"><svg width="${w}" height="${h}" role="img" aria-label="Recognising and doing times">${lines.map(l => `<path d="${path(l[2])}" fill="none" stroke="${l[3]}" stroke-width="1.6" stroke-dasharray="${l[4]}"/>`).join('')}</svg>
+    <div class="muted">${lines.map(l => `<span><svg width="18" height="8" aria-hidden="true"><path d="M0,4H18" stroke="${l[3]}" stroke-width="1.6" stroke-dasharray="${l[4]}"/></svg> ${l[1]}, last ${l[2].length}, average ${sec(l[2].reduce((a, b) => a + b, 0) / l[2].length)} s</span>`).join('')}</div></div>`;
+}
+
 /** Sparkline of a list of ms values (per-case telemetry). */
 export function spark(vals, w = 160, h = 34) {
   if (!vals || vals.length < 2) return '<span class="muted">not enough data</span>';

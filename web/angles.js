@@ -1,0 +1,31 @@
+// The angle a case takes you longest to recognise, on the case panel.
+import { api } from './core.js';
+import { diagram } from './cases.js';
+import { rotateMask, topSvg } from './svg.js';
+import { turnFace } from './practice.js';
+
+/** The angle a picture of this case was shown at: quarter turns of the top from the case as the data has it, so it
+ *  means the same after you change your alg. Null for F2L, which is not turned. */
+export function angleOf(stage, c, alg, rot) {
+  if (stage === 'pll') return rot;
+  if (stage !== 'oll') return null;
+  const mine = alg.exec_mask || c.canonical_mask, base = [0, 1, 2, 3].find(k => rotateMask(c.canonical_mask, k) === mine);
+  return base === undefined ? null : (base + rot) % 4;
+}
+const secs = ms => `${(ms / 1000).toFixed(2)} s`;
+export function anglesHtml(data, picture) {
+  if (!data.counts.some(n => n)) return '';
+  const head = '<h3>From each angle</h3>';
+  if (data.slowest === null) return `${head}<p class="muted">Not enough answers yet. It needs ${data.need} right answers from each of the four angles; you have ${data.counts.join(', ')}.</p>`;
+  return `${head}<p class="muted">Recognising takes longest from the angle marked. Each time is the middle one of your right answers from that angle.</p>
+    <div class="angles">${data.times.map((ms, k) => `<figure class="${k === data.slowest ? 'slowest' : ''}">${picture(k)}<figcaption><b>${secs(ms)}</b><span class="muted">${data.counts[k]} answers${k === data.slowest ? ', slowest' : ''}</span></figcaption></figure>`).join('')}</div>`;
+}
+const picture = (stage, c, k) => {
+  if (stage === 'oll') return diagram('oll', c, { exec_mask: rotateMask(c.canonical_mask, k) }, 70, '2d');
+  const f = turnFace(c.view, c.bl, k, 0); return topSvg(f.view, f.bl, 70, 1);
+};
+export async function mountAngles(host, stage, c) {
+  const data = await api(`/api/angles/${stage}/${encodeURIComponent(c.id)}`).catch(() => null);
+  if (!data || !host?.isConnected) return;
+  host.innerHTML = anglesHtml(data, k => picture(stage, c, k));
+}

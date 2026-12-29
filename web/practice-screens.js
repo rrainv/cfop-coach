@@ -6,6 +6,7 @@ import { turnsTo } from './reading.js';
 import { activeAlg, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, diagram, practiceDiagram, recognition } from './cases.js';
 import { label } from './browse.js';
 import { switchTab } from './app.js';
+import { angleOf } from './angles.js';
 import { mountPlayer, playback } from './cube3d.js';
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
@@ -44,7 +45,7 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
     let off, stage2 = false, caseOk = false, recogMs = 0, caseChoice = null;
     const finalize = async (aufOk) => {
       const ok = caseOk && aufOk; done++; if (ok) right++; $('#qscore').textContent = score();
-      S.user[`${stage}:${c.id}`] = await post('/api/review', { quiz: true, stage, case_id: c.id, rating: !caseOk ? 1 : !aufOk ? 2 : (recogMs < 1500 ? 4 : 3), recog_ms: recogMs, auf_ok: aufOk ? 1 : 0, confused_with: caseOk ? null : caseChoice });
+      S.user[`${stage}:${c.id}`] = await post('/api/review', { quiz: true, stage, case_id: c.id, rating: !caseOk ? 1 : !aufOk ? 2 : (recogMs < 1500 ? 4 : 3), recog_ms: recogMs, angle: angleOf(stage, c, a, rot), auf_ok: aufOk ? 1 : 0, confused_with: caseOk ? null : caseChoice });
       $('#qres').hidden = false;
       const r = recognition(stage, c, a), secs = (recogMs / 1000).toFixed(2);
       $('#qres').innerHTML = `<b class="${ok ? 'good' : 'bad'}">${!caseOk ? `✗ It was ${esc(caseLabel(stage, c))}` : aufOk ? `✓ Right, in ${secs} s` : `✗ Right case, but the top turn was ${needed.map(t => t || 'none').join(' or ')}`}</b><div>${chunksHtml(a)}</div>
@@ -126,7 +127,7 @@ export function startDrill(items, back = null) {      // back = [label, function
     const finish = async rating => {
       if (rated) return;                 // a second key or click while saving
       rated = true; off();
-      S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: recog, exec_ms: exec, total_ms: recog + exec });
+      S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: recog, exec_ms: exec, total_ms: recog + exec, angle: physical || study ? null : angleOf(stage, c, a, rot) });
       if (gen !== S.gen) return;
       idx++; done++; step();
     };

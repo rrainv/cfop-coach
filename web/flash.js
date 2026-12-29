@@ -29,9 +29,10 @@ import { FT, SETS as FTO_SETS, picOf as ftoPicOf } from './fto-data.js';
 import { openFto } from './fto-lib.js';
 import { apply as ftoApply } from './fto3d.js';
 import * as R from './flash-rules.js';
+import * as V from './views-rules.js';
 
 const shared = (name, D, sets, open) => ({ name, sets: () => sets, load: () => D.load(), cases: s => D.cases.filter(c => c.set === s), status: (s, c) => D.state(c.id).status, open: (s, id) => open(id) });
-const EVENTS = {
+export const EVENTS = {
   '333': { name: '3x3', sets: () => [['oll', 'OLL'], ['pll', 'PLL'], ['f2l', 'F2L']], load: async () => {}, cases: s => S.data.stages[s], status: (s, c) => stateOf(s, c.id).status, open: (s, id) => openCase(s, id) },
   oh: shared('One-handed', OH, OH_SETS, openOh),
   two: shared('2x2', S2, TWO_SETS, openTwo),
@@ -59,12 +60,14 @@ function write(ev, set, data) {
     else if (store.getItem(k) !== parts[i]) store.setItem(k, parts[i]);
   }
 }
+/** A partial view has times of its own. */
+const storeAs = (ev, view) => V.VIEWS[view] ? `${ev}@${view}` : ev;
 const chosen = () => { try { return JSON.parse(store.getItem('flashPick')) || {}; } catch { return {}; } };
 const choose = patch => store.setItem('flashPick', JSON.stringify({ ...chosen(), ...patch }));
 
 // ---------- the cases ----------
 /** Every case of the chosen sets, with what it is called. */
-function itemsOf(ev, set) {
+export function itemsOf(ev, set) {
   const E = EVENTS[ev], sets = E.sets().filter(s => set === ALL || s[0] === set);
   const all = sets.flatMap(([s, setName]) => E.cases(s).map(c => {
     const id = String(c.id), ref = String(c.ref ?? c.id);
@@ -87,10 +90,17 @@ const pllOf = (ev, c) => ev === 'oh' ? c.pic : c;
 /** Grey for the last layer: a pair case says nothing about it. */
 const pairPaint = all => { const last = new Set(all.filter(s => s[2] === 'Y' && s[0].filter(Boolean).length > 1).map(s => String(s[0]))); return all.map(s => last.has(String(s[0])) ? [s[0], s[1], 'X'] : s); };
 
-/** Draws case `x` as `pose` turns it. `all` shows the whole last layer from above; `small` is for two side by side. */
-function draw(host, ev, x, pose, all, small = false) {
+const dataOf = (ev, x) => x.set === 'oll' ? { mask: maskOf(ev, x.c) } : { view: pllOf(ev, x.c).view, bl: pllOf(ev, x.c).bl };
+const isPart = (ev, x, view) => lastLayer(ev, x.set) && !!V.VIEWS[view];
+const lookAlikesOf = (ev, items, view) => V.lookAlikes(items.filter(x => isPart(ev, x, view)).map(x => ({ key: x.key, set: x.set, data: dataOf(ev, x) })), view);
+const viewsOf = set => set === ALL ? ['corners', 'edges'] : V.viewsFor(set);
+
+/** Draws case `x` as `pose` turns it. `all` shows the whole last layer from above; `small` is for two side by side.
+ *  `view` shows only a part of the last layer (views-rules.js). */
+export function draw(host, ev, x, pose, all, small = false, view = '') {
   const { c, set } = x, size = small ? 150 : 230, moves = `${pose.before} ${c.setup ?? ''} ${pose.after}`.trim(), bare = { alg: '', bare: true, size };
-  if (lastLayer(ev, set) && set === 'oll') { const m = rotateMask(maskOf(ev, c), pose.k); host.innerHTML = all ? ollSvg(m, size) : ollSvg(m, size, '2sided'); }
+  if (isPart(ev, x, view)) host.innerHTML = V.netSvg(set, V.facesOf(set, dataOf(ev, x), pose), view, small ? 150 : 230);
+  else if (lastLayer(ev, set) && set === 'oll') { const m = rotateMask(maskOf(ev, c), pose.k); host.innerHTML = all ? ollSvg(m, size) : ollSvg(m, size, '2sided'); }
   else if (lastLayer(ev, set)) { const p = pllOf(ev, c), f = turnFace(p.view, p.bl, pose.k, pose.y); host.innerHTML = all ? topSvg(f.view, f.bl, size, 1) : viewSvg(f.view, size); }
   else if (ev === '333') mountPlayer(host, { ...bare, setup: `${c.slots.FR.setup} ${pose.after}`, paint: pairPaint });
   else if (ev === 'oh') ohPlayer(host, { ...bare, case: c, setup: moves });
@@ -132,29 +142,36 @@ export async function renderFlash(arg = '') {
   await E.load(); if (gen !== S.gen) return;
   const sets = E.sets(), has = s => s === ALL || sets.some(x => x[0] === s);
   const set = has(wantSet) ? wantSet : has(kept.set) ? kept.set : sets[0][0], which = kept.which === 'learnt' ? 'learnt' : 'all';
-  const all = kept.view === 'all', length = [20, 40, 80].includes(kept.length) ? kept.length : 40;
-  const items = itemsOf(ev, set), pool = which === 'learnt' ? items.filter(x => LEARNT.includes(E.status(x.set, x.c))) : items;
   const views = (ev === '333' || ev === 'oh') && set !== 'f2l';
+  const view = views && (kept.view === 'all' || viewsOf(set).includes(kept.view)) ? kept.view : 'part';
+  const length = [20, 40, 80].includes(kept.length) ? kept.length : 40;
+  const items = itemsOf(ev, set), pool = which === 'learnt' ? items.filter(x => LEARNT.includes(E.status(x.set, x.c))) : items;
+  const alike = V.VIEWS[view] ? lookAlikesOf(ev, items, view) : null, groups = alike ? alike.groups() : [];
+  const askable = !alike || new Set(pool.map(x => alike.looks(x.key) ? [...alike.looks(x.key)].sort().join() : x.key)).size > 1;
+  const named = Object.fromEntries(items.map(x => [x.key, x.label]));
   const field = (label, id, options, now) => `<label class="row"><span class="muted">${label}</span><select id="${id}">${options.map(([v, l]) => `<option value="${v}" ${String(v) === String(now) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   $('#view').innerHTML = `<div class="page">${head('Flash recognition')}
     <p>A case shows for a short time and is hidden. Then you name it. A right answer makes the time for that case shorter, a wrong one makes it longer, so each case settles where you are right four times out of five.</p>
     <div class="row">${field('Event', 'fevent', Object.entries(EVENTS).map(([k, e]) => [k, e.name]), ev)}${field('Set', 'fset', [...sets.map(s => [s[0], s[1]]), [ALL, 'All sets']], set)}
       ${field('Cases', 'fwhich', [['all', 'All of them'], ['learnt', 'Known or being learned']], which)}
-      ${views ? field('Picture', 'fview', [['part', set === 'pll' ? 'Two sides only' : set === 'oll' ? 'Without the back' : 'Two sides of the last layer'], ['all', 'All round, from above']], all ? 'all' : 'part') : ''}
+      ${views ? field('Picture', 'fview', [['part', set === 'pll' ? 'Two sides only' : set === 'oll' ? 'Without the back' : 'Two sides of the last layer'], ['all', 'All round, from above'], ...viewsOf(set).map(v => [v, V.NAMES[v]])], view) : ''}
       ${field('Questions', 'flength', [20, 40, 80].map(n => [n, String(n)]), length)}</div>
     <p class="muted">${pool.length < 2 ? 'Fewer than two cases here are known or being learned. Choose all of them, or set the status of some in the library.' : `${pool.length} cases. Choose with the number keys or a click, or type the name and press Enter. 0 means you do not know, Esc ends the round.`}</p>
-    <p class="row"><button class="primary" id="fgo" ${pool.length < 2 ? 'disabled' : ''}>Start</button></p></div>`;
+    ${askable ? '' : '<p class="muted">With this picture these cases all look the same, so there is nothing to ask. Choose another picture or more cases.</p>'}
+    <p class="row"><button class="primary" id="fgo" ${pool.length < 2 || !askable ? 'disabled' : ''}>Start</button></p>
+    ${groups.length ? `<h3>Look the same from here</h3><p class="muted">With this picture some angles of these cases cannot be told apart. You are never asked to: when a picture fits several, any of them is right.</p><ul class="muted" id="falike">${groups.map(g => `<li>${esc(g.map(k => named[k]).join(', '))}</li>`).join('')}</ul>` : ''}</div>`;
   const again = () => renderFlash('');
   const fields = { fevent: v => choose({ event: v, set: '' }), fset: v => choose({ event: ev, set: v }), fwhich: v => choose({ which: v }), fview: v => choose({ view: v }), flength: v => choose({ length: +v }) };
   $('#view').onchange = e => { const f = fields[e.target.id]; if (!f) return; f(e.target.value); const id = e.target.id; again().then(() => $(`#${id}`)?.focus()); };
-  const start = () => { choose({ event: ev, set }); play({ ev, set, items, pool, all: views && all, length }); };
+  const start = () => { choose({ event: ev, set }); play({ ev, set, items, pool, all: view === 'all', view, length }); };
   $('#fgo').onclick = start;
 }
 
 // ---------- a round ----------
 function play(round) {
-  const { ev, items, pool, all, length } = round, by = Object.fromEntries(items.map(x => [x.key, x]));
-  const kept = {}; pool.forEach(x => { kept[x.set] ||= read(ev, x.set); });
+  const { ev, items, pool, all, view, length } = round, by = Object.fromEntries(items.map(x => [x.key, x]));
+  const alike = V.VIEWS[view] ? lookAlikesOf(ev, items, view) : null;
+  const kept = {}; pool.forEach(x => { kept[x.set] ||= read(storeAs(ev, view), x.set); });
   const recOf = x => kept[x.set].c[x.id];
   // a case not tried yet starts at the usual time of the others
   const fresh = () => R.typical(Object.values(kept).flatMap(d => Object.values(d.c).map(R.need)));
@@ -171,7 +188,10 @@ function play(round) {
     const key = R.nextCase(pool.map(x => x.key), mixed, asked, last), x = by[key]; last = key; asked[key] = (asked[key] || 0) + 1;
     const rec = recOf(x) || R.newCase(fresh()), shownFor = rec[0], pose = poseOf(ev, x);
     // the buttons come from the set of the case: from what you practise, and from the whole set where that is too few
+    // what shows exactly this picture counts as right, and none of it is offered beside the case
+    const fits = alike && isPart(ev, x, view) ? alike.same(key, pose) : [key];
     let from = pool.filter(y => y.set === x.set); if (from.length < 4) from = items.filter(y => y.set === x.set);
+    from = from.filter(y => y.key === key || !fits.includes(y.key));
     const offered = R.choices(key, from.map(y => y.key), mixed, k => by[k].group, 6)
       .filter(k => k === key || !(ev === 'six' && /wings/.test(x.id) && /wings/.test(by[k].id))).map(k => by[k]);   // on the 6x6 both algs join the edge
     $('#view').innerHTML = `<div class="drill"><div class="muted">${log.length + 1} of ${length}</div>
@@ -180,30 +200,32 @@ function play(round) {
       <div class="rate quiz still" id="fch">${offered.map((y, i) => `<button data-key="${esc(y.key)}"><kbd>${i + 1}</kbd> ${buttonText(ev, y)}</button>`).join('')}</div>
       <form class="row center" id="fform" style="margin-top:12px"><input id="fname" aria-label="Name of the case" placeholder="Or type the name" autocomplete="off" spellcheck="false"><button class="sm">Answer</button><button type="button" class="sm ghost" id="fnone"><kbd>0</kbd> I do not know</button></form>
       <div id="qres" class="panel" hidden></div><p class="row center"><button class="ghost" id="fend">End the round</button></p></div>`;
-    draw($('#fpic'), ev, x, pose, all);
+    draw($('#fpic'), ev, x, pose, all, false, view);
     // the time counts from the moment the picture is on screen
     frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { hide = setTimeout(() => { if (gen !== S.gen) return; $('#fpic').style.visibility = 'hidden'; $('#fsay').textContent = 'Which case was it?'; }, shownFor); }); });
     let done = false, waiting = false;
     const answer = said => {
       if (done) return; done = true; stopClock(); $('#fname').blur();
-      const ok = said === key, data = kept[x.set], other = said ? by[said] : null;
+      const ok = fits.includes(said), data = kept[x.set], other = said ? by[said] : null;
       delete data.c[x.id]; data.c[x.id] = R.step(rec, ok);                       // the case asked now goes last
       if (ok) data.m = R.settle(data.m, x.id);
       else if (other && other.set === x.set) data.m = R.confuse(data.m, x.id, other.id);
-      write(ev, x.set, data); log.push({ key, said, ok, shownFor });
+      write(storeAs(ev, view), x.set, data); log.push({ key, said, ok, shownFor });
       $('#fpic').style.visibility = '';
       $('#fch').querySelectorAll('button').forEach(b => { b.disabled = true; b.classList.toggle('yes', b.dataset.key === key); b.classList.toggle('no', !ok && b.dataset.key === said); });
+      const also = fits.filter(k => k !== said).map(k => by[k].label);
       $('#fform').hidden = true;
-      if (ok) { $('#fsay').textContent = `Yes, ${x.label}. It was shown for ${secs(shownFor)}.`; hide = setTimeout(() => { if (gen === S.gen) ask(); }, 700); return; }
+      if (ok) { $('#fsay').textContent = `Yes, ${by[said].label}. It was shown for ${secs(shownFor)}.${also.length ? ` From here it looks the same as ${also.join(', ')}.` : ''}`; hide = setTimeout(() => { if (gen === S.gen) ask(); }, also.length ? 2200 : 700); return; }
       waiting = true;
-      const diff = other ? compare(ev, x, other, pose, all) : null;
+      const whole = all || isPart(ev, x, view);                           // afterwards the whole last layer is shown
+      const diff = other ? compare(ev, x, other, pose, whole) : null;
       $('#fsay').textContent = `It was ${x.label}, shown for ${secs(shownFor)}.`;
       $('#fpic').parentElement.hidden = true;
       const figure = (y, id, words) => `<figure><div id="${id}"></div><b>${esc(y.label)}</b><figcaption><span class="muted">${words}</span><span>${esc(cue(ev, y))}</span></figcaption></figure>`;
       $('#qres').hidden = false;
       $('#qres').innerHTML = `<div class="landrow two">${figure(x, 'fa', 'Shown')}${other ? figure(other, 'fb', 'Your answer') : ''}</div>
         ${diff?.line ? `<p class="cmprule">${esc(diff.line)}</p>` : ''}<div class="row"><button class="primary" id="fnext">Next <kbd>Space</kbd></button><button data-open="${esc(key)}">Open ${esc(x.label)}</button></div>`;
-      draw($('#fa'), ev, x, pose, all, true); if (other) draw($('#fb'), ev, other, diff.pose, all, true);
+      draw($('#fa'), ev, x, pose, whole, true); if (other) draw($('#fb'), ev, other, diff.pose, whole, true);
       $('#fnext').onclick = ask;
       $('#qres').querySelector('[data-open]').onclick = () => EVENTS[ev].open(x.set, x.id);
     };

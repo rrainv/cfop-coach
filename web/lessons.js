@@ -7,25 +7,27 @@ import { run } from './coach.js';
 import { guideRows, f2lGuideRows, renderGuide } from './guides.js';
 import { switchTab } from './app.js';
 import { routeRow, renderRoute } from './route.js';
+import { renderTimeGuide } from './time-guide.js';
 
 const STATE = { new: 'not tried', missed: 'missed', done: 'solved', fast: 'on target' };
 
 export async function renderLessons(open) {
   const gen = S.gen;
   if (open?.startsWith('guide:')) return renderGuide(open.slice(6));
+  if (open === 'time') return renderTimeGuide();
   if (open?.startsWith('route')) return renderRoute(open.slice(6));
   if (open) return renderLesson(open);
   $('#view').innerHTML = `<div class="page">${head('Lessons')}</div>`;
   const { lessons, next } = await api('/api/lessons');
   if (gen !== S.gen) return;
   $('#view').innerHTML = `<div class="page">${head('Lessons')}
-    ${routeRow()}<h2>Guides</h2>${guideRows()}
+    ${routeRow()}<p><button data-time>What usually costs time</button></p><h2>Guides</h2>${guideRows()}
     <h2>First two layers</h2>${f2lGuideRows()}
     <h2>The cases, one situation at a time</h2><p class="muted">One situation at a time. A case counts once you have solved it on your cube; it is on target at ${lessons[0].target} s or less.</p>
     ${lessons.map((l, i) => `<button class="lesson-row${l.id === next ? ' next' : ''}" data-lesson="${l.id}">
       <span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.look)}</span></span>
       <span class="p"><span class="progress"><i style="width:${Math.round(100 * l.done / l.total)}%"></i></span><span class="muted">${l.done} of ${l.total}${l.id === next ? ', up next' : ''}</span></span></button>`).join('')}</div>`;
-  $('#view').onclick = e => { const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
+  $('#view').onclick = e => { if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
 }
 
 async function renderLesson(id) {

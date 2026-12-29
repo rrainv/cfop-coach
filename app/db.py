@@ -125,6 +125,8 @@ def connect(path: str | Path) -> LockedConnection:
         raw.row_factory = sqlite3.Row
         raw.execute("PRAGMA journal_mode=WAL")
         raw.executescript(SCHEMA)
+        if "angle" not in {r[1] for r in raw.execute("PRAGMA table_info(review_log)")}:
+            raw.execute("ALTER TABLE review_log ADD COLUMN angle INTEGER")     # the angle a recognition answer was shown at
     except sqlite3.Error:
         raw.close()                                      # or Windows keeps the file locked
         raise

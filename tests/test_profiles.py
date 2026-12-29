@@ -251,7 +251,8 @@ def test_odd_names(fresh):
 
 
 def test_the_main_file_is_still_what_an_older_version_expects(fresh):
-    """Same tables and columns as before, no new keys of ours, and the file never moves."""
+    """Same tables and columns as before but for one column that may be empty (0.9.0 was tried on such a file and reads,
+    writes and exports it), no new keys of ours, and the file never moves."""
     solve(1000)
     other = make("Kid")
     c.put("/api/profiles/main", json={"name": "Me"})
@@ -261,11 +262,21 @@ def test_the_main_file_is_still_what_an_older_version_expects(fresh):
     old.executescript(db.SCHEMA)
     now = sqlite3.connect(str(fresh))
     shape = lambda k: {n: sql for n, sql in k.execute("SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL")}
-    assert shape(now) == shape(old)
+    then, here = shape(old), shape(now)
+    assert here.pop("review_log") == then.pop("review_log")[:-1] + ", angle INTEGER)" and here == then
     keys = {r[0] for r in now.execute("SELECT key FROM settings")}
     assert not any("profile" in k for k in keys) and now.execute("SELECT COUNT(*) FROM solves").fetchone()[0] == 1
     now.close()
     assert p.path("main") == fresh
+
+
+def test_a_backup_from_before_the_angle_column_restores(fresh):
+    c.post("/api/review", json={"quiz": True, "stage": "pll", "case_id": "T", "rating": 3, "recog_ms": 900, "auf_ok": 1, "angle": 2})
+    saved = c.get("/api/export").json()
+    rows = saved["review_log"]
+    assert rows and all(r.pop("angle", 0) == 2 for r in rows)
+    assert c.post("/api/import/backup", json=saved).status_code == 200
+    assert [r["angle"] for r in main.con.execute("SELECT angle FROM review_log")] == [None]
 
 
 def test_backup_and_restore_stay_in_the_open_profile(fresh):

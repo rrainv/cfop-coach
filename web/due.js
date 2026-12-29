@@ -140,7 +140,7 @@ function trim(events) {
 
 export async function renderDue() {
   const gen = S.gen; watcher?.disconnect();
-  const recognition = '<button data-flash>Recognition</button>';
+  const recognition = '<button data-type>Type the alg</button><button data-flash>Recognition</button>';
   $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}</div>`;
   const { events } = await api('/api/due');
   if (gen !== S.gen) return;
@@ -151,6 +151,7 @@ export async function renderDue() {
   $('#view').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if ('flash' in b.dataset) switchTab('flash');
+    else if ('type' in b.dataset) switchTab('type');
     else if (b.dataset.puzzle) { const off = away(), id = b.dataset.puzzle; store.setItem('dueAway', (off.includes(id) ? off.filter(x => x !== id) : [...off, id]).join(',')); draw(); $(`[data-puzzle="${id}"]`)?.focus(); }
     else if (b.dataset.min) { store.setItem('dueMinutes', b.dataset.min); draw(); $(`[data-min="${b.dataset.min}"]`)?.focus(); }
     else if (b.dataset.plan) openPlan(b.dataset.plan);

@@ -30,6 +30,8 @@ import { renderSolves } from './solves.js';
 import { renderRoux } from './roux.js';
 import { openSearch } from './search.js';
 import { renderFlash } from './flash.js';
+import { renderType } from './type-alg.js';
+import { startGloss } from './gloss.js';
 import { renderRound } from './round.js';
 import { renderMbld, mbldSub } from './mbld.js';
 import { renderBigbld, bigbldSub } from './bigbld.js';
@@ -78,7 +80,7 @@ export function markTab(name, sub = S.sub) {
 // 4x4 and 5x5 blindfolded have their levels beside their own pages.
 const bigBlind = (event, arg) => arg === 'levels' ? renderLevels(event) : renderBigbld(event, arg);
 const bigBlindSub = arg => arg === 'levels' ? 'levels' : bigbldSub(arg);
-const PAGES = { roux: arg => renderRoux(arg), solves: arg => renderSolves(arg), fourbld: arg => bigBlind('fourbld', arg), fivebld: arg => bigBlind('fivebld', arg), session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), fto: arg => renderFto(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const PAGES = { roux: arg => renderRoux(arg), solves: arg => renderSolves(arg), fourbld: arg => bigBlind('fourbld', arg), fivebld: arg => bigBlind('fivebld', arg), session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), fto: arg => renderFto(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), type: arg => renderType(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const SUBS = { oh: ohSub, two: twoSub, four: bigSub, five: bigSub, six: bigSub, seven: bigSub, pyra: pyraSub, skewb: skewbSub, mega: megaSub, sq: sqSub, fto: ftoSub, bld: bldSub, mbld: mbldSub, fourbld: bigBlindSub, fivebld: bigBlindSub, fmc: fmcSub };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
@@ -145,7 +147,7 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);
-  window.__S = S; foldEvents(); applySimple();
+  window.__S = S; foldEvents(); applySimple(); startGloss(S);
   if ((await api('/api/welcome')).needed) { startDots(); renderWelcome(); } else switchTab('oll');
   initWindowChrome(); autoUpdate();
   const said = sessionStorage.getItem('said'); if (said) { sessionStorage.removeItem('said'); toast(said); }      // left there by a restore

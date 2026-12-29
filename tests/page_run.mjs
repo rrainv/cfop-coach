@@ -74,4 +74,25 @@ await own(kid); out.stale = [await api('/api/prefs').then(() => 'answered', e =>
 await own('main'); await fetch(`/api/profiles/${kid}`, { method: 'DELETE' });
 // the trainers beside the Cross page
 out.openings = await (await import('./openings_run.mjs')).run(app, (await import(web + 'store.js')).store);
+// Type the alg: the page, a wrong alg, the right one
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
+El.prototype.getContext = () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });      // the 3D player draws on a canvas
+const tq = s => document.querySelector(s);
+await app.switchTab('type', '333:pll:T'); await wait(300);
+const form = () => tq('#tform'), res = () => tq('#tres').innerHTML;
+tq('#tin').value = "R U R' U'"; await form().onsubmit({ preventDefault() {} }); await wait(200);
+out.typed = [/<h2>PLL T/.test(tq('#tcase').innerHTML), res().includes('Not solved')];
+tq('#tin').value = S.data.stages.pll.find(c => c.id === 'T').algs[0].alg; await form().onsubmit({ preventDefault() {} }); await wait(200);
+out.typed.push(res().includes('Solved.'));
+
+// recognition with only the corners in view lists what cannot be told apart
+const { store } = await import(web + 'store.js'); store.setItem('flashPick', JSON.stringify({ event: '333', set: 'pll', view: 'corners' }));
+await app.switchTab('flash'); await wait(300);
+out.alike = [view.innerHTML.includes('Look the same from here'), view.innerHTML.includes('Corners only')];
+
+// what usually costs time: a step's button opens its drill
+await app.switchTab('lessons', 'time'); await wait(500);
+out.time = view.innerHTML.includes('1. ');
+view.onclick({ target: btn({ range: '15' }) }); await wait(500);
+view.onclick({ target: btn({ step: '1' }) }); await wait(300); out.timeGo = S.tab;
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);

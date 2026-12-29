@@ -21,6 +21,12 @@ export const WORDS = {
   rotation: ['Rotation', 'Turning the whole cube in your hands: x as R turns, y as U turns, z as F turns.', 'Nothing is solved by it, so good algs avoid it in the middle.', ''],
   recognition: ['Recognition', 'The moment between seeing a case and knowing which one it is.', 'Often costs more time than the moves. Train it with the quiz, without a cube.', ''],
   stm: ['STM', 'Slice turn metric: a way to count moves in which M counts as one.', 'Use it to compare algs. The shortest is not always the fastest.', ''],
+  eo: ['EO', 'Edge orientation: whether each edge can be put in its place without turning a certain pair of faces. An edge that cannot is called flipped or bad.', 'Count the flipped edges before you begin.', ''],
+  buffer: ['Buffer', 'In blindfolded solving, the one place every alg starts from. The piece standing there is the one you send away next.', 'Learn where your buffer is before you learn the letters.', 'Treating the buffer as a target.'],
+  setupmoves: ['Setup moves', 'A few turns that bring pieces to where an alg can reach them. After the alg you undo them, in reverse order.', 'Keep them short, and say them back to yourself as you undo them.', 'Forgetting to undo one.'],
+  commutator: ['Commutator', 'Two short groups of moves done as A, B, then A undone, then B undone. It moves three pieces and leaves the rest.', 'Find the one move that swaps a piece in and out; that is B.', ''],
+  parity: ['Parity', 'An odd number of swaps left over, which needs one alg of its own.', 'Check for it at the same point in every solve.', ''],
+  inspection: ['Inspection', 'The time before a solve, 15 seconds in competition, to look at the scramble without turning it.', 'Plan the first step all the way, then start.', ''],
   review: ['Review', 'A case comes back just before you would forget it: after days at first, then weeks.', 'Rate honestly. Again means it comes back soon, and nothing is lost.', 'Marking a case as known because you did it once.'],
 };
 

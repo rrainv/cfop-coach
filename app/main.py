@@ -38,7 +38,7 @@ from pipeline import big_cases, big_tasks, nxn, oh_cases
 from pipeline import sq1_solver
 from pipeline import fto as fto_mod
 from pipeline import bigbld as bigbld_mod
-from app import bigbld_api, due_api, fto_api, roux_api, sets_api, solves_api
+from app import bigbld_api, due_api, fto_api, roux_api, sets_api, solves_api, type_api
 from app import openings_api
 from app.fto_api import states as fto_states
 from app.mbld_api import make_router as mbld_router
@@ -288,9 +288,9 @@ def _mixed_up(stage: str, a: str, b: str) -> None:
 
 
 def _log_review(body: dict, rating) -> None:
-    con.execute("INSERT INTO review_log(stage,case_id,rating,recog_ms,exec_ms,total_ms,auf_ok,ts) VALUES(?,?,?,?,?,?,?,?)",
+    con.execute("INSERT INTO review_log(stage,case_id,rating,recog_ms,exec_ms,total_ms,auf_ok,ts,angle) VALUES(?,?,?,?,?,?,?,?,?)",
                 (body["stage"], str(body["case_id"]), int(rating), body.get("recog_ms"), body.get("exec_ms"),
-                 body.get("total_ms"), body.get("auf_ok"), _now().isoformat()))
+                 body.get("total_ms"), body.get("auf_ok"), _now().isoformat(), body.get("angle")))
     if body.get("confused_with") is not None:
         _mixed_up(body["stage"], str(body["case_id"]), str(body["confused_with"]))
 
@@ -306,6 +306,8 @@ def review(body: dict = Body(...)):
     for k in ("recog_ms", "exec_ms", "total_ms", "auf_ok"):
         if body.get(k) is not None:
             _number(body[k], k)
+    if body.get("angle") not in (None, 0, 1, 2, 3):
+        raise HTTPException(422, "angle 0..3")
     key = _key(body["stage"], str(body["case_id"]))
     _ensure(key)
     row = row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?",
@@ -2849,6 +2851,7 @@ app.include_router(openings_api.router)
 bigbld_router = bigbld_api.make_router(con, _now)
 app.include_router(bigbld_router)
 app.include_router(fto_api.router)
+app.include_router(type_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had()))
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")

@@ -78,6 +78,18 @@ def test_pages_do_not_draw_over_each_other(ran):
     assert ran["redraw"] is None and ran["pack"] == "coll"
 
 
+def test_type_the_alg_says_wrong_then_solved(ran):
+    assert ran["typed"] == [True, True, True]
+
+
+def test_recognition_with_a_part_in_view_lists_the_cases_that_look_the_same(ran):
+    assert ran["alike"] == [True, True]
+
+
+def test_a_step_of_what_costs_time_opens_its_drill(ran):
+    assert ran["time"] is True and ran["timeGo"] == "type"
+
+
 def test_due_big_blind_cases_follow_the_buffer():
     before = c.get("/api/bigbld/setup").json()
     buffers = {k: v for k, v in before.get("buffers", {}).items()} if isinstance(before.get("buffers"), dict) else {}

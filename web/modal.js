@@ -2,7 +2,8 @@
 import { store } from './store.js';
 import { appear } from './motion.js';
 import { mountPainter } from './painter.js';
-import { spark } from './charts.js';
+import { spark, twoLines } from './charts.js';
+import { mountAngles } from './angles.js';
 import { $, esc, api, put, post, STATUSES, S, caseOf, stateOf, toast } from './core.js';
 import { algsOf, activeIndex, activeAlg, SLOTS, slotOf, slotNow, setupOf, turnOf, chunksHtml, applyFocus, tokenize, pop, diagram, recognition, landings } from './cases.js';
 import { label, renderGrid, copyText, refresh } from './browse.js';
@@ -52,8 +53,8 @@ function renderModal() {
       <div class="pfigs">${diagram(stage, c, act, 150, 'top')}${stage === 'f2l' && slotOf(c) !== 'FR' ? '' : diagram(stage, c, act, 150, 'held')}</div>
       <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${pre(act)}${chunksHtml(act)}</div>${same(act)}
         <div class="muted">${meta(act)}${times.length > 1 ? `. Your last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}` : ''}</div>
-        <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button><button class="ghost" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost" data-remove="${use}">Remove</button>` : ''}</div>
-        ${times.length > 1 ? spark(times) : ''}</div>
+        <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button><button id="mtype">Type the alg</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button><button class="ghost" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost" data-remove="${use}">Remove</button>` : ''}</div>
+        ${twoLines(recog, st.telemetry?.exec_ms) || (times.length > 1 ? spark(times) : '')}</div>
       <div class="psetup"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="ghost sm" id="msetup">Copy</button></div>
     </section>
     <div data-under="${use}"></div>
@@ -61,6 +62,7 @@ function renderModal() {
     <dl class="recog precog">${rec.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${tokenize(v)}</dd></div>`).join('')}
       ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}${cueOf(stage, id) ? `<div><dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd></div>` : ''}</dl>
     ${landings(stage, c, act, rec)}
+    ${stage === 'f2l' ? '' : '<div id="mangles"></div>'}
     ${stage === 'f2l' && st.status === 'unseen' && st.comfort > 2 ? '' : '<h3>When it goes wrong</h3>'}
     ${stage === 'f2l' ? '' : '<p class="muted" id="mline"></p>'}
     <div class="row pforget">${stage === 'f2l' ? '' : '<button class="sm" id="mwrong" aria-expanded="false">It came out wrong</button>'}${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>
@@ -77,6 +79,8 @@ function renderModal() {
   if (was) $('#' + was)?.focus({ preventScroll: true });
   if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; });
+  $('#mtype').onclick = () => { closeModal(); switchTab('type', `333:${stage}:${id}`); };
+  if (stage !== 'f2l') mountAngles($('#mangles'), stage, c);
   $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
   $('#mprev').onclick = () => stepCase(-1); $('#mnext').onclick = () => stepCase(1);
   $('#mst').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status: e.target.value }); renderModal(); refresh(); };
