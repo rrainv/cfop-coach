@@ -25,6 +25,9 @@ import { apply as megaApply, solved as megaSolved, megaPic } from './mega3d.js';
 import { SQ, SETS as SQ_SETS, paint as sqPaint } from './sq-data.js';
 import { openSq } from './sq-lib.js';
 import { apply as sqApply, solved as sqSolved, sqLayers } from './sq3d.js';
+import { FT, SETS as FTO_SETS, picOf as ftoPicOf } from './fto-data.js';
+import { openFto } from './fto-lib.js';
+import { apply as ftoApply } from './fto3d.js';
 import * as R from './flash-rules.js';
 
 const shared = (name, D, sets, open) => ({ name, sets: () => sets, load: () => D.load(), cases: s => D.cases.filter(c => c.set === s), status: (s, c) => D.state(c.id).status, open: (s, id) => open(id) });
@@ -37,6 +40,7 @@ const EVENTS = {
   skewb: shared('Skewb', SK, SKEWB_SETS, openSkewb),
   mega: shared('Megaminx', MG, MEGA_SETS, openMega),
   sq: shared('Square-1', SQ, SQ_SETS, openSq),
+  fto: shared('FTO', FT, FTO_SETS, openFto),
 };
 const ALL = '*';                                          // every set of the event; the Skewb has a set called all
 const LEARNT = ['learning', 'shaky', 'comfortable', 'mastered'];
@@ -95,6 +99,7 @@ function draw(host, ev, x, pose, all, small = false) {
   else if (ev === 'pyra') host.innerHTML = pyraPicOf({ ...c, net: pyraApply(pyraSolved(), moves) }, small ? 190 : 340);
   else if (ev === 'skewb') host.innerHTML = skewbPicOf({ ...c, net: skewbApply(skewbSolved(), moves) }, size);
   else if (ev === 'mega') host.innerHTML = megaPic(megaPaint(set)(megaApply(megaSolved(), moves)), size, set === 'pair' ? '3d' : 'flat');
+  else if (ev === 'fto') host.innerHTML = ftoPicOf({ ...c, pic: ftoApply(c.pic, pose.after) }, small ? 150 : 230);
   else host.innerHTML = `<span class="sqtwo">${sqLayers(sqApply(sqSolved(), moves), { size: small ? 90 : 160, paint: sqPaint(set) })}</span>`;
 }
 const poseOf = (ev, x) => lastLayer(ev, x.set) ? { k: Math.floor(Math.random() * 4), y: Math.floor(Math.random() * 4), before: '', after: '' }

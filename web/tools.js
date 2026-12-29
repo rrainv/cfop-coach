@@ -1,3 +1,4 @@
+import { apply as ftoAfter, ftoNet, solved as ftoStart } from './fto3d.js';
 import { twoNet } from './two-cube.js';
 import { pyraNet } from './pyra3d.js';
 import { skewbNet } from './skewb3d.js';
@@ -44,6 +45,7 @@ export const pairRows = (r, color) => r.slots.map(s => `<div class="pairrow"><b>
 const solve = (event, cur) => request(`/api/${event}/solve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scramble: cur.scramble }) }).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
 const two = cur => solve('two', cur), pyra = cur => solve('pyra', cur), skewb = cur => solve('skewb', cur);
 export const TOOLS = {
+  pictureF: { label: 'Picture', async render(el, cur) { el.innerHTML = `${ftoNet(ftoAfter(ftoStart(), cur.scramble))}<div class="muted">White top, green below it</div>`; } },
   pictureP: { label: 'Picture', async render(el, cur) { el.innerHTML = `${pyraNet((await pyra(cur)).net)}<div class="muted">Yellow at the bottom, green in front</div>`; } },
   shortP: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';

@@ -34,7 +34,7 @@ def ladder():
 
 
 def test_every_event_has_the_same_five_levels(ladder):
-    assert len(ladder["names"]) == 5 and set(ladder["L"]) == {"333", "oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "sq", "bld", "fmc"}
+    assert len(ladder["names"]) == 5 and set(ladder["L"]) == {"333", "oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "sq", "fto", "bld", "fmc"}
     for e, l in ladder["L"].items():
         assert len(l["levels"]) == 5 and l["limits"] == sorted(l["limits"], reverse=True) and len(l["limits"]) == 3
         assert ladder["at"][e] == [-1, -1, 1, 1, 2, 2, 2, 3, 3, 3, 4]
@@ -50,9 +50,9 @@ def test_ranges_are_readable(ladder):
 
 def test_every_link_leads_to_a_page_that_exists(ladder):
     ids = lambda name: set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
-    lessons = {"oh": ids("oh-text.js"), "two": ids("two-text.js"), "pyra": ids("pyra-text.js"), "skewb": ids("skewb-text.js"), "mega": ids("mega-text.js"), "sq": ids("sq-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js"), **big_lessons()}
+    lessons = {"oh": ids("oh-text.js"), "two": ids("two-text.js"), "pyra": ids("pyra-text.js"), "skewb": ids("skewb-text.js"), "mega": ids("mega-text.js"), "sq": ids("sq-text.js"), "fto": ids("fto-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js"), **big_lessons()}
     menu = {(t, s) for t, s in re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', read("index.html"))}
-    more = {("oh", "practice:two"), ("oh", "practice:name"), ("fmc", "practice:block"), ("fmc", "practice:count"), ("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name"), ("two", "practice:side")} | {("pyra", f"practice:{k}") for k in ("alg", "layer", "v", "next", "turn")} | {("skewb", f"practice:{k}") for k in ("alg", "layer", "name", "next")} | {("mega", "practice:pair"), ("mega", "practice:name"), ("sq", "practice:shape"), ("sq", "practice:name"), ("sq", "library:cp"), ("sq", "library:par")}
+    more = {("oh", "practice:two"), ("oh", "practice:name"), ("fmc", "practice:block"), ("fmc", "practice:count"), ("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name"), ("two", "practice:side")} | {("pyra", f"practice:{k}") for k in ("alg", "layer", "v", "next", "turn")} | {("skewb", f"practice:{k}") for k in ("alg", "layer", "name", "next")} | {("mega", "practice:pair"), ("mega", "practice:name"), ("sq", "practice:shape"), ("sq", "practice:name"), ("sq", "library:cp"), ("sq", "library:par")} | {("fto", a) for a in ("practice:centre", "practice:triple", "practice:finish", "practice:name", "library:tri", "library:centre3")}
     more |= {(e, f"practice:{k}") for e, ks in bt.KINDS.items() for k in (*ks, "alg", "name")} | {("four", "library:centres")}
     for l in ladder["L"].values():
         for what, why, button, tab, *arg in (w for x in l["levels"] for w in x["work"]):
@@ -74,7 +74,7 @@ def test_every_start_leads_to_a_lesson():
         assert set(re.findall(r"'([\w-]+)'", by_level)) <= ids
         assert set(re.findall(r"', '([\w-]+)', \[", starts)) <= ids
         assert set(re.findall(r"'([\w-]+)'", " ".join(re.findall(r", \[('.*?)\]\]", starts)))) <= set(bc.by_id(event))
-    for event, name in (("oh", "oh-text.js"), ("two", "two-text.js"), ("pyra", "pyra-text.js"), ("skewb", "skewb-text.js"), ("mega", "mega-text.js"), ("sq", "sq-text.js"), ("bld", "bld-text.js"), ("fmc", "fmc-text.js")):
+    for event, name in (("oh", "oh-text.js"), ("two", "two-text.js"), ("pyra", "pyra-text.js"), ("skewb", "skewb-text.js"), ("mega", "mega-text.js"), ("sq", "sq-text.js"), ("fto", "fto-text.js"), ("bld", "bld-text.js"), ("fmc", "fmc-text.js")):
         ids = set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
         by_level = re.search(rf"BY_LEVEL = .*?{event}: \[(.*?)\]", text).group(1)
         assert set(re.findall(r"'([\w-]+)'", by_level)) <= ids

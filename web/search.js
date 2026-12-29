@@ -8,7 +8,7 @@ import { WORDS } from './glossary.js';
 import { prepare, search, group, ALIASES, SETTINGS } from './search-index.js';
 
 const RECENT = 'searchRecent', KEPT = 8;
-const EVENT = { oh: 'One-handed', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'Pyraminx', skewb: 'Skewb', mega: 'Megaminx', sq: 'Square-1', bld: 'Blindfolded', fmc: 'Fewest moves' };
+const EVENT = { oh: 'One-handed', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'Pyraminx', skewb: 'Skewb', mega: 'Megaminx', sq: 'Square-1', fto: 'FTO', bld: 'Blindfolded', fmc: 'Fewest moves' };
 const words = (event, ...more) => [event, ...ALIASES[event] || [], ...more].filter(Boolean);
 const entry = (kind, key, title, sub, go, o = {}) => ({ kind, key, title, sub, go, ...o, names: [title, ...o.names || []] });
 
@@ -46,7 +46,7 @@ const SOURCES_LESSONS = {
   guides: async () => { const g = await import('./guide-text.js'); return [...g.GUIDES, ...g.F2L_GUIDES].map(l => lessonOf('3x3', l, () => switchTab('lessons', `guide:${l.id}`))); },
   f2l: async () => (await api('/api/lessons')).lessons.map(l => lessonOf('3x3', { id: l.id, title: l.title, about: l.look, level: 'F2L' }, () => switchTab('lessons', l.id))),
   oh: async () => { const [t, d] = await Promise.all([import('./oh-text.js'), import('./oh-data.js')]); return () => t.LESSONS.map(d.forHand).map(l => lessonOf('One-handed', l, () => switchTab('oh', `lesson:${l.id}`))); },
-  ...Object.fromEntries(['two', 'pyra', 'skewb', 'mega', 'sq', 'bld', 'fmc'].map(e => [e, async () => (await import(`./${e}-text.js`)).LESSONS.map(l => lessonOf(EVENT[e], l, () => switchTab(e, `lesson:${l.id}`)))])),
+  ...Object.fromEntries(['two', 'pyra', 'skewb', 'mega', 'sq', 'fto', 'bld', 'fmc'].map(e => [e, async () => (await import(`./${e}-text.js`)).LESSONS.map(l => lessonOf(EVENT[e], l, () => switchTab(e, `lesson:${l.id}`)))])),
   sets: async () => Object.entries((await import('./sets-text.js')).PACKS).map(([id, p]) =>
     entry('lesson', `lesson:sets:${id}`, `${p.name} lesson`, '3x3, More sets', () => switchTab('sets', `lesson:${id}`), { names: [p.name], words: words('3x3', 'more sets', p.short, p.about, 'lesson guide') })),
   mbld: async () => (await import('./mbld-text.js')).LESSONS.map(l => lessonOf('Multi-blind', l, () => switchTab('mbld', `lesson:${l.id}`))),
@@ -90,6 +90,7 @@ const SOURCES_CASES = {
   skewb: common('skewb', async () => (await import('./skewb-data.js')).SK),
   mega: common('mega', async () => (await import('./mega-data.js')).MG),
   sq: common('sq', async () => (await import('./sq-data.js')).SQ),
+  fto: common('fto', async () => (await import('./fto-data.js')).FT),
   ...Object.fromEntries(['four', 'five', 'six', 'seven'].map(e => [e, common(e, async () => (await import('./big-data.js')).BIG[e].D)])),
   bld: async () => {
     const m = await import('./bld-data.js'); await m.bldData();
@@ -119,7 +120,7 @@ async function fetchSources(sources, prefix) {
 function build() {
   const all = [...Object.values(loaded).flatMap(x => typeof x === 'function' ? x() : x), ...pages(), ...settings(), ...glossary()];
   // cases first, in the order of the app, so equal matches come out the same every time
-  const order = ['case:oll', 'case:pll', 'case:f2l', 'case:sets', 'case:oh', 'case:two', 'case:four', 'case:five', 'case:six', 'case:seven', 'case:pyra', 'case:skewb', 'case:mega', 'case:sq', 'case:bld', 'case:fmc'];
+  const order = ['case:oll', 'case:pll', 'case:f2l', 'case:sets', 'case:oh', 'case:two', 'case:four', 'case:five', 'case:six', 'case:seven', 'case:pyra', 'case:skewb', 'case:mega', 'case:sq', 'case:fto', 'case:bld', 'case:fmc'];
   const rank = e => { const n = order.findIndex(p => e.key.startsWith(p + ':')); return n < 0 ? order.length : n; };
   index = prepare(all.map(e => [rank(e), e]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
   redraw();

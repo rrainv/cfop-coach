@@ -124,7 +124,7 @@ export function group(results) {
 
 /** Other names people use for an event, by the name of its menu group. */
 export const ALIASES = { '3x3': ['333', '3x3x3', 'cfop'], 'One-handed': ['oh', 'one handed', '3x3 oh'], '2x2': ['222', '2x2x2', 'pocket cube'], '4x4': ['444', 'revenge'], '5x5': ['555', 'professor'], '6x6': ['666'], '7x7': ['777'],
-  Pyraminx: ['pyra'], Skewb: [], Megaminx: ['mega', 'minx'], 'Square-1': ['sq1', 'square one'], Blindfolded: ['bld', '3bld', 'blind'], 'Fewest moves': ['fmc', 'fewest moves'], 'Multi-blind': ['mbld', 'multi bld', 'multiblind'] };
+  Pyraminx: ['pyra'], Skewb: [], Megaminx: ['mega', 'minx'], 'Square-1': ['sq1', 'square one'], FTO: ['face turning octahedron', 'octahedron'], Blindfolded: ['bld', '3bld', 'blind'], 'Fewest moves': ['fmc', 'fewest moves'], 'Multi-blind': ['mbld', 'multi bld', 'multiblind'] };
 
 /** The settings, as the page words them: [where on the page, name, section, other words]. */
 export const SETTINGS = [

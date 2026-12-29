@@ -36,7 +36,9 @@ from pipeline import sq1 as sq1_mod
 from pipeline import sq1_cases
 from pipeline import big_cases, big_tasks, nxn, oh_cases
 from pipeline import sq1_solver
-from app import due_api, sets_api
+from pipeline import fto as fto_mod
+from app import due_api, fto_api, sets_api
+from app.fto_api import states as fto_states
 from app.mbld_api import make_router as mbld_router
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
@@ -143,6 +145,8 @@ def _with_slots(st: dict) -> dict:
         st["custom_info"] = [pyra_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] == "skewb":
         st["custom_info"] = [skewb_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
+    elif st["stage"] == "fto":
+        st["custom_info"] = fto_api.custom_info(st)
     elif st["stage"] == "mega":
         st["custom_info"] = [mega_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] == "sq":
@@ -214,7 +218,7 @@ def _key(stage: str, case_id: str) -> str:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
     if stage == "bldalg" and bld_library.exists(case_id) or stage == "fmcalg" and case_id in fmc_library.by_id():
         return key
-    if key not in CASES and not (stage == "sets" and case_id in sets_api.sets.by_id() or stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id() or stage == "mega" and case_id in mega_cases.by_id() or stage == "sq" and case_id in sq1_cases.by_id() or stage == "oh" and case_id in oh_cases.by_id() or stage in big_cases.EVENTS and case_id in big_cases.by_id(stage)):
+    if key not in CASES and not (stage == "fto" and case_id in fto_api.case_ids() or stage == "sets" and case_id in sets_api.sets.by_id() or stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id() or stage == "mega" and case_id in mega_cases.by_id() or stage == "sq" and case_id in sq1_cases.by_id() or stage == "oh" and case_id in oh_cases.by_id() or stage in big_cases.EVENTS and case_id in big_cases.by_id(stage)):
         raise HTTPException(404, f"unknown case {key}")
     return key
 
@@ -354,6 +358,8 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
         return _own_skewb(case_id, str(alg))
     if stage == "mega":
         return _own_mega(case_id, str(alg))
+    if stage == "fto":
+        return _add_own("fto", case_id, fto_api.own(case_id, str(alg)))
     if stage == "sq":
         return _own_sq(case_id, str(alg))
     if stage == "oh":
@@ -390,7 +396,7 @@ def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if body.get("alg") not in st["custom_algs"]:
         raise HTTPException(404, "not one of your algs")
     own = [a for a in st["custom_algs"] if a != body["alg"]]
-    case = CASES.get(key) or (sets_api.sets.by_id()[case_id] if stage == "sets" else bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else sq1_cases.by_id()[case_id] if stage == "sq" else mega_cases.by_id()[case_id] if stage == "mega" else oh_cases.by_id()[case_id] if stage == "oh" else big_cases.by_id(stage)[case_id] if stage in big_cases.EVENTS else two_cases.by_id()[case_id])
+    case = CASES.get(key) or (fto_api.case(case_id) if stage == "fto" else sets_api.sets.by_id()[case_id] if stage == "sets" else bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else sq1_cases.by_id()[case_id] if stage == "sq" else mega_cases.by_id()[case_id] if stage == "mega" else oh_cases.by_id()[case_id] if stage == "oh" else big_cases.by_id(stage)[case_id] if stage in big_cases.EVENTS else two_cases.by_id()[case_id])
     gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
     active = 0 if active == gone else active - (gone < active < bld_library.STORED_FIRST)       # 3-style algs keep their number
     con.execute("UPDATE case_state SET custom_algs=?, active_alg=? WHERE stage=? AND case_id=?", (json.dumps(own), active, stage, case_id))
@@ -797,6 +803,8 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
         return {"event": event, "scramble": pyra_mod.scramble(rng), "random_state": True}
     if event == "skewb":
         return {"event": event, "scramble": skewb_mod.scramble(rng), "random_state": True}
+    if event == "fto":
+        return {"event": event, "scramble": fto_mod.scramble(rng), "random_state": False, "random_moves": True}
     if event == "megaminx":                                                    # seven lines, joined by newlines
         return {"event": event, "scramble": mega_mod.scramble(rng), "random_state": False, "random_moves": True}
     if event == "square1":
@@ -1050,7 +1058,7 @@ def _left_off() -> list[dict]:
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
     if _setting("mbld_current"):
         out.append({"type": "mbld"})
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -1119,7 +1127,7 @@ def _practice_days(now) -> int:
     return sum(0 <= (today - d).days < 7 for d in days)
 
 
-OTHER = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "mega": "mega", "sq": "sq", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
+OTHER = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "mega": "mega", "sq": "sq", "fto": "fto", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
 
 
 @app.get("/api/events/overview")
@@ -1128,7 +1136,7 @@ def events_overview():
     from datetime import timedelta
     week, out = (_now() - timedelta(days=7)).isoformat(), []
     for event, stage in OTHER.items():
-        states = {"oh": oh_states, "two": two_states, "pyra": pyra_states, "skewb": skewb_states, "mega": mega_states, "sq": sq_states, "bld": bld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
+        states = {"oh": oh_states, "two": two_states, "pyra": pyra_states, "skewb": skewb_states, "mega": mega_states, "sq": sq_states, "fto": fto_states, "bld": bld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
         due = sorted((s["due"], i) for i, s in states.items() if s["due"] and s["status"] not in ("unseen", "suspended") and datetime.fromisoformat(s["due"]) <= _now())
         if due and event == "bld":                                              # another buffer has other cases
             mine = {c["id"] for c in bld_library_all()["cases"]}
@@ -2823,5 +2831,6 @@ class WebFiles(StaticFiles):
 
 app.include_router(sets_api.router)
 app.include_router(due_api.router)
+app.include_router(fto_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")

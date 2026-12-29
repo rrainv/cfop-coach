@@ -6,7 +6,7 @@ export const EVENTS = {
   '3x3': { name: '3x3', format: 'ao5' }, '2x2': { name: '2x2', format: 'ao5' }, '4x4': { name: '4x4', format: 'ao5' }, '5x5': { name: '5x5', format: 'ao5' },
   '6x6': { name: '6x6', format: 'mo3' }, '7x7': { name: '7x7', format: 'mo3' }, '3x3-oh': { name: 'One-handed', format: 'ao5' },
   '3bld': { name: 'Blindfolded', format: 'bo5', noInspection: true }, pyra: { name: 'Pyraminx', format: 'ao5' }, skewb: { name: 'Skewb', format: 'ao5' },
-  megaminx: { name: 'Megaminx', format: 'ao5' }, square1: { name: 'Square-1', format: 'ao5' },
+  megaminx: { name: 'Megaminx', format: 'ao5' }, square1: { name: 'Square-1', format: 'ao5' }, fto: { name: 'FTO', format: 'ao5' },
 };
 export const SESSION = 'competition rounds';
 export const DEFAULT_LIMIT = 600000;                       // A1a1: 10 minutes an attempt unless the organisers say otherwise

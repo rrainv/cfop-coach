@@ -19,9 +19,9 @@ def _of(event):
 def test_what_waits_in_the_other_events(monkeypatch):
     fmc = c.get("/api/fmc/library").json()["cases"][0]["id"]
     bld = c.get("/api/bld/library").json()["cases"][0]["id"]
-    before = {e: _of(e) for e in ("oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "sq", "bld", "fmc")}
+    before = {e: _of(e) for e in ("oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "sq", "fto", "bld", "fmc")}
     pace = c.get("/api/progress").json()["pace"]
-    ids = {"oh": ("oh", "pll-t"), "two": ("two", "cll-sune-2"), "four": ("four", "pll-pj"), "five": ("five", "edges-6"), "six": ("six", "oll-front"), "seven": ("seven", "centres-3"), "pyra": ("pyra", "l4e-sledge"), "skewb": ("skewb", "centres-u-perm"), "mega": ("mega", "co-5"), "sq": ("sq", "ep-9"), "bld": ("bldalg", bld), "fmc": ("fmcalg", fmc)}
+    ids = {"oh": ("oh", "pll-t"), "two": ("two", "cll-sune-2"), "four": ("four", "pll-pj"), "five": ("five", "edges-6"), "six": ("six", "oll-front"), "seven": ("seven", "centres-3"), "pyra": ("pyra", "l4e-sledge"), "skewb": ("skewb", "centres-u-perm"), "mega": ("mega", "co-5"), "sq": ("sq", "ep-9"), "fto": ("fto", "triple-1"), "bld": ("bldalg", bld), "fmc": ("fmcalg", fmc)}
     for event, (stage, i) in ids.items():
         r = c.post("/api/review", json={"stage": stage, "case_id": i, "rating": 3})
         assert r.status_code == 200, r.text

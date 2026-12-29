@@ -12,7 +12,7 @@ const packOf = event => event.startsWith('sets-') ? event.slice(5) : '';
 
 // in the order of the round: all that one puzzle serves stays together, so you pick each puzzle up once
 const PUZZLES = [['333', '3x3 cube', ['333', ...SETS, 'oh', 'bld', 'fmc']], ['two', '2x2', ['two']], ['four', '4x4', ['four']], ['five', '5x5', ['five']], ['six', '6x6', ['six']], ['seven', '7x7', ['seven']],
-  ['pyra', 'Pyraminx', ['pyra']], ['skewb', 'Skewb', ['skewb']], ['mega', 'Megaminx', ['mega']], ['sq', 'Square-1', ['sq']], ['none', 'Letter pairs (no cube)', ['pairs']]];
+  ['pyra', 'Pyraminx', ['pyra']], ['skewb', 'Skewb', ['skewb']], ['mega', 'Megaminx', ['mega']], ['sq', 'Square-1', ['sq']], ['fto', 'FTO', ['fto']], ['none', 'Letter pairs (no cube)', ['pairs']]];
 const ORDER = PUZZLES.flatMap(p => p[2]);
 const MINUTES = [['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['30', '30 min'], ['0', 'All of it']];
 const PAIRS_AT_ONCE = 30, PAIRS_NEW = 8;                          // what the letter pair drill takes by itself

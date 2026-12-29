@@ -154,6 +154,23 @@ export const LADDER = {
     { goal: 'You find the next pair while you solve this one, all the way to the top.', work: [
       ['Better algs for the same case', 'Each case has more than one. Keep the one that fits your hands.', 'Open the library', 'mega', 'library'],
       ['Turning well', 'Two fifths in one push, and no force.', 'Open the lesson', 'mega', 'lesson:hands']], later: 'Edges and corners up in one alg, and both home in one, are not in the app yet.' }] },
+  fto: { name: 'FTO', unit: 'seconds', ask: 'Your usual average', limits: [120, 60, 30], timer: 'fto', levels: [
+    { goal: 'You solve the FTO without looking anything up.', work: [['Your first solve', 'Centres, triples and a few short moves for the top.', 'Open the lessons', 'fto', 'lesson:parts']] },
+    { goal: 'You build blocks without breaking the ones you have.', work: [
+      ['The first centre', 'Everything after it is built beside it.', 'Practise it', 'fto', 'practice:centre'],
+      ['One triple at a time', 'Joining a corner and its triangles is the move you make most.', 'Practise triples', 'fto', 'practice:triple'],
+      ['Keeping what is done', 'A finished centre has to survive the next one.', 'Practise it', 'fto', 'practice:finish']] },
+    { goal: 'You know the inserts and the top triples, and you plan the first centre.', work: [
+      ['The last bottom triple', 'Its inserts come up in every solve.', 'Open your plan', 'fto', 'plan'],
+      ['Which half first', 'Building out of the way saves turns.', 'Open the lesson', 'fto', 'lesson:order'],
+      ['Planning the first centre', 'Inspection is free time.', 'Open the lesson', 'fto', 'lesson:ahead']] },
+    { goal: 'You pause little, and fix three top triangles in one alg.', work: [
+      ['Three triangles', 'These cases end solves that only have triangles left.', 'Open the lesson', 'fto', 'lesson:triangles'],
+      ['The last centres', 'Three pieces in one move sequence instead of a search.', 'Open the library', 'fto', 'library:centre3'],
+      ['Naming a case at once', 'The algs are quick. Seeing which one you need often is not.', 'Practise naming them', 'fto', 'practice:name']] },
+    { goal: 'You know the larger triangle set and look ahead into the next block.', work: [
+      ['The other triangles', 'A longer alg for each, in place of two short ones.', 'Open the library', 'fto', 'library:tri'],
+      ['Better algs for the same case', 'Keep the one that fits your hands.', 'Open the library', 'fto', 'library']], later: 'The deeper sets for the whole top at once are not in the app yet.' }] },
   sq: { name: 'Square-1', unit: 'seconds', ask: 'Your usual average', limits: [38, 26, 12], timer: 'square1', levels: [
     { goal: 'You solve the Square-1 without looking anything up.', work: [['Your first solve', 'How it turns, how it becomes square again, and eight algs for the rest.', 'Open the lessons', 'sq', 'lesson:pieces']] },
     { goal: 'You find the way back to the square on your own, and each step after it in one or two algs.', work: [

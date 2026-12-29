@@ -11,6 +11,7 @@
   --i-hand:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V5.5a1.5 1.5 0 013 0V11m0-6.500a1.5 1.5 0 013 0V11m0-4.500a1.5 1.5 0 013 0V12m0-2.500a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1.500a6 6 0 01-4.800-2.400L4.300 14.200a1.500 1.500 0 012.300-1.900L8 14'/%3E%3C/svg%3E");
   --i-skewb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5.5A1.5 1.5 0 015.5 4h13A1.5 1.5 0 0120 5.5v13a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 18.5zM12 4l8 8-8 8-8-8z'/%3E%3C/svg%3E");
   --i-sq:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h16v16H4z'/%3E%3Cpath d='M14.1 4L9.9 20M9.9 4l4.2 16M4 9.9l16 4.2M4 14.1l16-4.2'/%3E%3C/svg%3E");
+  --i-fto:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 9-8 9-8-9zM4 12h16M12 3v18'/%3E%3C/svg%3E");
   --i-mega:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8.6 6.2-3.3 10.1H6.7L3.4 9.2z'/%3E%3Cpath d='M12 8.6l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 3v5.6M20.6 9.2l-5 2M17.3 19.3l-3.1-3.9M6.7 19.3l3.1-3.9M3.4 9.2l5 2'/%3E%3C/svg%3E");
   --i-blind:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l18 18M10.6 6.2A9 9 0 0112 6c5 0 8.5 4 9.5 6a15 15 0 01-2.7 3.5M6.5 7.6A14 14 0 002.5 12c1 2 4.5 6 9.5 6a9.5 9.5 0 004.3-1M9.9 10a3 3 0 004.2 4.2'/%3E%3C/svg%3E");
   --i-few:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h10M4 18h5'/%3E%3C/svg%3E");
@@ -73,6 +74,7 @@ button.ic::before{width:17px;height:17px;margin:0}
 #tabs [data-toggle="pyra"]{--ic:"";--i:var(--i-pyra)}
 #tabs [data-toggle="skewb"]{--ic:"";--i:var(--i-skewb)}
 #tabs [data-toggle="mega"]{--ic:"";--i:var(--i-mega)}
+#tabs [data-toggle="fto"]{--ic:"";--i:var(--i-fto)}
 #tabs [data-toggle="sq"]{--ic:"";--i:var(--i-sq)}
 #tabs [data-toggle="bld"]{--ic:"";--i:var(--i-blind)}
 #tabs [data-toggle="fmc"]{--ic:"";--i:var(--i-few)}

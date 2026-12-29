@@ -1,0 +1,25 @@
+// The FTO study plan: the last bottom triple first, then the small sets of the end. The large triangle set comes last.
+import { $, S, esc, head } from './core.js';
+import { switchTab } from './app.js';
+import { LESSONS } from './fto-text.js';
+import { openFto } from './fto-lib.js';
+import { FT, algHtml, picOf } from './fto-data.js';
+import { planOf } from './event-plan.js';
+
+function stages() {
+  const of = (id, name, about, lesson) => ({ id, name, about, lesson, cases: FT.cases.filter(c => c.set === id).map(c => c.id) });
+  return [of('insert', 'Put the last bottom triple in', 'Short cases. You meet one in every solve.', 'last-bottom'),
+    of('join', 'Join the last triangle', 'The case where one triangle of the last bottom triple is still apart.', 'last-bottom'),
+    of('triple', 'Top triples home', 'After them every solve with formed triples ends in one alg.', 'finish'),
+    of('centre3', 'Finish the last centres', 'Three edges or two triangles of the white and green centres. Learn them as you meet them.', 'centres'),
+    of('tri3', 'Three triangles', 'For when only three top triangles are left.', 'triangles'),
+    of('tri', 'The other triangles', 'The larger set, for later. Each takes a longer alg.', 'triangles')].filter(s => s.cases.length);
+}
+const plan = planOf({ event: 'fto', title: 'FTO study plan', key: 'ftoPlan', stages, state: FT.state, due: FT.due, known: FT.known, name: i => FT.by[i].name, touched: () => Object.keys(FT.states).length > 0,
+  row: i => { const c = FT.by[i]; return `${picOf(c, 48)}<b>${esc(c.name)}</b><span class="body">${algHtml(FT.active(c))}</span>`; },
+  open: (id, redraw) => { FT.redraw = redraw; openFto(id); }, practise: ids => { S.ftoIds = ids; switchTab('fto', 'practice:alg'); },
+  first: { title: 'Your first solve', count: LESSONS.filter(l => l.level === 'Your first solve').length, about: 'From the first centre to the last top triples, with intuitive steps and a few short moves.', lesson: 'parts' } });
+export async function renderFtoPlan() {
+  const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('FTO study plan')}</div>`;
+  await FT.load(); if (gen === S.gen) plan.render();
+}

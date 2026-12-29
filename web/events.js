@@ -50,6 +50,10 @@ export const STARTS = {
     ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'parts', []],
     ['some', 'I can solve it with a few algs', 'You go on with the last layer, one step at a time.', 'edges-up', []],
     ['four', 'I know the last layer in four looks', 'Its 37 cases are marked as known, and you go on with the pairs and the order.', 'order', ['eo', 'co', 'ep', 'cp']]] },
+  fto: { name: 'FTO', q: 'How far are you with the FTO?', levels: [
+    ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'parts', []],
+    ['slow', 'I can solve it slowly', 'You go on with which half of a centre to build first.', 'order', []],
+    ['last', "I know Bencisco's last layer", 'The inserts and the top triples are marked as known, and you go on with planning ahead.', 'ahead', ['insert', 'triple']]] },
   bld: { name: 'Blindfolded', q: 'How far are you with blindfolded solving?', levels: [
     ['new', 'I have never tried it', 'You start with the first lesson.', 'swap', []],
     ['trace', 'I can trace a cube, but not remember it', 'You go on with memorising.', 'words', []],
@@ -66,7 +70,7 @@ export const STARTS = {
 export const startOf = event => store.getItem(`start:${event}`) || '';
 export const averageOf = event => store.getItem(`avg:${event}`) || '';
 // the lesson that fits each level of the ladder, for people who only gave an average
-const BY_LEVEL = { oh: ['hand', 'sides', 'pairs', 'keep', 'look'], two: ['cube', 'face', 'look', 'cll', 'eg'], four: ['pieces', 'last-centres', 'yau', 'yau-edges', 'full-parity'], five: ['pieces', 'last-centres', 'yau', 'freeslice', 'look'], six: ['pieces', 'last-centres', 'edges', 'look', 'look'], seven: ['pieces', 'last-centres', 'edges', 'look', 'look'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], mega: ['parts', 'edges-up', 'corners-up', 'order', 'next'], sq: ['pieces', 'corner-places', 'shapes-more', 'look', 'next'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
+const BY_LEVEL = { oh: ['hand', 'sides', 'pairs', 'keep', 'look'], two: ['cube', 'face', 'look', 'cll', 'eg'], four: ['pieces', 'last-centres', 'yau', 'yau-edges', 'full-parity'], five: ['pieces', 'last-centres', 'yau', 'freeslice', 'look'], six: ['pieces', 'last-centres', 'edges', 'look', 'look'], seven: ['pieces', 'last-centres', 'edges', 'look', 'look'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], mega: ['parts', 'edges-up', 'corners-up', 'order', 'next'], sq: ['pieces', 'corner-places', 'shapes-more', 'look', 'next'], fto: ['parts', 'first-triples', 'order', 'ahead', 'triangles'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
 const levelOf = event => STARTS[event].levels.find(l => l[0] === startOf(event));
 /** The lesson to go on with: the first one you have not opened, counted from where you said you are. */
 export function nextLesson(event, lessons, opened) {
@@ -79,7 +83,7 @@ export async function setStart(event, id) {
     const { bldData, SB } = await import('./bld-data.js'); await bldData(true);
     SB.states = await post('/api/bld/known', { ids: SB.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
   } else if (l[4].length) {
-    const D = event === 'oh' ? (await import('./oh-data.js')).OH : event === 'pyra' ? (await import('./pyra-data.js')).SP : event === 'skewb' ? (await import('./skewb-data.js')).SK : event === 'mega' ? (await import('./mega-data.js')).MG : event === 'sq' ? (await import('./sq-data.js')).SQ : ['four', 'five', 'six', 'seven'].includes(event) ? (await import('./big-data.js')).BIG[event].D : (await import('./two-data.js')).S2; await D.load();
+    const D = event === 'oh' ? (await import('./oh-data.js')).OH : event === 'pyra' ? (await import('./pyra-data.js')).SP : event === 'skewb' ? (await import('./skewb-data.js')).SK : event === 'mega' ? (await import('./mega-data.js')).MG : event === 'sq' ? (await import('./sq-data.js')).SQ : event === 'fto' ? (await import('./fto-data.js')).FT : ['four', 'five', 'six', 'seven'].includes(event) ? (await import('./big-data.js')).BIG[event].D : (await import('./two-data.js')).S2; await D.load();
     D.states = await post(`/api/${event}/known`, { ids: D.cases.filter(c => l[4].includes(c.set) || l[4].includes(c.id)).map(c => c.id) });
   }
   store.setItem(`start:${event}`, id);

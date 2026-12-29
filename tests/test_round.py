@@ -19,7 +19,7 @@ def rules(expr):
 def test_formats():
     got = rules("Object.fromEntries(Object.keys(R.EVENTS).map(k => [k, [R.EVENTS[k].format, R.countOf(k), R.cutoffAttempts(k)]]))")
     assert got["3x3"] == ["ao5", 5, 2] and got["6x6"] == ["mo3", 3, 1] and got["7x7"] == ["mo3", 3, 1] and got["3bld"] == ["bo5", 5, 0]
-    assert "fmc" not in got and len(got) == 12
+    assert "fmc" not in got and len(got) == 13
 
 
 def test_inspection_and_truncation():
