@@ -1,4 +1,4 @@
-"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, ZBLL, VLS, ELL, the Roux corners), read from their data files.
+"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, OLLCP, ZBLL, VLS, ELL, the Roux corners), read from their data files.
 
 Each file that exists is loaded, the others are left out. `check` plays an alg on the simulator from the case and says what
 turn it needs, `drill` gives a scramble for a solved cube, and `picture` is the case with the stickers that do not count greyed."""
@@ -13,8 +13,8 @@ from .cube import Cube, parse_moves
 from .oh_cases import TURNS, _homes, held, play, top_done
 from .paths import bundle_root
 
-FILES = ("coll_cases.json", "slot_cases.json", "zbll_cases.json", "vls_cases.json", "ell_cases.json", "roux_cases.json")
-ORDER = ("coll", "wv", "sv", "zbll", "vls", "ell", "cmll", "eo4a")
+FILES = ("coll_cases.json", "slot_cases.json", "ollcp_cases.json", "zbll_cases.json", "vls_cases.json", "ell_cases.json", "roux_cases.json")
+ORDER = ("coll", "wv", "sv", "ollcp", "zbll", "vls", "ell", "cmll", "eo4a")
 FOLDER: Path | None = None                       # the tests point this at packs of their own
 SLOT_SETS = ("wv", "sv", "vls")
 
@@ -115,11 +115,12 @@ def _hold(kind: str, state: str) -> str | None:
 GOALS = {
     "coll": lambda s: top_done(s) and _home(s, _corners()),
     "cmll": lambda s: _home(s, _blocks()) and _home(s, _corners()),
+    "ollcp": lambda s: top_done(s) and _home(s, _corners()),
     "wv": top_done, "sv": top_done, "vls": top_done,
     "zbll": lambda s: s == nxn.solved(3), "ell": lambda s: s == nxn.solved(3),
     "eo4a": lambda s: _home(s, _blocks()) and _home(s, _corners()) and all(s[i] in "YW" for i in _faces()),
 }
-ALIGNS = ("coll", "cmll", "eo4a", "zbll", "ell")          # these may end with a turn of the top; the last slot sets leave that to PLL
+ALIGNS = ("coll", "ollcp", "cmll", "eo4a", "zbll", "ell")          # these may end with a turn of the top; the last slot sets leave that to PLL
 
 
 @lru_cache(None)
@@ -179,7 +180,7 @@ def drill(cid: str, rng) -> dict:
 # ---------------- the picture ----------------
 def _grey(kind: str, cube: Cube) -> Cube:
     """Grey for the stickers that say nothing about the case."""
-    if kind not in ("coll", "cmll", "eo4a", *SLOT_SETS):
+    if kind not in ("coll", "ollcp", "cmll", "eo4a", *SLOT_SETS):
         return cube
     colours: dict = {}
     for p, _, col in cube.stickers:
@@ -193,7 +194,7 @@ def _grey(kind: str, cube: Cube) -> Cube:
             return size != 2 or (p[0] != 0 and p[1] <= 0) or col in "YW"
         if size < 2 or "Y" not in colours[p] or col == "Y":
             return True
-        return kind == "coll" and size == 3
+        return kind in ("coll", "ollcp") and size == 3           # of the edges only which way up they are
     return Cube([(p, n, col if says(p, col) else "X") for p, n, col in cube.stickers])
 
 

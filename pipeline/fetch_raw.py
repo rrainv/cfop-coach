@@ -2,6 +2,7 @@
 SpeedCubeDB (their robots.txt: ai-train=no, use=reference), Viktor Danilov's Expert F2L and Brant Holbein's ZZ sheet.
 Only the algs are used, each one checked by our own simulator. No crawling."""
 import json
+import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -18,6 +19,9 @@ PAGES |= {f"mega_{n}.html": f"https://speedcubedb.com/a/Megaminx/Megaminx{n}" fo
 PAGES |= {f"sq_{n}.html": f"https://speedcubedb.com/a/SQ1/{n}" for n in ("SQ1CS", "SQ1CO", "SQ1EO", "SQ1CP", "SQ1EP", "SQ1Parity", "Lin")}
 PAGES |= {f"set_{n}.html": f"https://speedcubedb.com/a/3x3/{n}" for n in ("COLL", "WV", "SV", "VLS", "CLS", "CMLL", "ELL", "OLLCP", "ZBLL", "1LLL", "AntiPLL", "SBLS", "EO4A",
     *(f"ZBLL{k}" for k in ("T", "U", "L", "H", "Pi", "S", "AS")), *(f"VLS{k}" for k in ("UB", "UBUL", "UF", "UFUB", "UFUL", "UL", "NE")))}
+# OLLCP is a page for each OLL case, the page set_OLLCP.html only lists them. robots.txt there shuts out AI agents by name,
+# so these are for a person to fetch: python -m pipeline.fetch_raw ollcp_
+PAGES |= {f"ollcp_{n}.html": f"https://speedcubedb.com/a/3x3/OLLCP{n}" for n in range(1, 58)}
 EXPERT = "http://algs.expertcuber.by/data/f2l_{}.json"                  # 22 small files, kept together as expert_f2l.json
 
 
@@ -28,9 +32,15 @@ def get(url: str) -> bytes:
 
 if __name__ == "__main__":
     RAW.mkdir(parents=True, exist_ok=True)
+    only = tuple(sys.argv[1:])                                     # beginnings of file names, to fetch just those
     for name, url in PAGES.items():
+        if only and not name.startswith(only):
+            continue
         (RAW / name).write_bytes(get(url))
         print("saved", RAW / name)
+        time.sleep(.5)
+    if only:
+        sys.exit()
     cases = []
     for i in range(1, 23):
         cases.append(json.loads(get(EXPERT.format(i)).decode("utf-8-sig")))

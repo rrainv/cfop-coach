@@ -105,6 +105,8 @@ def test_every_example_does_what_it_says():
             elif c["ends"] == "yellow":
                 assert end.u_layer_solved_below(), pack
                 assert start.f2l_solved() is False or not start.is_solved(), pack
+            elif c["ends"] == "corners":
+                assert not start.u_layer_solved_below() and sets.GOALS["ollcp"](sets.play(f"{c['setup']} {c['alg']}")), pack
             elif c["ends"] == "eo":
                 state = sets.play(c["setup"])
                 assert not sets.GOALS["eo4a"](state) and sets.fits("eo4a", state, c["alg"]), pack

@@ -9,7 +9,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
   or a quick check) and how you like to turn, then builds a study plan. Guides cover notation and 2-look, with a cube that plays every move. For a first solve there is a route of 13 short lessons, from a mixed-up cube to CFOP: enter the colours of your own cube, or do a scramble, and solve it along with the app, with a picture to compare after every step.
 - **Learn:** OLL/PLL/F2L case browser with 2D and 2-sided diagrams, colour-coded triggers, lookalike comparator, 3-part recognition cues,
   recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, and a staged study plan you can rearrange, build from the cases you already know, or share as a file. Case lists by shape or by number.
-- **More sets for the 3x3:** COLL (42 cases), Winter and Summer Variation (54), all 472 ZBLL cases, VLS (189), ELL (29), and CMLL and EO4a for Roux (53), over 3,100 checked algs in all, each set with a lesson and practice.
+- **More sets for the 3x3:** COLL (42 cases), Winter and Summer Variation (54), all 472 ZBLL cases, VLS (189), ELL (29), CMLL and EO4a for Roux (53), and OLLCP (329), over 4,400 checked algs in all, each set with a lesson and practice.
 - **Roux:** 15 lessons from the first solve to efficient blocks, exercises for every step that the app checks, and a look-up for the last six edges.
 - **Coach:** a check-up, a skill profile, Today sessions aimed at what costs you most, seven F2L lessons grouped by what you see, and a page of F2L cases where an alg beats solving by hand, with what it saves.
 - **Progress:** a map of all cases, the last seven days in plain numbers, and a goal date compared with your own pace. No streaks, no scores.
@@ -54,7 +54,8 @@ GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3).
 Most 2x2, 4x4 to 7x7, Pyraminx and Skewb algs come from there too, and many of the Megaminx and Square-1 ones, and most algs of the extra 3x3 sets (COLL, WV, SV, ZBLL, VLS, ELL, CMLL, EO4A).
 The F2L case finder also uses algs from [Expert F2L](http://algs.expertcuber.by/) by Viktor Danilov and the ZZ sheet by Brant Holbein.
 Thank you to the people who run it and submit algs. This project is not affiliated with SpeedCubeDB. The pages were fetched for personal
-use (robots.txt: `ai-train=no, use=reference`); the raw pages are not included in this repository.
+use with a script, most of them run by an AI coding assistant. Their robots.txt says `ai-train=no, use=reference` and shuts out AI crawlers by name, so
+nothing more is fetched there without their permission. The raw pages are not included in this repository.
 csTimer (GPLv3) was only a source of ideas; no code was copied.
 
 ## Updates

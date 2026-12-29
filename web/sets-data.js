@@ -32,12 +32,12 @@ export const algHtml = a => `${a.turn ? `<span class="pre" title="Turn the top l
 
 /** The same stickers greyed as in the pictures (pipeline/sets.py), for the cube that moves. */
 export const paintOf = pack => all => {
-  if (!['coll', 'cmll', 'eo4a', ...SLOT].includes(pack)) return all;
+  if (!['coll', 'ollcp', 'cmll', 'eo4a', ...SLOT].includes(pack)) return all;
   const last = new Set(all.filter(s => s[2] === 'Y' && s[0].filter(Boolean).length > 1).map(s => String(s[0])));
   return all.map(s => {
     const size = s[0].filter(Boolean).length;
     const block = s[0][0] !== 0 && s[0][1] <= 0;
-    const says = pack === 'eo4a' ? size !== 2 || block || 'YW'.includes(s[2]) : pack === 'cmll' ? size === 3 || s[0][0] !== 0 && s[0][1] <= 0 : size < 2 || !last.has(String(s[0])) || s[2] === 'Y' || pack === 'coll' && size === 3;
+    const says = pack === 'eo4a' ? size !== 2 || block || 'YW'.includes(s[2]) : pack === 'cmll' ? size === 3 || s[0][0] !== 0 && s[0][1] <= 0 : size < 2 || !last.has(String(s[0])) || s[2] === 'Y' || ['coll', 'ollcp'].includes(pack) && size === 3;
     return says ? s : [s[0], s[1], 'X'];
   });
 };
