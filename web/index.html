@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CFOP Coach</title>
+<title>Cubing Atlas</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="icons.css">
 </head>
 <body>
 <div id="titlebar" hidden>
   <div id="tb-grip" aria-hidden="true"></div>
-  <div id="tb-drag">CFOP Coach</div>
+  <div id="tb-drag"><span data-logo="mark"></span>Cubing Atlas</div>
   <button data-win="minimize" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
   <button data-win="toggle_maximize" aria-label="Maximize"><svg viewBox="0 0 10 10"><path d="M1.5 1.5h7v7h-7z"/></svg></button>
   <button data-win="close" class="close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
@@ -17,6 +19,7 @@
 <div id="app">
   <nav id="tabs" aria-label="Sections">
     <span id="nav-mark" aria-hidden="true"></span>
+    <div class="brand"><span data-logo="figure"></span><b>Cubing<br>Atlas</b></div>
     <div class="event" data-event="333"><button class="evhead" data-toggle="333" aria-expanded="false"><span>3x3</span></button><div class="evbody">
       <button data-tab="oll">OLL <i id="n-oll"></i></button>
       <button data-tab="pll">PLL <i id="n-pll"></i></button>
@@ -71,10 +74,12 @@
       <button data-tab="fmc" data-sub="finder">Finder</button>
     </div></div>
     <div class="grow"></div>
+    <div class="navfoot">
     <button data-tab="timer">Timer</button>
     <button data-tab="stats">Statistics</button>
     <button data-tab="settings">Settings</button>
     <button id="help" title="Keyboard help (?)">Shortcuts</button>
+    </div>
   </nav>
   <main id="main"><div id="view"></div></main>
 </div>
@@ -82,6 +87,7 @@
 <div id="pop" class="pop" hidden></div>
 <div id="offline" class="offline" role="alert" hidden></div>
 <div id="toast" class="toast" hidden></div>
+<div id="said" class="said" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

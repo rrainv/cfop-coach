@@ -30,7 +30,7 @@ class UpdateError(Exception):
     pass
 
 
-MOVED = "CFOP Coach was moved or renamed while it was open. Close it, open it from where it is now, then update."
+MOVED = "Cubing Atlas was moved or renamed while it was open. Close it, open it from where it is now, then update."
 
 
 def parse_version(tag: str) -> tuple[int, ...]:

@@ -127,7 +127,7 @@ async function panel(id) {
   const seen = [...document.querySelectorAll('#blist .brow')].map(x => x.dataset.id), ids = seen.includes(id) ? seen : FM.cases.filter(x => x.set === c.set).map(x => x.id), at = ids.indexOf(id), cycle = ['corner', 'edge'].includes(c.set);
   box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(fullName(c))}</h2></div>
       <label class="pstatus"><span class="dot st-${st.status}"></span><select id="tst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
-      <div class="grow"></div><button class="ghost sm" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case">‹</button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost sm" data-step="1" title="Next case (right arrow)" aria-label="Next case">›</button>${CLOSE}</header>
+      <div class="grow"></div><button class="ghost ic" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" data-step="1" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
     <section class="panel phero"><div class="pfigs bnet">${picture(c, 270)}</div>
       <div class="pmain"><div class="muted">Your alg</div><div class="bigalg"><span class="alg">${esc(a.alg)}</span></div><div class="muted">${movesOf(a.length)}${a.custom ? ', yours' : ''}</div>
         <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div></section>

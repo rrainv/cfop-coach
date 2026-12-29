@@ -8,6 +8,7 @@ import { setView } from './cases.js';
 import { label } from './browse.js';
 import { applySimple, switchTab } from './app.js';
 import { renderWelcome } from './welcome.js';
+import { PLATE } from './logo.js';
 import { PALETTES, FACE_NAMES, coloursNow, setColours } from './colours.js';
 
 // ---------- Settings ----------
@@ -37,7 +38,8 @@ export async function renderSettings(jump) {
       <span class="row"><button id="upcheck">Check for updates</button><button class="primary" id="upgo" hidden></button></span></div>${fieldHtml(cfg, UPDATE_FIELD)}`, 'updates')}
     ${section('Your data', 'Everything is stored on this computer.', `<div class="field"><span>Backup<small>Progress, solves and triggers in one file</small></span><button id="export">Download</button></div>
       <div class="field"><span>Import<small>A backup from this app, or from the v4 trainer</small></span><button id="import">Choose file</button><input type="file" id="importFile" accept=".json" hidden></div>`)}
-    ${section('About', 'Where things come from.', `<p>The PLL and F2L algs, and the order they are listed in, come from <a href="https://speedcubedb.com" target="_blank" rel="noopener">SpeedCubeDB</a>. The F2L case finder also has algs from <a href="http://algs.expertcuber.by/" target="_blank" rel="noopener">Expert F2L</a> by Viktor Danilov and from the ZZ sheet by Brant Holbein. Every case links to its page there, where you find more algs, videos and votes. Thank you to the people who run it and to everyone who submits algs.</p>
+    ${section('About', 'Where things come from.', `<div class="plate">${PLATE}<div><h3>Cubing Atlas</h3><p class="muted">Atlas was the Titan who held up the sky. An atlas is also a book of maps, to look things up in and to find your way. This app was called CFOP Coach before.</p></div></div>
+      <p>The PLL and F2L algs, and the order they are listed in, come from <a href="https://speedcubedb.com" target="_blank" rel="noopener">SpeedCubeDB</a>. The F2L case finder also has algs from <a href="http://algs.expertcuber.by/" target="_blank" rel="noopener">Expert F2L</a> by Viktor Danilov and from the ZZ sheet by Brant Holbein. Every case links to its page there, where you find more algs, videos and votes. Thank you to the people who run it and to everyone who submits algs.</p>
       <p class="muted">This app is not affiliated with SpeedCubeDB. Every alg is checked again by the app's own cube simulator, so mistakes in what is shown here are ours. Scrambles use Herbert Kociemba's two-phase method. The app is free software under GPL-3.0.</p>`, 'about')}
   </div>`;
   $('#view').onchange = async e => { const k = e.target.dataset.k; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.dataset.t === 'int' ? parseInt(e.target.value) : parseFloat(e.target.value);
@@ -84,7 +86,7 @@ export async function renderSettings(jump) {
 }
 async function exportBackup() {
   const b = new Blob([JSON.stringify(await api('/api/export'))], { type: 'application/json' }), a = document.createElement('a');
-  a.href = URL.createObjectURL(b); a.download = `cfop-coach-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  a.href = URL.createObjectURL(b); a.download = `cubing-atlas-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
 }
 async function importBackup(e) {
   try {

@@ -25,7 +25,7 @@ export function libraryOf(p) {
       <div class="hd"><b>${esc(c.name)}</b><span class="nm">${movesWord(a.moves)}</span></div>
       <div class="body">${p.algHtml(a)}<button class="setupline alg" data-act="setup" title="${esc(p.setupNote)} Click to copy.">Setup ${esc(c.setup)}</button></div>
       <div class="ctl"><span class="dot st-${st.status}"></span><select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
-        <span class="acts"><button class="ghost" data-act="copy">Copy</button><button data-act="drill">Drill</button></span></div></article>`;
+        <span class="acts"><button class="ghost ic" data-act="copy" title="Copy the alg">Copy</button><button class="ghost ic" data-act="drill" title="Drill this case">Drill</button></span></div></article>`;
   };
 
   async function render(open) {
@@ -80,7 +80,7 @@ export function libraryOf(p) {
     const meta = x => `${movesWord(x.moves)}${tag(x) ? `, ${tag(x)}` : ''}`, redo = () => { panel(id); D.redraw?.(); }, to = next => { S.modalKey = [p.event, next]; panel(next); box.scrollTop = 0; };
     box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(c.name)}</h2>${c.also?.length ? `<span class="muted">Also ${esc(c.also.join(', '))}</span>` : ''}</div>
         <label class="pstatus"><span class="dot st-${st.status}"></span><select id="tst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
-        <div class="grow"></div><button class="ghost sm" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case">‹</button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost sm" data-step="1" title="Next case (right arrow)" aria-label="Next case">›</button>${CLOSE}</header>
+        <div class="grow"></div><button class="ghost ic" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" data-step="1" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
       <section class="panel phero"><div class="pfigs">${p.views.map(v => p.pic(c, 170, v[0])).join('')}</div>
         <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${p.algHtml(a)}</div><div class="muted">${esc(meta(a))}${a.last ? `. Then ${esc(a.last)}` : ''}</div>
           <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>

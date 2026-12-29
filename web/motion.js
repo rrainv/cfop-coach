@@ -4,9 +4,18 @@ export const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
 /** Swap the content at once, then let the new content settle in. Old and new are never on screen together: cross-fading
  *  snapshots of two different layouts is what produced overlapping text and stretched "ghost" cards. */
+const entering = new WeakMap();                              // the motion now running on an element; a newer page replaces it
 export function enter(el, change) {
   const done = change();
-  if (el && !still()) el.animate([{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 140, easing: EASE });
+  if (!el || still()) return done;
+  entering.get(el)?.cancel();
+  const run = (frames, options) => { const a = el.animate(frames, options); entering.set(el, a); return a; };
+  const settle = () => run([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: EASE });
+  if (!done?.then) { settle(); return done; }
+  // a page that still has to load stays blank for a moment, so its heading does not appear before the rest and then jump
+  const wait = run([{ opacity: 0 }, { opacity: 0 }], { duration: 350 });
+  const ready = () => { if (entering.get(el) === wait && wait.playState !== 'finished') { wait.cancel(); settle(); } };
+  wait.onfinish = settle; done.then(ready, ready);
   return done;
 }
 

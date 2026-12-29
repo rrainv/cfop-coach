@@ -27,8 +27,8 @@ function row(key, stageNo) {
     <span class="status"><span class="dot st-${st.status}"></span>${esc(st.status[0].toUpperCase() + st.status.slice(1))}</span>
     <span class="acts">
       ${st.status === 'unseen' ? '<button class="ghost sm" data-next title="Learn this before every other new case">Learn next</button>' : ''}
-      <button class="ghost sm" data-by="-1" aria-label="Move ${esc(name)} up">↑</button>
-      <button class="ghost sm" data-by="1" aria-label="Move ${esc(name)} down">↓</button>
+      <button class="ghost ic" title="Move up" data-by="-1" aria-label="Move ${esc(name)} up"></button>
+      <button class="ghost ic" title="Move down" data-by="1" aria-label="Move ${esc(name)} down"></button>
       <select data-to aria-label="Move ${esc(name)} to another stage">${S.plan.stages.map((s, i) => `<option value="${i}" ${i === stageNo ? 'selected' : ''}>Stage ${i + 1}</option>`).join('')}</select>
     </span></li>`;
 }
@@ -38,7 +38,7 @@ function draw() {
   $('#planbody').innerHTML = S.plan.stages.map((s, n) => {
     const known = s.cases.filter(k => KNOWN.includes(stateOf(...split(k)).status)).length;
     return `<section data-stage="${n}"><div class="group-head"><h2>${n + 1}. ${esc(s.name)}</h2><span>${known} of ${s.cases.length} known</span>
-      <button class="ghost sm" data-stageby="-1" aria-label="Move stage ${n + 1} earlier">↑ Stage</button><button class="ghost sm" data-stageby="1" aria-label="Move stage ${n + 1} later">↓ Stage</button></div>
+      <button class="ghost sm" data-stageby="-1" aria-label="Move stage ${n + 1} earlier">Earlier</button><button class="ghost sm" data-stageby="1" aria-label="Move stage ${n + 1} later">Later</button></div>
       <ol class="planlist">${s.cases.map(k => row(k, n)).join('')}</ol></section>`;
   }).join('');
   $('#planreset').hidden = !S.plan.custom;
@@ -88,16 +88,16 @@ async function share() {
     actions: [{ label: 'Save my plan as a file', value: 'save', kind: 'primary' }, { label: 'Open a plan someone sent me', value: 'open' }, { label: 'Cancel', value: null }] });
   if (what === 'save') {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await api('/api/plan/file'), null, 1)], { type: 'application/json' }));
-    a.download = 'cfop-coach-plan.json'; a.click(); URL.revokeObjectURL(a.href); toast('Plan saved to your downloads');
+    a.download = 'cubing-atlas-plan.json'; a.click(); URL.revokeObjectURL(a.href); toast('Plan saved to your downloads');
   } else if (what === 'open') {
     const pick = document.createElement('input'); pick.type = 'file'; pick.accept = '.json';
-    pick.onchange = async () => { try { preview(JSON.parse(await pick.files[0].text())); } catch { toast('This file is not a CFOP Coach plan'); } };
+    pick.onchange = async () => { try { preview(JSON.parse(await pick.files[0].text())); } catch { toast('This file is not a Cubing Atlas plan'); } };
     pick.click();
   }
 }
 function preview(file) {
   const real = Array.isArray(file?.stages) && file.stages.every(s => Array.isArray(s?.cases) && s.cases.every(k => typeof k === 'string' && /^(oll|pll):/.test(k) && caseOf(...split(k))));
-  if (file?.format !== 'cfop-coach-plan' || !real) return toast('This file is not a CFOP Coach plan');
+  if (file?.format !== 'cfop-coach-plan' || !real) return toast('This file is not a Cubing Atlas plan');
   cancelTimers();
   $('#view').innerHTML = `<div class="page">${head('A plan from someone else', '<button class="sm" id="pno">Do not use it</button><button class="primary" id="pyes">Use this plan</button>')}
     <p class="muted">What you know stays as it is. Your current plan is kept, and you can switch back to it.</p>${planHtml({ stages: file.stages, algs: Object(file.algs) })}</div>`;

@@ -20,6 +20,7 @@ import { renderTwo, twoSub } from './two.js';
 import { renderPyra, pyraSub } from './pyra.js';
 import { renderSkewb, skewbSub } from './skewb.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
+import { FIGURE, MARK } from './logo.js';
 
 // ---------- keyboard help ----------
 function showHelp() {
@@ -55,7 +56,8 @@ export function markTab(name, sub = S.sub) {
   const group = on?.closest('.event');
   document.querySelectorAll('#tabs .evhead').forEach(h => h.classList.toggle('on', h.parentElement === group && !group.classList.contains('open')));
   if (group && !group.classList.contains('open')) on = group.querySelector('.evhead');
-  if (on) { const m = $('#nav-mark'); m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
+  const m = $('#nav-mark'), foot = !on || !!on.closest('.navfoot'); m.classList.toggle('off', foot);      // the foot stays in view and marks its own buttons
+  if (!foot) { m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
 const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const SUBS = { two: twoSub, pyra: pyraSub, skewb: skewbSub, bld: bldSub, fmc: fmcSub };
@@ -76,6 +78,10 @@ export function switchTab(tab, arg) {
   return done;
 }
 addEventListener('resize', () => markTab(S.tab));
+// while a group slides open or shut the mark stays on its button, without a slide of its own
+const following = new ResizeObserver(() => { const m = $('#nav-mark'); m.classList.add('snap'); markTab(S.tab); clearTimeout(following.t); following.t = setTimeout(() => m.classList.remove('snap'), 80); });
+document.querySelectorAll('#tabs .evbody').forEach(b => following.observe(b));
+document.querySelectorAll('[data-logo]').forEach(x => { x.innerHTML = x.dataset.logo === 'mark' ? MARK : FIGURE; });
 $('#tabs').onclick = e => {
   const fold = e.target.closest('[data-toggle]'); if (fold) { if (e.detail) fold.blur(); return toggleEvent(fold.dataset.toggle, !openEvents().includes(fold.dataset.toggle)); }
   const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) enter($('#view'), () => switchTab(b.dataset.tab, b.dataset.sub)); else switchTab(b.dataset.tab, b.dataset.sub); };

@@ -52,7 +52,7 @@ STATUSES = {"unseen", "learning", "shaky", "comfortable", "mastered", "suspended
 V4_STATUS = {"new": "unseen", "learning": "learning", "shaky": "shaky", "comfortable": "comfortable",
              "mastered": "mastered", "suspended": "suspended"}
 
-app = FastAPI(title="CFOP Trainer")
+app = FastAPI(title="Cubing Atlas")
 
 
 @app.on_event("startup")
@@ -536,7 +536,7 @@ def export_all():
 @app.post("/api/import/backup")
 def import_backup(body: dict = Body(...)):
     if body.get("format") != "cfop-coach-backup":
-        raise HTTPException(422, "not a CFOP Coach backup")
+        raise HTTPException(422, "not a Cubing Atlas backup")
     if not all(isinstance(body.get(t), list) for t in ALWAYS_IN_A_BACKUP):
         raise HTTPException(422, "this backup is incomplete; nothing was changed")
     tables = [t for t in BACKUP_TABLES if isinstance(body.get(t), list)]        # one an older file lacks is left alone
@@ -1220,7 +1220,7 @@ def plan_file():
 def use_plan_file(body: dict = Body(...)):
     stages, algs = body.get("stages"), body.get("algs", {})
     if body.get("format") != "cfop-coach-plan" or not isinstance(stages, list) or not stages or not isinstance(algs, dict):
-        raise HTTPException(422, "this is not a CFOP Coach plan")
+        raise HTTPException(422, "this is not a Cubing Atlas plan")
     try:
         base = [(str(s["name"])[:60], [str(k) for k in s["cases"]]) for s in stages]
         stages = plan_mod.check(stages, CASES, [(str(s["name"]), keys) for s, (_, keys) in zip(stages, base)])

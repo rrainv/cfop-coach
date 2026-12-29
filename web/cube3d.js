@@ -98,7 +98,7 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
   const moves = P.parse(alg), start = paint(P.apply(P.start(two), setup)), states = moves.reduce((all, m) => [...all, P.turn(all[all.length - 1], m)], [start]);
   host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="${P.label}"></canvas>
     <div class="pside"${bare ? ' hidden' : ''}><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
-      <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">‹ Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next ›</button>
+      <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next</button>
       <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
   const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), cam = { yaw: P.cam.yaw, tilt: below ? -.6 : P.cam.tilt, two };
@@ -107,7 +107,7 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
   const show = moving => {
     P.draw(canvas, hidden ? P.hide(states[at]) : states[at], cam, moving);
     host.querySelectorAll('[data-at]').forEach((b, i) => { b.classList.toggle('done', i < at); b.classList.toggle('now', !!moving && i === moving.index); });
-    play.textContent = playing ? 'Pause' : at === moves.length ? 'Play again' : 'Play';
+    play.classList.toggle('playing', playing); play.textContent = playing ? 'Pause' : at === moves.length ? 'Play again' : 'Play';
   };
   const stop = () => { playing = false; cancelAnimationFrame(frame); };
   const go = (to, then) => {                              // animate one move, forwards or backwards

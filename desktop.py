@@ -60,7 +60,7 @@ def main() -> None:
     webview.settings["ALLOW_DOWNLOADS"] = True     # otherwise "Download backup" silently does nothing
     chrome = Chrome()
     last = load_window()
-    win = webview.create_window("CFOP Coach", url, width=last["width"], height=last["height"], maximized=last["maximized"], min_size=(900, 600),
+    win = webview.create_window("Cubing Atlas", url, width=last["width"], height=last["height"], maximized=last["maximized"], min_size=(900, 600),
                                 js_api=chrome, background_color="#222224")
     chrome.attach(win)
     win.events.shown += chrome.install

@@ -1,4 +1,4 @@
-# Start CFOP Coach and open it in the default browser.
+# Start Cubing Atlas and open it in the default browser.
 Set-Location $PSScriptRoot
 $py = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 Start-Process $py -ArgumentList "-m","uvicorn","app.main:app","--port","8765" -WindowStyle Minimized

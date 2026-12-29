@@ -9,6 +9,7 @@ import { store } from './store.js';
 import { STARTS, setStart, startOf, averageOf } from './events.js';
 import { LADDER, LEVELS as STEPS, levelFor } from './level-text.js';
 import { readAverage, showAverage } from './levels.js';
+import { FIGURE } from './logo.js';
 
 const LEVELS = [
   ['new', 'I cannot solve it on my own yet', 'You start with a route that takes you to your first solve, on your own cube.', []],
@@ -37,7 +38,7 @@ export async function renderWelcome(again = false) {
   const path = () => answer.level === 'new' ? [0] : ['all', 'other'].includes(answer.level) ? [0, 4] : answer.level === 'beginner' ? [0, 2, 3, 4] : [0, 1, 2, 3, 4];
   const frame = (title, note, body, next, back = true) => {
     const steps = path(), n = steps.indexOf(step);
-    $('#view').innerHTML = `<div class="welcome"><h1 tabindex="-1">${title}</h1><p class="muted">${note}</p>${body}
+    $('#view').innerHTML = `<div class="welcome">${step === 0 && !again ? `<div class="hello">${FIGURE}<b>Cubing Atlas</b></div>` : ''}<h1 tabindex="-1">${title}</h1><p class="muted">${note}</p>${body}
       <div class="row wfoot">${back ? '<button data-w="back">Back</button>' : ''}${next ? `<button class="primary" data-w="next">${next}</button>` : ''}<div class="grow"></div>
       ${answer.level && steps.length > 1 ? `<span class="muted">Step ${n + 1} of ${steps.length}</span>` : ''}<button class="ghost" data-w="skip">${again ? 'Cancel' : 'Skip setup'}</button></div></div>`;
     $('#main').scrollTop = 0; $('.welcome h1').focus({ preventScroll: true });
@@ -86,7 +87,7 @@ export async function renderWelcome(again = false) {
       frame(again ? 'Set up again' : 'Welcome. How far are you with the 3x3?', again ? 'Your times and reviews are kept. What you tick here replaces which cases count as known.' : 'Your answer decides where you start. You can change everything later.',
         `<label class="evq"><span><b>Your average</b><br><span class="muted">If you know it. It tells you your level.</span></span><span><input data-avg="333" inputmode="decimal" autocomplete="off" placeholder="such as 24.5" value="${esc(answer.averages[333] && showAverage(answer.averages[333]))}"> <span class="muted" data-lvl="333"></span></span></label>
          <div class="choices">${LEVELS.map(([id, title, text]) => `<button class="choice ${answer.level === id ? 'on' : ''}" data-level="${id}"><b>${title}</b><span class="muted">${text}</span></button>`).join('')}</div>
-         ${again ? '' : '<p class="muted">Used CFOP Coach before? Skip this and restore your backup under Settings, Your data.</p>'}`, '', false);
+         ${again ? '' : '<p class="muted">Already used this app, perhaps when it was still called CFOP Coach? Skip this and restore your backup under Settings, Your data.</p>'}`, '', false);
       averages(); $('.choices').onclick = e => { const id = e.target.closest('[data-level]')?.dataset.level; if (id) choose(id); };
     } else if (step === 1) {
       frame('What do you know already?', 'Only what you can do without looking it up. Tap a set to tick all of it, then untick what is missing.', '<div id="wknown"></div>', 'Next');

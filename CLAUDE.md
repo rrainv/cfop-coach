@@ -1,4 +1,4 @@
-# CFOP Coach
+# Cubing Atlas (before: CFOP Coach)
 
 An offline desktop trainer for speedcubing on Windows. It covers 3x3 (cross, F2L, OLL, PLL), blindfolded, fewest moves,
 2x2, Pyraminx and Skewb, each with a library, a study plan, lessons and practice, plus a timer and statistics.
@@ -10,6 +10,8 @@ An offline desktop trainer for speedcubing on Windows. It covers 3x3 (cross, F2L
   `cube.py` is the 3x3, `two.py` the 2x2, `pyra.py` the Pyraminx, `skewb.py` the Skewb.
 - `data/`: the built data files (committed) and `data/seed/` (the OLL source). `data/raw/` and `data/user.db` are ignored by git.
 - `tests/`: pytest. Some tests run the JavaScript modules too and need Node.
+- `web/icons.css`: the line icons, given to buttons by selector, so pages write only the words. `web/logo.js`, `web/icon.svg` and
+  `web/icon.ico` are built by `python -m pipeline.logo --ico`; do not edit them.
 - `desktop.py`: the native window. It runs the backend on a free local port inside pywebview.
 - `version.py`: the version number. `docs/ROADMAP.md`: what is done and what is left.
 
@@ -45,6 +47,8 @@ No algorithm enters the data unless the simulator verifies it.
 - `CFOP_NO_RANDSTATE=1` stops the random-state table build, which takes 30 minutes or more.
 
 ## Releases
+- The exe (`CFOPCoach.exe`), the data folder, the repository and the backup format keep the old name. Installed copies and
+  old backups depend on them, so do not rename them.
 - Do not push, tag or publish a release without a clear yes from the user for that release.
 - Installed copies update themselves from the newest GitHub release, so a release reaches users at once.
 

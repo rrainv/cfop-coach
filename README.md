@@ -1,4 +1,6 @@
-# CFOP Coach
+# Cubing Atlas
+
+(Called CFOP Coach before. The program file, the data folder and this repository keep the old name, so that installed copies go on updating.)
 
 An offline desktop trainer for **3x3** (cross, F2L, OLL, PLL), **blindfolded, fewest moves, 2x2, Pyraminx** and **Skewb**, built around one rule: *every algorithm is
 checked by an exact simulator before it reaches the dataset* (938 algs for OLL, PLL and F2L, 0 unverified, no OLL or PLL alg that starts with a `y` rotation).

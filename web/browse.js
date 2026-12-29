@@ -38,8 +38,8 @@ function cardHtml(stage, c) {
     <div class="ctl"><span class="dot st-${st.status}"></span>
       <select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
       <span class="acts ${flagged ? 'keep' : ''}">
-        <button class="ghost ${flagged ? 'flagged' : ''}" data-act="flag" title="${flagged ? 'Comes back in every session until you clear the flag' : 'Practise this one more often'}">${flagged ? 'Flagged' : 'Flag'}</button>
-        <button class="ghost" data-act="copy">Copy</button><button data-act="drill">Drill</button>
+        <button class="ghost ic ${flagged ? 'flagged' : ''}" data-act="flag" title="${flagged ? 'Flagged: comes back in every session until you clear the flag' : 'Flag: practise this one more often'}">${flagged ? 'Flagged' : 'Flag'}</button>
+        <button class="ghost ic" data-act="copy" title="Copy the alg">Copy</button><button class="ghost ic" data-act="drill" title="Drill this case">Drill</button>
       </span></div></article>`;
 }
 const shown = stage => S.data.stages[stage].filter(c => matches(stage, c) && !(S.hideKnown && ['comfortable', 'mastered'].includes(stateOf(stage, c.id).status)));
@@ -72,20 +72,20 @@ export function renderBrowse() {
   if (stage === 'f2l' && f2lMode() === 'pairs') return renderPairs(modeHtml, wireMode, redraw);
   if (stage === 'f2l' && f2lMode() === 'ahead') return renderLookahead(modeHtml, wireMode, redraw);
   const groups = [...new Set(cases.map(c => c.group))];
-  const viewSegs = `<div class="seg" id="sortby" aria-label="Order the cases by">${[['shape', 'By shape'], ['number', stage === 'pll' ? 'By name' : 'By number']].map(([v, t]) => `<button data-v="${v}" class="${sortOf(stage) === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="seg" id="vm"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>`;
+  const view = `<details class="menu" id="viewmenu"><summary>View</summary><div class="menu-body"><div class="opt">Order</div><div class="seg" id="sortby" aria-label="Order the cases by">${[['shape', 'By shape'], ['number', stage === 'pll' ? 'By name' : 'By number']].map(([v, t]) => `<button data-v="${v}" class="${sortOf(stage) === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="opt">Pictures</div><div class="seg" id="vm" aria-label="Pictures"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div></div></details>`;
   $('#view').innerHTML = `
     <div class="bar">
     <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>${stage === 'f2l' ? modeHtml() : ''}
-      ${stage === 'f2l' ? '' : viewSegs}
+      ${view}
       <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
         ${stage !== 'f2l' ? '<button id="quizBtn">Recognition quiz</button><button id="lookBtn">Lookalike drills</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Case and pre-AUF quiz</button>' : ''}
         <button id="drillShown"></button>
         ${stage === 'pll' ? `<label class="opt"><input type="checkbox" data-pref="pllTwo" ${store.getItem('pllTwo') !== '0' ? 'checked' : ''}>Show two sides only</label>` : ''}
         ${stage === 'f2l' ? `<label class="opt"><input type="checkbox" data-pref="f2lAny" ${store.getItem('f2lAny') === '1' ? 'checked' : ''}>Drill random slots</label>` : ''}</div></details></div>
-    ${stage === 'f2l' ? `<div class="filters"><span class="muted">Slot</span><div class="seg" id="slots">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotNow() ? 'on' : ''}">${l}</button>`).join('')}</div><div class="grow"></div>${viewSegs}</div>` : ''}
     <div class="filters">
       <input type="search" id="q" placeholder="Search" title="Number, name or moves. Press / to jump here" value="${esc(S.q)}">
+      ${stage === 'f2l' ? `<select id="slots" aria-label="Slot" title="The slot the pair goes into">${SLOTS.map(([k, l]) => `<option value="${k}" ${k === slotNow() ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
       <select id="fg" aria-label="Group"><option value="">All shapes</option>${groups.map(g => `<option ${g === S.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <select id="fs" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}" ${s === S.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
       ${stage === 'oll' ? `<select id="ft" aria-label="Stage" title="Stage in your study plan"><option value="">All stages</option>${[{ name: 'Not in the plan', t: 0 }, ...S.plan.stages.map((s, i) => ({ name: `${i + 1}. ${s.name}`, t: i + 1, oll: s.cases.some(k => k.startsWith('oll:')) })).filter(s => s.oll)].map(s => `<option value="${s.t}" ${String(S.tier) === String(s.t) ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
@@ -102,7 +102,7 @@ export function renderBrowse() {
     wireMode(redraw);
     mountTechniques($('#fw'), $('#techinfo'), renderGrid, async id => { const gen = S.gen, items = await api(`/api/f2l/upgrades/${id}/practice`); if (gen === S.gen) run(items, 'lesson', ['f2l']); });
   }
-  $('#slots')?.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; store.setItem('f2lSlot', v); $('#slots').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); });
+  $('#slots')?.addEventListener('change', e => { store.setItem('f2lSlot', e.target.value); enter($('#grid'), renderGrid); });
   document.querySelectorAll('[data-pref]').forEach(box => box.onchange = () => store.setItem(box.dataset.pref, box.checked ? '1' : '0'));
   $('#fg').onchange = e => { S.group = e.target.value; renderGrid(); };
   $('#fs').onchange = e => { S.status = e.target.value; renderGrid(); };
@@ -139,7 +139,12 @@ function onGridClick(e) {
   else if (act === 'flag') { const st = stateOf(stage, c.id); put(`/api/state/${stage}/${c.id}`, { comfort: st.comfort <= 2 ? 3 : 1 }).then(r => { S.user[`${stage}:${c.id}`] = r; if ($('#grid')) renderGrid(); toast(r.comfort <= 2 ? 'Flagged and added to the repair queue' : 'Flag cleared'); }); }
   else if (act === 'drill') startDrill([pick(stage, c.id)]);
 }
-export function copyText(t, btn) { navigator.clipboard?.writeText(t).catch(() => {}); if (btn) { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = o, 800); } }
+export function copyText(t, btn) { navigator.clipboard?.writeText(t).catch(() => {}); if (!btn) return;
+  clearTimeout(btn.back); const icon = getComputedStyle(btn, '::before').content !== 'none';   // the icon turns into a tick; a button without one says it
+  btn.classList.toggle('copied', icon);
+  $('#said').textContent = 'Copied';
+  if (!icon) { btn.dataset.words ??= btn.textContent; btn.textContent = 'Copied'; }
+  btn.back = setTimeout(() => { btn.classList.remove('copied'); $('#said').textContent = ''; if (!icon) { btn.textContent = btn.dataset.words; delete btn.dataset.words; } }, 1000); }
 
 // ---------- header strip on the case lists ----------
 async function fillStrip() {

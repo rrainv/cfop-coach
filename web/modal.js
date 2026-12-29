@@ -18,7 +18,7 @@ import { mistakes, mountWentWrong } from './went-wrong.js';
 
 // ---------- modal ----------
 export const modal = $('#modal'), box = $('.modal-box', modal);
-export const CLOSE = '<button class="sm" data-close title="Close (Esc)">✕ Close</button>';
+export const CLOSE = '<button class="ghost ic" data-close title="Close (Esc)">Close</button>';
 const avg = ms => (ms.reduce((a, b) => a + b, 0) / ms.length / 1000).toFixed(2);
 // where the case stands in the study plan, while that still matters
 function planNote(key, status) {
@@ -42,9 +42,9 @@ function renderModal() {
   const meta = a => `${a.stm} moves${a.custom ? ', yours' : ''}`;
   const same = a => (a.slice_equivalents || []).length ? `<div class="muted same">Same turns: <span class="alg">${esc(a.slice_equivalents[0])}</span></div>` : '';
   box.innerHTML = `<header class="phead">
-      <div class="ptitle">${prev ? `<button class="ghost sm" id="back">‹ ${prev[0].toUpperCase()} ${esc(prev[1])}</button>` : ''}<h2>${stage.toUpperCase()} ${esc(c.id)}</h2><span class="muted nm">${esc(name)}</span></div>
+      <div class="ptitle">${prev ? `<button class="ghost sm" id="back">${prev[0].toUpperCase()} ${esc(prev[1])}</button>` : ''}<h2>${stage.toUpperCase()} ${esc(c.id)}</h2><span class="muted nm">${esc(name)}</span></div>
       <label class="pstatus"><span class="dot st-${st.status}"></span><select id="mst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
-      <div class="grow"></div><button class="ghost sm" id="mprev" title="Previous case (left arrow)" aria-label="Previous case">‹</button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost sm" id="mnext" title="Next case (right arrow)" aria-label="Next case">›</button>${CLOSE}</header>
+      <div class="grow"></div><button class="ghost ic" id="mprev" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" id="mnext" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
     ${plan ? `<p class="muted pplan">${esc(plan)}</p>` : ''}
     ${stage === 'f2l' ? `<div class="seg pslots" id="mslots" aria-label="Slot">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotOf(c) ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
     <section class="panel phero">
@@ -81,7 +81,7 @@ function renderModal() {
   $('#mslots')?.addEventListener('click', e => {
     const v = e.target.dataset.v; if (!v) return;
     if (S.slot) S.slot = v; else store.setItem('f2lSlot', v);
-    renderModal(); if ($('#grid')) renderGrid(); $('#slots')?.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === slotNow()));
+    renderModal(); if ($('#grid')) renderGrid(); if ($('#slots')) $('#slots').value = slotNow();
   });
   $('#munflag')?.addEventListener('click', async () => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { comfort: 3 }); renderModal(); refresh(); });
   $('#mdrill').onclick = () => { const back = backTo(stage, id); closeModal(); startDrill([pick(stage, id)], back); };
