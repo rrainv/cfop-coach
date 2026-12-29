@@ -24,6 +24,7 @@ from itertools import product, repeat
 from pathlib import Path
 
 from . import coll_cases as coll
+from . import normal
 from .algs import mirror_alg
 from .more_sets import VLS_GOAL, Set, apply, join, listing, strip, undo
 from .ollcp_cases import _inverse, restored
@@ -215,23 +216,17 @@ def _shape(alg: str) -> str:
     return " ".join(t for t in alg.split() if t[0] not in "Uxy")
 
 
-def _wasted(alg: str) -> bool:
-    """A side turned again with only the opposite side between, as in R L R': that is shorter written another way."""
-    across = {"R": "L", "L": "R", "U": "D", "D": "U", "F": "B", "B": "F"}
-    t = alg.split()
-    return any(a[0] == c[0] and across.get(a[0]) == b[0] for a, b, c in zip(t, t[1:], t[2:]))
-
-
 def rows(s: Set, cid: str, algs: dict) -> list[dict]:
-    """The easiest algs to turn. No two differ only in turns of the top or of the whole cube."""
+    """The easiest algs to turn. No two differ only in turns of the top or of the whole cube, or in their spelling."""
     out, seen = [], set()
+    algs = normal.cleaned(algs, strip)
     for alg in sorted(algs, key=_rank):
         if len(out) >= KEEP or out and len(alg.split()) > LONGEST:
             break
-        got = not _wasted(alg) and _shape(alg) not in seen and s.match(alg)
+        got = not {_shape(alg), normal.key(alg)} & seen and s.match(alg)
         if got and got[0] == cid:
             _, turn, _, rot = got                          # the turn after it does not matter: the goal has none
-            seen.add(_shape(alg))
+            seen |= {_shape(alg), normal.key(alg)}
             out.append({"alg": join(alg, rot), "turn": turn, "last": "", "moves": sum(t[0] not in "xyz" for t in alg.split()),
                         "shortest": False, "from": algs[alg]})
     return sorted(out, key=lambda a: (coll.cost(a["alg"]), a["moves"], a["alg"]))    # a turn back of the cube costs too

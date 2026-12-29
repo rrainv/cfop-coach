@@ -15,6 +15,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
+from . import normal
 from .algs import mirror_alg
 from .coll_cases import CORNERS, PIECES, SEEN, TURNS, _back, cost, perm_of, read, state_of, then, tidy, turned
 from .cube import Cube, parse_moves
@@ -164,7 +165,7 @@ def listed(raw: Path) -> tuple[list, list]:
         for c in parse_page((raw / f"set_ZBLL{file}.html").read_text("utf-8")):
             got = []
             for text in (a for v in c.algs.values() for a in v):
-                alg = tidy(text)
+                alg = tidy(normal.clean(tidy(text)))
                 key = solves(alg) if alg else None
                 if key and any(key[1]):
                     got.append((key, alg))
@@ -293,8 +294,8 @@ def choose(s: bytes, scdb: list[str], ours: list[str]) -> list[dict]:
                 break
             shape = " ".join(t for t in alg.split() if t[0] not in "xy")
             got = fits(s, alg)
-            if got and shape not in seen:
-                seen.add(shape)
+            if got and not {shape, normal.key(alg)} & seen:
+                seen |= {shape, normal.key(alg)}
                 out.append({"alg": alg, "turn": got[0], "last": got[1], "moves": sum(t[0] not in "xyz" for t in alg.split()),
                             "shortest": False, "from": source})
     return sorted(out, key=lambda a: (cost(a["alg"]), a["moves"], a["alg"]))
@@ -310,10 +311,10 @@ def build(say=lambda text: None, raw: Path = ROOT / "data" / "raw") -> dict:
         for key, alg in got:
             scdb.setdefault(key, []).append(alg)
     ours: dict = {}
-    short = {k for k in counts if len(set(scdb.get(k, []))) < 2}
+    short = {k for k in counts if len({normal.key(a) for a in scdb.get(k, [])}) < 2}
     for alg in sorted({a for v in scdb.values() for a in v}):
         inverse = " ".join(_back(t) for t in reversed(parse_moves(alg)))
-        for other in (tidy(inverse), tidy(mirror_alg(alg)), tidy(mirror_alg(inverse))):
+        for other in (tidy(normal.clean(tidy(x))) for x in (inverse, mirror_alg(alg), mirror_alg(inverse))):
             key = solves(other) if other else None
             if key in counts:
                 ours.setdefault(key, []).append(other)

@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
+from app import alg_moves
 from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_course, bld_library, bld_mistakes, bld_recall, bld_moves
 from pipeline import fmc as fmc_mod, fmc_library, fmc_tasks
@@ -678,6 +679,7 @@ def _restore(body: dict, tables: list, keeper) -> dict:
         raise HTTPException(422, "this backup has rows the database cannot hold; nothing was changed")
     keep_the_plan_you_had()                          # the backup may come from before the plan changed
     _move_to_classic_corner_buffer()
+    alg_moves.run(con, CASES)                        # and from before an alg in two spellings was listed once
     queue.configure(_settings())
     return counts
 
@@ -783,6 +785,7 @@ def _import_v4(body: dict) -> dict:
             tel = {k: [float(x) for x in st.get(name, [])[-50:] if x is not None]
                    for k, name in (("total_ms", "times"), ("recog_ms", "recogTimes"), ("exec_ms", "execTimes"))}
             con.execute("UPDATE case_state SET telemetry=? WHERE stage='oll' AND case_id=?", (json.dumps(tel), str(cid)))
+        alg_moves.move_rows(con, CASES, {key})          # the v4 trainer counted places in the longer list
         imported += 1
     for k, n in body.get("confusions", {}).items():
         try:
@@ -1508,6 +1511,7 @@ def keep_the_plan_you_had() -> None:
 
 
 keep_the_plan_you_had()
+alg_moves.run(con, CASES)
 
 
 @app.get("/api/welcome")

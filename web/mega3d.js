@@ -70,7 +70,7 @@ export const COLOURS = {
   U: '#969ca6', D: '#eeeef0',
   F: '#a4d638', R: '#ee8cc0', BR: '#eddcab', BL: '#78c8ee', L: '#ee7b1c',
   DR: '#2c5cc0', DBR: '#d32f3c', DB: '#1f8a45', DBL: '#7e45b5', DL: '#f2c31a',
-  X: 'var(--c-X)',
+  X: 'var(--c-X2)',
 };
 export const NAMES = { U: 'grey', D: 'white', F: 'light green', R: 'pink', BR: 'cream', BL: 'light blue', L: 'orange', DR: 'blue', DBR: 'red', DB: 'green', DBL: 'purple', DL: 'yellow' };
 /** Hold it another way: which colour each side has with `top` on top and `front` in front. */
@@ -147,7 +147,7 @@ export function shapes(state, cam, size, moving = null) {
 }
 function draw(canvas, state, cam, moving) {
   const css = getComputedStyle(document.documentElement), size = canvas.clientWidth || 220, ratio = window.devicePixelRatio || 1;
-  const grey = css.getPropertyValue('--c-X').trim();
+  const grey = css.getPropertyValue('--c-X2').trim();
   if (canvas.height !== Math.round(size * ratio) || canvas.width !== canvas.height) canvas.width = canvas.height = Math.round(size * ratio);
   const g = canvas.getContext('2d'); g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size); g.lineJoin = 'round';
   for (const s of shapes(state, cam, size, moving)) {

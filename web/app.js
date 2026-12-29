@@ -35,6 +35,7 @@ import { startGloss } from './gloss.js';
 import { renderRound } from './round.js';
 import { renderMbld, mbldSub } from './mbld.js';
 import { renderBigbld, bigbldSub } from './bigbld.js';
+import { BB } from './bigbld-data.js';
 import { renderBig, bigSub } from './big.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
 import { initProfiles } from './profiles.js';
@@ -82,7 +83,7 @@ export function markTab(name, sub = S.sub) {
   if (!foot) { m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
 // 4x4 and 5x5 blindfolded have their levels beside their own pages.
-const bigBlind = (event, arg) => arg === 'levels' ? renderLevels(event) : renderBigbld(event, arg);
+const bigBlind = (event, arg) => arg === 'levels' ? (BB.redraw = null, renderLevels(event)) : renderBigbld(event, arg);
 const bigBlindSub = arg => arg === 'levels' ? 'levels' : bigbldSub(arg);
 const PAGES = { roux: arg => renderRoux(arg), solves: arg => renderSolves(arg), fourbld: arg => bigBlind('fourbld', arg), fivebld: arg => bigBlind('fivebld', arg), session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), fto: arg => renderFto(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), type: arg => renderType(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const SUBS = { oh: ohSub, two: twoSub, four: bigSub, five: bigSub, six: bigSub, seven: bigSub, pyra: pyraSub, skewb: skewbSub, mega: megaSub, sq: sqSub, fto: ftoSub, bld: bldSub, mbld: mbldSub, fourbld: bigBlindSub, fivebld: bigBlindSub, fmc: fmcSub };

@@ -69,13 +69,13 @@ async function mountOne(el, { event, setup }) {
 }
 
 // ---------- the full solve ----------
-/** The last three attempts, with the best of them and, when none failed, their mean. */
-export function lastThree(solves) {
-  const three = solves.slice(0, 3), value = s => s.penalty === 'DNF' ? Infinity : s.time_ms + (s.penalty === '+2' ? 2000 : 0);
-  if (!three.length) return '<p class="muted">No full solve saved yet.</p>';
-  const best = Math.min(...three.map(value)), mean = three.length === 3 && three.every(s => s.penalty !== 'DNF') ? three.reduce((a, s) => a + value(s), 0) / 3 : null;
+/** The last five attempts, with how many worked and the best, and the mean of the last three when none of those failed. */
+export function lastFive(solves) {
+  const five = solves.slice(0, 5), three = five.slice(0, 3), value = s => s.penalty === 'DNF' ? Infinity : s.time_ms + (s.penalty === '+2' ? 2000 : 0);
+  if (!five.length) return '<p class="muted">No full solve saved yet.</p>';
+  const best = Math.min(...five.map(value)), worked = five.filter(s => s.penalty !== 'DNF').length, mean = three.length === 3 && three.every(s => s.penalty !== 'DNF') ? three.reduce((a, s) => a + value(s), 0) / 3 : null;
   const row = s => `<li><b>${s.penalty === 'DNF' ? 'DNF' : seconds(value(s))}</b> <span class="muted">memo ${seconds(s.splits?.[0] || 0)}, execution ${seconds(s.splits?.[1] || 0)}</span></li>`;
-  return `<ul class="bbsteps">${three.map(row).join('')}</ul><p>Best of ${three.length === 3 ? '3' : `${three.length} so far`}: <b>${best === Infinity ? 'DNF' : seconds(best)}</b>${mean === null ? '' : `. Mean of 3: ${seconds(mean)}`}</p>`;
+  return `<ul class="bbsteps">${five.map(row).join('')}</ul><p>Best of ${five.length === 5 ? '5' : `${five.length} so far`}: <b>${best === Infinity ? 'DNF' : seconds(best)}</b>. Worked: ${worked} of ${five.length}${mean === null ? '' : `. Mean of the last 3: ${seconds(mean)}`}</p>`;
 }
 
 async function mountFull(el, { event, setup }, scrambled = null) {
@@ -85,7 +85,7 @@ async function mountFull(el, { event, setup }, scrambled = null) {
   let scramble, memo, solves;
   try {
     if (scrambled) { scramble = scrambled; memo = await api(`/api/${event}/memo?${new URLSearchParams({ scramble, turn })}`); } else ({ scramble, memo } = await deal(event, turn));
-    solves = (await api(`/api/solves?event=${timer}&session=main&limit=3`)).solves;
+    solves = (await api(`/api/solves?event=${timer}&session=main&limit=5`)).solves;
   } catch (e) { if (live()) fail(el, e, again); return; }
   if (!live()) return;
   const frame = html => { el.innerHTML = `<div class="center">${scrambleHtml(event, setup, scramble, turn)}<div data-hold></div></div><div class="panel center recall">${html}</div>`; };
@@ -111,14 +111,14 @@ async function mountFull(el, { event, setup }, scrambled = null) {
       q('[data-yes]').disabled = q('[data-no]').disabled = true;
       try {
         await post('/api/solves', { event: timer, session: 'main', scramble, time_ms: Math.round(memoMs + execMs), penalty: ok ? '' : 'DNF', splits: [Math.round(memoMs), Math.round(execMs)], extra: { turn } });
-        const got = (await api(`/api/solves?event=${timer}&session=main&limit=3`)).solves;
+        const got = (await api(`/api/solves?event=${timer}&session=main&limit=5`)).solves;
         if (live()) done(ok, got);
       } catch (e) { if (live()) { q('[data-yes]').disabled = q('[data-no]').disabled = false; q('[data-err]').textContent = `Not saved: ${e.message}`; } }
     };
     q('[data-yes]').onclick = () => save(true); q('[data-no]').onclick = () => save(false);
   };
   const done = (ok, got) => {
-    frame(`<p class="${ok ? 'good' : ''}">${ok ? 'Solved and saved.' : 'Saved as DNF.'}</p>${lastThree(got)}<p class="row center"><button class="primary" data-new>New scramble</button><button data-moves>One memo and its moves</button></p><div data-more></div>`);
+    frame(`<p class="${ok ? 'good' : ''}">${ok ? 'Solved and saved.' : 'Saved as DNF.'}</p>${lastFive(got)}<p class="row center"><button class="primary" data-new>New scramble</button><button data-moves>One memo and its moves</button></p><div data-more></div>`);
     q('[data-new]').onclick = again;
     q('[data-moves]').onclick = async () => {
       const more = q('[data-more]');
@@ -128,7 +128,7 @@ async function mountFull(el, { event, setup }, scrambled = null) {
       if (live() && more.isConnected) more.querySelector('[data-list]').innerHTML = html;
     };
   };
-  frame(`<p>Scramble your cube. The clock starts when you do.</p><p class="row center"><button class="primary" data-start>Start memorising</button><button class="ghost" data-new>New scramble</button></p>${lastThree(solves)}`);
+  frame(`<p>Scramble your cube. The clock starts when you do.</p><p class="row center"><button class="primary" data-start>Start memorising</button><button class="ghost" data-new>New scramble</button></p>${lastFive(solves)}`);
   if (n === 4) holdSelect(q('[data-hold]'), scramble, turn, v => { setHold(v); mountFull(el, { event, setup }, scramble); });
   q('[data-start]').onclick = e => { e.target.blur(); look(); }; q('[data-new]').onclick = again;
 }

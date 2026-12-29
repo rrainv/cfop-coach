@@ -248,7 +248,7 @@ export const LADDER = {
       ['Inspection', 'What you plan before the clock runs costs no time.', 'Open the lesson', 'roux', 'lesson:inspect'],
       ['Common wastes', 'At this level the gain is in what you leave out.', 'Open the lesson', 'roux', 'lesson:wastes'],
       ['Shorter last six edges', 'Compare your way with the shortest one the app knows.', 'Look one up', 'roux', 'lookup']], later: 'Lessons that join the steps of the last six edges are not in the app yet.' }] },
-  fourbld: { name: '4x4 blindfolded', limits: [], timer: null, note: NO_TIMES, levels: [
+  fourbld: { name: '4x4 blindfolded', names: ['Tracing', 'Centres', 'First solve', 'Repeating it', 'Most solves work'], limits: [], timer: null, note: NO_TIMES, levels: [
     { goal: 'You trace a scramble of the 4x4 without a mistake. Tracing means writing down, as letters, where each piece has to go.', work: [
       ['The lessons, in order', 'They start with what you need from the 3x3.', 'Open the lessons', 'fourbld', 'lesson:start'],
       ['Tracing one kind of piece', 'One wrong letter spoils the whole solve.', 'Practise tracing', 'fourbld', 'practice:trace']] },
@@ -267,7 +267,7 @@ export const LADDER = {
     { goal: 'Most of your full solves work: three of five or more.', work: [
       ['Wing commutators', 'Two wing letters in one go, so there is less to do blind.', 'Open the lesson', 'fourbld', 'lesson:wing-commutators'],
       ['Other algs for the same case', 'Keep the one your hands do without a mistake.', 'Open the library', 'fourbld', 'library']] }] },
-  fivebld: { name: '5x5 blindfolded', limits: [], timer: null, note: NO_TIMES, levels: [
+  fivebld: { name: '5x5 blindfolded', names: ['Tracing', 'Centres', 'First solve', 'Repeating it', 'Most solves work'], limits: [], timer: null, note: NO_TIMES, levels: [
     { goal: 'You trace a scramble of the 5x5 without a mistake. Tracing means writing down, as letters, where each piece has to go.', work: [
       ['From the 4x4 to the 5x5', 'Most of it you know from the 4x4.', 'Open the lesson', 'fivebld', 'lesson:from-four'],
       ['Tracing one kind of piece', 'One wrong letter spoils the whole solve.', 'Practise tracing', 'fivebld', 'practice:trace']] },

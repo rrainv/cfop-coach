@@ -547,74 +547,6 @@
       }
      },
      {
-      "alg": "R U2 R' R' F R F' U2 R' F R F'",
-      "stm": 12,
-      "pre_auf": "",
-      "exec_mask": "000010000010111010111",
-      "triggers": [
-       "Sledge",
-       "Pure RUF"
-      ],
-      "chunks": [
-       {
-        "text": "R U2 R'",
-        "kind": "plain"
-       },
-       {
-        "text": "R' F R F'",
-        "kind": "sledge"
-       },
-       {
-        "text": "U2",
-        "kind": "plain"
-       },
-       {
-        "text": "R' F R F'",
-        "kind": "sledge"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 14,
-      "etm": 12,
-      "move_group": "RUF",
-      "slice_equivalents": [],
-      "recog": {
-       "shape": "Dot, no corners",
-       "spot": "Only the centre is yellow.",
-       "rule": "If you see a block it is OLL 2. A full bar next to a middle tile is OLL 1.",
-       "apart": "",
-       "held": [],
-       "twins": [
-        "2"
-       ],
-       "hold": "Turn the top until the front shows a middle tile and the right shows a full bar.",
-       "land": [
-        {
-         "r": [
-          0,
-          2
-         ],
-         "front": "a middle tile",
-         "right": "a full bar"
-        },
-        {
-         "r": [
-          1,
-          3
-         ],
-         "front": "a full bar",
-         "right": "a middle tile"
-        }
-       ]
-      },
-      "best": {
-       "turn": 0,
-       "flap": "left"
-      }
-     },
-     {
       "alg": "f R U R' U' R f' U' r' U' R U M'",
       "stm": 13,
       "pre_auf": "",
@@ -907,110 +839,6 @@
       }
      },
      {
-      "alg": "F R U R' U' S R U R' U' f'",
-      "stm": 11,
-      "pre_auf": "",
-      "exec_mask": "000010000011010011111",
-      "triggers": [
-       "Sexy",
-       "S-Slice",
-       "F/f/S Wrap"
-      ],
-      "chunks": [
-       {
-        "text": "F",
-        "kind": "plain"
-       },
-       {
-        "text": "R U R' U'",
-        "kind": "sexy"
-       },
-       {
-        "text": "S",
-        "kind": "plain"
-       },
-       {
-        "text": "R U R' U'",
-        "kind": "sexy"
-       },
-       {
-        "text": "f'",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 11,
-      "etm": 11,
-      "move_group": "RUS",
-      "slice_equivalents": [],
-      "recog": {
-       "shape": "Dot, no corners",
-       "spot": "Only the centre is yellow.",
-       "rule": "If you see a block it is OLL 2. A full bar next to a middle tile is OLL 1.",
-       "apart": "In front, a block is OLL 2 and a middle tile or a full bar is OLL 1.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "block right"
-           ],
-           "2"
-          ],
-          [
-           [
-            "middle",
-            "bar"
-           ],
-           "1"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "1"
-       ],
-       "hold": "Turn the top until the front shows a block on the right half and the right shows a middle tile.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a block on the right half",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a middle tile",
-         "right": "a block on the left half"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a block on the left half",
-         "right": "a full bar"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a full bar",
-         "right": "a block on the right half"
-        }
-       ]
-      },
-      "best": {
-       "turn": 3,
-       "flap": null
-      }
-     },
-     {
       "alg": "r U r' U2 R U2 R' U2 r U' r'",
       "stm": 11,
       "pre_auf": "U",
@@ -1253,99 +1081,6 @@
       "has_mid_rotation": false,
       "verified": true,
       "qtm": 12,
-      "etm": 10,
-      "move_group": "MU",
-      "slice_equivalents": [],
-      "recog": {
-       "shape": "Dot, one corner",
-       "spot": "The centre and one corner.",
-       "rule": "A block or corner tile on the right half of its side leans right. Leaning right it is OLL 3. Leaning left it is OLL 4. Skip middle tiles.",
-       "apart": "In front, a block is OLL 3 and a middle tile is OLL 4.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "block right"
-           ],
-           "3"
-          ],
-          [
-           [
-            "middle"
-           ],
-           "4"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "4"
-       ],
-       "hold": "Start with the yellow corner at the front left. Both sides: a block on the right half.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a block on the right half",
-         "right": "a block on the right half"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a block on the right half",
-         "right": "a block on the right half"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a block on the right half",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a middle tile",
-         "right": "a block on the right half"
-        }
-       ]
-      },
-      "best": {
-       "turn": 0,
-       "flap": null
-      }
-     },
-     {
-      "alg": "M R U R' U r U2 r' U M'",
-      "stm": 10,
-      "pre_auf": "",
-      "exec_mask": "000010100110110011010",
-      "triggers": [
-       "M-Slice"
-      ],
-      "chunks": [
-       {
-        "text": "M",
-        "kind": "plain"
-       },
-       {
-        "text": "R U R'",
-        "kind": "insert"
-       },
-       {
-        "text": "U r U2 r' U M'",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 11,
       "etm": 10,
       "move_group": "MU",
       "slice_equivalents": [],
@@ -3840,104 +3575,6 @@
        "turn": 1,
        "flap": null
       }
-     },
-     {
-      "alg": "R U R' U' R' F R R U R' U' F'",
-      "stm": 12,
-      "pre_auf": "U",
-      "exec_mask": "010110001001010110100",
-      "triggers": [
-       "Sexy",
-       "Pure RUF"
-      ],
-      "chunks": [
-       {
-        "text": "R U R' U'",
-        "kind": "sexy"
-       },
-       {
-        "text": "R' F R",
-        "kind": "plain"
-       },
-       {
-        "text": "R U R' U'",
-        "kind": "sexy"
-       },
-       {
-        "text": "F'",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 12,
-      "etm": 12,
-      "move_group": "RUF",
-      "slice_equivalents": [],
-      "recog": {
-       "shape": "Kite",
-       "spot": "A small L and the corner across from it, like a kite with its tail.",
-       "rule": "A block or corner tile on the right half of its side leans right. Leaning right it is OLL 10. Leaning left it is OLL 9. Skip middle tiles.",
-       "apart": "In front, a block is OLL 9 and a middle tile is OLL 10.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "block left"
-           ],
-           "9"
-          ],
-          [
-           [
-            "middle"
-           ],
-           "10"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "10"
-       ],
-       "hold": "Start with the yellow corner at the front right. Front: a block on the left half. Right: a middle tile.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a block on the left half",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a middle tile",
-         "right": "a tile at the left end"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a tile at the left end",
-         "right": "a tile at the left end"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a tile at the left end",
-         "right": "a block on the left half"
-        }
-       ]
-      },
-      "best": {
-       "turn": 0,
-       "flap": null
-      }
      }
     ],
     "note": "Sexy + T-perm core."
@@ -4393,91 +4030,6 @@
       "has_mid_rotation": false,
       "verified": true,
       "qtm": 11,
-      "etm": 10,
-      "move_group": "MU",
-      "slice_equivalents": [],
-      "recog": {
-       "shape": "Small lightning, mirrored",
-       "spot": "A small L with a corner at the tip of one arm, the mirror image of 7 and 12.",
-       "rule": "A block or corner tile on the right half of its side leans right. Leaning right it is OLL 11. Leaning left it is OLL 8. Skip middle tiles.",
-       "apart": "In front, a corner tile is OLL 11 and a clean side is OLL 8.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "tile right"
-           ],
-           "11"
-          ],
-          [
-           [
-            "clean"
-           ],
-           "8"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "8"
-       ],
-       "hold": "Start with the yellow corner at the front left. Both sides: a tile at the right end.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a tile at the right end",
-         "right": "a tile at the right end"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a tile at the right end",
-         "right": "a block on the right half"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a block on the right half",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a middle tile",
-         "right": "a tile at the right end"
-        }
-       ]
-      },
-      "best": {
-       "turn": 1,
-       "flap": null
-      }
-     },
-     {
-      "alg": "r' R2 U R' U R U2 R' U M'",
-      "stm": 10,
-      "pre_auf": "",
-      "exec_mask": "000011110110100001010",
-      "triggers": [
-       "M-Slice"
-      ],
-      "chunks": [
-       {
-        "text": "r' R2 U R' U R U2 R' U M'",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 12,
       "etm": 10,
       "move_group": "MU",
       "slice_equivalents": [],
@@ -6036,99 +5588,6 @@
       }
      },
      {
-      "alg": "r' U' r R' U' R U r' U r",
-      "stm": 10,
-      "pre_auf": "",
-      "exec_mask": "000111001110100010001",
-      "triggers": [],
-      "chunks": [
-       {
-        "text": "r' U' r",
-        "kind": "wide"
-       },
-       {
-        "text": "R' U' R U",
-        "kind": "plain"
-       },
-       {
-        "text": "r' U r",
-        "kind": "wide"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 10,
-      "etm": 10,
-      "move_group": "other",
-      "slice_equivalents": [
-       "r' U' M' U' R U r' U r"
-      ],
-      "recog": {
-       "shape": "Knight, mirrored",
-       "spot": "A full line and one corner beside one of its ends, the mirror image of 13 and 16.",
-       "rule": "A block or corner tile on the right half of its side leans right. Leaning right it is OLL 15. Leaning left it is OLL 14. Skip middle tiles.",
-       "apart": "In front, a middle tile is OLL 15 and a block is OLL 14.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "middle"
-           ],
-           "15"
-          ],
-          [
-           [
-            "block left"
-           ],
-           "14"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "14"
-       ],
-       "hold": "Start with the yellow corner at the front right. Front: a middle tile. Right: a tile at the right end.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a middle tile",
-         "right": "a tile at the right end"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a tile at the right end",
-         "right": "a block on the right half"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a block on the right half",
-         "right": "a tile at the right end"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a tile at the right end",
-         "right": "a middle tile"
-        }
-       ]
-      },
-      "best": {
-       "turn": 1,
-       "flap": null
-      }
-     },
-     {
       "alg": "l' U' l L' U' L U l' U l",
       "stm": 10,
       "pre_auf": "U2",
@@ -6375,96 +5834,6 @@
       "slice_equivalents": [
        "r U M U R' U' r U' r'"
       ],
-      "recog": {
-       "shape": "Knight",
-       "spot": "A full line and one corner beside one of its ends.",
-       "rule": "A block or corner tile on the right half of its side leans right. Leaning right it is OLL 13. Leaning left it is OLL 16. Skip middle tiles.",
-       "apart": "In front, a block on the left half is OLL 16 and a block on the right half is OLL 13.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "block left"
-           ],
-           "16"
-          ],
-          [
-           [
-            "block right"
-           ],
-           "13"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "13"
-       ],
-       "hold": "Start with the yellow corner at the back right. Front: a block on the left half. Right: a tile at the left end.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a block on the left half",
-         "right": "a tile at the left end"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a tile at the left end",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a middle tile",
-         "right": "a tile at the left end"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a tile at the left end",
-         "right": "a block on the left half"
-        }
-       ]
-      },
-      "best": {
-       "turn": 0,
-       "flap": null
-      }
-     },
-     {
-      "alg": "r U M U R' U' r U' r'",
-      "stm": 9,
-      "pre_auf": "",
-      "exec_mask": "001111000010001110100",
-      "triggers": [
-       "Wide Trigger",
-       "M-Slice"
-      ],
-      "chunks": [
-       {
-        "text": "r U M U R' U'",
-        "kind": "plain"
-       },
-       {
-        "text": "r U' r'",
-        "kind": "wide"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 9,
-      "etm": 9,
-      "move_group": "MU",
-      "slice_equivalents": [],
       "recog": {
        "shape": "Knight",
        "spot": "A full line and one corner beside one of its ends.",
@@ -7268,100 +6637,6 @@
       }
      },
      {
-      "alg": "R U2 R' R' F R F' U2 M' U R U' r'",
-      "stm": 13,
-      "pre_auf": "",
-      "exec_mask": "001010001010010010111",
-      "triggers": [
-       "Sledge",
-       "M-Slice"
-      ],
-      "chunks": [
-       {
-        "text": "R U2 R'",
-        "kind": "plain"
-       },
-       {
-        "text": "R' F R F'",
-        "kind": "sledge"
-       },
-       {
-        "text": "U2 M' U R U' r'",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 15,
-      "etm": 13,
-      "move_group": "other",
-      "slice_equivalents": [],
-      "recog": {
-       "shape": "Dot, two corners",
-       "spot": "The centre and two corners next to each other, like a face with two ears.",
-       "rule": "If you see a block it is OLL 19. Only middle tiles or a full bar is OLL 18.",
-       "apart": "In front, a middle tile is OLL 18 and a block is OLL 19.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "middle"
-           ],
-           "18"
-          ],
-          [
-           [
-            "block left"
-           ],
-           "19"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "19"
-       ],
-       "hold": "Start with the two yellow corners on the right. Both sides: a middle tile.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a middle tile",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a middle tile",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a middle tile",
-         "right": "a full bar"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a full bar",
-         "right": "a middle tile"
-        }
-       ]
-      },
-      "best": {
-       "turn": 3,
-       "flap": null
-      }
-     },
-     {
       "alg": "r U R' U R U2 r2 U' R U' R' U2 r",
       "stm": 13,
       "pre_auf": "U'",
@@ -7800,101 +7075,6 @@
       "etm": 11,
       "move_group": "RUF",
       "slice_equivalents": [],
-      "recog": {
-       "shape": "Dot, two corners",
-       "spot": "The centre and two corners next to each other, like a face with two ears.",
-       "rule": "If you see a block it is OLL 19. Only middle tiles or a full bar is OLL 18.",
-       "apart": "In front, a middle tile is OLL 19 and a full bar is OLL 18.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "middle"
-           ],
-           "19"
-          ],
-          [
-           [
-            "bar"
-           ],
-           "18"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "18"
-       ],
-       "hold": "Start with the two yellow corners at the back. Front: a middle tile. Right: a block on the left half.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a middle tile",
-         "right": "a block on the left half"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a block on the left half",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a middle tile",
-         "right": "a block on the right half"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a block on the right half",
-         "right": "a middle tile"
-        }
-       ]
-      },
-      "best": {
-       "turn": 0,
-       "flap": "left"
-      }
-     },
-     {
-      "alg": "r' R U R U R' U' r R2 F R F'",
-      "stm": 12,
-      "pre_auf": "U'",
-      "exec_mask": "101010000010011010011",
-      "triggers": [
-       "Sexy"
-      ],
-      "chunks": [
-       {
-        "text": "r' R U",
-        "kind": "plain"
-       },
-       {
-        "text": "R U R' U'",
-        "kind": "sexy"
-       },
-       {
-        "text": "r R2 F R F'",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 13,
-      "etm": 12,
-      "move_group": "other",
-      "slice_equivalents": [
-       "M U R U R' U' r R2 F R F'"
-      ],
       "recog": {
        "shape": "Dot, two corners",
        "spot": "The centre and two corners next to each other, like a face with two ears.",
@@ -8708,96 +7888,6 @@
       }
      },
      {
-      "alg": "R U2 R2 U' R2 U' R2 U' U' R",
-      "stm": 10,
-      "pre_auf": "",
-      "exec_mask": "010111010001000001101",
-      "triggers": [
-       "Pure RUF"
-      ],
-      "chunks": [
-       {
-        "text": "R U2 R2",
-        "kind": "ru2r2"
-       },
-       {
-        "text": "U' R2 U' R2 U' U' R",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 14,
-      "etm": 10,
-      "move_group": "2-gen RU",
-      "slice_equivalents": [],
-      "recog": {
-       "shape": "Cross, no corners",
-       "spot": "The yellow cross with four dark corners.",
-       "rule": "A single corner tile is OLL 22. Headlights next to a clean side are OLL 21.",
-       "apart": "In front, a corner tile is OLL 22 and a clean side or headlights are OLL 21.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "tile right"
-           ],
-           "22"
-          ],
-          [
-           [
-            "clean",
-            "headlights"
-           ],
-           "21"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "21"
-       ],
-       "hold": "Turn the top until the front shows a tile at the right end and the right shows a clean side.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a tile at the right end",
-         "right": "a clean side"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a clean side",
-         "right": "a tile at the left end"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a tile at the left end",
-         "right": "headlights"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "headlights",
-         "right": "a tile at the right end"
-        }
-       ]
-      },
-      "best": {
-       "turn": 3,
-       "flap": null
-      }
-     },
-     {
       "alg": "f R U R' U' S' R U R' U' F'",
       "stm": 11,
       "pre_auf": "",
@@ -8836,113 +7926,6 @@
       "etm": 11,
       "move_group": "RUS",
       "slice_equivalents": [],
-      "recog": {
-       "shape": "Cross, no corners",
-       "spot": "The yellow cross with four dark corners.",
-       "rule": "A single corner tile is OLL 22. Headlights next to a clean side are OLL 21.",
-       "apart": "In front, a corner tile is OLL 22 and a clean side or headlights are OLL 21.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "tile right"
-           ],
-           "22"
-          ],
-          [
-           [
-            "clean",
-            "headlights"
-           ],
-           "21"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "21"
-       ],
-       "hold": "Turn the top until the front shows a tile at the right end and the right shows a clean side.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a tile at the right end",
-         "right": "a clean side"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a clean side",
-         "right": "a tile at the left end"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a tile at the left end",
-         "right": "headlights"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "headlights",
-         "right": "a tile at the right end"
-        }
-       ]
-      },
-      "best": {
-       "turn": 3,
-       "flap": null
-      }
-     },
-     {
-      "alg": "f R U R' U' f' F R U R' U' F'",
-      "stm": 12,
-      "pre_auf": "",
-      "exec_mask": "010111010001000001101",
-      "triggers": [
-       "OLL 45",
-       "OLL 44",
-       "Sexy",
-       "F/f/S Wrap"
-      ],
-      "chunks": [
-       {
-        "text": "f",
-        "kind": "plain"
-       },
-       {
-        "text": "R U R' U'",
-        "kind": "sexy"
-       },
-       {
-        "text": "f' F",
-        "kind": "plain"
-       },
-       {
-        "text": "R U R' U'",
-        "kind": "sexy"
-       },
-       {
-        "text": "F'",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 12,
-      "etm": 12,
-      "move_group": "RUS",
-      "slice_equivalents": [
-       "f R U R' U' S' R U R' U' F'"
-      ],
       "recog": {
        "shape": "Cross, no corners",
        "spot": "The yellow cross with four dark corners.",
@@ -11025,82 +10008,6 @@
       "etm": 8,
       "move_group": "RUS",
       "slice_equivalents": [],
-      "recog": {
-       "shape": "Bird",
-       "spot": "Two wings and a beak. Only two neighbouring edges are dark.",
-       "rule": "",
-       "apart": "",
-       "held": [],
-       "twins": [],
-       "hold": "Start with the two dark edges at the right and the front. Both sides: a middle tile.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a middle tile",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a middle tile",
-         "right": "a clean side"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a clean side",
-         "right": "a clean side"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a clean side",
-         "right": "a middle tile"
-        }
-       ]
-      },
-      "best": {
-       "turn": 0,
-       "flap": null
-      }
-     },
-     {
-      "alg": "r U R' U' r' R U R U' R'",
-      "stm": 10,
-      "pre_auf": "U2",
-      "exec_mask": "111110101000010010000",
-      "triggers": [
-       "Anti-Sexy",
-       "Wide Trigger"
-      ],
-      "chunks": [
-       {
-        "text": "r U R' U'",
-        "kind": "wide"
-       },
-       {
-        "text": "r' R",
-        "kind": "plain"
-       },
-       {
-        "text": "U R U' R'",
-        "kind": "antisexy"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 10,
-      "etm": 10,
-      "move_group": "other",
-      "slice_equivalents": [
-       "r U R' U' M U R U' R'"
-      ],
       "recog": {
        "shape": "Bird",
        "spot": "Two wings and a beak. Only two neighbouring edges are dark.",
@@ -13743,100 +12650,6 @@
          ],
          "front": "a tile at the left end",
          "right": "a tile at the right end"
-        }
-       ]
-      },
-      "best": {
-       "turn": 0,
-       "flap": null
-      }
-     },
-     {
-      "alg": "R U2 R' R' F R F' R U2 R'",
-      "stm": 10,
-      "pre_auf": "",
-      "exec_mask": "100011011010100100010",
-      "triggers": [
-       "Sledge",
-       "Pure RUF"
-      ],
-      "chunks": [
-       {
-        "text": "R U2 R'",
-        "kind": "plain"
-       },
-       {
-        "text": "R' F R F'",
-        "kind": "sledge"
-       },
-       {
-        "text": "R U2 R'",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 12,
-      "etm": 10,
-      "move_group": "RUF",
-      "slice_equivalents": [],
-      "recog": {
-       "shape": "Square and a corner",
-       "spot": "A two by two square, and the corner across from it.",
-       "rule": "Only single tiles, and no block, is OLL 35. A block, or two clean sides, is OLL 37.",
-       "apart": "In front, a corner tile is OLL 35 and a clean side is OLL 37.",
-       "held": [
-        {
-         "side": "front",
-         "is": [
-          [
-           [
-            "tile left"
-           ],
-           "35"
-          ],
-          [
-           [
-            "clean"
-           ],
-           "37"
-          ]
-         ]
-        }
-       ],
-       "twins": [
-        "37"
-       ],
-       "hold": "Start with the square at the front right. Front: a tile at the left end. Right: a tile at the right end.",
-       "land": [
-        {
-         "r": [
-          0
-         ],
-         "front": "a tile at the left end",
-         "right": "a tile at the right end"
-        },
-        {
-         "r": [
-          1
-         ],
-         "front": "a tile at the right end",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          2
-         ],
-         "front": "a middle tile",
-         "right": "a middle tile"
-        },
-        {
-         "r": [
-          3
-         ],
-         "front": "a middle tile",
-         "right": "a tile at the left end"
         }
        ]
       },
@@ -21749,65 +20562,6 @@
        "turn": 0,
        "flap": null
       }
-     },
-     {
-      "alg": "R U R' U' R' r U R U' r'",
-      "stm": 10,
-      "pre_auf": "U",
-      "exec_mask": "101111101010000010000",
-      "triggers": [
-       "Sexy"
-      ],
-      "chunks": [
-       {
-        "text": "R U R' U'",
-        "kind": "sexy"
-       },
-       {
-        "text": "R' r U R U' r'",
-        "kind": "plain"
-       }
-      ],
-      "is_default": false,
-      "has_mid_rotation": false,
-      "verified": true,
-      "qtm": 10,
-      "etm": 10,
-      "move_group": "other",
-      "slice_equivalents": [
-       "R U R' U' M' U R U' r'"
-      ],
-      "recog": {
-       "shape": "H",
-       "spot": "Two dark gaps across from each other, which leaves an H.",
-       "rule": "",
-       "apart": "",
-       "held": [],
-       "twins": [],
-       "hold": "Start with the two dark edges at the back and the front. Front: a middle tile. Right: a clean side.",
-       "land": [
-        {
-         "r": [
-          0,
-          2
-         ],
-         "front": "a middle tile",
-         "right": "a clean side"
-        },
-        {
-         "r": [
-          1,
-          3
-         ],
-         "front": "a clean side",
-         "right": "a middle tile"
-        }
-       ]
-      },
-      "best": {
-       "turn": 0,
-       "flap": null
-      }
      }
     ],
     "note": "Sexy + M' + U R U' r'."
@@ -26995,28 +25749,6 @@
       "etm": 7,
       "move_group": "RUS",
       "slice_equivalents": []
-     },
-     {
-      "alg": "U f2 F' R' f' U S'",
-      "source_alg": "U f2 F' R' f' U S'",
-      "slot_rot": 1,
-      "pre_auf": "",
-      "verified": true,
-      "is_default": false,
-      "disturbs_other_slots": [],
-      "has_mid_rotation": false,
-      "chunks": [
-       {
-        "text": "U f2 F' R' f' U S'",
-        "kind": "plain"
-       }
-      ],
-      "triggers": [],
-      "stm": 7,
-      "qtm": 8,
-      "etm": 7,
-      "move_group": "RUS",
-      "slice_equivalents": []
      }
     ],
     "recog": {
@@ -27065,14 +25797,12 @@
       "algs": [
        12,
        13,
-       14,
-       15
+       14
       ],
       "turn": {
        "12": "",
        "13": "",
-       "14": "",
-       "15": ""
+       "14": ""
       },
       "recog": {
        "spot": "Corner: above the slot, white facing right. Edge: front of the top layer, blue on top.",
@@ -38359,30 +37089,6 @@
       "slice_equivalents": []
      },
      {
-      "alg": "U' R' U R r' U' R U M'",
-      "source_alg": "U' R' U R r' U' R U M'",
-      "slot_rot": 1,
-      "pre_auf": "",
-      "verified": true,
-      "is_default": false,
-      "disturbs_other_slots": [],
-      "has_mid_rotation": false,
-      "chunks": [
-       {
-        "text": "U' R' U R r' U' R U M'",
-        "kind": "plain"
-       }
-      ],
-      "triggers": [],
-      "stm": 9,
-      "qtm": 9,
-      "etm": 9,
-      "move_group": "MU",
-      "slice_equivalents": [
-       "U' R' U M U' R U M'"
-      ]
-     },
-     {
       "alg": "d' R' F R F' R U R'",
       "source_alg": "d' R' F R F' R U R'",
       "slot_rot": 1,
@@ -38457,14 +37163,12 @@
       "algs": [
        12,
        13,
-       14,
-       15
+       14
       ],
       "turn": {
        "12": "",
        "13": "",
-       "14": "",
-       "15": ""
+       "14": ""
       },
       "recog": {
        "spot": "Corner: already in the slot, white facing down. Edge: back of the top layer, orange on top.",
@@ -43933,34 +42637,6 @@
       "etm": 9,
       "move_group": "other",
       "slice_equivalents": []
-     },
-     {
-      "alg": "U R' U' R U' y R U R'",
-      "source_alg": "U R' U' R U' y R U R'",
-      "slot_rot": 1,
-      "pre_auf": "",
-      "verified": true,
-      "is_default": false,
-      "disturbs_other_slots": [],
-      "has_mid_rotation": true,
-      "chunks": [
-       {
-        "text": "U R' U' R U' y",
-        "kind": "plain"
-       },
-       {
-        "text": "R U R'",
-        "kind": "insert"
-       }
-      ],
-      "triggers": [
-       "F2L Insert"
-      ],
-      "stm": 8,
-      "qtm": 8,
-      "etm": 9,
-      "move_group": "other",
-      "slice_equivalents": []
      }
     ],
     "recog": {
@@ -44004,14 +42680,12 @@
       "algs": [
        12,
        13,
-       14,
-       15
+       14
       ],
       "turn": {
        "12": "",
        "13": "",
-       "14": "",
-       "15": ""
+       "14": ""
       },
       "recog": {
        "spot": "Corner: above the slot, white facing back. Edge: in the slot, flipped.",

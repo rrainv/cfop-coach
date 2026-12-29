@@ -48,7 +48,7 @@ export const isSolved = state => HELD.has(state.join());
 
 // ---------- colours ----------
 /** The usual colours, with white on U and green on F, and X for what does not matter. */
-export const COLOURS = { U: '#eeeef0', F: '#2fa857', R: '#d6444a', L: '#8a4fc7', B: '#3672c4', D: '#f2c31a', BR: '#969ca6', BL: '#ea8424', X: 'var(--c-X)' };
+export const COLOURS = { U: '#eeeef0', F: '#2fa857', R: '#d6444a', L: '#8a4fc7', B: '#3672c4', D: '#f2c31a', BR: '#969ca6', BL: '#ea8424', X: 'var(--c-X2)' };
 export const NAMES = { U: 'white', F: 'green', R: 'red', L: 'purple', B: 'blue', D: 'yellow', BR: 'grey', BL: 'orange' };
 const BODY = '#111113';
 const colourOf = c => c === '.' ? 'var(--raised)' : COLOURS[c];
@@ -106,7 +106,7 @@ export function shapes(state, cam, size, moving = null) {
 }
 function draw(canvas, state, cam, moving) {
   const css = getComputedStyle(document.documentElement), size = canvas.clientWidth || 220, ratio = window.devicePixelRatio || 1;
-  const grey = css.getPropertyValue('--c-X').trim();
+  const grey = css.getPropertyValue('--c-X2').trim();
   if (canvas.height !== Math.round(size * ratio) || canvas.width !== canvas.height) canvas.width = canvas.height = Math.round(size * ratio);
   const g = canvas.getContext('2d'); g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size); g.lineJoin = 'round';
   for (const s of shapes(state, cam, size, moving)) {

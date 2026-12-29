@@ -58,6 +58,7 @@ out.mixed = placeOf('bigbld', ['cpar-4', 't-CAB']).tab;
 
 // the plan of big blindfolded does not draw over another page
 const { BB } = await import(web + 'bigbld-data.js'); BB.redraw = () => {}; await app.switchTab('fourbld', 'lessons'); out.redraw = BB.redraw;
+BB.redraw = () => {}; await app.switchTab('fivebld', 'levels'); out.levelsRedraw = BB.redraw;
 
 // 1LLL: the OLL shapes first, then the cases of one shape
 await app.switchTab('sets', 'pack:1lll'); await wait(500);
@@ -248,6 +249,8 @@ out.lessons = {};
     } catch (e) { steps.push(e.message); }
   }
   document.documentElement.classList.remove('welcoming');
+}
+
 // Data safety: failed saves, cancelled runs, saved files, a profile that did not open, a restore. Last: it leaves the page stale.
 {
   const D = out.safety = {};

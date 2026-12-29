@@ -87,6 +87,7 @@ def test_the_4x4_corner_parity_is_repeated_on_the_4x4(ran):
 
 def test_pages_do_not_draw_over_each_other(ran):
     assert ran["redraw"] is None and ran["pack"] == "coll"
+    assert ran["levelsRedraw"] is None                      # a late answer of the plan must not draw over Levels
 
 
 def test_type_the_alg_says_wrong_then_solved(ran):

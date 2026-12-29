@@ -54,7 +54,7 @@ def test_the_pictures_are_whole():
 
 def test_paint_changes_the_net():
     got = node(LOAD + "console.log(JSON.stringify(m.ftoNet(m.solved(), { paint: s => s.map(() => 'X') })))", None)
-    assert {p.get("fill") for p in ET.fromstring(got).iter("polygon")} == {"var(--c-X)"}
+    assert {p.get("fill") for p in ET.fromstring(got).iter("polygon")} == {"var(--c-X2)"}
 
 
 def test_the_player_draws_every_frame():

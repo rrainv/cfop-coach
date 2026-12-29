@@ -171,7 +171,7 @@ def test_today_focus_loops_audit():
     lp = c.get("/api/loops").json()
     assert any(p["a"] == 6 and p["b"] == 7 for p in lp["inverse_pairs"]) and lp["fidget"]
     a = c.get("/api/audit").json()
-    assert a["failures"] == [] and a["algs_checked"] == 938 and a["leading_rotations_in_oll_pll"] == 0
+    assert a["failures"] == [] and a["algs_checked"] == 921 and a["leading_rotations_in_oll_pll"] == 0
 
 
 def test_bld_methods_change_the_memo_buffers():

@@ -144,7 +144,7 @@ export function planStages(cases) {
     stage('l4', 'The last four edges', 'l4', 'l4', 'The third part. With it you can finish a solve.'),
     stage('choose', 'Choosing the first block', 'choose', 'fb', 'Look at more than one square before you start, and take the one that leaves an easy pair.'),
     stage('eo4a', 'Every shape of bad edges', 'eo', 'eo', 'All the ways the bad edges can lie (the EO4a set), so that you know the moves when you see them.', cases.filter(c => c.id.startsWith('eo4a-')).map(c => c.id)),
-    ...CMLL_GROUPS.map(g => { const n = g.replace('Antisune', 'Anti-Sune'); return stage(`cmll-${g}`, `Corners in one alg: ${n}`, 'cmll', '', `Cases of CMLL with the ${n} shape.${['Sune', 'Antisune'].includes(g) ? ' One of them you know from the two looks.' : ''}`, group(g)); }).filter(s => s.cases.length),
+    ...CMLL_GROUPS.map(g => { const n = g.replace('Antisune', 'Anti-Sune'); return stage(`cmll-${g}`, `Corners in one alg: ${n}`, 'cmll', '', `Cases of CMLL with the ${n} shape.${['Sune', 'Antisune'].includes(g) ? ' The sixth is in the two looks.' : ''}`, group(g)); }).filter(s => s.cases.length),
     stage('inspect', 'Inspection and wastes', 'inspect', 'fb', 'Plan more of the first block in the inspection, and look through the lesson on common wastes.'),
   ];
 }

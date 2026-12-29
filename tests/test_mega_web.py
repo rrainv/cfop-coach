@@ -78,7 +78,7 @@ def test_the_last_layer_picture():
         for i, fill in shown.items():
             size = len(mega.KEYS[i][0])
             grey = (only == "edges" and size == 3) or (only == "corners" and size == 2) or (only == "yellow" and state[i] != "U")
-            assert (fill == "var(--c-X)") == grey, (only, i)
+            assert (fill == "var(--c-X2)") == grey, (only, i)
         low = max(root, key=lambda p: max(float(q.split(",")[1]) for q in p.get("points").split()))
         assert mega.KEYS[int(low.get("data-at"))][1] == "F"                       # the front is at the bottom
 
@@ -94,3 +94,15 @@ def test_the_other_pictures_are_whole():
 
 def test_words_have_no_dashes():
     assert not re.search("[\u2013\u2014]", (WEB / "mega3d.js").read_text("utf-8"))
+
+
+def test_does_not_matter_is_not_the_real_grey_in_the_light_theme():
+    """The Megaminx top and one FTO side are grey, so their "does not matter" has a lighter grey of its own."""
+    import re
+    from pathlib import Path
+    web = Path(__file__).resolve().parent.parent / "web"
+    css = (web / "style.css").read_text("utf-8")
+    light = css[css.index("[data-theme=light]{"):]
+    assert "--c-X2:#d5d5da" in light[:light.index("}")] and "--c-X2:#4b4b51" in css[:css.index("[data-theme=light]{")]
+    for name in ("mega3d.js", "fto3d.js"):
+        assert not re.search(r"--c-X(?!2)", (web / name).read_text("utf-8")), name

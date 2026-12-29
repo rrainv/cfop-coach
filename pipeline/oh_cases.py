@@ -12,7 +12,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-from . import nxn
+from . import normal, nxn
 from .algs import mirror_alg
 from .cube import Cube, parse_moves
 from .nxn import SIDES
@@ -199,22 +199,26 @@ def _pool(kind: str) -> dict:
     """Every alg we have for this step: {alg: where it is from}."""
     data = json.loads((ROOT / "data" / "cfop_dataset.json").read_text("utf-8"))["stages"][kind]
     out = {}
+    if kind == "oll":                  # the 3x3 lists one spelling of an alg; with one hand another can be the easier one
+        seed = json.loads((ROOT / "data" / "seed" / "oll_dataset_57_v4.json").read_text("utf-8"))["cases"]
+        data = data + [{"algs": c["algs"]} for c in seed]
     for c in data:
         for a in c["algs"]:
             for x in _turned_copies(a["alg"]) if kind == "f2l" else [a["alg"]]:
                 for y in (x, mirror_alg(x)):
-                    y = _tidy(y) if kind == "f2l" else _trim(y)
+                    y = _tidy(normal.clean(y)) if kind == "f2l" else _trim(normal.clean(y))
                     out.setdefault(y, "scdb")
     setups = _setups()
     for alg in _found(kind, [play(s) for s in setups[kind, "left"].values()]):
         if alg:
             for y in (alg, mirror_alg(alg)):
+                y = normal.clean(y)
                 out.setdefault(y if kind == "f2l" else _trim(y), "solver")
     if kind == "f2l":                                                          # for the right hand: the mirror image of what the search finds
         states = [play(mirror_alg(s)) for s in setups[kind, "right"].values()]
         for alg in _found(kind, states):
             if alg:
-                out.setdefault(mirror_alg(alg), "solver")
+                out.setdefault(normal.clean(mirror_alg(alg)), "solver")
     return out
 
 
@@ -235,7 +239,7 @@ def build() -> dict:
                     if t is None:
                         continue
                     text = _join_top(t[0], alg) if kind == "f2l" else alg
-                    if all(x["alg"] != text for x in algs):
+                    if all(normal.key(x["alg"]) != normal.key(text) for x in algs):
                         algs.append({"alg": text, "turn": "" if kind == "f2l" else t[0], "last": t[1], "from": pool[alg]})
             for cid, (setup, state, algs) in look.items():
                 if not algs:

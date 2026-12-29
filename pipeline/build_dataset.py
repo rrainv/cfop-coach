@@ -6,6 +6,7 @@ import json
 from fractions import Fraction
 from pathlib import Path
 
+from . import normal
 from .algs import etm, move_group, qtm, slice_equivalents, stm
 from .cube import Cube
 from .ingest import parse_page
@@ -33,15 +34,34 @@ def _dedupe(algs: list[str]) -> list[str]:
     return out
 
 
+def _plain(verify, setup: str, r):
+    """The checked result for this alg without its filler, when it has some and still checks out."""
+    plain = normal.clean(r.alg)
+    if plain != r.alg:
+        again = verify(setup, plain)
+        if again.ok:
+            return again
+    return r
+
+
 def build_oll(seed: dict) -> list[dict]:
     tier_of = {cid: TIER[b] for b, ids in seed["batches"].items() for cid in ids}
     cases = []
     for c in seed["cases"]:
-        algs = []
+        algs, seen = [], set()
         for a in c["algs"]:
             r = verify_alg(c["fixed_setup"], a["alg"])
             if not r.ok or r.pre_auf != a["pre_auf"] or r.exec_mask != a["exec_mask"]:
                 raise SystemExit(f"OLL {c['id']} alg failed verification: {a['alg']} ({r.reason})")
+            if normal.key(a["alg"]) in seen:                     # the same alg in another order or with filler
+                continue
+            seen.add(normal.key(a["alg"]))
+            plain = normal.clean(a["alg"])
+            if plain != a["alg"]:
+                r = verify_alg(c["fixed_setup"], plain)
+                if not r.ok:
+                    continue
+                a = {**a, "alg": plain, "pre_auf": r.pre_auf, "exec_mask": r.exec_mask, "chunks": None, "triggers": None}
             chunks, trig = chunk_alg(a["alg"])
             algs.append({**a, "verified": True, "has_mid_rotation": any(t in "xyz" for t in a["alg"].split()),
                          **_metrics(a["alg"]), "chunks": a["chunks"] or chunks,
@@ -112,7 +132,8 @@ def build_pll(text: str) -> list[dict]:
             r = verify_pll_alg(rc.setup, a)
             if not r.ok:
                 raise SystemExit(f"PLL {rc.name} alg failed verification: {a} ({r.reason})")
-            if any(x["alg"] == r.alg for x in algs):              # two source spellings can clean up to the same moves
+            r = _plain(verify_pll_alg, rc.setup, r)
+            if any(normal.key(x["alg"]) == normal.key(r.alg) for x in algs):    # two source spellings of the same moves
                 continue
             chunks, trig = chunk_alg(r.alg)
             algs.append({"alg": r.alg, "source_alg": a, "angle": r.angle, "pre_auf": r.pre_auf,
@@ -139,6 +160,9 @@ def build_f2l(text: str) -> list[dict]:
             r = verify_f2l_alg(rc.setup, a)
             if not r.ok:
                 raise SystemExit(f"F2L {rc.name} alg failed verification: {a} ({r.reason})")
+            r = _plain(verify_f2l_alg, rc.setup, r)
+            if any(normal.key(x["alg"]) == normal.key(r.alg) for x in algs):
+                continue
             chunks, trig = chunk_alg(r.alg)
             algs.append({"alg": r.alg, "source_alg": a, "slot_rot": r.angle, "pre_auf": r.pre_auf,
                          "verified": True, "is_default": i == 0, "disturbs_other_slots": [],

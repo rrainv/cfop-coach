@@ -23,6 +23,7 @@ from itertools import combinations, permutations, product
 from pathlib import Path
 
 from . import coll_cases as coll
+from . import normal
 from .cube import Cube, parse_moves
 from .ingest import parse_page
 
@@ -133,7 +134,7 @@ def strip(alg: str) -> str:
 def file(s: Set, algs, source: str, found: dict, dropped: list | None = None) -> None:
     for name, raw in algs:
         try:
-            alg = strip(raw)
+            alg = strip(normal.clean(raw))
         except (ValueError, KeyError):
             alg = ""
         got = alg and s.match(alg)
@@ -150,7 +151,7 @@ def page_algs(page: str) -> list[tuple[str, str]]:
 
 def search(s: Set, found: dict, faces: str, deep: int, near: int, want: int = LEAST) -> None:
     """Meets in the middle for the cases that have fewer than ``want`` algs."""
-    need = [c for c in s.states if len({shape(a) for a in found[c]}) < want]
+    need = [c for c in s.states if different(found[c]) < want]
     if not need:
         return
     names = coll._moves(faces)
@@ -169,7 +170,7 @@ def search(s: Set, found: dict, faces: str, deep: int, near: int, want: int = LE
                     if alg:
                         hits.append(" ".join(alg))
         kept = 0
-        for alg in sorted(set(filter(None, map(strip, hits))), key=lambda a: (coll.cost(a), len(a.split()), a)):
+        for alg in sorted({strip(normal.clean(strip(a))) for a in hits} - {""}, key=lambda a: (coll.cost(a), len(a.split()), a)):
             got = s.match(alg)
             if got and got[0] == cid:
                 found[cid].setdefault(alg, "app")
@@ -182,16 +183,21 @@ def shape(alg: str) -> str:
     return " ".join(t for t in alg.split() if t[0] not in "Uxy")
 
 
+def different(algs) -> int:
+    """How many of these algs are really different ones."""
+    return min(len({shape(a) for a in algs}), len({normal.key(a) for a in algs}))
+
+
 def rows(s: Set, cid: str, algs: dict) -> list[dict]:
     """The listed algs, ours when there are too few, the easiest to turn first."""
     out, seen = [], set()
     order = sorted(algs, key=lambda a: (coll.cost(a), len(a.split()), a))
     for source in ("scdb", "app"):
         for alg in order:
-            if algs[alg] != source or shape(alg) in seen or len(out) >= (KEEP if source == "scdb" else LEAST):
+            if algs[alg] != source or {shape(alg), normal.key(alg)} & seen or len(out) >= (KEEP if source == "scdb" else LEAST):
                 continue
             _, turn, last, rot = s.match(alg)
-            seen.add(shape(alg))
+            seen |= {shape(alg), normal.key(alg)}
             out.append({"alg": join(alg, rot), "turn": turn, "last": last,
                         "moves": sum(t[0] not in "xyz" for t in alg.split()), "shortest": False, "from": source})
     return sorted(out, key=lambda a: (coll.cost(a["alg"]), a["moves"], a["alg"]))
@@ -308,7 +314,7 @@ def vls(say) -> tuple[dict, list]:
     say(f"vls: listed algs filed, {sum(len(found[c]) < LEAST for c in s.states)} cases short")
     for faces, deep, near in (("RUF", 5, 5), ("RUL", 5, 4), ("RUr", 5, 5), ("RUFLD", 5, 4), ("RUFr", 6, 6)):
         search(s, found, faces, deep, near)
-        say(f"vls <{faces}>: {sum(len({shape(a) for a in found[c]}) < LEAST for c in s.states)} cases short")
+        say(f"vls <{faces}>: {sum(different(found[c]) < LEAST for c in s.states)} cases short")
     meta = []
     group = {"front": "Slot corner yellow in front", "right": "Slot corner yellow on the right", "under": "Slot corner yellow underneath"}
     for key in VLS_PAGES:
@@ -412,7 +418,7 @@ def ell(say) -> tuple[dict, list]:
     say(f"ell: listed algs filed, {sum(len(found[c]) < LEAST for c in states)} cases short")
     for faces, deep, near in (("MU", 10, 10), ("MUr", 7, 7), ("MURr", 6, 6), ("MURrF", 5, 5)):
         search(s, found, faces, deep, near)
-        say(f"ell <{faces}>: {sum(len({shape(a) for a in found[c]}) < LEAST for c in states)} cases short")
+        say(f"ell <{faces}>: {sum(different(found[c]) < LEAST for c in states)} cases short")
     return {"source": "speedcubedb.com/a/3x3/ELL", "cases": finish(s, meta, found)}, dropped
 
 
@@ -457,7 +463,7 @@ def cmll(say) -> tuple[list, list]:
     dropped: list = []
     file(s, page_algs("CMLL"), "scdb", found, dropped)
     file(s, _app_algs(), "app", found)
-    say(f"cmll: filed, {sum(len({shape(a) for a in found[c]}) < LEAST for c in states)} cases short")
+    say(f"cmll: filed, {sum(different(found[c]) < LEAST for c in states)} cases short")
     for faces, deep, near in (("RUr", 6, 6), ("RUF", 6, 6), ("RUrF", 6, 5)):
         search(s, found, faces, deep, near)
     return finish(s, meta, found), dropped
@@ -508,7 +514,7 @@ def eo4a(say) -> tuple[list, list]:
     found: dict = {c: {} for c in states}
     dropped: list = []
     file(s, page_algs("EO4A"), "scdb", found, dropped)
-    say(f"eo4a: {len(states)} cases, {sum(len({shape(a) for a in found[c]}) < LEAST for c in states)} short")
+    say(f"eo4a: {len(states)} cases, {sum(different(found[c]) < LEAST for c in states)} short")
     for faces, deep, near in (("MU", 9, 9),):
         search(s, found, faces, deep, near)
     return finish(s, meta, found), dropped

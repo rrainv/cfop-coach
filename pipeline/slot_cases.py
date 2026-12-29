@@ -18,6 +18,7 @@ from functools import lru_cache
 from itertools import product
 from pathlib import Path
 
+from . import normal
 from .cube import Cube, parse_moves
 from .ingest import parse_page
 
@@ -301,7 +302,7 @@ def listed(raw: Path, kind: str, cubes: list[Cube]) -> list[dict[str, str]]:
     out: list[dict[str, str]] = [{} for _ in cubes]
     for case in parse_page(page.read_text("utf-8")):
         for text in (a for algs in case.algs.values() for a in algs):
-            moves = parse_moves(text)
+            moves = parse_moves(normal.clean(text))
             while moves and moves[0][0] == "U":
                 moves.pop(0)
             while moves and moves[-1][0] in "Uxyz":
@@ -320,7 +321,12 @@ def choose(mine: dict[str, str], theirs: dict[str, str]) -> list[tuple[str, str,
     """(turn, alg, from): the best turning first, then others that start differently or use other sides."""
     turns = {**mine, **theirs}
     rank = lambda a: (cost(a) + (.3 if turns[a] else 0), a)
-    order = sorted(turns, key=rank)
+    best: dict = {}                                          # one alg in two spellings: the one that turns best stays
+    for alg in sorted(turns, key=rank):
+        best.setdefault(normal.key(alg), alg)
+    listed_too = {normal.key(a) for a in theirs}
+    theirs = {a: turns[a] for k, a in best.items() if k in listed_too}
+    order = sorted(best.values(), key=rank)
     out: list[str] = []
     for alg in order:
         if len(out) == KEEP or len(out) >= 2 and cost(alg) > cost(order[0]) * 1.6 + 1:
@@ -340,7 +346,7 @@ def choose(mine: dict[str, str], theirs: dict[str, str]) -> list[tuple[str, str,
 def _ours(ways: list[str]) -> dict[str, str]:
     best: dict[str, str] = {}
     for w in ways:
-        turn, alg = split(w)
+        turn, alg = split(normal.clean(w))
         if alg and (alg not in best or (len(turn), turn) < (len(best[alg]), best[alg])):
             best[alg] = turn
     return best

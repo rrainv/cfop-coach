@@ -276,11 +276,12 @@ def test_the_wings_after_the_parity_step_and_the_turn_of_the_hold():
         assert s[4] == top and s[22] == front
 
 
-def test_best_of_three():
+def test_last_five():
     rows = [{"penalty": "", "time_ms": 90000, "splits": [60000, 30000]}, {"penalty": "DNF", "time_ms": 1000, "splits": [500, 500]},
-            {"penalty": "", "time_ms": 80000, "splits": [50000, 30000]}, {"penalty": "", "time_ms": 1, "splits": [0, 1]}]
-    out = node("const m = await import(web + '/bigbld-solve.js'); console.log(JSON.stringify([m.lastThree(data), m.lastThree([data[1]]), m.TIMER]))", rows)
-    assert "Best of 3: <b>1:20</b>" in out[0] and "Mean of 3" not in out[0]
+            {"penalty": "", "time_ms": 80000, "splits": [50000, 30000]}, {"penalty": "", "time_ms": 70000, "splits": [40000, 30000]},
+            {"penalty": "DNF", "time_ms": 1000, "splits": [500, 500]}, {"penalty": "", "time_ms": 1, "splits": [0, 1]}]
+    out = node("const m = await import(web + '/bigbld-solve.js'); console.log(JSON.stringify([m.lastFive(data), m.lastFive([data[1]]), m.TIMER]))", rows)
+    assert "Best of 5: <b>1:10</b>" in out[0] and "Worked: 3 of 5" in out[0] and "Mean of" not in out[0]    # the sixth is not counted
     assert "Best of 1 so far: <b>DNF</b>" in out[1] and out[2] == {"fourbld": "4bld", "fivebld": "5bld"}
 
 

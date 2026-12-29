@@ -14,6 +14,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
+from . import normal
 from .algs import mirror_alg
 from .cube import Cube, parse_moves
 from .ingest import parse_page
@@ -283,19 +284,19 @@ def choose(state: bytes, listed: list[str], ours: dict) -> list[dict]:
     out, seen = [], set()
 
     def add(alg: str, source: str) -> bool:
-        alg = tidy(alg)
+        alg = tidy(normal.clean(tidy(alg)))
         shape = " ".join(t for t in alg.split() if t[0] not in "Uxy")
-        got = fits(state, alg) if alg and shape not in seen else None
+        got = fits(state, alg) if alg and not {shape, normal.key(alg)} & seen else None
         if not got:
             return False
-        seen.add(shape)
+        seen.update((shape, normal.key(alg)))
         out.append({"alg": alg, "turn": got[0], "last": got[1], "moves": sum(t[0] not in "xyz" for t in alg.split()), "shortest": False, "from": source})
         return True
 
-    for alg in listed:
+    for alg in sorted(listed, key=lambda a: (cost(tidy(a)), len(tidy(a).split()), tidy(a))):     # of two spellings the first stays
         add(alg, "scdb")
     room = max(2, KEEP - len(out))
-    for alg in sorted((tidy(a) for a in ours), key=lambda a: (cost(a), len(a.split()), a)):
+    for alg in sorted({tidy(normal.clean(tidy(a))) for a in ours} - {""}, key=lambda a: (cost(a), len(a.split()), a)):
         if room and len(alg.split()) <= LONGEST + 2:
             room -= add(alg, "app")
     return sorted(out, key=lambda a: (cost(a["alg"]), a["moves"], a["alg"]))

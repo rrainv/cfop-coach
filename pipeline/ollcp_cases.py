@@ -22,6 +22,7 @@ from itertools import combinations, permutations, product, repeat
 from pathlib import Path
 
 from . import coll_cases as coll
+from . import normal
 from .algs import mirror_alg
 from .cube import parse_moves
 from .ingest import parse_page
@@ -307,10 +308,11 @@ def shape_text(co: tuple, eo: tuple) -> str:
 
 def tell(case: dict, others: list[dict]) -> tuple[list, bool]:
     """The fewest corner sticker facts that no other case of this OLL shows, held any way, and whether they hold in every
-    way this case can be held."""
+    way this case can be held. Facts about the front and the right side come first, whenever those are enough."""
     ways = [coll.relations(state(*v)) for v in case["held"]]
     rest = [coll.relations(state(*v)) for o in others for v in o["held"]]
-    for mine in (set.intersection(*ways), coll.relations(case["state"])):
+    every = set.intersection(*ways)
+    for mine in ({f for f in every if f[0] < 4 and f[1] < 4}, every, coll.relations(case["state"])):      # 0 to 3: front and right
         mine = sorted(mine, key=coll._weight)
         for n in range(1, 6):
             found = [s for s in combinations(mine, n) if not any(set(s) <= r for r in rest)]
@@ -320,25 +322,38 @@ def tell(case: dict, others: list[dict]) -> tuple[list, bool]:
     raise ValueError(f"no clue tells {case['id']} apart")
 
 
+def one_side(case: dict, others: list[dict]) -> bool:
+    """With all four corners yellow: whether exactly one of the front and the right side shows two neighbouring colours in
+    its corner stickers, held any way, in this case and in no other of its OLL. No single sticker fact says this."""
+    def odd(v: tuple) -> bool:
+        got = coll.relations(state(*v))
+        return ((0, 1, "next") in got) != ((2, 3, "next") in got)
+    return not any(case["co"]) and all(map(odd, case["held"])) and not any(odd(v) for o in others for v in o["held"])
+
+
 def clue_of(case: dict, others: list[dict]) -> str:
     facts, always = tell(case, others)
+    if any(max(f[:2]) > 3 for f in facts) and one_side(case, others):            # 0 to 3: front and right
+        return f"{shape_text(case['co'], case['eo'])} Exactly one of the front and the right side has two corner stickers of neighbouring colours."
     text = f"{shape_text(case['co'], case['eo'])} {coll.say(facts)}"
     return text if always else text + " Turn the top until this fits."
 
 
 # ---------------- all of it ----------------
 def rows(case: dict, algs: dict) -> list[dict]:
-    """The easiest algs to turn, listed ones first where there are any. No two differ only in turns of the top."""
+    """The easiest algs to turn, listed ones first where there are any. No two differ only in turns of the top or in
+    their spelling."""
     out, seen = [], set()
+    algs = normal.cleaned(algs, strip)
     order = sorted(algs, key=lambda a: (algs[a] != "scdb", *_rank(a)))
     for alg in order:
         if len(out) >= KEEP or out and len(alg.split()) > LONGEST:
             break
         shape = " ".join(t for t in alg.split() if t[0] not in "Uxy")
-        got = shape not in seen and match(case["state"], alg)
+        got = not {shape, normal.key(alg)} & seen and match(case["state"], alg)
         if got:
             turn, last, rot = got
-            seen.add(shape)
+            seen |= {shape, normal.key(alg)}
             out.append({"alg": join(alg, rot), "turn": turn, "last": last, "moves": sum(t[0] not in "xyz" for t in alg.split()),
                         "shortest": False, "from": algs[alg]})
     return sorted(out, key=lambda a: (a["from"] != "scdb", coll.cost(a["alg"]), a["moves"], a["alg"]))
@@ -379,10 +394,10 @@ def build(say=lambda text: None, raw: Path = RAW, searches: tuple = SEARCHES) ->
 
 
 def worth(data: dict) -> list[tuple[int, int, int]]:
-    """For each OLL: (number, cases with swapped corners whose first alg costs at most 2 more than the OLL's own alg,
-    how many such cases it has), the best paying first and of equals the more common OLL first."""
+    """For each OLL: (number, cases with swapped corners whose first alg costs at most 2 more than the cheapest
+    alg the app lists for that OLL, how many such cases it has), the best paying first and of equals the more common OLL first."""
     stages = json.loads((ROOT / "data" / "cfop_dataset.json").read_text("utf-8"))["stages"]["oll"]
-    base = {int(c["id"]): coll.cost(next((a for a in c["algs"] if a.get("is_default")), c["algs"][0])["alg"]) for c in stages}
+    base = {int(c["id"]): min(coll.cost(a["alg"]) for a in c["algs"]) for c in stages}
     weight = {int(c["id"]): c["weight"] for c in stages}
     near: Counter = Counter()
     total: Counter = Counter()

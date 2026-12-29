@@ -7,7 +7,7 @@ the big sources are asked for permission before a wide release.
 
 - 3x3: 1LLL, an EOLine trainer.
 - The niche sets and other methods of the newer events, such as edges and corners up in one alg on the Megaminx.
-- Blindfolded: 3-style with several buffers. Levels for 4x4 and 5x5 blindfolded.
+- Blindfolded: 3-style with several buffers.
 - FTO: deeper sets for the whole top at once, and step times.
 - Pyraminx: the rest of ML4E (the flipped V edge is in).
 - Pages on plateaus, practice habits and competitions.
@@ -22,7 +22,7 @@ the big sources are asked for permission before a wide release.
 
 ## Done
 - **3x3:** case library, study plans, reviews, drills, lookalikes and quizzes, F2L finder and lessons, look-ahead drills, a beginner route.
-- **More 3x3 sets:** COLL, Winter and Summer Variation, ZBLL, VLS, ELL, CMLL and EO4a.
+- **More 3x3 sets:** COLL, Winter and Summer Variation, CLS, ZBLL, VLS, ELL, CMLL, EO4a and OLLCP.
 - **Roux:** lessons, a study plan, levels, exercises and a look-up for the last six edges.
 - **Multi-blind:** attempts, lessons, plan and practice.
 - **Reviews** over all events, a recognition trainer, search over everything, and competition rounds.
