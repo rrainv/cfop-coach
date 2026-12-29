@@ -8,14 +8,14 @@ import { WORDS } from './glossary.js';
 import { prepare, search, group, ALIASES, SETTINGS } from './search-index.js';
 
 const RECENT = 'searchRecent', KEPT = 8;
-const EVENT = { oh: 'One-handed', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'Pyraminx', skewb: 'Skewb', mega: 'Megaminx', sq: 'Square-1', fto: 'FTO', bld: 'Blindfolded', fmc: 'Fewest moves' };
+const EVENT = { oh: 'One-handed', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'Pyraminx', skewb: 'Skewb', mega: 'Megaminx', sq: 'Square-1', fto: 'FTO', bld: 'Blindfolded', fmc: 'Fewest moves', fourbld: '4x4 blindfolded', fivebld: '5x5 blindfolded' };
 const words = (event, ...more) => [event, ...ALIASES[event] || [], ...more].filter(Boolean);
 const entry = (kind, key, title, sub, go, o = {}) => ({ kind, key, title, sub, go, ...o, names: [title, ...o.names || []] });
 
 // ---------- where the entries come from ----------
 /** The menu says which pages there are, so a new page or event is found without a change here. */
 function pages() {
-  const out = [...document.querySelectorAll('#tabs button[data-tab]')].filter(b => !b.hidden).map(b => {
+  const out = [...document.querySelectorAll('#tabs button[data-tab]')].filter(b => !b.hidden && !b.classList.contains('homebtn')).map(b => {
     const title = [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(), event = b.closest('.event')?.querySelector('.evhead').textContent.trim() || '';
     const { tab, sub } = b.dataset;
     return entry('page', `page:${tab}:${sub || ''}`, title, event, () => switchTab(tab, sub), { names: event ? [`${event} ${title}`, `${title} ${event}`] : [], words: event ? words(event) : [] });
@@ -104,6 +104,13 @@ const SOURCES_CASES = {
       await switchTab('bld', 'library'); await lib.openBld(c.id, await page.bldContext());
     }, { names: [c.name, ...c.set === 'turned' ? [] : [m.where(c)]], words: words('Blindfolded', c.kind, c.turn, m.setName(c.set), ...c.pieces, ...c.spots || []), algs: m.algsFor(c).flatMap(a => [a.alg, a.notation]) }));
   },
+  ...Object.fromEntries(['fourbld', 'fivebld'].map(e => [e, async () => {
+    const m = await import('./bigbld-data.js'); await m.load(e);
+    return () => m.BB.events[e].cases.map(c => caseEntry(e, c.id, m.fullName(c), `${EVENT[e]}, ${m.BB.events[e].sets.find(x => x.id === c.set)?.name || c.set}`, async () => {
+      const lib = await import('./bigbld-lib.js');
+      await switchTab(e, 'library'); await lib.openCase(e, c.id);
+    }, { names: [c.name], words: words(EVENT[e], c.set, m.where(c)), algs: m.algsFor(e, c).flatMap(a => [a.alg, a.notation].filter(Boolean)) }));
+  }])),
   fmc: async () => {
     const m = await import('./fmc-data.js'); await m.fmcData();
     return () => m.FM.cases.map(c => caseEntry('fmc', c.id, m.fullName(c), `Fewest moves, ${c.group}`, async () => {
@@ -125,7 +132,7 @@ async function fetchSources(sources, prefix) {
 function build() {
   const all = [...Object.values(loaded).flatMap(x => typeof x === 'function' ? x() : x), ...pages(), ...settings(), ...glossary()];
   // cases first, in the order of the app, so equal matches come out the same every time
-  const order = ['case:oll', 'case:pll', 'case:f2l', 'case:sets', 'case:oh', 'case:two', 'case:four', 'case:five', 'case:six', 'case:seven', 'case:pyra', 'case:skewb', 'case:mega', 'case:sq', 'case:fto', 'case:bld', 'case:fmc'];
+  const order = ['case:oll', 'case:pll', 'case:f2l', 'case:sets', 'case:oh', 'case:two', 'case:four', 'case:five', 'case:six', 'case:seven', 'case:pyra', 'case:skewb', 'case:mega', 'case:sq', 'case:fto', 'case:bld', 'case:fourbld', 'case:fivebld', 'case:fmc'];
   const rank = e => { const n = order.findIndex(p => e.key.startsWith(p + ':')); return n < 0 ? order.length : n; };
   index = prepare(all.map(e => [rank(e), e]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
   redraw();
@@ -136,9 +143,9 @@ function load() {
     await fetchSources(SOURCES_LESSONS, 'lesson:'); build();
     loaded.case333 ||= cases333;
     // the two big libraries take the server a few seconds, so everything else is shown before them
-    const { bld, fmc, ...quick } = SOURCES_CASES;
+    const { bld, fmc, fourbld, fivebld, ...quick } = SOURCES_CASES;
     await fetchSources(quick, 'case:'); build();
-    await fetchSources({ bld, fmc }, 'case:'); build();
+    await fetchSources({ bld, fmc, fourbld, fivebld }, 'case:'); build();
   })().finally(() => { busy = null; redraw(); });
 }
 

@@ -39,6 +39,10 @@ import { renderBig, bigSub } from './big.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
 import { initProfiles } from './profiles.js';
 import { FIGURE, MARK } from './logo.js';
+import { applyMenu, reveal, isMine } from './myevents.js';
+import { noteVisit } from './home.js';
+import { applyTextSize } from './textsize.js';
+import './printsheet.js';
 
 // ---------- keyboard help ----------
 function showHelp() {
@@ -96,10 +100,12 @@ export function switchTab(tab, arg) {
   const keep = remembered[tab] || {};
   S.q = keep.q || ''; S.group = keep.group || ''; S.status = keep.status || '';
   if (tab === 'lookalikes' && arg) S.lookStage = arg;
-  S.sub = SUBS[tab]?.(arg); const group = document.querySelector(`#tabs button[data-tab="${tab}"]`)?.closest('.event');
+  S.sub = SUBS[tab]?.(arg); const group = document.querySelector(`#tabs .homebtn[data-tab="${tab}"]`) ? null : document.querySelector(`#tabs button[data-tab="${tab}"]`)?.closest('.event');
+  reveal(group);
   if (group && !group.classList.contains('open')) toggleEvent(group.dataset.event, true);
   markTab(tab); markSeen(tab);
   const done = (PAGES[tab] || renderBrowse)(arg);
+  noteVisit(tab, arg, done);
   missed = null; Promise.resolve(done).catch(e => { if (connected()) throw e; missed = [tab, arg]; });
   main.scrollTop = again || PAGES[tab] ? 0 : keep.scroll || 0;
   arrive($('#view'), { tab, arg, place: placeOf(tab, arg) }, done, drilling);
@@ -136,7 +142,7 @@ document.addEventListener('keydown', e => {
     else if (i >= 0) { e.preventDefault(); tiles[i].click(); }
   }
   else if ((e.ctrlKey || e.metaKey) && /^[0-9]$/.test(e.key)) {
-    e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden && !x.closest('.event:not(.open)'))[(+e.key || 10) - 1];
+    e.preventDefault(); const b = [...document.querySelectorAll('#tabs button[data-tab]')].filter(x => !x.hidden && !x.closest('.event:not(.open),[hidden]'))[(+e.key || 10) - 1];
     if (b && S.data) { if (!modal.hidden) closeModal(false); turnTo(b); }
   }
   else if (e.key === 'Escape' && !e.defaultPrevented && !modal.hidden) closeModal();
@@ -148,14 +154,14 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
 (async function init() {
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
   await loadStore();
-  document.documentElement.dataset.theme = store.getItem('theme') || 'dark'; applyColours(); applyIcons();
+  document.documentElement.dataset.theme = store.getItem('theme') || 'dark'; applyColours(); applyIcons(); applyTextSize(); applyMenu();
   initProfiles(() => S.data && switchTab('settings', 'profiles'));
   document.documentElement.dataset.motion = store.getItem('motion') || ''; watchValues($('#view'));
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);
   window.__S = S; foldEvents(); applySimple(); startGloss(S);
-  if ((await api('/api/welcome')).needed) { startDots(); renderWelcome(); } else switchTab('oll');
+  if ((await api('/api/welcome')).needed) { startDots(); renderWelcome(); } else switchTab(isMine('333') ? 'oll' : 'session');
   initWindowChrome(); autoUpdate();
   const said = sessionStorage.getItem('said'); if (said) { sessionStorage.removeItem('said'); toast(said); }      // left there by a restore
 })();

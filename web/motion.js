@@ -2,6 +2,7 @@
 // lists, the case picture that grows into its panel, and bars and counters that move from the old value to the new.
 // Built on the Web Animations API, with transform and opacity only. Nothing here loops.
 export const still = () => globalThis.document?.documentElement?.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const zoom = () => +document.documentElement.style.zoom || 1;       // the text size setting; the browser measures after it, styles count before it
 export const DUR = { fast: 120, mid: 200, slow: 320 };
 export const EASE = 'cubic-bezier(.2,.8,.2,1)';          // arriving
 export const EASE_IN = 'cubic-bezier(.4,0,1,1)';         // leaving
@@ -97,7 +98,7 @@ export function reflow(container, change, key = 'data-id') {
   for (const el of container.querySelectorAll(`[${key}]`)) {
     const now = seen(el); if (!now) continue;
     const was = before.get(el.getAttribute(key));
-    if (was) { const dx = was.left - now.left, dy = was.top - now.top; if (dx || dy) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: DUR.slow, easing: EASE_MOVE }); }
+    if (was) { const z = zoom(), dx = (was.left - now.left) / z, dy = (was.top - now.top) / z; if (dx || dy) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: DUR.slow, easing: EASE_MOVE }); }
     else el.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: DUR.mid, easing: EASE });
   }
 }
@@ -128,10 +129,10 @@ export function fly(from, to, duration = DUR.mid) {
   const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
   const off = r => !r.width || r.bottom < 0 || r.top > innerHeight;
   if (off(a) || off(b)) return false;
-  const ghost = from.cloneNode(true); ghost.classList.add('flying');
-  Object.assign(ghost.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, visibility: 'visible' });
+  const ghost = from.cloneNode(true), z = zoom(); ghost.classList.add('flying');
+  Object.assign(ghost.style, { left: `${a.left / z}px`, top: `${a.top / z}px`, width: `${a.width / z}px`, height: `${a.height / z}px`, visibility: 'visible' });
   document.body.append(ghost); to.style.visibility = 'hidden';
-  const run = ghost.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width},${b.height / a.height})` }], { duration, easing: EASE_MOVE, fill: 'forwards' });
+  const run = ghost.animate([{ transform: 'none' }, { transform: `translate(${(b.left - a.left) / z}px,${(b.top - a.top) / z}px) scale(${b.width / a.width},${b.height / a.height})` }], { duration, easing: EASE_MOVE, fill: 'forwards' });
   run.onfinish = run.oncancel = () => { ghost.remove(); to.style.visibility = ''; };
   return true;
 }

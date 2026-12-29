@@ -85,7 +85,7 @@ export async function renderSolves(arg) {
       ${view.record ? '<button class="sm" data-act="all">Show all solves</button>' : ''}<div class="grow"></div>
       ${n ? `<b>${n} marked</b><button class="sm" data-act="move">Move to…</button><button class="sm danger" data-act="delete">Delete</button><button class="sm ghost" data-act="unmark">Unmark</button>` : ''}
       ${r.matching > r.rows.length ? `<button class="sm ghost" data-act="markall">Mark all ${r.matching}</button>` : ''}`;
-    if (!r.rows.length) { $('#slist').innerHTML = `<div class="empty">${r.total ? 'No solve matches these filters.' : 'No solves in this session.'}</div>`; return; }
+    if (!r.rows.length) { $('#slist').innerHTML = `<div class="empty">${r.total ? 'No solve matches these filters. Clear them to see all.' : 'No solves in this session. Time one in the Timer and it appears here.'}</div>`; return; }
     const out = view.record && view.record !== 'single' ? leftOut(r.rows.map(effective)) : new Set();
     const cell = 'style="padding:6px 8px;white-space:nowrap"';
     $('#slist').className = '';

@@ -1,4 +1,5 @@
 // The blindfolded library: every letter, every pair, every flip and twist to look up, and the panel of one case.
+import { setPicture } from './printsheet.js';
 import { $, esc, api, post, S, STATUSES, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -42,8 +43,8 @@ export function renderLib(host, ctx) {
       <input type="search" id="q" placeholder="Search" title="Letters such as BD, places such as UF UR, flip UF, or moves. Press / to jump here" value="${esc(F.q)}">
       <select id="bkind" aria-label="Setup"><option value="">All pairs</option><option value="direct">No setup</option><option value="setup">With setup</option></select>
       <select id="bstat" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div>
-    <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><div class="seg" id="bview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="primary" id="bdrill"></button></div>
-    <div id="blist"></div><p class="muted">A place is written with the side of the sticker first: UF is the top of that edge, FU its front. These are for your own buffers. <button class="ghost sm" id="banyb">Another buffer</button>${SB.method ? '<button class="ghost sm" id="bsets">All setups on one page</button>' : ''}</p>`;
+    <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><div class="seg" id="bview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="ghost" data-printsheet>Print</button><button class="primary" id="bdrill"></button></div>
+    <div id="blist" data-pics="bld"></div><p class="muted">A place is written with the side of the sticker first: UF is the top of that edge, FU its front. These are for your own buffers. <button class="ghost sm" id="banyb">Another buffer</button>${SB.method ? '<button class="ghost sm" id="bsets">All setups on one page</button>' : ''}</p>`;
   $('#bstat').value = F.status; $('#bkind').value = F.kind;
   const draw = () => {
     const list = shown(), searching = !!F.q.trim(), pairs = ['corner', 'edge'].includes(setNow());
@@ -58,6 +59,8 @@ export function renderLib(host, ctx) {
     $('#blist').innerHTML = [...groups].map(([g, cs]) => `<div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span></div>${cs.map(row).join('')}`).join('') + (searching && list.length > MOST ? `<p class="muted">The first ${MOST} are shown. Type more to narrow it down.</p>` : '') || '<div class="empty">Nothing matches. Try the letters of a pair, such as BD, or two places, such as UF UR.</div>';
   };
   SB.redraw = () => { if ($('#blist')) draw(); };
+  const drawNet = () => setPicture('bld', id => { const c = SB.by[id], marks = Object.fromEntries([...(c.set === 'turned' ? [] : [[SB.buffers[c.kind], 'on']]), ...c.letters.map(l => [l, 'to'])].map(([l, ring]) => [ctx.cell(c.kind, l), { ring, text: l }])); return netSvg(net, 130, marks); });
+  Promise.resolve(net || api('/api/tools/draw?scramble=&top=BLD')).then(n => { net ||= n; drawNet(); }).catch(() => {});
   let wait; $('#q').oninput = e => { F.q = e.target.value; clearTimeout(wait); wait = setTimeout(() => $('#blist') && draw(), 90); };
   $('#bstat').onchange = e => { F.status = e.target.value; draw(); }; $('#bkind').onchange = e => { F.kind = e.target.value; draw(); };
   $('#bset').onclick = e => { const b = e.target.closest('button'); if (b) { store.setItem('bldSet', b.dataset.v); F.q = $('#q').value = ''; draw(); } };

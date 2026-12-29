@@ -38,7 +38,7 @@ export function libraryOf(p) {
     const gen = S.gen; thumbs.clear();
     $('#view').innerHTML = `<div class="page">${head(p.title)}</div>`;
     await D.load(); if (gen !== S.gen) return;
-    $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1><span class="muted" id="tcount"></span><div class="grow"></div>${p.extra?.() || ''}<button class="ghost" id="tfind">${p.find || 'Find by colours'}</button>
+    $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1><span class="muted" id="tcount"></span><div class="grow"></div>${p.extra?.() || ''}<button class="ghost" data-printsheet>Print</button><button class="ghost" id="tfind">${p.find || 'Find by colours'}</button>
         <div class="seg" id="tview">${p.views.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div><button class="primary" id="tdrill"></button></div>
       <div class="filters"><div class="seg wrapseg" id="tset">${[['', 'All'], ...p.sets].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>
         <input type="search" id="q" placeholder="Search" title="A name or moves, such as ${esc(p.example)}. Press / to jump here" value="${esc(F.q)}">
@@ -61,7 +61,7 @@ export function libraryOf(p) {
       $('#tlist').innerHTML = p.sets.map(([s, name, about]) => {
         const mine = now.filter(c => c.set === s), groups = [...new Set(mine.map(c => c.group))]; if (!mine.length) return '';
         return `<h2 class="tset">${name} <span class="muted">${about}</span></h2>${groups.map(g => { const cs = mine.filter(c => c.group === g); return `${groups.length > 1 || new Set(D.cases.filter(c => c.set === s).map(c => c.group)).size > 1 ? `<div class="group-head"><h3>${esc(g)}</h3><span>${cs.length}</span></div>` : ''}<div class="grid" data-grid="${rows.push(cs) - 1}"></div>`; }).join('')}`;
-      }).join('') || '<div class="empty">No cases match these filters.</div>';
+      }).join('') || '<div class="empty">No cases match these filters. Clear the search, or set the filters back to all.</div>';
       fill([...$('#tlist').querySelectorAll('[data-grid]')], rows);
       $('#tcount').textContent = `${now.length} of ${D.cases.length}`; $('#tdrill').textContent = `Drill the ${now.length} shown`; $('#tdrill').disabled = !now.length;
       applyFocus($('#tlist'));

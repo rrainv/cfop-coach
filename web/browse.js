@@ -61,7 +61,7 @@ export function renderGrid() {
     <div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span><button class="ghost sm" data-compare="${esc(g)}">Compare</button></div>
     ${cards(cs)}`; }).join('');
   const at = document.activeElement?.closest?.('#grid .case-card'), id = at?.dataset.id, act = document.activeElement?.dataset?.act;
-  reflow($('#grid'), () => { $('#grid').innerHTML = learningRow(stage) + (body || '<div class="empty">No cases match these filters.</div>'); });
+  reflow($('#grid'), () => { $('#grid').innerHTML = learningRow(stage) + (body || '<div class="empty">No cases match these filters. Clear the search, or set the filters back to all.</div>'); });
   $('#count').textContent = `${list.length} of ${S.data.stages[stage].length}`;
   const d = $('#drillShown'); d.textContent = `Drill the ${list.length} shown`; d.disabled = !list.length;
   if (at && !at.isConnected) {             // keyboard users stay on the card they were on
@@ -83,6 +83,7 @@ export function renderBrowse() {
     <div class="bar">
     <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>${stage === 'f2l' ? modeHtml() : ''}
       ${view}
+      <button class="ghost" data-printsheet>Print</button>
       <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">
         ${stage !== 'f2l' ? '<button id="quizBtn">Recognition quiz</button><button id="lookBtn">Lookalike drills</button>' : ''}${stage === 'oll' ? '<button id="quizAuf">Case and pre-AUF quiz</button>' : ''}
         <button id="drillShown"></button>

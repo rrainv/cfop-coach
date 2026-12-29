@@ -1,18 +1,20 @@
 // The rules of a competition round, after the WCA Regulations (9b, 9f, 9g, A1a, A3, A4). Pure functions: no page code.
 // Times are milliseconds. A result of null is a DNF.
 
-/** format: 'ao5' drops best and worst, 'mo3' takes all three. 'bo5' (9b3a) is ranked by the best; its average of 5 is shown but does not count (9b3b). */
+/** format: 'ao5' drops best and worst, 'mo3' takes all three. 'bo5' (9b3a) is ranked by the best; its average of 5 is shown but does not count (9b3b).
+ *  'bo3' is ranked by the best of 3, with the mean shown beside it. noLimit: the organisers set the limit, so none is assumed. */
 export const EVENTS = {
   '3x3': { name: '3x3', format: 'ao5' }, '2x2': { name: '2x2', format: 'ao5' }, '4x4': { name: '4x4', format: 'ao5' }, '5x5': { name: '5x5', format: 'ao5' },
   '6x6': { name: '6x6', format: 'mo3' }, '7x7': { name: '7x7', format: 'mo3' }, '3x3-oh': { name: 'One-handed', format: 'ao5' },
   '3bld': { name: 'Blindfolded', format: 'bo5', noInspection: true }, pyra: { name: 'Pyraminx', format: 'ao5' }, skewb: { name: 'Skewb', format: 'ao5' },
+  '4bld': { name: '4x4 blindfolded', format: 'bo3', noInspection: true, noLimit: true }, '5bld': { name: '5x5 blindfolded', format: 'bo3', noInspection: true, noLimit: true },
   megaminx: { name: 'Megaminx', format: 'ao5' }, square1: { name: 'Square-1', format: 'ao5' }, fto: { name: 'FTO', format: 'ao5' },
 };
 export const SESSION = 'competition rounds';
 export const DEFAULT_LIMIT = 600000;                       // A1a1: 10 minutes an attempt unless the organisers say otherwise
-export const countOf = event => EVENTS[event].format === 'mo3' ? 3 : 5;
+export const countOf = event => ['mo3', 'bo3'].includes(EVENTS[event].format) ? 3 : 5;
 /** 9b: a cutoff phase is two attempts before an average of 5, one before a mean of 3; 9b3 has none for blindfolded (0). */
-export const cutoffAttempts = event => ({ ao5: 2, mo3: 1, bo5: 0 })[EVENTS[event].format];
+export const cutoffAttempts = event => ({ ao5: 2, mo3: 1, bo5: 0, bo3: 0 })[EVENTS[event].format];
 
 /** A3a, A4d: inspection time used when the solve starts. */
 export const inspectionPenalty = ms => ms >= 17000 ? 'DNF' : ms >= 15000 ? '+2' : '';
@@ -35,7 +37,7 @@ export function best(results) { const ok = results.filter(r => r != null); retur
 
 /** The average or mean of a full set of results; null is DNF (9f8 to 9f11). */
 export function average(event, results) {
-  const trim = EVENTS[event].format === 'mo3' ? 0 : 1;
+  const trim = ['mo3', 'bo3'].includes(EVENTS[event].format) ? 0 : 1;
   if (results.filter(r => r == null).length > trim) return null;
   const sorted = results.map(r => r ?? Infinity).sort((a, b) => a - b).slice(trim, results.length - trim);
   return roundAverage(sorted.reduce((a, b) => a + b, 0) / sorted.length);

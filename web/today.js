@@ -12,7 +12,7 @@ import { run, skillRows } from './coach.js';
 import { keyName } from './picker.js';
 import { appear } from './motion.js';
 import { fmt } from './timer.js';
-import { eventsToday, wireEvents } from './progress.js';
+import { homeHtml, wireHome, mineLeft } from './home.js';
 import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
@@ -40,15 +40,16 @@ const card = (c, i) => `<article class="panel tcard ${i ? '' : 'lead'}" data-car
     <div data-why="${i}"></div></div></article>`;
 const asideHtml = list => !list.length ? '' : `<details class="taside"><summary>Set aside (${list.length})</summary>${list.map((n, i) => `<div class="session-item"><b>${esc(n.title)}</b>
   <span class="muted">${esc(n.words || NO.find(x => x[0] === n.how)[1])}. ${n.until ? `Back on ${new Date(n.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : 'Away until you bring it back'}</span><div class="grow"></div><button class="sm" data-back="${i}">Bring back</button></div>`).join('')}</details>`;
-const leftHtml = left => !left.length ? '' : `<h3>Where you left off</h3>${left.map((l, i) => `<div class="session-item">${l.type === 'fmc'
+const leftHtml = left => `${left.map((l, i) => `<div class="session-item">${l.type === 'fmc'
   ? '<b>Fewest moves</b><span class="muted">An attempt is waiting for you.</span>'
   : l.type === 'mbld' ? '<b>Multi-blind</b><span class="muted">An attempt is waiting for you.</span>'
   : `<b>${l.event === '3x3' ? 'Timer' : `Timer, ${/^\dbld$/.test(l.event) ? l.event.toUpperCase() : l.event === 'll' ? 'last layer' : /^\dx\d$/.test(l.event) ? l.event : l.event === '3x3-oh' ? 'one-handed' : l.event === 'pyra' ? 'Pyraminx' : l.event === 'skewb' ? 'Skewb' : l.event === 'megaminx' ? 'Megaminx' : l.event === 'square1' ? 'Square-1' : l.event === 'fto' ? 'FTO' : l.event.toUpperCase()}`}</b><span class="muted">${l.session === 'main' ? '' : `Session ${esc(l.session)}. `}${l.count} ${l.count === 1 ? 'solve' : 'solves'}, the last one ${l.penalty === 'DNF' ? 'a DNF' : fmt(l.time_ms + (l.penalty === '+2' ? 2000 : 0))} ${ago(l.ts)}.</span>`}<div class="grow"></div><button class="sm" data-left="${i}">Go on</button></div>`).join('')}`;
 
 export async function renderToday() {
   const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;
-  const [sug, p, review, today, study, events] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/events/overview')]);
+  const [sug, p, review, today, study, events] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/due')]);
   if (gen !== S.gen) return;
+  sug.left = sug.left.filter(mineLeft);
   const measured = p.skills.some(s => s.confidence !== 'none'), level = store.getItem('level'), guide = LEVEL[level];
   const firsts = review.filter(i => i.kind === 'new' && i.stage !== 'cross');
   // someone who just set up starts with a guide or their first cases; there is nothing to weigh yet
@@ -62,7 +63,7 @@ export async function renderToday() {
     box.innerHTML = starting ? start : !r.on ? '' : `${r.choices.length ? `<p class="muted trule">${esc(r.rule)} Pick one, or do something else.</p><div class="tgrid">${r.choices.map(card).join('')}</div>` : `<p>${none}</p>`}${asideHtml(r.aside)}`;
     wire(r);
   };
-  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices"></div>${leftHtml(sug.left)}${eventsToday(events)}
+  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices"></div>${homeHtml(events.events, leftHtml(sug.left))}
     <h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
     <p class="row"><button id="check">${measured ? 'Run the check-up again' : 'Start check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
@@ -93,7 +94,7 @@ export async function renderToday() {
       appear(host);
     });
   }
-  draw(sug); wireEvents($('#view'), events);
+  draw(sug); wireHome($('#view'), events.events);
   if (!measured) mountCoachNotes($('[data-coachnotes]')).catch(() => {});
   $('#totimer').onclick = () => switchTab('timer', '3x3'); $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
   $('#view').querySelectorAll('[data-left]').forEach(b => b.onclick = () => {

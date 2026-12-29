@@ -1150,6 +1150,10 @@ def events_overview():
             due = [d for d in due if d[1] in mine]
         out.append({"event": event, "known": sum(s["status"] in queue.KNOWN for s in states.values()), "learning": sum(s["status"] in queue.SHAKY for s in states.values()),
                     "due": [i for _, i in due], "reviews": con.execute("SELECT COUNT(*) n FROM review_log WHERE stage=? AND ts>=?", (stage, week)).fetchone()["n"]})
+    extra = sets_api.states()                                                  # the extra 3x3 sets, all packs as one line
+    due = sorted((s["due"], i) for i, s in extra.items() if s["due"] and s["status"] not in ("unseen", "suspended") and datetime.fromisoformat(s["due"]) <= _now())
+    out.append({"event": "sets", "known": sum(s["status"] in queue.KNOWN for s in extra.values()), "learning": sum(s["status"] in queue.SHAKY for s in extra.values()),
+                "due": [i for _, i in due], "reviews": con.execute("SELECT COUNT(*) n FROM review_log WHERE stage='sets' AND ts>=?", (week,)).fetchone()["n"]})
     return out
 
 

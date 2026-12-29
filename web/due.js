@@ -17,13 +17,14 @@ const ORDER = PUZZLES.flatMap(p => p[2]);
 const MINUTES = [['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['30', '30 min'], ['0', 'All of it']];
 const PAIRS_AT_ONCE = 30, PAIRS_NEW = 8;                          // what the letter pair drill takes by itself
 
-const nameOf = event => event === '333' ? '3x3' : event === 'pairs' ? 'Letter pairs' : packOf(event) ? PACKS[packOf(event)].name : EVENT[event].name;
+export const nameOf = event => event === '333' ? '3x3' : event === 'pairs' ? 'Letter pairs' : packOf(event) ? PACKS[packOf(event)].name : EVENT[event].name;
 const count = (n, one = 'case', many = 'cases') => `${n} ${n === 1 ? one : many}`;
 const away = () => (store.getItem('dueAway') || '').split(',').filter(Boolean);
 const minutes = () => MINUTES.some(m => m[0] === store.getItem('dueMinutes')) ? store.getItem('dueMinutes') : '10';
 const extras = () => store.getItem('dueExtras') === '1';
 const lengthOf = seconds => seconds < 90 ? 'about a minute' : `about ${Math.round(seconds / 60)} minutes`;
 
+const REVIEWS = ['Back to Reviews', () => switchTab('due')];
 let round = null, watcher = null;                                  // the round you are in; gone when the app closes
 
 /** The cases of one event that can go into a round. */
@@ -51,36 +52,40 @@ function plan(events) {
 const isDone = () => [...document.querySelectorAll('#view h3')].some(h => h.textContent === 'Done' || h.textContent === 'That was the last pair');
 
 /** Watches the drill of an event, and puts a way back under its last screen. */
-function watch(step, tab) {
+function watch(step, tab, back = REVIEWS) {
   watcher?.disconnect();
   const view = $('#view');
   watcher = new MutationObserver(() => {
     if (S.tab !== tab) return watcher.disconnect();
     if (!isDone()) return;
     step.done = true;
-    if (view.querySelector('[data-dueback]') || tab === 'due') return;       // the 3x3 drill has its own button back
+    if (view.querySelector('[data-dueback]') || step.event === '333') return;       // the 3x3 drill has its own button back
     const h = [...view.querySelectorAll('h3')].find(x => x.textContent === 'Done' || x.textContent === 'That was the last pair');
-    h.parentElement.insertAdjacentHTML('beforeend', '<p class="row center"><button class="primary" data-dueback>Back to Reviews</button></p>');
+    h.parentElement.insertAdjacentHTML('beforeend', '<p class="row center"><button class="primary" data-dueback>${back[0]}</button></p>');
     h.parentElement.querySelectorAll('button.primary:not([data-dueback])').forEach(b => b.classList.remove('primary'));
-    view.querySelector('[data-dueback]').onclick = e => { e.stopPropagation(); watcher.disconnect(); switchTab('due'); };
+    view.querySelector('[data-dueback]').onclick = e => { e.stopPropagation(); watcher.disconnect(); back[1](); };
   });
   watcher.observe(view, { childList: true, subtree: true });
 }
 
-async function practise(step) {
+async function practise(step, back = REVIEWS) {
   if (step.event === '333') {
+    const from = S.tab;                                                     // Reviews, or Today
     watch(step, 'due');
     const fresh = key => !(S.user[key]?.reps) && ['unseen', 'learning'].includes(S.user[key]?.status || 'unseen');
-    S.user = await api('/api/state'); if (S.tab !== 'due') return;
+    S.user = await api('/api/state'); if (S.tab !== from) return;
     const items = step.ids.map(key => { const [stage, case_id] = key.split(':'); return { kind: fresh(key) ? 'new' : step.due.includes(key) ? 'overdue' : 'review', stage, case_id, reason: 'being learned' }; });
-    return startDrill(items, ['Back to Reviews', () => { watcher?.disconnect(); switchTab('due'); }]);
+    return startDrill(items, [back[0], () => { watcher?.disconnect(); back[1](); }]);
   }
-  if (step.event === 'pairs') { store.setItem('bldPairs', 'drill'); watch(step, 'bld'); return switchTab('bld', 'pairs'); }
+  if (step.event === 'pairs') { store.setItem('bldPairs', 'drill'); watch(step, 'bld', back); return switchTab('bld', 'pairs'); }
   const pack = packOf(step.event);
-  if (pack) { S.setsIds = [...step.ids]; watch(step, 'sets'); return switchTab('sets', `due:${pack}`); }
+  if (pack) { S.setsIds = [...step.ids]; watch(step, 'sets', back); return switchTab('sets', `due:${pack}`); }
   const v = placeOf(step.event, step.ids);
-  S[v.ids] = [...step.ids]; watch(step, v.tab); switchTab(v.tab, v.page);
+  S[v.ids] = [...step.ids]; watch(step, v.tab, back); switchTab(v.tab, v.page);
 }
+
+/** Repeats these cases of one event in its own drill. `due` are all that are due there. */
+export const repeat = (event, ids, due, back) => practise({ event, ids: [...ids], due }, back);
 
 const openPlan = event => packOf(event) ? switchTab('sets', `pack:${packOf(event)}`) : event === '333' ? switchTab('plan') : event === 'pairs' ? switchTab('bld', 'pairs') : switchTab(EVENT[event].tab, 'plan');
 
@@ -146,7 +151,7 @@ export async function renderDue() {
   if (gen !== S.gen) return;
   if (round) trim(events);
   const draw = () => {
-    $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}${round ? between(events) : `${start(events)}${rows(events) ? `<h3>By event</h3>${rows(events)}<p class="muted">New cases of the other events are chosen in their study plans.</p>` : ''}`}</div>`;
+    $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}${round ? between(events) : `<p class="muted">Repeats the cases that are due, from all your events, one after the other.</p>${start(events)}${rows(events) ? `<h3>By event</h3>${rows(events)}<p class="muted">New cases of the other events are chosen in their study plans.</p>` : ''}`}</div>`;
   };
   $('#view').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;

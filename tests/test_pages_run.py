@@ -90,6 +90,31 @@ def test_a_step_of_what_costs_time_opens_its_drill(ran):
     assert ran["time"] is True and ran["timeGo"] == "type"
 
 
+def test_nothing_is_hidden_until_you_pick_your_events(ran):
+    assert ran["fresh"] == [None, ["<b>3x3</b>", "<b>2x2</b>", "<b>Letter pairs</b>"]] and ran["back"] is None
+
+
+def test_the_home_view_shows_only_your_events_in_your_order(ran):
+    order, has_333, rows, of_3x3, of_2x2 = ran["mine"]
+    assert order == ["two", "bld"] and not has_333 and rows == ["<b>2x2</b>", "<b>Letter pairs</b>"] and (of_3x3, of_2x2) == (False, True)
+
+
+def test_where_you_left_off_is_kept_escaped_and_follows_your_events(ran):
+    assert ran["left"] == ["lesson:cube", True] and ran["leftHidden"] is None
+
+
+def test_today_libraries_and_settings_have_the_new_parts(ran):
+    assert ran["today"] and ran["printButton"] and ran["settings"]
+
+
+def test_the_print_sheet_escapes_names_and_credits_the_sources(ran):
+    assert "<i>" not in ran["sheet"] and "&lt;i&gt;" in ran["sheet"] and "SpeedCubeDB" in ran["sheet"]
+
+
+def test_the_4x4_blindfolded_levels_show_where_you_are(ran):
+    assert ran["levels"] == ["you are at level 3", ", you are here"]
+
+
 def test_due_big_blind_cases_follow_the_buffer():
     before = c.get("/api/bigbld/setup").json()
     buffers = {k: v for k, v in before.get("buffers", {}).items()} if isinstance(before.get("buffers"), dict) else {}

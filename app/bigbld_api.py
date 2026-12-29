@@ -335,10 +335,20 @@ def make_router(con, now) -> APIRouter:
                 if len(got) != 1:
                     raise HTTPException(422, "the buffer is one letter")
                 save[f"bigbld_{orbit}_buffer"] = got[0]
+        old = config()["buffers"]["wing"]
         with con:
+            new = save.get("bigbld_wing_buffer", old)
+            if new != old:            # "wpar-X" names no buffer: what you know of it is put aside with the buffer it belongs to
+                park_wing_parity(old, new)
             for k, v in save.items():
                 con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, json.dumps(v)))
         return setup_answer()
+
+    def park_wing_parity(old: str, new: str) -> None:
+        """Keeps the wing parity cases of each buffer apart. Another buffer's rows wait as "wpar-X@buffer"."""
+        con.execute("DELETE FROM case_state WHERE stage='bigbld' AND case_id LIKE ?", (f"wpar-_@{old}",))
+        con.execute("UPDATE case_state SET case_id = case_id || ? WHERE stage='bigbld' AND case_id LIKE 'wpar-_'", (f"@{old}",))
+        con.execute("UPDATE case_state SET case_id = substr(case_id, 1, 6) WHERE stage='bigbld' AND case_id LIKE ?", (f"wpar-_@{new}",))
 
     # ---------------- the library ----------------
     def ids(event: str, cfg) -> list[tuple[str, str]]:

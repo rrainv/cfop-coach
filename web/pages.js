@@ -26,7 +26,7 @@ export async function renderStats() {
   const gen = S.gen; $('#view').innerHTML = head('Statistics');
   const [s, { week }, events] = await Promise.all([api('/api/stats'), api('/api/progress'), api('/api/events/overview')]);
   if (gen !== S.gen) return;
-  $('#view').innerHTML = `${head('Statistics')}${weekHtml(week)}${eventsTable(events)}${mapHtml()}<h3>Solve history</h3><div id="hist"></div><h3>Your last layer, on average</h3><table class="table"><tr><th>OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
+  $('#view').innerHTML = `${head('Statistics')}<p class="muted">What you practised, which cases you know, and your solve times.</p>${weekHtml(week)}${eventsTable(events)}${mapHtml()}<h3>Solve history</h3><div id="hist"></div><h3>Your last layer, on average</h3><table class="table"><tr><th>OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
     <p class="muted">An estimate: how often each case comes up, times how long it takes you. Cases you have no times for count with the targets and two-look times from Settings.</p>
     <h3>Cases you mix up</h3><div id="conf" class="muted">loading…</div>
     <h3>Where learning saves the most</h3><table class="table"><tr><th>Case</th><th>Saved per solve</th><th>Weight</th></tr>
@@ -72,7 +72,7 @@ export function renderCross() {
   $('#view').innerHTML = `${head('Cross', `${modeSeg('')}
     <label>Optimal moves <select id="cn">${[3, 4, 5, 6, 7, 8].map(n => `<option ${n === cfg.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Cross <select id="cf"><option value="D" ${cfg.face === 'D' ? 'selected' : ''}>White (D)</option><option value="U" ${cfg.face === 'U' ? 'selected' : ''}>Yellow (U)</option><option value="dual" ${cfg.face === 'dual' ? 'selected' : ''}>Dual (random)</option></select></label>
-    <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (add a pair)</label>`)}<div id="tmount"></div>`;
+    <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (add a pair)</label>`)}<p class="muted">Practise the cross on scrambles whose shortest cross has the number of moves you choose.</p><div id="tmount"></div>`;
   const save = () => store.setItem('crossCfg', JSON.stringify({ n: +$('#cn').value, face: $('#cf').value, plus1: $('#cp').checked }));
   wireModes(renderCross);
   ['cn', 'cf', 'cp'].forEach(i => $('#' + i).onchange = () => { save(); renderCross(); });
@@ -143,7 +143,7 @@ export async function renderLearn() {
   const act = id => { const c = caseOf('oll', id); return stateOf('oll', id).active_alg; };
   const loopsFor = lp.fidget.filter(l => l.alg === Math.min(stateOf('oll', l.case).active_alg, caseOf('oll', l.case).algs.length - 1) && l.visits.some(v => v.oll && v.oll !== l.case));
   const pairs = lp.inverse_pairs.filter((p, i, a) => a.findIndex(q => q.a === p.a && q.b === p.b) === i);
-  $('#view').innerHTML = `${head('Learn')}
+  $('#view').innerHTML = `${head('Learn')}<p class="muted">The OLL cases worth learning next, and the move groups they are built from.</p>
     <div class="panel"><b>1-look OLL coverage</b> <span class="muted">(cases you rate comfortable/mastered, incl. the 1/216 skip)</span>
       <div class="progress"><i style="width:${f.known_pct}%"></i><i class="next" style="left:${f.known_pct}%;width:${(f.after_pct - f.known_pct).toFixed(1)}%"></i></div>
       <b>${f.known_pct}%</b> now → <b>${f.after_pct}%</b> after the 4 cases below · today ${today.reviews_today}/${today.goal} reviews</div>

@@ -10,6 +10,7 @@ import { STARTS, setStart, startOf, averageOf } from './events.js';
 import { LADDER, LEVELS as STEPS, levelFor } from './level-text.js';
 import { readAverage, showAverage } from './levels.js';
 import { FIGURE } from './logo.js';
+import { askMine } from './myevents.js';
 
 const LEVELS = [
   ['new', 'I cannot solve it on my own yet', 'You start with a route that takes you to your first solve, on your own cube.', []],
@@ -33,6 +34,10 @@ export async function renderWelcome(again = false) {
   const leave = async (tab, arg, skipped = false) => {
     if (!skipped) Object.entries(answer.averages).forEach(([e, v]) => { if (v) store.setItem(`avg:${e}`, v); });
     await api('/api/welcome/done', { method: 'POST' }).catch(() => {});
+    if (!skipped) {
+      const gen = S.gen, chosen = Object.keys(STARTS).filter(e => answer.events[e] || answer.averages[e]);
+      await askMine($('#view'), answer.level === 'other' ? chosen : ['333', ...chosen]); if (gen !== S.gen) return;
+    }
     S.user = await api('/api/state'); S.plan = await api('/api/plan'); S.settings = await api('/api/settings');
     document.documentElement.classList.remove('welcoming'); switchTab(tab, arg);
   };

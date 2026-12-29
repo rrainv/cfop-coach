@@ -7,7 +7,8 @@ import { fmt } from './timer.js';
 import { switchTab } from './app.js';
 import { EVENTS, SESSION, DEFAULT_LIMIT, countOf, cutoffAttempts, inspectionPenalty, truncate, attempt, standing, possible, parseTime, usual, againstPractice } from './round-rules.js';
 
-const FORMAT = { ao5: 'Average of 5', mo3: 'Mean of 3', bo5: 'Best of 5' };
+const FORMAT = { ao5: 'Average of 5', mo3: 'Mean of 3', bo5: 'Best of 5', bo3: 'Best of 3' };
+const limitWords = ms => ms ? `Time limit ${fmt(ms)}.` : 'No time limit.';        // 0 is none
 const HOLD = 300;
 const read = (key, fallback) => { try { return JSON.parse(store.getItem(key)) ?? fallback; } catch { return fallback; } };
 // The store takes short values only, so each scramble has a key of its own.
@@ -56,7 +57,7 @@ export function mountRound(root) {
       q('#rCutRow').hidden = !most;                             // no cutoff format for this event
       q('#rCut').value = most ? c.cut ?? '' : '';
       q('#rCutN').innerHTML = Array.from({ length: most }, (_, i) => `<option value="${i + 1}" ${(c.cutN ?? most) === i + 1 ? 'selected' : ''}>${i ? i + 1 + ' attempts' : '1 attempt'}</option>`).join('');
-      q('#rLimit').value = c.limit ?? '10:00';
+      q('#rLimit').value = c.limit ?? (EVENTS[k].noLimit ? '' : '10:00'); q('#rLimit').placeholder = EVENTS[k].noLimit ? 'none' : '10:00';
       q('#rWait').value = c.wait ?? 60;
       past(k);
     };
@@ -66,11 +67,11 @@ export function mountRound(root) {
   }
   function past(event) {
     const rows = read('roundHistory', []).filter(r => r.event === event);
-    q('#rPast').innerHTML = rows.length ? `<h3>Your last rounds</h3><table class="table"><tr><th>Date</th><th>Result</th><th>Usual in practice then</th></tr>${rows.slice(-5).reverse().map(r => `<tr><td>${esc(r.at)}</td><td>${r.average === undefined || EVENTS[r.event].format === 'bo5' ? `best ${show(r.best)}` : show(r.average)}</td><td>${r.usual == null ? 'not known' : fmt(r.usual)}</td></tr>`).join('')}</table>` : '';
+    q('#rPast').innerHTML = rows.length ? `<h3>Your last rounds</h3><table class="table"><tr><th>Date</th><th>Result</th><th>Usual in practice then</th></tr>${rows.slice(-5).reverse().map(r => `<tr><td>${esc(r.at)}</td><td>${r.average === undefined || ['bo3', 'bo5'].includes(EVENTS[r.event].format) ? `best ${show(r.best)}` : show(r.average)}</td><td>${r.usual == null ? 'not known' : fmt(r.usual)}</td></tr>`).join('')}</table>` : '';
   }
   async function start() {
     const event = q('#rEvent').value, cut = q('#rCut').value.trim(), limit = q('#rLimit').value.trim(), cutN = +q('#rCutN').value, wait = Math.min(1800, Math.max(0, Math.round(+q('#rWait').value || 0)));
-    const cutMs = parseTime(cut), limitMs = limit ? parseTime(limit) : DEFAULT_LIMIT;
+    const cutMs = parseTime(cut), limitMs = limit ? parseTime(limit) : EVENTS[event].noLimit ? 0 : DEFAULT_LIMIT;
     if (Number.isNaN(cutMs) || Number.isNaN(limitMs)) { q('#rErr').textContent = 'That is not a time. Use something like 45, 1:30 or 10:00.'; return; }
     store.setItem('roundCfg', JSON.stringify({ ...read('roundCfg', {}), event, [event]: { cut, cutN, limit, wait } }));
     const button = q('#rStart'); button.disabled = true; button.textContent = 'Making the scrambles…';
@@ -91,12 +92,12 @@ export function mountRound(root) {
   function sofar() {
     const p = possible(round.event, times(round));
     if (!p) return '';
-    const s = stands(round), word = EVENTS[round.event].format === 'mo3' ? 'mean' : 'average';
+    const s = stands(round), word = ['mo3', 'bo3'].includes(EVENTS[round.event].format) ? 'mean' : 'average';
     return `<p>Best single so far ${show(s.best)}. Best ${word} still possible: <b>${p.best === 0 ? 'still open' : show(p.best)}</b>, worst: <b>${show(p.worst)}</b>.${s.cutoff === 'open' ? ` The cutoff of ${fmt(round.cutoff.time)} is not made yet.` : ''}</p>`;
   }
   const frame = body => {
     const n = countOf(round.event);
-    root.innerHTML = `<div class="timer"><p class="muted">${EVENTS[round.event].name}, ${FORMAT[EVENTS[round.event].format].toLowerCase()}. ${round.cutoff ? `Cutoff ${fmt(round.cutoff.time)} in the first ${round.cutoff.attempts === 1 ? 'attempt' : round.cutoff.attempts + ' attempts'}. ` : ''}Time limit ${fmt(round.limit)}.${round.results.length < n ? ` Attempt ${number()} of ${n}.` : ''}</p>${body}
+    root.innerHTML = `<div class="timer"><p class="muted">${EVENTS[round.event].name}, ${FORMAT[EVENTS[round.event].format].toLowerCase()}. ${round.cutoff ? `Cutoff ${fmt(round.cutoff.time)} in the first ${round.cutoff.attempts === 1 ? 'attempt' : round.cutoff.attempts + ' attempts'}. ` : ''}${limitWords(round.limit)}${round.results.length < n ? ` Attempt ${number()} of ${n}.` : ''}</p>${body}
       <div class="row center"><button class="ghost sm" id="rLeave">Give up this round</button></div></div>`;
     q('#rLeave').onclick = async () => {
       if (clockState === 'run' || clockState === 'inspect') return;
@@ -166,7 +167,7 @@ export function mountRound(root) {
     const loop = () => {
       if (dead) return;
       const t = performance.now() - t0;
-      if (t >= round.limit) { finish(round.limit, true); return; }            // A1a4: the judge stops the solve
+      if (round.limit && t >= round.limit) { finish(round.limit, true); return; }            // A1a4: the judge stops the solve
       clock.textContent = S.settings?.hide_running ? 'solve' : fmt(t).replace(/(\.\d)\d$/, '$1');
       raf = requestAnimationFrame(loop);
     };
@@ -227,20 +228,20 @@ export function mountRound(root) {
     return usually;
   }
   async function finished() {
-    const done = round, s = stands(done), format = EVENTS[done.event].format, word = format === 'mo3' ? 'Mean' : 'Average';
+    const done = round, s = stands(done), format = EVENTS[done.event].format, word = ['mo3', 'bo3'].includes(format) ? 'Mean' : 'Average';
     let headline;
     if (s.cutoff === 'missed') headline = `Best ${show(s.best)}`;
-    else if (format === 'bo5') headline = `Best ${show(s.best)}`;
+    else if (format === 'bo5' || format === 'bo3') headline = `Best ${show(s.best)}`;
     else headline = `${word} ${show(s.average)}`;
     // in an average of 5 the best and the worst do not count, so they are bracketed
     const order = done.results.map((r, i) => [r.result ?? Infinity, i]).sort((a, b) => a[0] - b[0]);
-    const trimmed = format !== 'mo3' && s.average !== undefined ? [order[0][1], order.at(-1)[1]] : [];
+    const trimmed = !['mo3', 'bo3'].includes(format) && s.average !== undefined ? [order[0][1], order.at(-1)[1]] : [];
     const list = done.results.map((r, i) => trimmed.includes(i) ? `(${shown(r)})` : shown(r)).join('  ');
     stop(); clockState = 'off';
     root.innerHTML = `<div class="timer"><p class="muted">${EVENTS[done.event].name}, ${FORMAT[format].toLowerCase()}. The round is over.</p>
       <div class="clock" id="rFinal" style="font-size:clamp(30px,9vw,64px)">${headline}</div>
       <p class="alg">${list}</p>
-      <p class="muted">${s.cutoff === 'missed' ? `The cutoff of ${fmt(done.cutoff.time)} was not made, so there is no ${word.toLowerCase()}.` : format === 'bo5' ? `Average of 5: ${show(s.average)}. The round is ranked by the best; the average is recorded beside it.${trimmed.length ? ' The times in brackets are not in the average.' : ''}` : s.average === null ? `The ${word.toLowerCase()} is DNF: ${format === 'ao5' ? 'two or more attempts' : 'one attempt or more'} did not finish.` : format === 'ao5' ? 'The times in brackets do not count.' : `Best single ${show(s.best)}.`}</p>
+      <p class="muted">${s.cutoff === 'missed' ? `The cutoff of ${fmt(done.cutoff.time)} was not made, so there is no ${word.toLowerCase()}.` : format === 'bo3' ? `Mean of 3: ${show(s.average)}. The round is ranked by the best; the mean is shown beside it.` : format === 'bo5' ? `Average of 5: ${show(s.average)}. The round is ranked by the best; the average is recorded beside it.${trimmed.length ? ' The times in brackets are not in the average.' : ''}` : s.average === null ? `The ${word.toLowerCase()} is DNF: ${format === 'ao5' ? 'two or more attempts' : 'one attempt or more'} did not finish.` : format === 'ao5' ? 'The times in brackets do not count.' : `Best single ${show(s.best)}.`}</p>
       <p id="rCompare" class="muted">Looking at your practice times…</p>${table()}
       <div class="row center"><button class="primary" id="rAgain">New round</button></div></div>`;
     q('#rAgain').onclick = () => { dropRound(); round = null; setup(); };

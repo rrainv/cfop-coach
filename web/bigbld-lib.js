@@ -1,4 +1,5 @@
 // The library of 4x4 and 5x5 blindfolded: letters and pairs as a list and a table, one part at a time, and the panel of a case.
+import { setPicture } from './printsheet.js';
 import { $, esc, api, post, put, S, STATUSES, head, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -58,8 +59,8 @@ function draw(event) {
       <input type="search" id="q" placeholder="Search" title="Letters such as BD, places such as UFr DBl, or moves. Press / to jump here" value="${esc(F.q)}">
       <select id="bbkind" aria-label="Setup"><option value="">With or without setup</option><option value="direct">No setup</option><option value="setup">With setup</option></select>
       <select id="bbstat" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div>
-    <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><select id="bbpart" aria-label="First letter"></select><div class="seg" id="bbview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="primary" id="bbdrill"></button></div>
-    <div id="bblist"></div><div id="bbpar"></div>
+    <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><select id="bbpart" aria-label="First letter"></select><div class="seg" id="bbview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="ghost" data-printsheet>Print</button><button class="primary" id="bbdrill"></button></div>
+    <div id="bblist" data-pics="bigbld"></div><div id="bbpar"></div>
     <p class="muted">The algs were found by the app's own search, or taken from its 3x3 library, and checked on the simulator. Which one comes first is our own judgement of what turns easily, not a measurement. A place is written with the side of the sticker first.</p>`;
   $('#bbstat').value = F.status; $('#bbkind').value = F.kind;
   if (event === 'fivebld') $('#bbpar').innerHTML = parityHtml();
@@ -81,6 +82,7 @@ function draw(event) {
       || '<div class="empty">Nothing matches. Try the letters of a pair, such as BD, or two places, such as UFr DBl.</div>';
   };
   BB.redraw = () => { if ($('#bblist')) show(); };
+  setPicture('bigbld', id => markedNet(BB.setup.solved[EVENT[event].n], { marks: marksOf(d.by[id], BB.setup, EVENT[event].n), width: 130 }));
   let wait; $('#q').oninput = e => { F.q = e.target.value; clearTimeout(wait); wait = setTimeout(() => $('#bblist') && show(), 90); };
   $('#bbstat').onchange = e => { F.status = e.target.value; show(); }; $('#bbkind').onchange = e => { F.kind = e.target.value; show(); };
   $('#bbpart').onchange = e => { F.part = e.target.value; show(); };

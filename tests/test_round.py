@@ -19,7 +19,8 @@ def rules(expr):
 def test_formats():
     got = rules("Object.fromEntries(Object.keys(R.EVENTS).map(k => [k, [R.EVENTS[k].format, R.countOf(k), R.cutoffAttempts(k)]]))")
     assert got["3x3"] == ["ao5", 5, 2] and got["6x6"] == ["mo3", 3, 1] and got["7x7"] == ["mo3", 3, 1] and got["3bld"] == ["bo5", 5, 0]
-    assert "fmc" not in got and len(got) == 13
+    assert got["4bld"] == ["bo3", 3, 0] and got["5bld"] == ["bo3", 3, 0]
+    assert "fmc" not in got and len(got) == 15
 
 
 def test_inspection_and_truncation():
@@ -53,7 +54,14 @@ def test_blindfolded_is_best_of_5_with_an_average_of_5_beside_it():
     assert rules("R.standing('3bld', [null, null, 60000, null, null], null).best") == 60000
     assert rules("R.standing('3bld', [70000, 60000, 65000], null).over") is False
     assert rules("R.possible('3bld', [70000, 60000, 65000, 80000])") == {"best": 65000, "worst": 71670}
-    assert "4bld" not in rules("R.EVENTS") and "5bld" not in rules("R.EVENTS")
+
+
+def test_big_blindfolded_is_best_of_3_with_a_mean_and_no_limit_of_its_own():
+    s = rules("R.standing('4bld', [500000, null, 400000], null)")
+    assert s["over"] and s["best"] == 400000 and s["average"] is None
+    assert rules("R.standing('5bld', [900000, 1200000, 990000], null).average") == 1030000
+    assert rules("R.attempt({ time: 3600000, limit: 0 }).penalty") == ""          # no limit: an hour still counts
+    assert rules("['4bld', '5bld'].every(e => R.EVENTS[e].noLimit)") is True
 
 
 def test_cutoff_must_be_beaten():

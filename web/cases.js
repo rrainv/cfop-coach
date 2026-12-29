@@ -1,4 +1,5 @@
 // A case on screen: its algs, diagrams, trigger colours and popovers.
+import { zoomNow } from './textsize.js';
 import { store } from './store.js';
 import { setupAt, turnFrom } from './turns.js';
 import { ollSvg, viewSvg, topSvg, rotateMask, ollCorner, pllCorner, f2lCorner } from './svg.js';
@@ -68,9 +69,9 @@ function popHtml(ref) {
 }
 function showPop(el) {
   pop.innerHTML = popHtml(el.dataset.ref); applyFocus(pop); pop.hidden = false;
-  const r = el.getBoundingClientRect(), w = pop.offsetWidth;
-  pop.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px';
-  pop.style.top = (r.bottom + 6 + pop.offsetHeight > innerHeight ? r.top - pop.offsetHeight - 6 : r.bottom + 6) + 'px';
+  const b = el.getBoundingClientRect(), z = zoomNow(), r = { left: b.left / z, top: b.top / z, bottom: b.bottom / z }, w = pop.offsetWidth;
+  pop.style.left = Math.max(6, Math.min(innerWidth / z - w - 6, r.left)) + 'px';
+  pop.style.top = (r.bottom + 6 + pop.offsetHeight > innerHeight / z ? r.top - pop.offsetHeight - 6 : r.bottom + 6) + 'px';
 }
 document.addEventListener('mouseover', e => { const el = e.target.closest?.('.ref,.term'); if (el) showPop(el); });
 document.addEventListener('mouseout', e => { if (e.target.closest?.('.ref,.term')) pop.hidden = true; });

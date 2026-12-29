@@ -95,4 +95,26 @@ await app.switchTab('lessons', 'time'); await wait(500);
 out.time = view.innerHTML.includes('1. ');
 view.onclick({ target: btn({ range: '15' }) }); await wait(500);
 view.onclick({ target: btn({ step: '1' }) }); await wait(300); out.timeGo = S.tab;
+// My events, the home view on Today, the print sheet and "you are here" without a time
+const my = await import(web + 'myevents.js'), home = await import(web + 'home.js');
+const menu = ['333', 'oh', 'two', 'bld', 'fourbld'].map(id => Object.assign(new El(), { dataset: { event: id } }));
+menu.forEach((g, i) => { g.querySelector('.evhead').textContent = ['3x3', 'One-handed', '2x2', 'Blindfolded', '4x4 blindfolded'][i]; });
+document.querySelectorAll = s => s === '#tabs .event' ? menu : [];
+document.querySelector('#tabs').querySelector = () => null;             // the stub has no menu to move about
+const all = my.mine(), events = ['333', 'two', 'pairs'].map(event => ({ event, due: ['a'] }));
+out.fresh = [my.picked(), home.homeHtml(events, '').match(/<b>[^<]*<\/b>/g)];
+my.setMine(['two', 'bld', 'gone']); out.mine = [my.mine(), my.isMine('333'), home.homeHtml(events, '').match(/<b>[^<]*<\/b>/g), home.mineLeft({ type: 'timer', event: '3x3' }), home.mineLeft({ type: 'timer', event: '2x2' })];
+my.setMine(all); out.back = store.getItem('myEvents');
+// the last lesson of a hidden event is not offered
+S.tab = 'two'; document.querySelector('#view h1').textContent = '1. Only <corners>';
+home.noteVisit('two', 'lesson:cube'); await wait(100);
+out.left = [home.lastOf('Lesson')?.arg, /Only &lt;corners&gt;/.test(home.homeHtml([], ''))];
+my.setMine(['bld']); out.leftHidden = home.lastOf('Lesson') ?? null; my.setMine(null);
+await app.switchTab('session'); await wait(800); out.today = view.innerHTML.includes('Due in your events');
+await app.switchTab('two', 'library'); await wait(800); out.printButton = view.innerHTML.includes('data-printsheet');
+await app.switchTab('settings'); await wait(500); out.settings = ['id="myevents"', 'data-seg="textsize"'].every(x => view.innerHTML.includes(x));
+const { sheetHtml } = await import(web + 'printsheet.js');
+out.sheet = sheetHtml('A <b>', [{ name: '<i>', more: '', alg: 'R U', pic: '<svg/>' }]);
+await send('/api/solves', { event: '4bld', session: 'main', scramble: 'R', time_ms: 600000, penalty: '', splits: [], extra: {} }, 'POST');
+await app.switchTab('fourbld', 'levels'); await wait(1500); out.levels = view.innerHTML.match(/you are at level \d|, you are here/g);
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);
