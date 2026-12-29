@@ -9,6 +9,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from pipeline import wording
 from tests import clue_reader as read
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -29,10 +30,14 @@ def corners_yellow(c: dict) -> set:
     return {at for at, colour in c.items() if colour == "Y" and all(at[0])}
 
 
+def top_yellow(c: dict, edges: bool) -> set:
+    return {at for at, colour in c.items() if colour == "Y" and at[0][1] == 1 and (edges or all(at[0]))}
+
+
 def ways(setup: str, held: bool = True) -> list[dict]:
     """The case with the top turned, wherever the yellow stays where the picture has it."""
-    shown = corners_yellow(cube(setup, held))
-    return [w for t in TURNS if corners_yellow(w := cube(f"{setup} {t}".strip(), held)) == shown]
+    shown = top_yellow(cube(setup, held), held)                 # the edges of CMLL are anywhere, so not held there
+    return [w for t in TURNS if top_yellow(w := cube(f"{setup} {t}".strip(), held), held) == shown]
 
 
 def check_colours(cases: list[dict], group_of, head=lambda c: "", held: bool = True) -> None:
@@ -77,3 +82,9 @@ def test_cmll():
     cases = [c for c in data("roux_cases") if c["set"] == "cmll"]
     check_colours(cases, lambda c: c["group"], held=False)
     check_hold(cases, held=False)
+
+
+def test_ollcp():
+    """The shape is the one the app teaches for this OLL."""
+    cases = data("ollcp_cases")
+    check_colours(cases, lambda c: c["group"], head=lambda c: wording.shape_of_case(c["group"].split()[1])["name"] + ".")

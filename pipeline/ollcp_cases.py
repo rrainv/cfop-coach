@@ -21,12 +21,13 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations, permutations, product, repeat
 from pathlib import Path
 
+from . import clue_words, normal
 from . import coll_cases as coll
-from . import normal
 from .algs import mirror_alg
 from .cube import parse_moves
 from .ingest import parse_page
 from .more_sets import CORNERS, EDGE_SIDE, EDGE_TOP, apply, join, strip, undo
+from .wording import shape_of_case
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
@@ -306,37 +307,22 @@ def shape_text(co: tuple, eo: tuple) -> str:
     return text + "."
 
 
-def tell(case: dict, others: list[dict]) -> tuple[list, bool]:
-    """The fewest corner sticker facts that no other case of this OLL shows, held any way, and whether they hold in every
-    way this case can be held. Facts about the front and the right side come first, whenever those are enough."""
-    ways = [coll.relations(state(*v)) for v in case["held"]]
-    rest = [coll.relations(state(*v)) for o in others for v in o["held"]]
-    every = set.intersection(*ways)
-    for mine in ({f for f in every if f[0] < 4 and f[1] < 4}, every, coll.relations(case["state"])):      # 0 to 3: front and right
-        mine = sorted(mine, key=coll._weight)
-        for n in range(1, 6):
-            found = [s for s in combinations(mine, n) if not any(set(s) <= r for r in rest)]
-            if found:
-                best = min(found, key=lambda s: (sum(sum(coll._weight(f)[:2]) for f in s), [coll._weight(f) for f in s]))
-                return list(best), all(set(best) <= w for w in ways)
-    raise ValueError(f"no clue tells {case['id']} apart")
+def _ways(setup: str) -> tuple[dict, list[dict]]:
+    """The picture of a case, and every turn of the top of it that has its yellow where the picture has it."""
+    yellow = lambda cube: {at for at, c in cube.items() if c == "Y" and at[0][1] == 1}
+    ways = [clue_words.look(f"{setup} {t}") for t in TURNS]
+    return ways[0], [w for w in ways if yellow(w) == yellow(ways[0])]
 
 
-def one_side(case: dict, others: list[dict]) -> bool:
-    """With all four corners yellow: whether exactly one of the front and the right side shows two neighbouring colours in
-    its corner stickers, held any way, in this case and in no other of its OLL. No single sticker fact says this."""
-    def odd(v: tuple) -> bool:
-        got = coll.relations(state(*v))
-        return ((0, 1, "next") in got) != ((2, 3, "next") in got)
-    return not any(case["co"]) and all(map(odd, case["held"])) and not any(odd(v) for o in others for v in o["held"])
-
-
-def clue_of(case: dict, others: list[dict]) -> str:
-    facts, always = tell(case, others)
-    if any(max(f[:2]) > 3 for f in facts) and one_side(case, others):            # 0 to 3: front and right
-        return f"{shape_text(case['co'], case['eo'])} Exactly one of the front and the right side has two corner stickers of neighbouring colours."
-    text = f"{shape_text(case['co'], case['eo'])} {coll.say(facts)}"
-    return text if always else text + " Turn the top until this fits."
+def write_clues(cases: list[dict]) -> None:
+    """The clue of every case: the name of the OLL shape as the app teaches it, then the corner stickers."""
+    seen = {c["id"]: _ways(c["setup"]) for c in cases}
+    for c in cases:
+        shown, ways = seen[c["id"]]
+        others = [w for o in cases if o["group"] == c["group"] and o is not c for w in seen[o["id"]][1]]
+        head = shape_of_case(c["group"].split()[1])["name"] + "."
+        text, always = clue_words.colour_clue(ways, shown, others, head=head)
+        c["clue"] = text if always else text + " Turn the top until this fits."
 
 
 # ---------------- all of it ----------------
@@ -378,9 +364,6 @@ def build(say=lambda text: None, raw: Path = RAW, searches: tuple = SEARCHES) ->
                 for alg in algs:
                     _add(found, cid, alg, "app")
             tell_time(f"<{faces}>: {sum(map(bool, found.values()))} cases")
-    by_oll: dict = {}
-    for c in all_cases:
-        by_oll.setdefault(c["oll"], []).append(c)
     out = []
     for c in all_cases:
         algs = rows(c, found[c["id"]])
@@ -388,7 +371,8 @@ def build(say=lambda text: None, raw: Path = RAW, searches: tuple = SEARCHES) ->
             raise ValueError(f"no alg for {c['id']}")
         setup = " ".join(undo(join(algs[0]["turn"], algs[0]["alg"], algs[0]["last"])).split())
         out.append({"id": c["id"], "set": "ollcp", "group": f"OLL {c['oll']}", "name": f"OLL {c['oll']}, {SWAP_NAME[c['swap']]}",
-                    "clue": clue_of(c, [o for o in by_oll[c["oll"]] if o is not c]), "odds": c["odds"], "setup": setup, "algs": algs})
+                    "clue": "", "odds": c["odds"], "setup": setup, "algs": algs})
+    write_clues(out)
     sources = "the app's own algs and search" + (", speedcubedb.com/a/3x3/OLLCP" if pages else "")
     return {"source": sources, "cases": out}
 
@@ -411,6 +395,9 @@ def worth(data: dict) -> list[tuple[int, int, int]]:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_clues)
+        sys.exit()
     data = build(lambda text: print(text, file=sys.stderr, flush=True))
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     firsts = [c["algs"][0] for c in data["cases"]]

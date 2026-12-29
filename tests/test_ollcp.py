@@ -142,33 +142,6 @@ def holds(kind, x, y):
     return x == y if kind == "same" else {x, y} in OPPOSITES if kind == "opposite" else x != y and {x, y} not in OPPOSITES
 
 
-def test_what_the_clue_says_is_there():
-    place = "|".join(WHERE)
-    pair = re.compile(rf"({place}), the two corner stickers (match|are opposite colours|are neighbouring colours)\.", re.I)
-    two = re.compile(rf"the (\w+) corner sticker ({place}) (matches|is the opposite colour of|is a neighbouring colour of) "
-                     rf"the (\w+) one ({place})\.", re.I)
-    kind = lambda text: "opposite" if "opposite" in text else "next" if "neighbouring" in text else "same"
-    for c in data()["cases"]:
-        m = stickers(cube(c["setup"]))
-        shape, _, rest = c["clue"].partition(". ")
-        rest = rest.replace(" Turn the top until this fits.", "")
-        said = 0
-        for where, what in pair.findall(rest):
-            side = WHERE[where.lower()]
-            assert holds(kind(what), *(sticker(m, side, e) for e in ENDS[side])), c["id"]
-            said += 1
-        one = "Exactly one of the front and the right side has two corner stickers of neighbouring colours."
-        if one in rest:
-            near = [holds("next", *(sticker(m, side, e) for e in ENDS[side])) for side in ("front", "right")]
-            assert near[0] != near[1], c["id"]
-            said += 1
-        for a, first, what, b, second in two.findall(rest):
-            assert holds(kind(what), sticker(m, WHERE[first], a.lower()), sticker(m, WHERE[second], b)), c["id"]
-            said += 1
-        assert said == rest.count(".") and said, (c["id"], c["clue"])
-        assert shape.startswith(("Yellow", "Small yellow L"))
-
-
 def test_clues_tell_the_cases_of_an_oll_apart():
     had = set()
     for c in data()["cases"]:

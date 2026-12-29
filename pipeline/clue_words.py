@@ -9,6 +9,7 @@ A case is read off the simulator: ``look(moves)`` is {(position, normal): colour
 from __future__ import annotations
 
 import json
+import re
 import sys
 from dataclasses import dataclass
 from itertools import combinations
@@ -126,7 +127,21 @@ def say(facts: list[Fact]) -> str:
         if all(t in texts for t in both):
             texts[texts.index(both[0])] = f"{thing} in front and on the right."
             texts.remove(both[1])
-    return " ".join(texts)
+    return " ".join(_paired(texts))
+
+
+def _paired(texts: list[str]) -> list[str]:
+    """Two pairs that stand in the same relation are said in one breath, which is shorter and easier to hold on to."""
+    for head, pattern in (("Matching colours", r"(.+) matches (.+)\."), ("Opposite colours", r"(.+) is the opposite of (.+)\."),
+                          ("Neighbouring colours", r"(.+) and (.+) are neighbouring colours\.")):
+        found = [(t, m) for t in texts if (m := re.fullmatch(pattern, t)) and not t.startswith(("In front", "On the right"))]
+        if len(found) < 2:
+            continue
+        pairs = [f"{m[1][0].lower()}{m[1][1:]} with {m[2]}".replace(" top sticker", " top") for _, m in found]
+        texts[texts.index(found[0][0])] = f"{head}: {', '.join(pairs[:-1])}, and {pairs[-1]}."
+        for t, _ in found[1:]:
+            texts.remove(t)
+    return texts
 
 
 # ---------------- facts about colours ----------------
@@ -181,9 +196,19 @@ def _pair_facts(cube: dict, spots: tuple, yellow: str, same_side: bool) -> list[
     return out
 
 
+def _one_side(cube: dict, yellow: str) -> list[Fact]:
+    """For a case that looks much the same from every side: neighbouring colours on just one of the two sides."""
+    def odd(c: dict) -> bool:
+        pairs = [(at(c, "Fl"), at(c, "Fr")), (at(c, "Rn"), at(c, "Rf"))]
+        return all(yellow not in p for p in pairs) and sum(relation(*p) == "next" for p in pairs) == 1
+    if not odd(cube):
+        return []
+    return [Fact(8, 0, "Only one of front and right has two neighbouring corner colours.", odd)]
+
+
 def colour_facts(cube: dict, edges: bool = False, yellow: str = "Y") -> list[Fact]:
     spots = ("Fl", "Fm", "Fr", "Rn", "Rm", "Rf", "Ufl", "Ufr", "Ubl", "Ubr") if edges else CORNER_SPOTS
-    return _side_facts(cube, edges, yellow) + _pair_facts(cube, spots, yellow, False)
+    return _side_facts(cube, edges, yellow) + _one_side(cube, yellow) + _pair_facts(cube, spots, yellow, False)
 
 
 def colour_clue(ways: list[dict], shown: dict, others: list[dict], edges: bool = False, head: str = "") -> tuple[str, bool]:
@@ -195,7 +220,7 @@ def colour_clue(ways: list[dict], shown: dict, others: list[dict], edges: bool =
     got = fewest(every, others, render)
     if got:
         return render(got), True
-    got = fewest(mine, others, render, MOST - 5)
+    got = fewest(mine, others, render, MOST - 6)          # leaves room to say "turn the top"
     if not got:
         raise ValueError(f"no clue tells this case apart: {head}")
     return render(got), False

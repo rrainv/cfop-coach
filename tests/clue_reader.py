@@ -57,6 +57,16 @@ def true(line: str, c: dict) -> bool:
         return (a if end in ("left", "near") else b) == mid != "Y"
     if m := re.fullmatch(rf"({where}), the two corners are (opposite|neighbouring) colours\.", line, re.I):
         return all(_colour(at(SIDES[s][0]), at(SIDES[s][2]), m[2]) for s in BOTH[m[1].lower()])
+    if m := re.fullmatch(r"(Matching|Opposite|Neighbouring) colours: (.+)\.", line):
+        kind = {"Matching": "matches", "Opposite": "opposite", "Neighbouring": "neighbouring"}[m[1]]
+        out = []
+        for pair in re.split(r", and |, ", m[2]):
+            a, b = (x + " sticker" if x.endswith(" top") else x for x in pair.split(" with "))
+            out.append(_colour(at(a), at(b), kind))
+        return all(out)
+    if line == "Only one of front and right has two neighbouring corner colours.":
+        sides = [(at(SIDES[s][0]), at(SIDES[s][2])) for s in SIDES]
+        return all("Y" not in p for p in sides) and sum(x != y and {x, y} not in OPPOSITES for x, y in sides) == 1
     for pattern, kind in ((rf"({NAME}) matches ({NAME})\.", "matches"), (rf"({NAME}) is the opposite of ({NAME})\.", "opposite"),
                           (rf"({NAME}) and ({NAME}) are neighbouring colours\.", "neighbouring")):
         if m := re.fullmatch(pattern, line, re.I):
