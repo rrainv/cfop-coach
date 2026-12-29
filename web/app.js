@@ -45,19 +45,22 @@ import { noteVisit, noteLast, startTarget } from './home.js';
 import { timerOf } from './today-event.js';
 import { startTour, touring } from './tour.js';
 import { applyTextSize } from './textsize.js';
+import { openReport, watchErrors } from './report.js';
 import './printsheet.js';
 
 // ---------- keyboard help ----------
 function showHelp() {
   box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header><table class="table">${[['/', 'search the cases'], ['Ctrl + K', 'search everything: cases, lessons, pages, settings and words'], ['Ctrl + 1 to 9, 0', 'jump to an open section of the menu'], ['← →', 'previous or next case in an open case'], ['Esc', 'close a panel, or leave practice'], ['Space', 'in a drill: you know the case, then you are done. On the timer: hold, release to start, press to stop. With Steps on, press after each step'], ['1 to 4, or A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open the selected case'], ['2, D', 'on the timer: +2 or DNF for the solve you just did, and again to take it off'], ['Delete', 'on the timer: delete the last solve, with Undo'], ['N, C', 'on the timer: next scramble, or a comment on the last solve'], ['L', 'large timer, and back with L or Esc'], ['?', 'this list']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
-    <p><button id="helptour">Show me around</button></p><p class="muted">Click a case to open it. Its status, flag, copy and drill buttons work without opening it. Rest the pointer on a case or trigger name for a preview.</p>`;
+    <p class="row"><button id="helptour">Show me around</button><button id="helpreport">Report a problem or suggest something</button></p><p class="muted">Click a case to open it. Its status, flag, copy and drill buttons work without opening it. Rest the pointer on a case or trigger name for a preview.</p>`;
   showModal();
   $('#helptour').onclick = () => { closeModal(false); startTour(); };
+  $('#helpreport').onclick = () => { closeModal(false); openReport(); };
 }
 
 export function applySimple() { const simple = !!S.settings?.simple_mode; document.querySelector('[data-tab=learn]').hidden = simple; if (simple && S.tab === 'learn') switchTab('oll'); else markTab(S.tab); }
 
 // ---------- when something fails ----------
+watchErrors();
 let missed = null;                                            // the page that could not load while the server was gone
 onConnection(ok => {
   const bar = $('#offline'); bar.hidden = ok;

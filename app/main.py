@@ -45,6 +45,7 @@ from app import bigbld_api, due_api, fto_api, roux_api, scrambles_api, sets_api,
 from app import openings_api
 from app import my_solve_api
 from app import inspect_api
+from app import report_api
 from app.fto_api import states as fto_states
 from app import sq_parity_api
 from app.mbld_api import make_router as mbld_router
@@ -3047,4 +3048,5 @@ app.include_router(inspect_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had(),
                                     alg_moves.run(con, CASES)))
+report_api.install(app, Path(os.environ["CFOP_DB"]).parent if os.environ.get("CFOP_DB") else user_dir())      # last, so that it sees the errors of all the others
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")

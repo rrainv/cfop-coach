@@ -5,7 +5,7 @@ import { request } from './net.js';
 export const $ = (s, r = document) => r.querySelector(s);
 export { esc } from './html.js';
 // an error without a readable message (a crash page, a list of field errors) still says something plain
-export const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(new Error(typeof e.detail === 'string' ? e.detail : `the request failed (${r.status})`))));
+export const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(Object.assign(new Error(typeof e.detail === 'string' ? e.detail : `the request failed (${r.status})`), { status: r.status }))));
 export const put = (u, b) => api(u, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 export const post = (u, b) => api(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 

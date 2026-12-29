@@ -16,6 +16,7 @@ import { listProfiles, openName, profilesHtml, wireProfiles } from './profiles.j
 import { mountMyEvents } from './myevents.js';
 import { startTour } from './tour.js';
 import { SIZES, sizeNow, setTextSize } from './textsize.js';
+import { openReport } from './report.js';
 
 // ---------- Settings ----------
 const SETTING_SECTIONS = [
@@ -50,6 +51,8 @@ export async function renderSettings(jump) {
     ${section('Profiles', 'Separate data for each person on this computer. No password.', `<div id="plist">${profilesHtml(who)}</div>`, 'profiles')}
     ${section('Your data', 'Everything is stored on this computer.', `<div class="field"><span>Backup<small>Progress, solves and triggers of the profile ${esc(openName(who))} in one file</small></span><button id="export">Download</button></div>
       <div class="field"><span>Import<small>A backup from this app, or from the v4 trainer, into the profile ${esc(openName(who))}</small></span><button id="import">Choose file</button><input type="file" id="importFile" accept=".json" hidden></div>`)}
+    ${section('Feedback', 'Tell the maker of the app what is wrong or missing.', `<div class="field"><span>Report a problem<small>With the latest errors, which you see before you send them</small></span><button id="reportbug">Report a problem</button></div>
+      <div class="field"><span>Suggest something<small>An idea, a wish or a missing alg</small></span><button id="reportidea">Write a suggestion</button></div>`, 'feedback')}
     ${section('About', 'Where things come from.', `<div class="plate">${PLATE}<div><h3>Cubing Atlas</h3><p class="muted">Atlas was the Titan who held up the sky. An atlas is also a book of maps, to look things up in and to find your way. This app was called CFOP Coach before.</p></div></div>
       <p>The PLL and F2L algs, and the order they are listed in, come from <a href="https://speedcubedb.com" target="_blank" rel="noopener">SpeedCubeDB</a>. The F2L case finder also has algs from <a href="http://algs.expertcuber.by/" target="_blank" rel="noopener">Expert F2L</a> by Viktor Danilov and from the ZZ sheet by Brant Holbein. Every case links to its page there, where you find more algs, videos and votes. Thank you to the people who run it and to everyone who submits algs.</p>
       <p class="muted">The event icons are from <a href="https://github.com/cubing/icons" target="_blank" rel="noopener">cubing/icons</a>, the set used at competitions (MIT licence).</p>
@@ -72,6 +75,8 @@ export async function renderSettings(jump) {
   $('#stickers').oninput = e => { setColours({ ...coloursNow(), [e.target.dataset.face]: e.target.value }); paintColours(); };
   $('#setupagain').onclick = () => renderWelcome(true);
   $('#tourgo').onclick = () => startTour();
+  $('#reportbug').onclick = () => openReport('bug');
+  $('#reportidea').onclick = () => openReport('idea');
   $('#trows').onclick = e => { if (e.target.dataset.remove !== undefined) e.target.closest('.trow').remove(); };
   $('#tadd').onclick = () => { $('#trows').insertAdjacentHTML('beforeend', triggerRow({ id: '', name: '', moves: '', color: '#8ab4a8' })); $('#trows').lastElementChild.querySelector('.nm').focus(); };
   const saved = (list, msg) => { setTriggers(list); S.focus.clear(); $('#trows').innerHTML = list.map(triggerRow).join(''); $('#terr').textContent = ''; toast(msg); showIdeas(); };

@@ -15,7 +15,7 @@ def _norm(path) -> str:
     return os.path.normcase(os.path.abspath(path))
 
 
-_FILES = tuple(_norm(_ROOT / "data" / n) for n in ("user.db", "profiles.json"))          # and -wal, .tmp and the like
+_FILES = tuple(_norm(_ROOT / "data" / n) for n in ("user.db", "profiles.json", "errors.log"))          # and -wal, .tmp and the like
 _FOLDERS = tuple(_norm(p) for p in [_ROOT / "data" / "profiles", *([Path(_REAL_APPDATA) / "CFOPCoach"] if _REAL_APPDATA else [])])
 
 

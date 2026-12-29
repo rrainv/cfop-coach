@@ -27,6 +27,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Square-1:** all 169 shapes, corners and edges up, corner places, edge places and parity: 245 cases with 1,117 checked algs. A study plan that starts with eight algs, 15 lessons, exercises, and a case finder.
 - **FTO:** 114 cases from the app's own search, from the last bottom triple to the last triangles, 14 lessons from the first solve to planning ahead, a study plan, exercises the app checks, and a case finder.
 - **Every event has its own group in the menu** that folds open and shut, and the same five levels: type your average, see where you are and what to work on next, with the reason. The limits come from public WCA results, for the FTO they are an estimate.
+- **Feedback:** report a problem or suggest something in Settings. The app sends nothing itself: you see the report with the latest errors, and mail it from your own mail program.
 - **Reviews:** one queue for everything that is due, puzzle by puzzle, for the time you have.
 - **Recognition trainer:** a case shows for a moment and you name it. The time adapts to you, case by case.
 - **Search:** Ctrl+K finds every case, alg, lesson, page, setting and word.

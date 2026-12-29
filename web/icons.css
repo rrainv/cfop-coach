@@ -123,6 +123,7 @@ button[data-use],[data-hand=use]{--ic:"";--i:var(--i-check)}
 #tNew,button[data-new],#snew,#mnew,#nrnd,#again,#lagain,#ragain,#upcheck{--ic:"";--i:var(--i-again)}
 #planshare{--ic:"";--i:var(--i-share)}
 #export{--ic:"";--i:var(--i-save)}
+#reportbug,#helpreport{--ic:"";--i:var(--i-note)}#reportidea{--ic:"";--i:var(--i-bulb)}
 #tadd,#planbuild{--ic:"";--i:var(--i-add)}
 .planrow [data-by="-1"],[data-stageby="-1"]{--ic:"";--i:var(--i-up)}
 .planrow [data-by="1"],[data-stageby="1"]{--ic:"";--i:var(--i-down)}

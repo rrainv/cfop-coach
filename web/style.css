@@ -238,6 +238,9 @@ dialog.ask::backdrop{background:#0008;animation:fade var(--t-mid) var(--ease)}
 dialog.ask h3{margin:0 0 8px;font-size:16px}
 dialog.ask .answer{width:100%;margin-top:12px}
 dialog.ask .row{justify-content:flex-end;margin-top:18px}
+dialog.report{width:min(620px,calc(94*var(--vw,1vw)));max-width:none}dialog.report .fl{margin-top:14px}dialog.report textarea{width:100%;resize:vertical}
+dialog.report .rcheck{display:flex;gap:8px;align-items:center;margin-top:10px}dialog.report details{margin-top:8px}dialog.report pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);background:var(--side);border:1px solid var(--line);border-radius:8px;padding:10px 12px;user-select:text}
+dialog.report .raddr{user-select:all;font-weight:600}dialog.report .rsay{min-height:1.5em;margin:0}dialog.report .row{flex-wrap:wrap;margin-top:8px}
 button.tchip{font:13px var(--mono);padding:2px 9px;background:var(--surface)}
 /* coach */
 .coach-scr{font-size:22px;margin:14px 0}

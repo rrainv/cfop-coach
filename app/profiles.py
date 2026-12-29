@@ -38,7 +38,7 @@ _BIDI = set(range(0x202A, 0x202F)) | set(range(0x2066, 0x206A))
 STALE = "Another profile has been opened since this page was loaded, so nothing was done. Reload the page."
 RESTORED = "This profile was restored from a backup since this page was loaded, so nothing was done. Reload the page."
 # these may take a long time and touch no profile
-NO_DATABASE = ("/api/version", "/api/update/", "/api/eo/", "/api/inspect/", "/api/tools/xxcross")
+NO_DATABASE = ("/api/version", "/api/update/", "/api/eo/", "/api/inspect/", "/api/tools/xxcross", "/api/report")
 
 
 class Gate:

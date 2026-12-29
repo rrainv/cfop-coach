@@ -9,6 +9,7 @@ data/user.db*
 data/*profiles/
 data/*profiles.json*
 data/qa.db*
+data/errors.log
 data/twophase/
 data/raw/
 data/seed/oll_trainer_v4.html
