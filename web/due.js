@@ -111,7 +111,7 @@ function start(events) {
   const off = away(), have = PUZZLES.filter(p => p[2].some(id => { const e = events.find(x => x.event === id); return e && wanted(e).length; }));
   const p = plan(events), due = events.reduce((n, e) => n + e.due.length, 0), reach = events.filter(e => !off.includes(PUZZLES.find(x => x[2].includes(e.event))[0])).reduce((n, e) => n + e.due.length, 0), taken = p.steps.reduce((n, s) => n + s.ids.filter(i => events.find(e => e.event === s.event).due.includes(i)).length, 0);
   const next = events.map(e => e.next_due).filter(Boolean).sort((a, b) => new Date(a) - new Date(b))[0];
-  const nothing = !due ? `<p><b>Nothing is due.</b> ${next ? `The next case comes due on ${new Date(next).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.` : ''}</p>` : '';
+  const nothing = !due ? `<p><b>Nothing is due.</b> ${next ? `The next case comes due ${new Date(next).toDateString() === new Date().toDateString() ? 'later today' : `on ${new Date(next).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`}.` : ''}</p>` : '';
   const extraBox = `<p><label><input type="checkbox" id="dextras" ${extras() ? 'checked' : ''}> Also take the cases I am learning, and the next new ones of the 3x3 plan</label></p>`;
   if (!have.length) return nothing + extraBox;
   return `${nothing}<h3>What is within reach</h3><div class="picks">${have.map(([id, name]) => `<button class="pick" data-puzzle="${id}" aria-pressed="${!off.includes(id)}">${name}</button>`).join('')}</div>
