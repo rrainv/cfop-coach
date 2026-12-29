@@ -30,3 +30,14 @@ def test_shapes_are_as_short_as_they_can_be():
     for c in CASES:
         if c["set"] == "cs":
             assert c["algs"][0]["moves"] == far[sc.key_shape(sq1.play(c["setup"]))] and c["algs"][0]["shortest"]
+
+
+def test_every_clue_is_short_says_what_is_there_and_names_one_case():
+    """Catches a clue of more than 30 words, one that says what is missing, and two cases of a set that read alike."""
+    cases = sc.load()["cases"]
+    for c in cases:
+        assert len(c["clue"].split()) <= 30, (c["id"], c["clue"])
+        assert not any(w in c["clue"] for w in ("no ", "No ", " not ")), (c["id"], c["clue"])
+    for s in ("co", "eo", "cp", "ep", "par"):
+        mine = [c for c in cases if c["set"] == s]
+        assert len({c["clue"] for c in mine}) == len(mine), s

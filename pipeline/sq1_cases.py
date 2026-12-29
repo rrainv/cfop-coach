@@ -20,7 +20,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import sq1
+from . import clue_words, sq1
 from .ingest import parse_page
 from .sq1 import BOTTOM, PIECE, SOLVED, TOP, cut, play, slices, turn, turns, undo, write
 
@@ -385,18 +385,21 @@ def _runs(word: str) -> str:
         else:
             runs.append([x, 1])
     best = max(range(len(runs)), key=lambda i: (runs[i][0] == "e", runs[i][1], [r[1] for r in runs[i:] + runs[:i]]))
-    say = lambda x, n: f"{_N[n]} {'corner' if x == 'c' else 'edge'}{'s' if n > 1 else ''}"
+    say = lambda x, n: f"{_N[n] + ' ' if n > 1 else ''}{'corner' if x == 'c' else 'edge'}{'s' if n > 1 else ''}"
     return _list([say(*r) for r in runs[best:] + runs[:best]])
 
 
-def _trade(p: tuple, at: list[str]) -> str:
-    """Which edges are home and where the others belong, in a layer whose corners are home."""
-    home = [at[i] for i in range(4) if p[i] == i]
-    if len(home) == 4:
+_SHORT_AT = ("front", "right", "back", "left")
+
+
+def _trade(p: tuple) -> str:
+    """Where the edges of a layer whose corners are home have to go. p[i]: the place where the edge at place i belongs."""
+    if p == (0, 1, 2, 3):
         return "everything is home."
-    out, seen = [], set()
-    if home:
-        out.append(f"the edge{'s' if len(home) > 1 else ''} {_list(home)} {'are' if len(home) > 1 else 'is'} home.")
+    for step, way in ((-1, "clockwise"), (1, "anticlockwise")):              # front, right, back, left runs anticlockwise from above
+        if all(p[i] == (i + step) % 4 for i in range(4)):
+            return f"every edge belongs one place further {way}."
+    rings, seen = [], set()
     for i in range(4):
         if i in seen or p[i] == i:
             continue
@@ -404,31 +407,62 @@ def _trade(p: tuple, at: list[str]) -> str:
         while p[ring[-1]] != i:
             ring.append(p[ring[-1]])
         seen |= set(ring)
-        if len(ring) == 2:
-            out.append(f"the two {at[i]} and {at[ring[1]]} trade places.")
-        else:
-            steps = [f"the one {at[i]} belongs {at[ring[1]]}", *(f"the one there belongs {at[x]}" for x in (*ring[2:], i))]
-            out.append(f"{'three' if len(ring) == 3 else 'all four'} go round: {', '.join(steps[:-1])}, and {steps[-1]}.")
-    out = [x[0].upper() + x[1:] if i else x for i, x in enumerate(out)]
-    return " ".join(out)
+        rings.append([_SHORT_AT[x] for x in ring])
+    if all(len(r) == 2 for r in rings):
+        return "edges " + ", and ".join(f"{a} and {b}" for a, b in rings) + " trade places."
+    r = rings[0]
+    if len(r) == 4:                                                          # each to the next place named, the last to the first
+        return f"all four edges go round: {', '.join(r)}."
+    return "edges go " + _list([f"{a} to {b}" for a, b in zip(r, r[1:] + r[:1])]) + "."
+
+
+def _layers(top: str, bottom: str) -> str:
+    """One sentence a layer, or one for both when they say the same."""
+    if top == bottom:
+        return f"In both layers {top}"
+    return f"Top: {top} Bottom: {bottom}"
+
+
+def _matching(c: tuple) -> str:
+    """The corners of one layer, by the side colours in front and on the right. A match on the back or the left shows
+    as two opposite colours on the side across from it."""
+    # the sides, between corner i and the next: right, back, left, front
+    same = [i for i in range(4) if (c[(i + 1) % 4] - c[i]) % 4 == 1]
+    if len(same) == 4:
+        return "every side has matching corners."
+    if not same:
+        return "front and right both show opposite colours."
+    return {3: "the front corners match.", 0: "the right corners match.",
+            1: "front shows opposite colours, right neighbouring colours.",
+            2: "front shows neighbouring colours, right opposite colours."}[same[0]]
 
 
 def clue(name: str, s: tuple) -> str:
+    """What the two layers show, the top seen from above. The bottom is told as it lies, under the same front."""
     if name == "cs":
         # clockwise as you look at the layer: the top runs against our count, the bottom with it
-        return f"Top, clockwise: {_runs(sq1.shape(s[0])[::-1])}. Bottom, clockwise: {_runs(sq1.shape(s[1]))}."
+        top, bottom = _runs(sq1.shape(s[0])[::-1]), _runs(sq1.shape(s[1]))
+        return f"Both layers, clockwise: {top}." if top == bottom else f"Top, clockwise: {top}. Bottom, clockwise: {bottom}."
     (te, tc), (be, bc) = _places(s[0], 0), _places(s[1], 1)
     if name in ("co", "eo"):
         at, what, a, b = (C_AT, "corner", tc, bc) if name == "co" else (E_AT, "edge", te, be)
-        say = lambda p, colour: (lambda ok: f"{colour} {what}{'s' if len(ok) != 1 else ''} {_list(ok)}" if ok else f"no {colour} {what}")([at[i] for i in range(4) if p[i] < 4])
-        return f"Top: {say(a, 'yellow')}. Bottom: {say(b, 'white')}."
+
+        def say(p, colour, other):
+            ok = [at[i] for i in range(4) if p[i] < 4]
+            if not ok:
+                return f"all four {what}s are {other}."
+            return f"{colour} {what}{'s' if len(ok) != 1 else ''} {_list([ok[0], *(x.removeprefix('at the ') for x in ok[1:])]) if what == 'corner' else _list(ok)}."
+
+        return f"Top: {say(a, 'yellow', 'white')} Bottom: {say(b, 'white', 'yellow')}"
     if name == "cp":
-        side = ["on the right", "at the back", "on the left", "in front"]
-        def say(c):
-            same = [side[i] for i in range(4) if (c[(i + 1) % 4] - c[i]) % 4 == 1]
-            return {4: "the corners match on every side", 0: "no side has two matching corners"}.get(len(same)) or f"the two corners {same[0]} match, and no others do"
-        return f"Top: {say(tc)}. Bottom: {say(bc)}."
-    return f"Top: {_trade(tuple((x - tc[0]) % 4 for x in te), E_AT)} Bottom: {_trade(tuple((x - bc[0]) % 4 for x in be), E_AT)}"
+        return _layers(_matching(tc), _matching(bc))
+    return _layers(_trade(tuple((x - tc[0]) % 4 for x in te)), _trade(tuple((x - bc[0]) % 4 for x in be)))
+
+
+def write_clues(cases: list[dict]) -> None:
+    """Every clue from the setup of its case."""
+    for c in cases:
+        c["clue"] = clue(c["set"], play(c["setup"]))
 
 
 # a layer's shape, clockwise as you look at that layer. Left and right were mixed up in the lists we read, so this is our own rule.
@@ -583,7 +617,8 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
         number[k[0]] += 1
         a, b = layers(k)
         cases.append({"id": f"{k[0]}-{number[k[0]]}", "set": k[0], "group": _group(k, far), "name": title(k), "top": a, "bottom": b, "odds": [want[k], TOTAL.get(k[0], 0)],
-                      "setup": _setup(out[0]), "clue": clue(k[0], s), "algs": out})
+                      "setup": _setup(out[0]), "clue": "", "algs": out})
+    write_clues(cases)
     return {"source": "speedcubedb.com and app", "cases": cases}
 
 
@@ -677,6 +712,9 @@ def judge(name: str, setup: str, text: str) -> dict:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_clues)
+        sys.exit()
     data = build()
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(Counter(c["set"] for c in data["cases"]), sum(len(c["algs"]) for c in data["cases"]), "algs,", OUT.stat().st_size // 1024, "KB", file=sys.stderr)

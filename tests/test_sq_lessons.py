@@ -53,7 +53,7 @@ def test_what_the_lessons_claim():
     assert ways == {"co-1": 1, "eo-1": 2, "eo-2": 4, "ep-9": 3, "ep-10": 4, "par-3": 10}
     by = sc.by_id()
     assert (by["cp-2"]["name"], by["ep-9"]["name"], by["ep-10"]["name"], by["par-3"]["name"]) == ("Adj / Adj", "Opp / Opp", "Adj / Adj", "Opp parity")
-    assert "at the back match" in by["cp-2"]["clue"] and by["cp-2"]["odds"] == [256, 576]
+    assert "front shows opposite colours, right neighbouring" in by["cp-2"]["clue"] and by["cp-2"]["odds"] == [256, 576]
     assert max(k["odds"][0] for k in n("ep")) == 16 == by["ep-34"]["odds"][0] == by["ep-35"]["odds"][0] and sum(k["odds"][0] for k in n("ep")) == 287      # and solved
     groups = Counter(k["group"] for k in n("ep"))
     assert groups == {"One layer": 8, "Both layers": 16, "Both layers, two trade or four go round": 25}
