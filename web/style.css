@@ -666,6 +666,22 @@ dialog.tour::backdrop{background:transparent}
 .tourcard{position:absolute;width:320px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .tourcard h2{margin:0 0 6px}.tourcard p{margin:0 0 12px}.tourcard .row{gap:6px}
 .tour.moves .tourhole,.tour.moves .tourcard{transition:left var(--t-mid) var(--ease-move),top var(--t-mid) var(--ease-move),width var(--t-mid) var(--ease-move),height var(--t-mid) var(--ease-move)}
+/* ---------- the guides (atlas-guide.js) ---------- */
+.gcard{width:560px;padding:18px 20px 16px;--logo-g:var(--surface)}.gcard.staged{width:640px}
+.gclose{position:absolute;top:10px;right:10px}
+.gtop{display:flex;gap:18px;align-items:center;min-height:118px}.gwho{flex:none;width:173px}.gcard.big .gwho{width:204px}.gwho svg{display:block;margin:auto;height:112px;width:auto}.gcard.big .gwho svg{height:210px}
+.gwords{flex:1;min-width:0;padding-right:44px}.gwords h2{outline:none}.gwords p{margin:0;min-height:4.5em;line-height:1.5}
+.gstage{border-top:1px solid var(--line);margin-top:14px;padding-top:16px}.gfoot{margin-top:16px}
+.gone{text-align:center}.gone svg{display:inline-block}
+.gpick{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.gpick button{padding:8px;height:auto}
+.gcard button.yes,.gcard button.yes:disabled{border-color:var(--ok);opacity:1}.gcard button.no:disabled{border-color:var(--bad);opacity:.45}
+.gturns{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:28px;text-align:center}.gopts{display:grid;grid-template-columns:repeat(2,minmax(96px,1fr));gap:8px}.gopts [data-more]{grid-column:1/-1}
+.gown{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:center}.gown figure{margin:0;text-align:center}.gown ol{margin:0;padding-left:20px;line-height:1.9}
+.gsix{min-height:1.8em}.gsix .alg{font-size:20px}
+.turner{text-align:center}.tway{display:flex;justify-content:center;gap:6px;font-size:20px;margin-bottom:8px}.tway span{min-width:34px;padding:2px 6px;border-radius:6px;color:var(--muted)}.tway span.done{color:var(--ok)}.tway span.now{color:var(--fg);background:var(--raised)}.tway i{font-style:normal}
+.tbody{display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:center}.tside .row{justify-content:center;margin-top:10px}.tbody canvas{touch-action:none;cursor:grab}
+.tkeys{display:grid;grid-template-columns:repeat(6,46px);grid-template-rows:auto auto;grid-auto-flow:column;gap:6px}.tkeys button{padding:8px 0;justify-content:center}.tkeyhint{font-size:12px;margin:10px 0 0}.turner .hint{outline:2px solid var(--fg);outline-offset:1px}
+.gofer .tshow svg{height:190px;width:auto}.gofer{--logo-g:var(--surface)}
 /* practice and libraries: folding groups, the setup line, Square-1 pictures, the lettering net */
 .fold>summary{cursor:pointer;list-style:none;justify-content:flex-start;gap:10px}.fold>summary::-webkit-details-marker{display:none}.fold>summary span{margin-left:auto}
 .fold>summary h3::before{content:"";display:inline-block;width:6px;height:6px;margin:0 10px 2px 2px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}.fold[open]>summary h3::before{transform:rotate(45deg)}

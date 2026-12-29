@@ -71,6 +71,41 @@ export async function run(app, out) {
   key('Escape'); await wait(500);
   R.closed = [tour.touring(), S.tab]; R.visitsKept = store.getItem('leftLibrary') === visits; document.missing = missing;
   document.createElement = create;
+  // a guide: it waits, goes on where you left it, and counts the first case once, and only if you did it
+  {
+    const { startGuide, leftAt, guiding } = await import(web + 'atlas-guide.js'), first = await import(web + 'first-case.js'), { log, hooks } = await import('./page_stub.mjs');
+    const dialogs = [], make = document.createElement; document.createElement = t => { const x = make(t); if (t === 'dialog') dialogs.push(x); return x; };
+    let act = null; const heard = [];
+    const guide = { id: 'test', name: 'Test', steps: [{ id: 'a', pose: 'speak', title: 'A', say: '1' }, { id: 'b', pose: 'turn', waits: true, title: 'B', say: '2', stage: (h, g) => { act = g; return { key: e => { heard.push(e.key); return e.key === 'r'; } }; } },
+      { id: 'c', pose: 'done', title: 'C', say: m => m.seen ? 'seen' : 'new' }] };
+    const last = () => dialogs[dialogs.length - 1], html = () => last().querySelector('.tourcard').innerHTML, foot = () => last().querySelector('.tourcard').querySelector('.gfoot').innerHTML;
+    const press = k => last().onkeydown({ key: k, target: {}, preventDefault() {}, stopPropagation() {} });
+    const U = out.guide = {};
+    await app.switchTab('settings'); await wait(200); const before = store.getItem('leftLibrary');
+    startGuide(guide); startGuide(guide); await wait(50); U.one = [dialogs.length, guiding()];
+    press('ArrowRight'); await wait(50); U.waits = foot().includes('Skip this step');
+    press('ArrowRight'); await wait(50); U.stays = html().includes('>B<'); press('r'); U.heard = heard.join(' ');
+    act.memory.seen = true; press('Escape'); await wait(300); U.left = leftAt('test'); U.closed = guiding();
+    startGuide(guide); await wait(50); U.resumed = html().includes('>B<');
+    act.done(); U.goesOn = !foot().includes('Skip') && foot().includes('Next'); press('ArrowRight'); await wait(50); U.remembers = html().includes('>seen<');
+    press('Escape'); await wait(300); U.finished = leftAt('test'); U.visits = store.getItem('leftLibrary') === before;
+    store.setItem('guide:test', '{broken'); U.broken = leftAt('test'); store.removeItem('guide:test');
+    // the first case
+    const key = 'oll:45', had45 = S.user[key]; delete S.user[key]; log.length = 0;
+    const sent = () => log.filter(x => x.startsWith('POST /api/review')).length;
+    const g = { memory: {} }; await first.learnIt(g); U.notDone = [sent(), g.memory.due];
+    S.user[key] = { status: 'learning', reps: 1, due: new Date(Date.now() + 6e5).toISOString() }; g.memory.learned = true; await first.learnIt(g); U.already = [sent(), g.memory.due];
+    const fail = u => { if (u === '/api/review') throw new Error('gone'); }; hooks.push(fail); delete S.user[key];
+    await first.learnIt(g); U.offline = g.memory.due; hooks.splice(hooks.indexOf(fail), 1);
+    // it is sent once, with what you did, and a case you knew or an alg of your own is left alone
+    const net = globalThis.fetch, posts = []; globalThis.fetch = async (u, o) => u === '/api/review' ? (posts.push(JSON.parse(o.body)), new Response(JSON.stringify({ status: 'learning', reps: 1, due: new Date(Date.now() + 6e5).toISOString() }), { status: 200, headers: { 'content-type': 'application/json' } })) : net(u, o);
+    await first.learnIt(g); await first.learnIt(g); U.once = [posts.length, posts[0]?.case_id, posts[0]?.rating, g.memory.due];
+    delete S.user[key]; g.memory.peeked = true; await first.learnIt(g); U.looked = posts[1]?.rating;
+    for (const s of [{ status: 'comfortable', reps: 0 }, { status: 'suspended', reps: 0 }, { status: 'unseen', reps: 0, active_alg: 1, custom_algs: [] }]) { S.user[key] = s; await first.learnIt(g); }
+    U.leftAlone = posts.length; globalThis.fetch = net; delete S.user[key];
+    if (had45) S.user[key] = had45;
+    document.createElement = make;
+  }
   // placing: the text size, and the four sides
   const view0 = { width: 960, height: 640 }, size = { width: 320, height: 150 };
   const box = tour.boxOf({ left: 125, top: 250, right: 375, bottom: 300 }, 1.25, view0);

@@ -87,46 +87,15 @@ const SPEEDS = [['900', 'Slow'], ['420', 'Normal'], ['190', 'Fast']];
 let speed = '900';                                       // kept while the app is open
 
 /** What the player needs to know of a puzzle. The Pyraminx brings its own, in pyra3d.js. */
-const CUBE = { label: 'Cube', start: two => two ? solved().filter(s => !s[0].includes(0)) : solved(), parse, turn, apply, draw, hide: state => state.map(s => [s[0], s[1], 'X']), cam: { yaw: Math.PI / 5, tilt: .52 },
+export const CUBE = { label: 'Cube', start: two => two ? solved().filter(s => !s[0].includes(0)) : solved(), parse, turn, apply, draw, hide: state => state.map(s => [s[0], s[1], 'X']), cam: { yaw: Math.PI / 5, tilt: .52 },
   move(m, on) {
     const [axis, layers, dir] = MOVES[m[0]], turns = m[1] === '2' ? 2 : 1, way = (m[1] === "'" ? 1 : -1) * dir * (on ? 1 : -1);
     return { turns, at: t => ({ axis, layers, angle: way * turns * Math.PI / 2 * t }) };
   } };
 
-/** Puts a player in `host`: the cube after `setup`, then `alg` one move at a time. Drag the cube to look around it.
- *  `two` shows a 2x2. `bare` leaves the buttons out, for a drill that plays the moves itself. `paint` can grey out stickers; `below` looks up at the bottom, `left` starts with the left side in view instead of the right. */
-export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false, paint = s => s, below = false, two = false, left = false, puzzle: P = CUBE }) {
-  const moves = P.parse(alg), start = paint(P.apply(P.start(two), setup)), states = moves.reduce((all, m) => [...all, P.turn(all[all.length - 1], m)], [start]);
-  host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="${P.label}"></canvas>
-    <div class="pside"${bare ? ' hidden' : ''}><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
-      <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next</button>
-      <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
-  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), yaw = left ? -P.cam.yaw : P.cam.yaw, cam = { yaw, tilt: below ? -.6 : P.cam.tilt, two };
-  let pace = 0, hidden = false, coast = 0;
-  const cuts = moves.map(m => P.move(m, true));
-  const motion = createMotion({
-    turns: cuts.map(c => c.turns), speed: () => pace || +speed,
-    env: { now: () => performance.now(), frame: f => requestAnimationFrame(f), cancel: id => cancelAnimationFrame(id),
-      later: (f, ms) => setTimeout(f, ms), unlater: id => clearTimeout(id), alive: () => !!canvas.offsetParent, still },
-    draw: ({ at, moving, playing, done }) => {
-      const turning = moving && { ...cuts[moving.index].at(moving.frac), index: moving.index };
-      P.draw(canvas, hidden ? P.hide(states[at]) : states[at], cam, turning);
-      host.querySelectorAll('[data-at]').forEach((b, i) => { b.classList.toggle('done', i < at); b.classList.toggle('now', !!moving && i === moving.index); });
-      play.classList.toggle('playing', playing); play.textContent = playing ? 'Pause' : done ? 'Play again' : 'Play';
-    } });
-  const show = () => motion.redraw();
-  host.onclick = e => {
-    const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
-    if (b.dataset.at) return motion.jump(+b.dataset.at);
-    const what = b.dataset.do;
-    if (what === 'start') motion.jump(0);
-    else if (what === 'back') motion.step(-1);
-    else if (what === 'next') motion.step(1);
-    else if (what === 'play') { const now = motion.view(); if (now.playing) return motion.pause(); if (now.done) motion.jump(0); motion.play(); }
-  };
-  host.querySelector('select').onchange = e => { speed = e.target.value; };
-  // the cube follows the finger, and after a flick it comes to rest by itself
+/** Dragging `canvas` looks around the cube; after a flick it comes to rest by itself. Returns what stops that. */
+export function lookAround(canvas, cam, show) {
+  let coast = 0;
   const turnBy = (dx, dy) => { cam.yaw -= dx / 90; cam.tilt = Math.max(-1.3, Math.min(1.3, cam.tilt + dy / 90)); show(); };
   canvas.onpointerdown = e => {
     cancelAnimationFrame(coast);
@@ -149,11 +118,50 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
       coast = requestAnimationFrame(glide);
     };
   };
+  return () => cancelAnimationFrame(coast);
+}
+
+/** Puts a player in `host`: the cube after `setup`, then `alg` one move at a time. Drag the cube to look around it.
+ *  `two` shows a 2x2. `bare` leaves the buttons out, for a drill that plays the moves itself. `paint` can grey out stickers; `below` looks up at the bottom, `left` starts with the left side in view instead of the right.
+ *  `onend` is called each time the last move is done. */
+export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare = false, paint = s => s, below = false, two = false, left = false, puzzle: P = CUBE, onend = null }) {
+  const moves = P.parse(alg), start = paint(P.apply(P.start(two), setup)), states = moves.reduce((all, m) => [...all, P.turn(all[all.length - 1], m)], [start]);
+  host.innerHTML = `<div class="player"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="${P.label}"></canvas>
+    <div class="pside"${bare ? ' hidden' : ''}><div class="pmoves alg">${moves.map((m, i) => `<button class="ghost" data-at="${i + 1}">${esc(m)}</button>`).join('')}</div>
+      <div class="row"><button class="sm" data-do="start">Start</button><button class="sm" data-do="back" aria-label="One move back">Back</button><button class="sm primary" data-do="play">Play</button><button class="sm" data-do="next" aria-label="One move on">Next</button>
+      <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
+  const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), yaw = left ? -P.cam.yaw : P.cam.yaw, cam = { yaw, tilt: below ? -.6 : P.cam.tilt, two };
+  let pace = 0, hidden = false, ended = false;
+  const cuts = moves.map(m => P.move(m, true));
+  const motion = createMotion({
+    turns: cuts.map(c => c.turns), speed: () => pace || +speed,
+    env: { now: () => performance.now(), frame: f => requestAnimationFrame(f), cancel: id => cancelAnimationFrame(id),
+      later: (f, ms) => setTimeout(f, ms), unlater: id => clearTimeout(id), alive: () => !!canvas.offsetParent, still },
+    draw: ({ at, moving, playing, done }) => {
+      const turning = moving && { ...cuts[moving.index].at(moving.frac), index: moving.index };
+      P.draw(canvas, hidden ? P.hide(states[at]) : states[at], cam, turning);
+      host.querySelectorAll('[data-at]').forEach((b, i) => { b.classList.toggle('done', i < at); b.classList.toggle('now', !!moving && i === moving.index); });
+      play.classList.toggle('playing', playing); play.textContent = playing ? 'Pause' : done ? 'Play again' : 'Play';
+      const over = done && !moving; if (over && !ended) onend?.(); ended = over;
+    } });
+  const show = () => motion.redraw();
+  host.onclick = e => {
+    const b = e.target.closest('button'); if (!b || !host.contains(b)) return;
+    if (b.dataset.at) return motion.jump(+b.dataset.at);
+    const what = b.dataset.do;
+    if (what === 'start') motion.jump(0);
+    else if (what === 'back') motion.step(-1);
+    else if (what === 'next') motion.step(1);
+    else if (what === 'play') { const now = motion.view(); if (now.playing) return motion.pause(); if (now.done) motion.jump(0); motion.play(); }
+  };
+  host.querySelector('select').onchange = e => { speed = e.target.value; };
+  const rest = lookAround(canvas, cam, show);
   show();
   return {
     play: (ms = 0, then = null) => { pace = +ms; motion.play(then); },
     restart: () => motion.jump(0),
     cover: on => { hidden = on; show(); },               // every sticker grey
-    look: back => { cancelAnimationFrame(coast); cam.yaw = yaw + (back ? Math.PI : 0); cam.tilt = P.cam.tilt; show(); },
+    look: back => { rest(); cam.yaw = yaw + (back ? Math.PI : 0); cam.tilt = P.cam.tilt; show(); },
   };
 }

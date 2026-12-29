@@ -16,6 +16,9 @@ import { fmt } from './timer.js';
 import { homeHtml, wireHome, mineLeft } from './home.js';
 import { renderEventToday } from './today-event.js';
 import { isMine } from './myevents.js';
+import { fitsFirst, startFirstCase } from './first-case.js';
+import { leftAt } from './atlas-guide.js';
+import { atlas } from './atlas.js';
 import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
@@ -66,7 +69,12 @@ export async function renderToday() {
   const firsts = review.filter(i => i.kind === 'new' && i.stage !== 'cross');
   // someone who just set up starts with a guide or their first cases; there is nothing to weigh yet
   const starting = sug.on && !measured && !p.solves && !Object.values(S.user).some(s => s.reps) && (guide || firsts.length);
-  const start = `<div class="panel tcard lead"><div class="tshow">${level === 'new' ? '' : picture({ cases: firsts.map(i => `${i.stage}:${i.case_id}`) }, true)}</div><div class="ttext"><h2>${level !== 'new' && firsts.length ? 'Your first cases' : 'Start here'}</h2>
+  const withAtlas = starting && level !== 'new' && leftAt('first-case') !== 'done' && fitsFirst(firsts);
+  const offer = `<div class="panel tcard lead gofer"><div class="tshow">${atlas('speak', true)}</div><div class="ttext"><h2>Your first case</h2>
+    <p>Atlas shows you the first one, step by step, on your own cube or on the screen. It takes about five minutes.</p>
+    <p class="row"><button class="primary" id="withatlas">${leftAt('first-case') ? 'Go on with Atlas' : 'Start with Atlas'}</button><button id="firstcases">Learn it without him</button></p>
+    ${guide ? `<p><b>${guide[1]}</b><br><span class="muted">${guide[2]}</span></p><p class="row"><button id="firstguide">Open the guide</button></p>` : ''}</div></div>`;
+  const start = withAtlas ? offer : `<div class="panel tcard lead"><div class="tshow">${level === 'new' ? '' : picture({ cases: firsts.map(i => `${i.stage}:${i.case_id}`) }, true)}</div><div class="ttext"><h2>${level !== 'new' && firsts.length ? 'Your first cases' : 'Start here'}</h2>
     ${level !== 'new' && firsts.length ? '<p>You see the alg first and try it on your cube as often as you like. Then you are timed.</p><p class="row"><button class="primary" id="firstcases">Learn them now</button></p>' : ''}
     ${guide ? `<p><b>${guide[1]}</b><br><span class="muted">${guide[2]}</span></p><p class="row"><button ${level === 'new' ? 'class="primary"' : ''} id="firstguide">Open the guide</button></p>` : ''}</div></div>`;
   const none = sug.aside.length ? 'Nothing else to suggest. What you set aside is below.' : 'Nothing needs you today. Solve for fun, or look something up.';
@@ -89,6 +97,7 @@ export async function renderToday() {
   function wire(r) {
     const box = $('#tchoices');
     $('#firstcases')?.addEventListener('click', () => startDrill(firsts, HOME));
+    $('#withatlas')?.addEventListener('click', () => startFirstCase());
     $('#firstguide')?.addEventListener('click', () => switchTab('lessons', guide[0]));
     box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openCase(...b.dataset.open.split(':')));
     box.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { const a = r.choices[+b.dataset.start].action; begin[a.type](a); });

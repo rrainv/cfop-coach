@@ -13,7 +13,7 @@ let open = null;
 export const touring = () => !!open;
 
 /** Gives the menu the names the steps use. */
-function tagMenu() {
+export function tagMenu() {
   const tag = (sel, name) => { const el = document.querySelector(sel); if (el) el.dataset.tour = name; };
   tag('#tabs', 'menu'); tag('#findall', 'search');
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => { b.dataset.tour = `nav-${b.dataset.tab}${b.dataset.sub ? `-${b.dataset.sub}` : ''}`; });

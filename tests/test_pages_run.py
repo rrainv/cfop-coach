@@ -429,3 +429,12 @@ def test_a_speed_round_saves_one_round_and_never_reviews(ran):
     assert [x[0] for x in got["sent"]] == ["/api/rounds"] * 2
     assert [x[4:] for x in got["sent"]] == [[0, False], [3, True]]
     assert got["left"] == [0, False]
+
+
+def test_a_guide_waits_goes_on_where_you_left_it_and_counts_a_case_only_if_you_did_it(ran):
+    g = ran["guide"]
+    assert g["one"] == [1, True] and g["waits"] and g["stays"] and g["heard"].endswith("r")
+    assert g["left"] == {"at": "b", "memory": {"seen": True}} and g["closed"] is False
+    assert g["resumed"] and g["goesOn"] and g["remembers"] and g["finished"] == "done" and g["visits"] and g["broken"] is None
+    assert g["notDone"] == [0, ""] and g["already"] == [0, "in 10 minutes"] and g["offline"] == ""
+    assert g["once"] == [1, "45", 3, "in 10 minutes"] and g["looked"] == 2 and g["leftAlone"] == 2

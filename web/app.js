@@ -43,7 +43,8 @@ import { FIGURE, MARK } from './logo.js';
 import { applyMenu, reveal, isMine } from './myevents.js';
 import { noteVisit, noteLast, startTarget } from './home.js';
 import { timerOf } from './today-event.js';
-import { startTour, touring } from './tour.js';
+import { startTour, touring as onTour } from './tour.js';
+import { guiding } from './atlas-guide.js';
 import { applyTextSize } from './textsize.js';
 import { openReport, watchErrors } from './report.js';
 import { renderPracticePage } from './practice-page.js';
@@ -58,6 +59,9 @@ function showHelp() {
   $('#helptour').onclick = () => { closeModal(false); startTour(); };
   $('#helpreport').onclick = () => { closeModal(false); openReport(); };
 }
+
+// pages that the tour or a guide opens are not your own visits
+const touring = () => onTour() || guiding();
 
 export function applySimple() { if (S.settings?.simple_mode && S.tab === 'learn') switchTab('practice'); else markTab(S.tab); }
 
