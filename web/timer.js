@@ -92,7 +92,7 @@ export function mountTimer(root, opts) {
     st.last = { id: r.id, ...body }; clock.textContent = solveStr(body);
     $('#tSteps').innerHTML = ''; $('#tAfter').innerHTML = '';
     if (['3bld', '4bld', '5bld'].includes(opts.event)) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
-    if (opts.lookBack) lookBack(st.last, 'The solve you just did');
+    if (opts.lookBack || opts.steps?.kind) lookBack(st.last, 'The solve you just did');       // in other events only the steps
     try {
       if (opts.after && st.cur) $('#tAfter').innerHTML += await opts.after(st.last, st.cur);
       await refreshList();
@@ -105,7 +105,7 @@ export function mountTimer(root, opts) {
     const wanted = store.getItem('lookTool') || '';
     box.innerHTML = `<section class="panel lookback" data-id="${x.id}"><div class="row"><b>${esc(title)}</b><span class="alg" data-time>${solveStr(x)}</span><div class="grow"></div><button class="ghost sm" data-look="close">Close</button></div>
       ${kind && x.splits.length ? `${stripHtml(kind.names, x.splits, { usual: x.id === st.last?.id ? st.usual?.[x.extra.steps] : null })}<p class="muted">${x.id === st.last?.id && st.usual?.[x.extra.steps] ? 'The second line is the difference to your usual time. ' : ''}<button class="ghost sm" data-look="steps">I missed a press, remove the steps</button></p>` : ''}
-      ${x.scramble ? `<div class="muted scrline">${esc(x.scramble)}</div><div class="seg">${[['cross', 'Shortest cross'], ['pairs', 'Cross with a pair'], ['', 'Off']].map(([v, l]) => `<button data-look-tool="${v}">${l}</button>`).join('')}</div><div class="tool-body"></div>` : ''}</section>`;
+      ${x.scramble && opts.lookBack ? `<div class="muted scrline">${esc(x.scramble)}</div><div class="seg">${[['cross', 'Shortest cross'], ['pairs', 'Cross with a pair'], ['', 'Off']].map(([v, l]) => `<button data-look-tool="${v}">${l}</button>`).join('')}</div><div class="tool-body"></div>` : ''}</section>`;
     const body = box.querySelector('.tool-body');
     const open = async tool => {
       box.querySelectorAll('[data-look-tool]').forEach(b => b.classList.toggle('on', b.dataset.lookTool === tool));

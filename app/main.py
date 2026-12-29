@@ -900,7 +900,7 @@ def add_solve(body: dict = Body(...)):
     except ValueError:
         raise HTTPException(422, "splits is a list and extra an object, with real numbers")
     kind = extra.get("steps")
-    if kind and (why := steps_mod.problem(str(kind), splits, time_ms)):
+    if kind and (why := steps_mod.problem(str(kind), splits, time_ms, ev)):
         raise HTTPException(422, why)
     cur = con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,splits,extra,ts) VALUES(?,?,?,?,?,?,?,?)",
                       (ev, session, scramble, time_ms, penalty, *kept, _now().isoformat()))
@@ -928,7 +928,7 @@ def list_solves(event: str, session: str = "main", limit: int = 50):
 def solve_steps(event: str = "3x3", session: str = "main"):
     rows = con.execute("SELECT time_ms,penalty,splits,extra FROM solves WHERE event=? AND session=? ORDER BY id", (event, session)).fetchall()
     return steps_mod.analyse([{"time_ms": r["time_ms"], "penalty": r["penalty"], "splits": json.loads(r["splits"]),
-                               "kind": json.loads(r["extra"]).get("steps")} for r in rows])
+                               "kind": json.loads(r["extra"]).get("steps")} for r in rows], event)
 
 
 @app.get("/api/sessions")

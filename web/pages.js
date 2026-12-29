@@ -8,7 +8,7 @@ import { ask } from './dialog.js';
 import { mountTimer, fmt } from './timer.js';
 import { timerMore } from './timer-more.js';
 import { takeOwn } from './own-scrambles.js';
-import { STEPS, stepsHtml } from './steps.js';
+import { stepsHtml, EVENT_STEPS, timerSteps, chooseSteps, stepSelect } from './steps.js';
 import { takeScramble, EVENTS as SOLVE_EVENTS } from './solve-list.js';
 import { trendChart } from './charts.js';
 import { histogram, records, trend, spread } from './solve-stats.js';
@@ -42,17 +42,14 @@ export async function renderStats() {
 
 // ---------- Timer (3x3 / OLL / PLL / F2L / 3BLD with memo+exec split) ----------
 const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pll: 'PLL (case scrambles)', ll: 'OLL → PLL (full last layer)', f2l: 'F2L (single pair)', '3x3-oh': 'One-handed', '3bld': '3BLD (memo + exec)', '4bld': '4BLD (memo + exec)', '5bld': '5BLD (memo + exec)', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO' };
-// step times are chosen per session, so solves with extra presses never mix with your normal ones by accident
-const stepPrefs = () => { try { return JSON.parse(store.getItem('timerSteps') || '{}'); } catch { return {}; } };
-const stepsOf = session => STEPS[stepPrefs()[session]] ? { kind: stepPrefs()[session], names: STEPS[stepPrefs()[session]].names } : null;
 const timerPrefs = () => ({ calls: !!S.settings?.inspection_calls, hideRunning: !!S.settings?.hide_running, anyKey: !!S.settings?.any_key_stop });
 export function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerEvent = ev; cancelTimers();
-  S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main', steps = ev === '3x3' ? stepsOf(cur) : ['3bld', '4bld', '5bld'].includes(ev) ? { names: ['Memo', 'Execution'] } : null;
+  S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main', steps = timerSteps(store, ev, cur);
   $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${Object.entries(EVENT_LABEL).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select>
-    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session">New</button><button id="tall" class="ghost">All solves</button><button id="tround" class="ghost">Competition round</button>${ev === '3x3' ? `<label>Steps <select id="tsteps"><option value="">Off</option>${Object.entries(STEPS).map(([k, v]) => `<option value="${k}" ${steps?.kind === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>` : ''}`)}${ev === '3bld' || steps ? `<div class="filters center">${ev === '3bld' ? '<div id="tcond" style="width:100%"></div>' : ''} <span class="muted">${/^\dbld$/.test(ev) ? 'Mark DNF if the solve failed.' : `Steps are on for the session ${esc(cur)} only. The extra presses cost a little time, so a session of its own is a good idea.`}</span></div>` : ''}<div id="tmount"></div>`;
+    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session">New</button><button id="tall" class="ghost">All solves</button><button id="tround" class="ghost">Competition round</button>${stepSelect(ev, steps?.kind)}`)}${ev === '3bld' || steps ? `<div class="filters center">${ev === '3bld' ? '<div id="tcond" style="width:100%"></div>' : ''} <span class="muted">${/^\dbld$/.test(ev) ? 'Mark DNF if the solve failed.' : `${ev === '3x3' ? `Steps are on for the session ${esc(cur)} only.` : 'Steps stay on for this event until you turn them off.'} The extra presses cost a little time, so a session of its own is a good idea.`}</span></div>` : ''}<div id="tmount"></div>`;
   $('#tev').onchange = e => renderTimer(e.target.value); $('#tround').onclick = () => switchTab('round'); $('#tall').onclick = () => switchTab('solves', { event: ev, session: cur });
-  if (ev === '3x3') $('#tsteps').onchange = e => { const p = stepPrefs(); if (e.target.value) p[cur] = e.target.value; else delete p[cur]; store.setItem('timerSteps', JSON.stringify(p)); renderTimer(ev); };
+  if ($('#tsteps')) $('#tsteps').onchange = e => { chooseSteps(store, ev, cur, e.target.value); renderTimer(ev); };
   if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
   const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
   $('#tsess').onchange = e => { S.timerSession[ev] = e.target.value; renderTimer(ev); };
@@ -112,19 +109,19 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
   S.histEvent = ev; S.histSession = session;
   const gen = S.gen;
   const sess = (await api('/api/sessions?event=' + ev)).sessions; if (!sess.find(x => x.name === session && x.count)) session = sess.find(x => x.count)?.name || 'main';
-  const [s, steps] = await Promise.all([api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), ev === '3x3' ? api(`/api/solves/steps?event=3x3&session=${encodeURIComponent(session)}`) : null]), st = s.stats;
+  const [s, steps] = await Promise.all([api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), EVENT_STEPS[ev] ? api(`/api/solves/steps?event=${ev}&session=${encodeURIComponent(session)}`) : null]), st = s.stats;
   if (gen !== S.gen) return;
   el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Session <select id="hs">${sess.map(x => `<option value="${esc(x.name)}" ${x.name === session ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}</select></label>
     <button id="hall">All solves</button><button id="himp">Import csTimer / times…</button><input type="file" id="hfile" accept=".json,.txt,.csv" hidden><div class="grow"></div><button id="hdel" class="danger" ${st.count ? '' : 'disabled'}>Delete session</button></div>
     ${s.times.length > 150 ? trendSvg(trend(s.times), records(s.times, 1, s.ts || [])) : trendChart(s)}${middle(s.times)}<div class="hist" ${st.count ? '' : 'hidden'}><div><div class="muted">Distribution</div>${histogramSvg(histogram(s.times), { width: 300 })}</div>
     <table class="table" style="max-width:340px"><tr><th>solves</th><td>${st.count} (${st.dnf} DNF)</td></tr>${['best', 'worst', 'mean', 'mo3', 'ao5', 'ao12', 'ao50', 'ao100', 'best_ao5', 'best_ao12', 'best_ao100'].map(k => `<tr><th>${k.replace('_', ' ')}</th><td>${st[k] == null ? '—' : fmt(st[k])}</td></tr>`).join('')}</table>
-    <div><div class="muted">PB history</div>${s.pbs.slice(-8).reverse().map(p => `<div class="alg">${fmt(p.time_ms)} <span class="muted">#${p.index + 1}</span></div>`).join('') || '—'}</div></div>${steps ? `<div id="hsteps">${stepsHtml(steps)}</div>` : ''}`;
+    <div><div class="muted">PB history</div>${s.pbs.slice(-8).reverse().map(p => `<div class="alg">${fmt(p.time_ms)} <span class="muted">#${p.index + 1}</span></div>`).join('') || '—'}</div></div>${steps ? `<div id="hsteps">${stepsHtml(steps, ev)}</div>` : ''}`;
   if (steps) $('#hsteps').onclick = e => {
     const { practise: go, stepsOn } = e.target.dataset;
-    if (stepsOn !== undefined) { S.timerSession = { ...S.timerSession, '3x3': session }; switchTab('timer', '3x3'); }
-    else if (go === 'ahead') { store.setItem('f2lMode', 'ahead'); switchTab('f2l'); }
-    else if (go) switchTab(go);
+    if (stepsOn !== undefined) { S.timerSession = { ...S.timerSession, [ev]: session }; switchTab('timer', ev); }
+    else if (go === 'ahead|') { store.setItem('f2lMode', 'ahead'); switchTab('f2l'); }
+    else if (go) { const [page, arg] = go.split('|'); switchTab(page, arg || undefined); }
   };
   $('#he').onchange = e => renderHistory(el, e.target.value, 'main'); $('#hs').onchange = e => renderHistory(el, ev, e.target.value);
   $('#himp').onclick = () => $('#hfile').click(); $('#hall').onclick = () => switchTab('solves', { event: ev, session });

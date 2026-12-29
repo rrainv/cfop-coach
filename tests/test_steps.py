@@ -91,3 +91,62 @@ def test_wrong_steps_can_be_taken_off_without_touching_the_time_or_the_penalty()
 def test_the_page_and_the_server_mean_the_same_steps():
     kinds = node("const s = await import(web + '/steps.js'); console.log(JSON.stringify(s.STEPS))", None)
     assert {k: v["names"] for k, v in kinds.items()} == steps.KINDS
+
+
+ALL_STEPS = """const s = await import(web + '/steps.js');
+console.log(JSON.stringify({ names: Object.fromEntries(Object.entries(s.STEPS).map(([k, v]) => [k, v.names])), events: s.EVENT_STEPS,
+  buttons: Object.entries(s.EVENT_STEPS).flatMap(([e, ks]) => ks.flatMap(k => s.STEPS[k].names.map(n => [e, k, n, !!s.practiseAt(e, k === 'pairs' ? 'cfop' : k)?.[n]]))) }))"""
+
+
+def test_the_page_and_the_server_offer_the_same_steps_for_every_event():
+    """Catches a kind added on one side only, and a step that has no button to practise it."""
+    got = node(ALL_STEPS, None)
+    assert got["names"] == steps.KINDS and got["events"] == steps.EVENTS
+    missing = [b for b in got["buttons"] if not b[3] and b[1] != "pairs"]
+    assert not missing, missing
+    assert all(len(steps.KINDS[to]) == len(parts) and sorted(i for p in parts for i in p) == list(range(len(steps.KINDS[fr])))
+               for (fr, to), parts in steps.MERGE.items())
+
+
+@pytest.mark.parametrize("event", sorted(steps.EVENTS))
+def test_every_event_takes_its_own_steps_and_gives_them_back(event):
+    """Catches a kind the app offers but refuses or cannot analyse."""
+    for kind in steps.EVENTS[event]:
+        names, session = steps.KINDS[kind], f"trip-{kind}"
+        splits = [2000 + 100 * i for i in range(len(names))]
+        assert add(session, event=event, splits=splits, time_ms=sum(splits), extra={"steps": kind}).status_code == 200
+        kept = c.get("/api/solves", params={"event": event, "session": session}).json()["solves"][0]
+        assert (kept["splits"], kept["extra"]["steps"]) == (splits, kind)
+        a = c.get("/api/solves/steps", params={"event": event, "session": session}).json()
+        assert a["count"] == 1 and a["usual"][kind] == splits
+        level = "cfop" if kind == "pairs" else kind
+        assert a["kind"] == level and [s["name"] for s in a["steps"]] == steps.KINDS[level]
+
+
+def test_steps_of_another_event_are_refused():
+    for event, kind in (("3x3", "yau"), ("4x4", "cfop"), ("5x5", "yau"), ("pyra", "skewb"), ("oll", "cfop"), ("3x3", "memo")):
+        n = len(steps.KINDS[kind])
+        r = add("wrong", event=event, splits=[2000] * n, time_ms=2000 * n, extra={"steps": kind})
+        assert r.status_code == 422, (event, kind)
+
+
+def test_old_blindfolded_solves_have_memo_and_execution_without_a_kind():
+    """Catches the statistics ignoring every blindfolded time stored before."""
+    assert add("old-bld", event="4bld", splits=[60000, 90000], time_ms=150000, extra={}).status_code == 200
+    a = c.get("/api/solves/steps", params={"event": "4bld", "session": "old-bld"}).json()
+    assert [(s["name"], s["usual"]) for s in a["steps"]] == [("Memo", 60000), ("Execution", 90000)]
+    plain = c.get("/api/solves/steps", params={"event": "2x2", "session": "old-bld"}).json()
+    assert plain["count"] == 0 and plain["steps"] == []
+
+
+def test_the_newest_solve_says_which_steps_are_shown_and_finer_ones_are_added_up():
+    """Catches steps of different kinds being mixed into one column."""
+    yau, short = row("yau", 1000, 2000, 3000, 4000, 5000, 600, 700), row("bigshort", 4000, 6000, 6000)
+    a = steps.analyse([yau, short], "4x4")
+    assert a["kind"] == "bigshort" and a["count"] == 2 and a["other"] == 0 and a["steps"][0]["usual"] == 4000
+    assert [s["best"] for s in a["steps"]] == [4000, 6000, 6000]
+    b = steps.analyse([short, yau], "4x4")
+    assert b["kind"] == "yau" and b["count"] == 1 and b["other"] == 1
+    roux, cfop = row("roux", 3000, 4000, 2000, 3000), row("cfop", 2000, 8000, 3000, 2000)
+    assert steps.analyse([cfop, roux])["kind"] == "roux" and steps.analyse([roux, cfop])["kind"] == "cfop"
+    assert steps.analyse([cfop, row("halves", 9000, 3000)])["kind"] == "cfop"

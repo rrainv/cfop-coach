@@ -682,3 +682,6 @@ dialog.tour::backdrop{background:transparent}
 .lnet text{font:600 6px var(--sans);text-anchor:middle;fill:#141416;pointer-events:none}.lnet text.light{fill:#fff}
 .lnet .piece{fill:none;stroke:var(--fg);stroke-width:1;stroke-dasharray:2 1.4;pointer-events:none}.lnet .buffer{stroke-dasharray:none;stroke-width:1.8}
 .lnet .here{fill:none;stroke:var(--fg);stroke-width:2.4;pointer-events:none}.lnet [role=button]:focus-visible .ncell{stroke:var(--fg);stroke-width:2}
+/* step times beyond the 3x3: long strips wrap their words, and where each step is practised */
+.steps>div{min-width:0}.steps span{overflow-wrap:anywhere;line-height:1.25}
+.stepgo{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px;margin:10px 0}.stepgo>div{display:grid;gap:3px;justify-items:start;align-content:start}.stepgo span{font-size:12px;color:var(--muted)}
