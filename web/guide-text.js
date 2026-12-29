@@ -1,6 +1,11 @@
 // What the guides say and show. No page code here: tests/test_guides.py runs every claim on the simulator.
 // A step has: t (title), p (text), and for the cube: setup, alg, note. `leaves` is what the alg must achieve.
 // The first solve is a course of its own: route-text.js.
+const undo = alg => alg.split(' ').reverse().map(m => m.endsWith('2') ? m : m.endsWith("'") ? m[0] : `${m}'`).join(' ');
+const from = (alg, rest) => ({ setup: undo(alg), alg, ...rest });
+const solve = (scramble, steps) => { let so = scramble; return steps.map(s => { if (!s.alg) return s; const step = { ...s, setup: so }; so += ` ${s.alg}`; return step; }); };
+/** The solve of the two pages at the end of the course: the scramble of the example solve with only R, U and L. */
+export const SOLVE = "U L2 B2 R' F' B2 R' L' F' B2 U2 L2 D F2 L D R' U2 F' B2", SOLVE_CROSS = "D L' D' L' F' R'";
 export const GUIDES = [
   { id: 'moves', title: 'How moves are written', about: 'Letters, and what your hands do. Five minutes.', steps: [
     { t: 'A letter turns one side', p: 'R is the right side, a quarter turn clockwise as if you were looking straight at it. Press Play, and drag the cube to look around it.', alg: 'R' },
@@ -14,12 +19,36 @@ export const GUIDES = [
   ] },
   { id: 'two-look', title: '2-look last layer', about: 'Ten algs for the top colour and six for the rest. They finish every cube.', steps: [] },
   { id: 'reading', title: 'Recognising every OLL', about: 'Two questions settle most lookalikes, from any angle. Then the shapes, one by one.', steps: [] },
+  { id: 'reading-pll', title: 'Recognising PLL', about: 'Headlights, bars and blocks on the front and right sides narrow the 21 cases to a few.', steps: [] },
+  { id: 'learn-alg', title: 'How to learn an alg', about: 'Cut it into triggers, repeat it slowly, then mix it with cases you know.', steps: [
+    { t: 'Cut it into triggers', p: ["Read the alg and mark the groups your hands already do, such as R U R' U'.", "The T perm is three of them: R U R' U', then R' F R2 U' R', then U' R U R' F'.", 'Learn one group until it runs, then add the next. You remember three things, not fourteen letters.'], alg: "R U R' U' R' F R2 U' R' U' R U R' F'" },
+    { t: 'Repeat it slowly', p: ['Do it slowly enough that you never stop inside a group.', 'Look at the cube after each group, not at the screen.', 'The T perm done twice leaves a solved cube solved, so you can repeat it without setting anything up.', 'Make it faster only when you can do it ten times without a mistake.'], alg: "R U R' U' R' F R2 U' R' U' R U R' F' R U R' U' R' F R2 U' R' U' R U R' F'", leaves: 'solved' },
+    { t: 'Mix it with cases you know', p: ['An alg you only ever do on its own case feels known and is not.', 'Drill it together with two or three cases you already know, in random order, so that each time you have to see which one it is first.', 'When it comes out wrong, go back one step: slow, by groups.'] },
+  ], doit: [['plan', 'Open the study plan', 'It gives you a few cases at a time and brings them back before you forget them.'], ['type', 'Type the alg', 'Say the alg for a case without the cube in your hands.']] },
+  { id: 'whole-solve', title: 'One whole solve, start to finish', about: 'One scramble from inspection to the last turn: what your hands do and where your eyes are.', scramble: SOLVE, steps: [
+    { t: 'Inspection', p: ['Hands: they do not turn.', 'Eyes: find the four white edges, plan the cross, then look for the blue and red pair. It will be on top when the cross is done.'] },
+    ...solve(SOLVE, [
+      { t: 'The cross, six moves', alg: SOLVE_CROSS, p: ['Hands: do the six moves without stopping, at a speed you can keep.', 'Eyes: not on the cross, you planned it. Find the blue and red corner at the top back left and its edge at the top front.'] },
+      { t: 'Blue and red', alg: "L U L'", p: ['Hands: three moves into the back left slot.', 'Eyes: on the blue and orange pair. Its corner is stuck at the front left and its edge is on the left of the top, and this insert leaves both where they are.'] },
+      { t: 'Blue and orange', alg: "L' U L R' U2 R", p: ["Hands: L' U L brings the corner out, then R' U2 R puts the pair in at the back right.", 'Eyes: on the green pieces while your right hand finishes.'] },
+      { t: 'Green and orange', alg: "R U2 R'", p: ['Hands: into the front right slot.', 'Eyes: on the green and red pair, which this insert does not move.'] },
+      { t: 'Green and red', alg: "L' U2 L", p: ['Hands: into the front left slot. The first two layers are done.', 'Eyes: move to the top as the last L goes in.'] },
+      { t: 'The yellow top, OLL 46', alg: "U R' U' R' F R F' U R", p: ['Hands: U to set the case up, then the alg in one go.', 'Eyes: on the top until you know the case. During the last moves, move them to the front and right sides.'] },
+      { t: 'The last layer, the Ra perm', alg: "U' R U' R' U' R U R D R' U' R D' R' U2 R'", p: ["Hands: U' to set the case up, then the alg.", 'Eyes: after the U\', the front shows a block on the left and the right side shows nothing. Near the end of the alg, look at the front colour.'] },
+      { t: 'The last turn', alg: "U'", p: ["Hands: one U'.", 'Eyes: the front shows orange, and orange belongs on the right, so the turn is U\'.'] },
+    ])] },
+  { id: 'look-ahead', title: 'Looking ahead', about: 'Keep your eyes one step in front of your hands, at every join of the solve.', scramble: SOLVE, steps: [
+    ...solve(`${SOLVE} ${SOLVE_CROSS}`, [
+      { t: 'From the cross to the first pair', alg: "L U L'", p: ['During inspection, or during the last cross moves, find one pair.', 'Here it is blue and red: corner at the top back left, edge at the top front.', 'Start the insert the moment the cross is done.'] },
+      { t: 'From pair to pair', alg: "L' U L R' U2 R", p: ['Turn slower than you can while you watch the next pair.', 'The insert before did not move this pair, so you can start it at once.', "While R' U2 R goes in, look for the green pieces."] },
+      { t: 'Turning without looking at your hands', alg: "R U2 R'", p: ['An insert you know by feel needs no eyes.', 'Green and orange goes in here. Green and red does not move, so plan it now.'] },
+      { t: 'From the last pair to OLL', alg: "L' U2 L", p: ['You know the last insert, so your eyes go to the top before it ends.', 'Read only the yellow: it tells you the case.'] },
+      { t: 'From OLL to PLL', alg: "U R' U' R' F R F' U R", p: ['In the last moves of the OLL, look at the front and right sides.', 'Headlights, a bar or a block there already narrow down the PLL.'] },
+      { t: 'The last turn', alg: "U' R U' R' U' R U R D R' U' R D' R' U2 R' U'", p: ['While the PLL ends, look at one side sticker and its centre.', 'That one look says whether the last turn is U, U2, U\' or nothing.'] },
+    ])], doit: [['ahead:follow', 'Follow the next pair', 'Trains watching one pair while another goes in, without a cube.'], ['ahead:stays', 'What stays the same', 'Trains seeing which pair an insert leaves alone.']] },
 ];
 // ---- F2L: rules and example solves (tests/test_f2l_guides.py recomputes all of it).
 // `solves`: the pair that goes in, as its two colours. `open`: moves each open pair would take. `shows`: only a demonstration.
-const undo = alg => alg.split(' ').reverse().map(m => m.endsWith('2') ? m : m.endsWith("'") ? m[0] : `${m}'`).join(' ');
-const from = (alg, rest) => ({ setup: undo(alg), alg, ...rest });
-const solve = (scramble, steps) => { let so = scramble; return steps.map(s => { if (!s.alg) return s; const step = { ...s, setup: so }; so += ` ${s.alg}`; return step; }); };
 const TURN = { scramble: "B' R2 F L2 D2 B' R2 D U L2 F2 B D' R2 F2 B' D2 U' B D", cross: "D' F' D B L2" };
 export const F2L_GUIDES = [
   { id: 'no-turns', title: 'Solving without turning the cube', about: 'One look at the edge tells you whether you need to turn the cube.', steps: [
@@ -75,4 +104,19 @@ export const LOPSIDED = [
 export const LEANING = [
   ['3', 1, 'OLL 3', 'Both blocks sit on the right half, so it leans right.'], ['4', 0, 'OLL 4', 'Both blocks sit on the left half, so it leans left.'],
   ['27', 0, 'OLL 27, the Sune', 'Both tiles sit at the right end, so it leans right.'], ['26', 0, 'OLL 26, the Anti-Sune', 'Both tiles sit at the left end, so it leans left.'],
+];
+/** Recognising PLL: what the front and the right side of the top layer can show, and which cases show that. */
+export const PLL_LOOKS = [
+  ['headlights', 'Headlights', 'The two corners of a side match, and the edge between them does not.', "x R' U R' D2' R U' R' D2' R2' x' U"],
+  ['bar', 'Bar', 'All three stickers of a side match.', "R' U' R U' R' U R U R2' F' R U R U' R' F U R y' y U'"],
+  ['left block', 'Left block', 'The left corner and the edge match, reading the side as if it faced you.', "x R2' D2' R U R' D2' R U' R x'"],
+  ['right block', 'Right block', 'The edge and the right corner match.', "R' U' R D' U R2' U R' U R U' R U' R2' D"],
+];
+export const PLL_TABLES = [
+  ['A bar on one side', [['bar', 'left block', 'Ja'], ['left block', 'bar', 'Ja'], ['bar', 'right block', 'Jb'], ['right block', 'bar', 'Jb'], ['bar', 'headlights', 'Ua, Ub'], ['headlights', 'bar', 'Ua, Ub'], ['bar', 'nothing', 'F'], ['nothing', 'bar', 'F']]],
+  ['Headlights on a side', [['headlights', 'headlights', 'H, Z, Ua, Ub'], ['headlights', 'left block', 'Ra, T'], ['headlights', 'right block', 'Aa, Ga'], ['headlights', 'nothing', 'Ab, Gb, Gc, Gd, Rb'],
+    ['left block', 'headlights', 'Ab, Gc'], ['right block', 'headlights', 'Rb, T'], ['nothing', 'headlights', 'Aa, Ga, Gb, Gd, Ra']]],
+  ['Blocks, or nothing', [['left block', 'left block', 'Ja, Nb'], ['right block', 'right block', 'Jb, Na'], ['left block', 'right block', 'Y'], ['right block', 'left block', 'Aa, Ab, V'],
+    ['left block', 'nothing', 'Aa, Gd, Ra, T, V'], ['right block', 'nothing', 'Ga, Gb, Y'], ['nothing', 'left block', 'Gc, Gd, Y'], ['nothing', 'right block', 'Ab, Gb, Rb, T, V'],
+    ['nothing', 'nothing', 'E, F, Ga, Gc, Ra, Rb, V, Y']]],
 ];

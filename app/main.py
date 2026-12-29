@@ -502,7 +502,7 @@ def _lesson_progress(lesson_id: str, attempts: list[dict], target: float) -> dic
 def _lessons() -> list[dict]:
     attempts, goal = _attempts(), coach.goal_seconds(_solve_times())
     target = round(goal * coach.SHARE["f2l"], 2)
-    return [{**{k: l[k] for k in ("id", "title", "idea", "look")}, "target": target, **_lesson_progress(l["id"], attempts, target)}
+    return [{**{k: l[k] for k in ("id", "title", "how", "look")}, "target": target, **_lesson_progress(l["id"], attempts, target)}
             for l in lessons_mod.LESSONS]
 
 

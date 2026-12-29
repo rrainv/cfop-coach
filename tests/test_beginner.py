@@ -172,6 +172,8 @@ def test_every_case_does_what_it_says(text):
     n = 0
     for lesson in text["LESSONS"]:
         for case in lesson.get("cases", []):
+            if "check" in case:                                  # the cross and F2L courses: tests/test_course_3x3.py
+                continue
             stage, n = case.get("stage") or lesson["stage"], n + 1
             before = Cube.solved().apply(case["setup"]); after = before.apply(case["alg"])
             good = {"done": lambda: done(after, stage) and not done(before, stage),
@@ -191,7 +193,8 @@ def test_every_case_does_what_it_says(text):
 def test_the_numbers_in_the_second_half(text):
     from statistics import mean
     from pipeline.cross import _table
-    say = {x["id"]: " ".join([x["about"], *x["text"]]) for x in text["THEN"]}
+    flat = lambda t: [s for p in t for s in (p if isinstance(p, list) else [" ".join(c for r in p["table"] for c in r)] if isinstance(p, dict) else [p])]
+    say = {x["id"]: " ".join([x["about"], *flat(x["text"])]) for x in text["THEN"]}
     turns = [sum(sum(m[0] not in "xyz" for m in x["alg"].split()) for x in b.walk(scrambled(s)) if x["stage"] in ("corners", "middle")) for s in SCRAMBLES]
     assert 74 < mean(turns) < 87 and "about 80 turns" in say["pairs"]
     far = [d for d in _table() if d != 255]

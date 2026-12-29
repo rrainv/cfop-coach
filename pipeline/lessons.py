@@ -7,25 +7,46 @@ from .scrambles import dataset
 
 LESSONS = [
     {"id": "basic", "title": "The four inserts", "cases": range(1, 5),
-     "idea": "Almost everything else in F2L ends in one of these. The slot is opened, the pair goes over it, the slot closes.",
+     "how": [
+        'Look at the colour on top of the corner and of the edge.',
+        'The same colour: the two are already joined. Turn the top so the pair is out of the way, open the slot, bring the pair back over it and close.',
+        'Different colours: they sit apart, placed so that opening the slot joins them. Open, turn the top, close.'],
      "look": "Corner above its slot with white on a side, and the edge placed so three or four moves finish it."},
     {"id": "side-apart", "title": "White on a side, pieces apart", "cases": range(5, 11),
-     "idea": "First bring the two pieces together in the top layer, then use an insert you already know.",
+     "how": [
+        'Compare the two top colours. Four of these cases show the same colour, two show different colours.',
+        'In most of them, turn the top so the corner is over the back right and take it down with a side turn. Now the top moves only the edge: set it, then bring the corner back.',
+        'Then put the pair in with one of the four inserts. With different colours on top, the last three moves join the pieces and put them in together.'],
      "look": "White faces sideways and the edge is not next to the corner."},
     {"id": "side-touching", "title": "White on a side, pieces touching", "cases": range(11, 17),
-     "idea": "They touch but the colours clash. Split them, then join them the right way round.",
+     "how": [
+        'They touch, but a colour they share does not match, so turning the top alone would never fix it.',
+        'Take one of them out of the top layer with a side turn and turn the top, so that the two no longer touch.',
+        'Bring it back. Now they are apart or joined the right way, and you finish with an insert.'],
      "look": "White faces sideways and the edge sits right next to the corner."},
     {"id": "white-up", "title": "White facing up", "cases": range(17, 25),
-     "idea": "White on top cannot be inserted directly. The first moves turn the corner so white faces a side.",
+     "how": [
+        'No insert takes the corner in while white faces up, so the first moves turn white to a side.',
+        'A side turn does that: it moves the corner so that white faces sideways, the top moves it round, and a side turn closes the slot again.',
+        'Now compare the two top colours as you would for any white-on-side case, and finish.'],
      "look": "White is on top of the corner."},
     {"id": "corner-in", "title": "Corner already in the slot", "cases": range(25, 31),
-     "idea": "Take the corner out while bringing the edge to meet it, or work the edge in around it.",
+     "how": [
+        'Note which way white faces on the corner in the slot: down, front or right.',
+        'Lift the corner into the top with a side turn, at a moment when the edge is where the corner will meet it.',
+        'Finish with an insert. If they do not meet yet, pair them first as above.'],
      "look": "The corner is down in the slot, the edge is in the top layer."},
     {"id": "edge-in", "title": "Edge already in the slot", "cases": range(31, 37),
-     "idea": "Lift the edge out so that it comes up beside the corner.",
+     "how": [
+        'The edge is in the slot, either the right way round or flipped. Compare its colours with the centres.',
+        'Lift it out with a side turn while the corner is beside it in the top layer.',
+        'Now both pieces are on top. Finish as a case you know.'],
      "look": "The edge is in the middle layer, the corner is on top."},
     {"id": "both-in", "title": "Both in the slot, not solved", "cases": range(37, 42),
-     "idea": "Take the pair apart once, and it becomes a case you have already learned.",
+     "how": [
+        'Turn the slot open once, so that both pieces come into the top layer.',
+        'Look at them again: it is now a case from one of the groups above.',
+        'Solve that case.'],
      "look": "Corner and edge are both down in the slot but twisted, flipped or both."},
 ]
 _BY_ID = {l["id"]: l for l in LESSONS}

@@ -11,7 +11,7 @@ const AHEAD = { label: 'Look-ahead drills', to: ['f2l'], ahead: true };
 export const PAGES = [
   { id: 'over60', name: 'Over 60 s', upTo: Infinity, steps: [
     ['Pauses to remember what to do', 'At this level most of the time goes into stopping to think about the next move, not into turning. Make sure every step is something you know without working it out.', go('2-look last layer', 'lessons', 'guide:two-look')],
-    ['The cross', 'Build the cross on the bottom and stop fixing it afterwards. Count its moves before you start.', go('Cross trainer', 'cross')],
+    ['The cross', 'Hold white at the bottom from the first turn. Before you start, find the four white edges and say where each one goes. Do ten crosses like that without the clock.', go('Cross trainer', 'cross')],
     ['Pairs', 'Pair each corner with its edge and insert them together.', go('F2L cases', 'f2l')]] },
   { id: '40', name: '40 to 60 s', upTo: 60, steps: [
     ['Searching for the next pair', 'The pause between two pairs is usually longer than the moves themselves. Look for pieces in the top layer and in the back slots first.', AHEAD],

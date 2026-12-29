@@ -7,6 +7,7 @@ import { chunksHtml } from './cases.js';
 import { mountOwnCube } from './own-cube.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
+import { textHtml, partsHtml } from './lesson-parts.js';
 
 const go = (tab, arg) => switchTab(tab, arg), route = (id = '') => go('lessons', id ? `route:${id}` : 'route');
 const ticked = () => (store.getItem('routeDone') || '').split(',').filter(Boolean);
@@ -33,6 +34,8 @@ export function routeRow() {
   return `<button class="lesson-row plain bare next" data-guide="first-solve"><span class="t"><b>From your first solve to CFOP</b><span class="muted">Start with a mixed-up cube. No experience needed.</span></span>
     <span class="p muted">${l ? n ? `Next: ${esc(l.title)}` : '' : 'All ticked'}</span></button>`;
 }
+/** Rows for some of the lessons, for the Lessons page. */
+export const routeRows = ids => ids.map((id, i) => { const l = LESSONS.find(x => x.id === id); return `<button class="lesson-row plain" data-route="${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${ticked().includes(l.id) ? 'I can do this' : ''}</span></button>`; }).join('');
 export function renderRoute(id) {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
   if (id === 'solve') return renderSolve();
@@ -53,25 +56,44 @@ export function renderRoute(id) {
 }
 
 // ---- one lesson
-const LINKS = { timer: ['timer', '3x3'], cross: ['cross'], f2l: ['f2l'], lessons: ['lessons'], plan: ['plan'] };
+const LINKS = { timer: ['timer', '3x3'], cross: ['cross'], f2l: ['f2l'], lessons: ['lessons'], plan: ['plan'], type: ['type'] };
+/** Where a "Now do it" button leads: `guide:x`, `route:x`, `lesson:x` (an F2L group), `cross` or `cross:mode`, or a page of LINKS. */
+export function open(to) {
+  const [kind, arg] = to.split(':');
+  if (kind === 'guide' || kind === 'route') return go('lessons', to);
+  if (kind === 'lesson') return go('lessons', arg);
+  if (kind === 'flash' || kind === 'lookalikes') return go(kind, to.slice(kind.length + 1));
+  if (kind === 'cross') {   // the Cross page keeps the mode that was last open, so say which
+    store.setItem('crossPage', arg === 'plus1' ? '' : arg || '');
+    if (arg === 'plus1') store.setItem('crossCfg', JSON.stringify({ n: 4, face: 'D', ...JSON.parse(store.getItem('crossCfg') || '{}'), plus1: true }));
+    return go('cross');
+  }
+  return go(...LINKS[to]);
+}
+/** Only the centres, the cross and one pair, so the eye goes to the pieces the lesson is about. */
+export const onlyPair = pair => stickers => {
+  const pieces = {}; for (const [p, , c] of stickers) (pieces[p] ||= []).push(c);
+  return stickers.map(s => { const cs = pieces[s[0]], rest = cs.filter(c => c !== 'W').sort().join('');
+    return cs.length === 1 || (cs.length === 2 && cs.includes('W')) || rest === [...pair].sort().join('') ? s : [s[0], s[1], 'X']; });
+};
 function renderLesson(l) {
   const next = LESSONS[LESSONS.indexOf(l) + 1];
   $('#view').innerHTML = `<div class="page rlesson">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, '<button id="rback">The whole route</button>')}
-    <div class="${l.goal ? 'rtop' : ''}"><div><p>${esc(l.about)}</p>${l.text.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    <div class="${l.goal ? 'rtop' : ''}"><div><p>${esc(l.about)}</p>${textHtml(l.text)}</div>
       ${l.goal ? `<figure class="panel"><div id="rgoal"></div><figcaption><b>When this step is done</b><br>${esc(l.goal)}</figcaption></figure>` : ''}</div>
     ${l.sheet ? sheet() : ''}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
-    ${l.slips ? `<section class="gstep"><h2>It does not look like the picture?</h2>${l.slips.map(s => `<p>${esc(s)}</p>`).join('')}</section>` : ''}
+    ${partsHtml(l)}
     ${l.stage ? `<section class="gstep"><h2>Practise only this step</h2><p>Take a solved cube, and the app gives you a scramble that ends right where this step begins.</p><button id="rpractise">Give me one</button><div id="rtry"></div></section>` : ''}
     ${l.links ? `<p class="row">${l.links.map(([to, t]) => `<button data-to="${to}">${esc(t)}</button>`).join('')}</p>` : ''}
     <p class="row rfoot"><label><input type="checkbox" id="rdone" ${ticked().includes(l.id) ? 'checked' : ''}> I can do this</label><span class="grow"></span>
       ${next ? `<button class="primary" id="rnext">Next: ${esc(next.title)}</button>` : ''}</p></div>`;
   if (l.goal) goalPicture($('#rgoal'), l, 170);
-  $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case], stage = l.stage || c.stage; mountPlayer(el, { ...c, size: 190, paint: only(stage), below: false }); });
+  $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case], stage = l.stage || c.stage; mountPlayer(el, { ...c, size: 190, paint: c.keep ? onlyPair(c.keep) : stage ? only(stage) : s => s, below: false }); });
   $('#rback').onclick = () => route();
   $('#rdone').onchange = e => tick(l.id, e.target.checked);
   if (next) $('#rnext').onclick = () => route(next.id);
-  $('#view').onclick = e => { const to = e.target.dataset.to; if (to) to.startsWith('guide:') ? go('lessons', to) : go(...LINKS[to]); };
+  $('#view').onclick = e => { const to = e.target.dataset.to || e.target.dataset.go; if (to) open(to); };
   if (l.stage) $('#rpractise').onclick = practise.bind(null, l);
 }
 const sheet = () => `<div class="wide"><table class="table"><tr><th>Step</th><th>When</th><th>Moves</th></tr>${SHEET.map(([n, w, a, extra]) => `<tr><td>${esc(n)}</td><td class="muted">${esc(w)}${extra ? '. You can do without it' : ''}</td><td>${chunksHtml({ alg: a })}</td></tr>`).join('')}</table></div>`;

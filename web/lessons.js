@@ -1,14 +1,18 @@
 // F2L lessons: one situation at a time, shown, quizzed, then timed on the cube.
+import { F2L_GUIDES } from './guide-text.js';
 import { $, esc, api, S, caseOf, cancelTimers, head, toast } from './core.js';
 import { chunksHtml, applyFocus, diagram } from './cases.js';
 import { openCase } from './modal.js';
 import { startQuiz } from './practice-screens.js';
 import { run } from './coach.js';
-import { guideRows, f2lGuideRows, renderGuide } from './guides.js';
+import { guideRows, renderGuide } from './guides.js';
 import { switchTab } from './app.js';
-import { routeRow, renderRoute } from './route.js';
+import { routeRow, routeRows, renderRoute } from './route.js';
+import { textHtml } from './lesson-parts.js';
 import { renderTimeGuide } from './time-guide.js';
 
+// lessons of the route (route-text.js) that are listed here too, by the step of a solve
+export const CROSS = ['real-cross', 'cross-order', 'cross-plan', 'cross-edges', 'cross-pair', 'cross-mistakes'], PAIRS = ['pairs', 'f2l-colours', 'f2l-hide', 'f2l-white', 'f2l-stuck'];
 const STATE = { new: 'not tried', missed: 'missed', done: 'solved', fast: 'on target' };
 
 export async function renderLessons(open) {
@@ -20,14 +24,20 @@ export async function renderLessons(open) {
   $('#view').innerHTML = `<div class="page">${head('Lessons')}</div>`;
   const { lessons, next } = await api('/api/lessons');
   if (gen !== S.gen) return;
+  // in the order you meet them in a solve: first solve, cross, pairs, the groups, last layer, putting it together
   $('#view').innerHTML = `<div class="page">${head('Lessons')}
-    ${routeRow()}<p><button data-time>What usually costs time</button></p><h2>Guides</h2>${guideRows()}
-    <h2>First two layers</h2>${f2lGuideRows()}
+    ${routeRow()}<p><button data-time>What usually costs time</button></p>
+    <h2>Your first solve</h2>${guideRows(['moves', 'words'])}
+    <h2>The cross</h2>${routeRows(CROSS)}
+    <h2>First two layers: the idea</h2>${routeRows(PAIRS)}
     <h2>The cases, one situation at a time</h2><p class="muted">One situation at a time. A case counts once you have solved it on your cube; it is on target at ${lessons[0].target} s or less.</p>
     ${lessons.map((l, i) => `<button class="lesson-row${l.id === next ? ' next' : ''}" data-lesson="${l.id}">
       <span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.look)}</span></span>
-      <span class="p"><span class="progress"><i style="width:${Math.round(100 * l.done / l.total)}%"></i></span><span class="muted">${l.done} of ${l.total}${l.id === next ? ', up next' : ''}</span></span></button>`).join('')}</div>`;
-  $('#view').onclick = e => { if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
+      <span class="p"><span class="progress"><i style="width:${Math.round(100 * l.done / l.total)}%"></i></span><span class="muted">${l.done} of ${l.total}${l.id === next ? ', up next' : ''}</span></span></button>`).join('')}
+    <h2>Choosing pairs, and example solves</h2>${guideRows(F2L_GUIDES.map(g => g.id))}
+    <h2>The last layer</h2>${guideRows(['two-look', 'reading', 'reading-pll', 'learn-alg'])}
+    <h2>Putting it together</h2>${guideRows(['whole-solve', 'look-ahead'])}</div>`;
+  $('#view').onclick = e => { if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
 }
 
 async function renderLesson(id) {
@@ -35,7 +45,7 @@ async function renderLesson(id) {
   const l = await api(`/api/lessons/${id}`);
   if (gen !== S.gen) return;
   $('#view').innerHTML = `<div class="page">${head(esc(l.title), '<button id="lback">All lessons</button><button id="lquiz">Recognition quiz</button><button class="primary" id="lgo">Practise on my cube</button>')}
-    <p>${esc(l.idea)}</p><p class="muted">How to spot it: ${esc(l.look)} Hold the cube yellow on top with the slot at front-right.</p>
+    ${textHtml([l.how])}<p><button data-ideas>The ideas behind these</button></p><p class="muted">How to spot it: ${esc(l.look)} Hold the cube yellow on top with the slot at front-right.</p>
     ${l.steps.map(s => `<div class="step" data-case="${esc(s.case_id)}">
       <button class="pic" title="Open the case">${diagram('f2l', caseOf('f2l', s.case_id), null, 92, S.views.f2l, 0, 'FR')}</button>
       <div class="how"><b>F2L ${esc(s.case_id)}</b>
@@ -50,5 +60,5 @@ async function renderLesson(id) {
     if (gen !== S.gen) return;
     items.length ? run(items, 'lesson', ['lessons', id]) : toast('Nothing to practise.');
   };
-  $('#view').onclick = e => { const c = e.target.closest('.pic')?.closest('[data-case]')?.dataset.case; if (c) openCase('f2l', c); };
+  $('#view').onclick = e => { if (e.target.closest('[data-ideas]')) return switchTab('lessons', 'route:f2l-colours'); const c = e.target.closest('.pic')?.closest('[data-case]')?.dataset.case; if (c) openCase('f2l', c); };
 }

@@ -1,6 +1,8 @@
 // Guides for people who are starting: how moves are written, 2-look, recognition, and the words cubers use.
 import { $, esc, S, caseOf, cancelTimers, head, onViewKey, toast } from './core.js';
-import { GUIDES, F2L_GUIDES, FIRST_LOOK, LOPSIDED, LEANING } from './guide-text.js';
+import { GUIDES, F2L_GUIDES, FIRST_LOOK, LOPSIDED, LEANING, PLL_LOOKS, PLL_TABLES } from './guide-text.js';
+import { textHtml, partsHtml } from './lesson-parts.js';
+import { open as openPage } from './route.js';
 import { WORDS } from './glossary.js';
 import { mountPlayer } from './cube3d.js';
 import { activeAlg, chunksHtml, applyFocus, diagram, tokenize } from './cases.js';
@@ -15,11 +17,10 @@ import { store } from './store.js';
 import { switchTab } from './app.js';
 
 const opened = () => (store.getItem('guidesOpened') || '').split(',').filter(Boolean);
-const rows = list => list.map((g, i) => `<button class="lesson-row plain" data-guide="${g.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(g.title)}</b><span class="muted">${esc(g.about)}</span></span>
-  <span class="p muted">${opened().includes(g.id) ? 'Opened' : ''}</span></button>`).join('');
-export const f2lGuideRows = () => rows(F2L_GUIDES);
-export const guideRows = () => `${rows(GUIDES)}
-  <button class="lesson-row plain" data-guide="words"><span class="n">${GUIDES.length + 1}</span><span class="t"><b>Words cubers use</b><span class="muted">AUF, trigger, headlights and the rest, in plain language.</span></span><span></span></button>`;
+const WORDS_ROW = { id: 'words', title: 'Words cubers use', about: 'AUF, trigger, headlights and the rest, in plain language.' };
+/** Rows for some of the guides, numbered from 1, for the Lessons page. */
+export const guideRows = ids => ids.map((id, i) => { const g = [...GUIDES, ...F2L_GUIDES, WORDS_ROW].find(x => x.id === id); return `<button class="lesson-row plain" data-guide="${g.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(g.title)}</b><span class="muted">${esc(g.about)}</span></span>
+  <span class="p muted">${opened().includes(g.id) ? 'Opened' : ''}</span></button>`; }).join('');
 
 // the pairs still open in an example solve, shortest first, with the one that goes in marked
 const slotOfPair = c => Object.keys(PAIR).find(s => PAIR[s] === c);
@@ -38,14 +39,30 @@ export function renderGuide(id) {
   if (!opened().includes(g.id)) store.setItem('guidesOpened', [...opened(), g.id].join(','));
   if (g.id === 'two-look') return renderTwoLook(g, back, done);
   if (g.id === 'reading') return renderReading(g, back, done);
+  if (g.id === 'reading-pll') return renderPllReading(g, back, done);
   const next = list[list.indexOf(g) + 1];
   $('#view').innerHTML = `<div class="page">${head(esc(g.title), back)}<p>${esc(g.about)}</p>
     ${g.scramble ? `<div class="panel gscr"><b>Follow along on your own cube</b><p>Hold yellow on top and green in front, and scramble it:</p><div>${chunksHtml({ alg: g.scramble })}</div></div>` : ''}
-    ${g.steps.map((s, i) => `<section class="gstep"><h2>${esc(s.t)}</h2><p>${esc(s.p)}</p>${s.open ? openHtml(s) : ''}${s.alg ? `<div data-step="${i}"></div>` : ''}${s.drill ? `<p><button data-ahead="${s.drill}">Start that drill</button></p>` : ''}</section>`).join('')}
+    ${g.steps.map((s, i) => `<section class="gstep"><h2>${esc(s.t)}</h2>${textHtml([s.p])}${s.open ? openHtml(s) : ''}${s.alg ? `<div data-step="${i}"></div>` : ''}${s.drill ? `<p><button data-ahead="${s.drill}">Start that drill</button></p>` : ''}</section>`).join('')}
+    ${partsHtml(g)}
     ${next ? `<p><button class="primary" id="gnext">Next: ${esc(next.title)}</button></p>` : ''}</div>`;
   $('#view').querySelectorAll('[data-step]').forEach(el => mountPlayer(el, { ...g.steps[+el.dataset.step], size: 200 }));
-  $('#view').onclick = e => { const d = e.target.dataset.ahead; if (d) startLookahead(d, () => switchTab('lessons', 'guide:' + g.id)).catch(() => toast('The drill could not be loaded')); };
+  $('#view').onclick = e => { const to = e.target.dataset.go, d = e.target.dataset.ahead || (to?.startsWith('ahead:') && to.slice(6));
+    if (d) startLookahead(d, () => switchTab('lessons', 'guide:' + g.id)).catch(() => toast('The drill could not be loaded'));
+    else if (to) openPage(to); };
   if (next) $('#gnext').onclick = () => switchTab('lessons', 'guide:' + next.id);
+  done();
+}
+
+// ---------- recognising PLL ----------
+function renderPllReading(g, back, done) {
+  $('#view').innerHTML = `<div class="page">${head(esc(g.title), back)}<p>${esc(g.about)}</p>
+    <section class="gstep"><h2>Look at two sides only</h2>${textHtml([['Hold the cube so that you see the top, the front and the right. The top is all yellow and tells you nothing.', 'Read the front from left to right, then the right side from left to right as if it faced you. The corner between them belongs to both.', 'Say what each side shows: headlights, a bar, a left block, a right block, or nothing.', 'Find that pair in the tables. It names the cases you can have, and often only one or two.']])}</section>
+    <section class="gstep"><h2>The four patterns</h2><p class="muted">Each picture shows the pattern on the front.</p><div class="landrow">${PLL_LOOKS.map(([, name, text], i) => `<figure><div data-look="${i}"></div><b>${esc(name)}</b><figcaption><span>${esc(text)}</span></figcaption></figure>`).join('')}</div></section>
+    ${PLL_TABLES.map(([title, list]) => `<section class="gstep"><h2>${esc(title)}</h2>${textHtml([{ table: [['Front', 'Right', 'It can be'], ...list] }])}</section>`).join('')}
+    ${partsHtml({ slips: ['No pattern fits: check that the top is all yellow and the two layers below are finished.', 'Two names are left: turn the top once and look again, or compare the two cases in the PLL library.'], doit: [['flash:333:pll', 'Open the Recognition trainer', 'Name each case from the front and the right.'], ['lookalikes:pll', 'Compare PLL lookalikes', 'For the cases that keep fooling you.']] })}</div>`;
+  $('#view').querySelectorAll('[data-look]').forEach(el => mountPlayer(el, { setup: PLL_LOOKS[+el.dataset.look][3], alg: '', bare: true, size: 130 }));
+  $('#view').onclick = e => { if (e.target.dataset.go) openPage(e.target.dataset.go); };
   done();
 }
 
