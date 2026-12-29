@@ -108,4 +108,12 @@ export const LESSONS = [
       { t: 'A V, then the last four edges', p: 'Two looks.', setup: SCRAMBLE, alg: WAYS.v.join(' '), ends: 'solved' },
       { t: 'The top first', p: 'Three looks. The letter y turns the whole puzzle.', setup: SCRAMBLE, alg: WAYS.top.join(' '), ends: 'solved' }],
     link: ['solver', 'Open the solver'] },
+  { id: 'extra', level: 'Extra sets', title: 'A flipped edge in the V', about: 'One more set, for a V edge that sits the wrong way round.', text: [
+    'The last four edges expect a whole V. Sometimes one bottom edge of it is in its place but flipped. Hold the puzzle so that the other side of the V is right on the left: the flipped edge is then at the bottom of the right side.',
+    'If the front bottom edge happens to be solved, two bottom edges are right. That is a V again, and one of the cases of the last four edges. The Flipped V edge set is for all the other times: 30 cases of 6 to 9 moves, about 7 on average, that finish the puzzle in one alg.',
+    'It is worth it only after you know the last four edges well. Then you no longer have to stop and repair the V.',
+    'To see the case, check that the bottom edge on the right side shows yellow. Then read the front and the right side against the top corner, as for the last four edges.'],
+    cases: [
+      { t: 'The flipped edge', p: 'On the right side the bottom edge shows yellow.', setup: "B R' L U B' R L' U'", alg: "y U B L' R U' B' L R'", ends: 'solved' }],
+    link: ['plan', 'Open the study plan'] },
 ];

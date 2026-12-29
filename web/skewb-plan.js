@@ -13,7 +13,8 @@ function stages() {
   return [of('corners', 'The corners', 'Two cases, built from the two triggers.', c => c.set === 'corners', 'two'),
     of('l4c', 'Centres: the bottom one is right', 'L4C. Eight cases, more than half of what comes up.', c => c.set === 'centres' && c.group === 'L4C', 'centres'),
     of('l5c', 'Centres: all five are wrong', 'L5C. The other six cases.', c => c.set === 'centres' && c.group === 'L5C', 'centres'),
-    ...all.map(g => of(g.toLowerCase().replace(/[^a-z]+/g, '-'), g === 'Without a listed alg' ? 'All at once: the last few' : `All at once: ${g.replace(/ Conjugates$/, ', other ways')}`, g === 'Without a listed alg' ? 'Cases for which only this app has algs so far.' : 'Its cases with Pi corners and with Peanut corners.', c => c.set === 'all' && CENTRES(c) === g, 'all'))];
+    ...all.map(g => of(g.toLowerCase().replace(/[^a-z]+/g, '-'), g === 'Without a listed alg' ? 'All at once: the last few' : `All at once: ${g.replace(/ Conjugates$/, ', other ways')}`, g === 'Without a listed alg' ? 'Cases for which only this app has algs so far.' : 'Its cases with Pi corners and with Peanut corners.', c => c.set === 'all' && CENTRES(c) === g, 'all')),
+    of('twist', 'A twisted corner in the layer', 'Extra sets for after the rest: first the corners alone, then one alg for the short cases.', c => c.set.startsWith('twist'), 'twisted')];
 }
 const plan = planOf({ event: 'skewb', title: 'Skewb study plan', key: 'skewbPlan', stages, state: SK.state, due: SK.due, known: SK.known, name: i => SK.by[i].name, touched: () => Object.keys(SK.states).length > 0,
   row: i => { const c = SK.by[i]; return `${picOf(c, 48)}<b>${esc(c.name)}</b><span class="body">${algHtml(SK.active(c))}</span>`; },

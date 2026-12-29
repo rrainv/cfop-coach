@@ -14,7 +14,8 @@ function stages() {
     of('l3e', 'The last three edges', 'Five cases, and every Pyraminx is solved with two looks.', c => c.set === 'l3e', 'five'),
     ...FOUR.map(([g, about]) => of(g.toLowerCase().replace(/ /g, '-'), `Last four: ${g.toLowerCase()}`, about, c => c.set === 'l4e' && c.group === g, 'families')),
     of('turn', 'Top first: the corners', 'A second way to solve. Leave it for later, or move it up if you like it better.', c => c.set === 'turn', 'top'),
-    of('base', 'Top first: the bottom edges', 'What is left after the corners.', c => c.set === 'base', 'top')];
+    of('base', 'Top first: the bottom edges', 'What is left after the corners.', c => c.set === 'base', 'top'),
+    of('extra', 'A flipped edge in the V', 'An extra set for after the last four edges.', c => c.set === 'flip', 'extra')];
 }
 const plan = planOf({ event: 'pyra', title: 'Pyraminx study plan', key: 'pyraPlan', stages, state: SP.state, due: SP.due, known: SP.known, name: i => SP.by[i].name, touched: () => Object.keys(SP.states).length > 0,
   row: i => { const c = SP.by[i]; return `${picOf(c, 48)}<b>${esc(c.name)}</b><span class="body">${algHtml(SP.active(c))}</span>`; },

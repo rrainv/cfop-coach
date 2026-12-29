@@ -49,7 +49,7 @@ layer = lambda s: any(sc.layer(s, f) for f in skewb.FACES)
 def test_every_lesson_does_what_it_says():
     lessons, scramble, ways = node("const g = await import(web + '/skewb-text.js'), m = await import(web + '/skewb3d.js'); console.log(JSON.stringify([g.LESSONS.map(l => ({ ...l, cases: (l.cases || []).map(c => ({ ...c, setup: `${m.fromWca(c.scramble || '')} ${c.setup}` })) })), g.SCRAMBLE, g.WAYS]))", None)
     sets, seen = {c["set"] for c in sc.load()["cases"]}, 0
-    assert len({x["id"] for x in lessons}) == len(lessons) == 16
+    assert len({x["id"] for x in lessons}) == len(lessons) == 17
     for x in lessons:
         assert x["text"] and x["about"].endswith(".") and ("list" not in x or x["list"] in sets)
         for c in x["cases"]:
@@ -160,8 +160,19 @@ def test_the_numbers_the_lessons_name():
 def test_a_corner_tells_you_about_the_one_across_from_it():
     """Same group, same layer: when one of a pair is right the other is too, otherwise they are turned opposite ways."""
     spin = lambda s, c: [s[i] for i in skewb.SLOTS[c]].index("Y")             # the sticker on top comes first
-    for c in (c for c in sc.load()["cases"]):
+    for c in (c for c in sc.load()["cases"] if c["set"] not in sc.TWIST):
         s = P(skewb.play(""), c["setup"])
         assert sc.layer(s, "D")
         for a, b in (("UFR", "UBL"), ("UFL", "UBR")):
             assert (spin(s, a) + spin(s, b)) % 3 == 0, c["id"]
+
+
+def test_what_the_lesson_on_the_twisted_corner_claims():
+    cases = sc.load()["cases"]
+    corners, full = ([c for c in cases if c["set"] == s] for s in ("twist-corners", "twist"))
+    assert len(corners) == 18 and len(full) == 36
+    assert {min(a["moves"] for a in c["algs"]) for c in corners} == {4, 5, 6, 7}
+    assert {min(a["moves"] for a in c["algs"]) for c in full} == {4, 5, 6}
+    assert sum(c["odds"] for c in corners) == 1080 and 1080 // len(full) == 30
+    assert len({sc.twist_kind(skewb.state(c["net"])) for c in corners}) == 18          # nine for each side of the white
+    assert all(sc.corners_done(sc.play(sc.join(c["setup"], a["turn"], a["alg"]))) for c in corners for a in c["algs"])

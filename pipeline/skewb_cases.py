@@ -22,7 +22,8 @@ from . import skewb
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "skewb_cases.json"
 WHOLE = ("", "y", "y'", "y2")
-SETS = ("corners", "centres", "all")
+SETS = ("corners", "centres", "all", "twist-corners", "twist")
+TWIST = ("twist-corners", "twist")                                           # the sets of small_packs.py: no whole layer
 PATTERNS = ("Pi", "Peanut")
 FROM_WCA = {"R": "r", "U": "B", "L": "l", "B": "b"}                          # the same corners under their other letters
 _DOWN = skewb.CENTRE["D"]
@@ -392,7 +393,9 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
 @lru_cache(None)
 def load() -> dict:
     from .paths import bundle_root
-    return json.loads((bundle_root() / "data" / "skewb_cases.json").read_text("utf-8"))
+    read = lambda name: json.loads((bundle_root() / "data" / name).read_text("utf-8"))
+    main = read("skewb_cases.json")
+    return {**main, "cases": main["cases"] + read("skewb_packs.json")["cases"]}       # the extra sets of small_packs.py
 
 
 @lru_cache(None)
@@ -402,7 +405,7 @@ def by_id() -> dict[str, dict]:
 
 @lru_cache(None)
 def _keys() -> dict:
-    return {key(skewb.state(c["net"])): c["id"] for c in load()["cases"] if c["set"] != "corners"}
+    return {key(skewb.state(c["net"])): c["id"] for c in load()["cases"] if c["set"] in ("centres", "all")}
 
 
 @lru_cache(None)
@@ -411,7 +414,36 @@ def _corner_keys() -> dict:
 
 
 def _goal(c: dict):
-    return corners_done if c["set"] == "corners" else skewb.solved
+    return corners_done if c["set"] in ("corners", "twist-corners") else skewb.solved
+
+
+# as _BAND, from corners that are not the twisted one at the front right
+_TWIST_BAND = [_DOWN] + [5 * skewb.FACES.index(f) + i for f, i in (("F", 3), ("R", 4), ("B", 3), ("L", 3))]
+
+
+def twist_plain(s: tuple) -> tuple:
+    """plain() for a layer whose front right corner is twisted."""
+    to = {s[i]: c for i, c in zip(_TWIST_BAND, "WGOBR")}
+    return tuple(to.get(c, "Y") for c in s)
+
+
+def twist_kind(s: tuple) -> tuple:
+    """Where the white of the twisted corner shows, and the upper corners."""
+    front = next(i for i in skewb.SLOTS["DFR"] if skewb.KEYS[i][1] == skewb._N["F"])
+    return ("front" if s[front] == "W" else "right"), upper(s)
+
+
+@lru_cache(None)
+def _twisted() -> tuple[tuple, ...]:
+    from .small_packs import twisted_states
+    return tuple(s for _, s in twisted_states())
+
+
+@lru_cache(None)
+def _twist_keys() -> tuple[dict, dict]:
+    cases = load()["cases"]
+    return ({twist_kind(skewb.state(c["net"])): c["id"] for c in cases if c["set"] == "twist-corners"},
+            {skewb.state(c["net"]): c["id"] for c in cases if c["set"] == "twist"})
 
 
 def which(sides: dict) -> list[dict]:
@@ -422,8 +454,19 @@ def which(sides: dict) -> list[dict]:
     out, seen = [], set()
     if skewb.solved(s):
         return out
+    known = set(_twisted())
     for _, where in skewb.rotations():
         t = _turned(s, where)
+        q = twist_plain(t)
+        if q in known:
+            corners, full = _twist_keys()
+            for cid in (corners.get(twist_kind(q)), full.get(q)):
+                if cid and (cid, t[_DOWN]) not in seen:
+                    seen.add((cid, t[_DOWN]))
+                    c = by_id()[cid]
+                    a = c["algs"][0]
+                    out.append({"case": cid, "set": c["set"], "bottom": skewb.WORD[t[_DOWN]], "front": skewb.WORD[t[_TWIST_BAND[1]]],
+                                "net": skewb.faces(t), "alg": a["alg"], "turn": a["turn"], "last": ""})
         if not layer(t):
             continue
         p = plain(t)
@@ -456,6 +499,9 @@ def drill(cid: str, rng) -> dict:
     if c["set"] == "corners":                                                # the centres are anything
         pat = pattern(s)
         s = rng.choice([t for t in _states() if pattern(t) == pat])
+    elif c["set"] == "twist-corners":
+        kind = twist_kind(s)
+        s = rng.choice([t for t in _twisted() if twist_kind(t) == kind])
     s = skewb.play(rng.choice(WHOLE), s)
     return {"case": cid, "scramble": skewb.written(skewb.faces(s), rng, 9)}
 

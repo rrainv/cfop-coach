@@ -57,8 +57,9 @@ const MODES = [['alg', 'Do the alg'], ['name', 'Which case']];
 K.quiz = {
   ask: 'Which case is this? The puzzle may be turned to another side. Drag it to look around it.',
   groups: () => [['corners', 'Corners: Pi or Peanut', SK.cases.filter(c => c.set === 'corners')], ...['L4C', 'L5C'].map(g => [g, `Centres: ${g}`, SK.cases.filter(c => c.set === 'centres' && c.group === g)]),
-    ...[...new Set(SK.cases.filter(c => c.set === 'all').map(c => c.group))].map(g => [g, `All at once: ${g}`, SK.cases.filter(c => c.set === 'all' && c.group === g)])].filter(g => g[2].length > 1),
-  turned: () => pick(['', 'y', "y'", 'y2']) };
+    ...[...new Set(SK.cases.filter(c => c.set === 'all').map(c => c.group))].map(g => [g, `All at once: ${g}`, SK.cases.filter(c => c.set === 'all' && c.group === g)]),
+    ['twist-corners', 'Twisted corner: corners first', SK.cases.filter(c => c.set === 'twist-corners')], ...['front', 'right'].map(w => [`twist-${w}`, `Twisted corner, one alg: white ${w === 'front' ? 'in front' : 'on the right'}`, SK.cases.filter(c => c.set === 'twist' && c.group.endsWith(w === 'front' ? 'in front' : 'on the right'))])].filter(g => g[2].length > 1),
+  turned: c => c.set.startsWith('twist') ? '' : pick(['', 'y', "y'", 'y2']) };
 async function renderPractice(el, want) {
   const mode = MODES.some(m => m[0] === want) || TASKS[want] ? want : store.getItem('skewbMode') || 'alg', gen = S.gen; await SK.load();
   if (gen !== S.gen) return;

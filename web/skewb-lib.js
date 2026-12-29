@@ -11,7 +11,9 @@ export const K = {
   credit: 'Centres and all at once: algs and names from <a href="https://speedcubedb.com/a/Skewb" target="_blank" rel="noopener">SpeedCubeDB</a>, and shortest ones from this app. Every alg is checked on the simulator. S stands for L\' F L F\' and H for F L\' F\' L. Small letters turn the lower corners.',
   start: 'Start from a solved Skewb with white on top and green in front. The scramble uses the letters of the WCA.',
   task: c => ({ corners: 'The white layer is done. Hold it at the bottom and bring the other four corners right.', centres: 'All corners are right. Hold white at the bottom. One alg solves the centres.',
-    all: 'The white layer is done. Hold it at the bottom. One alg solves the rest.' }[c.set]),
+    all: 'The white layer is done. Hold it at the bottom. One alg solves the rest.',
+    'twist-corners': 'The white layer is done but for its front right corner, which is twisted. Bring all eight corners right.',
+    twist: 'The white layer is done but for its front right corner, which is twisted. One alg solves everything.' }[c.set]),
 };
 const lib = libraryOf(K);
 export const { render: renderLibrary, open: openSkewb, view } = lib;

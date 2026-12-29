@@ -93,3 +93,14 @@ def test_the_numbers_the_lessons_name():
     for right in (c for c in l4e if c["yellow"] == "right"):                  # its mirror image is a case of the other side
         w = [k for k in pc.which(pyra.net(flip(right["setup"]))) if k["corner"] == "U"]
         assert any(by[k["case"]]["yellow"] == "left" for k in w if k["case"] in by), right["id"]
+
+
+def test_what_the_lesson_on_the_extra_sets_claims():
+    cases = pc.load()["cases"]
+    flip = [c for c in cases if c["set"] == "flip"]
+    best = lambda c: min(a["moves"] for a in c["algs"])
+    mean = sum(c["odds"] * best(c) for c in flip) / sum(c["odds"] for c in flip)
+    assert (len(flip), min(map(best, flip)), max(map(best, flip)), round(mean)) == (30, 6, 9, 7)
+    for c in flip:                                                           # the front bottom edge is not solved: no V
+        assert c["net"]["F"][6] != c["net"]["F"][7] or c["net"]["D"][1] != "Y" or ("U", "LR") not in pyra.done(c["net"], "v")
+    assert all(c["net"]["R"][6] == "Y" for c in flip)

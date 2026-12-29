@@ -7,10 +7,12 @@ from pipeline import skewb_cases as sc
 CASES = sc.load()["cases"]
 SET = lambda s: [c for c in CASES if c["set"] == s]
 FULL = SET("centres") + SET("all")
+TWISTED = SET("twist-corners") + SET("twist")
+LAYERED = [c for c in CASES if c not in TWISTED]
 
 
 def goal(c):
-    return sc.corners_done if c["set"] == "corners" else skewb.solved
+    return sc.corners_done if c["set"] in ("corners", "twist-corners") else skewb.solved
 
 
 def test_every_last_layer_is_there():
@@ -22,7 +24,7 @@ def test_every_last_layer_is_there():
     mine = {sc.key(skewb.state(c["net"])): c for c in FULL}
     assert len(states) == 540 and len(mine) == len(FULL) == 134 and set(count) - set(mine) == {sc.key(skewb.play(""))}
     assert all(c["odds"] == count[k] for k, c in mine.items())
-    assert len(SET("centres")) == 14 and len(SET("all")) == 120 and len({c["id"] for c in CASES}) == len(CASES) == 136
+    assert len(SET("centres")) == 14 and len(SET("all")) == 120 and len({c["id"] for c in LAYERED}) == len(LAYERED) == 136 and len(TWISTED) == 54
     assert [c["id"] for c in SET("corners")] == ["corners-pi", "corners-peanut"] and [c["odds"] for c in SET("corners")] == [240, 240]
     for c in FULL:
         assert sc.corners_done(skewb.state(c["net"])) == (c["set"] == "centres")
@@ -55,7 +57,7 @@ def test_the_shortest_is_there():
 
 
 def test_pictures_have_the_layer_at_the_bottom():
-    for c in CASES:
+    for c in LAYERED:
         assert c["net"] == skewb.net(c["setup"], "scdb") and c["net"]["D"] == "WWWWW" and sc.layer(skewb.state(c["net"]))
     # in one alg for all the corners are held as in their own case
     for corners in SET("corners"):
@@ -67,7 +69,7 @@ def test_clues_tell_the_cases_apart():
     for s in sc.SETS:
         assert len({c["clue"] for c in SET(s)}) == len(SET(s))
     seen = {}
-    for c in CASES:
+    for c in LAYERED:
         for v in [c, *c["angles"]]:
             text = v["clue"]
             corners = sc.upper(skewb.state(v["net"])) if c["set"] == "all" else ""
@@ -84,6 +86,8 @@ def test_a_case_is_known_however_it_is_held():
         assert any(w["case"] == c["id"] and w["bottom"] == "white" for w in got), (c["id"], r)
         for w in got:                                                    # now and then a second layer is solved too
             assert goal(sc.by_id()[w["case"]])(sc.play(sc.join(w["turn"], w["alg"]), skewb.state(w["net"])))
+        if c["set"] in sc.TWIST:
+            assert {w["set"] for w in got} >= {c["set"]}
         if c["set"] == "all":
             assert {w["set"] for w in got} >= {"corners", "all"}
     assert sc.which(skewb.net("")) == []

@@ -17,8 +17,8 @@ from .pyra import undo
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "pyra_cases.json"
 SPIN, WHOLE = ("", "U", "U'"), ("", "y", "y'")
-SETS = ("insert", "l3e", "l4e", "turn", "base")
-WHOLE_SOLVE = ("l3e", "l4e", "base")                                        # one alg finishes the puzzle
+SETS = ("insert", "l3e", "l4e", "turn", "base", "flip")
+WHOLE_SOLVE = ("l3e", "l4e", "base", "flip")                                     # one alg finishes the puzzle
 TOPS = ("UL", "UR", "UB")
 
 
@@ -471,7 +471,9 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
 @lru_cache(None)
 def load() -> dict:
     from .paths import bundle_root
-    return json.loads((bundle_root() / "data" / "pyra_cases.json").read_text("utf-8"))
+    read = lambda name: json.loads((bundle_root() / "data" / name).read_text("utf-8"))
+    main = read("pyra_cases.json")
+    return {**main, "cases": main["cases"] + read("pyra_packs.json")["cases"]}        # the extra sets of small_packs.py
 
 
 @lru_cache(None)
@@ -503,6 +505,11 @@ def _bases() -> dict:
 NAME = {"G": "green", "R": "red", "B": "blue", "Y": "yellow"}
 
 
+@lru_cache(None)
+def _packs() -> dict:
+    return {key(at(c["setup"])): c["id"] for c in load()["cases"] if c["set"] == "flip"}
+
+
 def which(sides: dict) -> list[dict]:
     """The cases on this puzzle, however it is held: which side goes to the bottom and which in front, and the first alg."""
     out = []
@@ -521,6 +528,23 @@ def which(sides: dict) -> list[dict]:
         cid = _turns().get(_twists(flat)) or _bases().get(pyra._read(pyra._plain(flat))[0])
         if cid:
             out.append({"corner": corner, **_first(n, by_id()[cid])})
+    return out + _which_packs(sides, {w["corner"] for w in out})
+
+
+def _which_packs(sides: dict, taken: set) -> list[dict]:
+    """Holdings with all corners right and one edge of the V still wrong, one for each corner that has nothing better."""
+    out = []
+    for corner, front in product("ULRB", pyra.EDGES):
+        if corner in taken or corner in front:
+            continue
+        n = held(sides, corner, front)
+        for u in SPIN:
+            flat = pyra.after(n, u) if u else n
+            e, a = pyra._read(pyra._plain(flat))[:2]
+            if a == 0 and (cid := _packs().get(key((e, 0)))):
+                out.append({"corner": corner, **_first(n, by_id()[cid])})
+                taken = taken | {corner}
+                break
     return out
 
 

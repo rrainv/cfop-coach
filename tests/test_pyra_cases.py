@@ -46,7 +46,7 @@ def test_every_alg_solves_its_case():
 
 
 def test_the_first_alg_needs_no_turn_before_it():
-    for c in CASES:
+    for c in (c for c in CASES if c["set"] != "flip"):          # those are pictured by where the loose edge is
         assert c["algs"][0]["turn"] == "", c["id"]
 
 

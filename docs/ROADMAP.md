@@ -12,7 +12,7 @@ the big sources are asked for permission before a wide release.
 - 3x3: OLLCP, 1LLL, a full Roux path, an EOLine trainer.
 - The niche sets and other methods of the newer events, such as edges and corners up in one alg on the Megaminx.
 - Blindfolded: a full 3-style course with several buffers.
-- Pyraminx: ML4E.
+- Pyraminx: the rest of ML4E (the flipped V edge is in).
 - One study plan across events.
 - Pages on plateaus, practice habits and competitions.
 - Fingertricks for each alg (shelved for now).

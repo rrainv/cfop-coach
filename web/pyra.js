@@ -57,8 +57,8 @@ const MODES = [['alg', 'Do the alg'], ['name', 'Which case']];
 P.quiz = {
   ask: 'Which case is this? The colours can be others, and the top can be turned. Drag the puzzle to look around it.',
   groups: () => [['l3e', 'Last three edges', SP.cases.filter(c => c.set === 'l3e')], ...[...new Set(SP.cases.filter(c => c.set === 'l4e').map(c => c.group))].map(g => [g, `Last four: ${g.toLowerCase()}`, SP.cases.filter(c => c.set === 'l4e' && c.group === g)]),
-    ...['left', 'right'].map(y => [y, `Last four: yellow edge at the top ${y}`, SP.cases.filter(c => c.set === 'l4e' && c.yellow === y)]), ['turn', 'Turn the corners', SP.cases.filter(c => c.set === 'turn')], ['base', 'Bottom edges', SP.cases.filter(c => c.set === 'base')]],
-  turned: c => c.set === 'l3e' ? `${pick(['', 'y', "y'"])} ${pick(['', 'U', "U'"])}` : c.set === 'l4e' ? pick(['', 'U', "U'"]) : pick(['', 'y', "y'"]) };
+    ...['left', 'right'].map(y => [y, `Last four: yellow edge at the top ${y}`, SP.cases.filter(c => c.set === 'l4e' && c.yellow === y)]), ['turn', 'Turn the corners', SP.cases.filter(c => c.set === 'turn')], ['base', 'Bottom edges', SP.cases.filter(c => c.set === 'base')], ['flip', 'Flipped V edge', SP.cases.filter(c => c.set === 'flip')]],
+  turned: c => c.set === 'l3e' ? `${pick(['', 'y', "y'"])} ${pick(['', 'U', "U'"])}` : ['l4e', 'flip'].includes(c.set) ? pick(['', 'U', "U'"]) : pick(['', 'y', "y'"]) };
 async function renderPractice(el, want) {
   const mode = MODES.some(m => m[0] === want) || TASKS[want] ? want : store.getItem('pyraMode') || 'alg', gen = S.gen; await SP.load();
   if (gen !== S.gen) return;

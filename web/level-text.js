@@ -137,7 +137,7 @@ export const LADDER = {
     { goal: 'You see the case before you start the clock.', work: [
       ['One look', 'The V and the case after it, both planned.', 'Open the lesson', 'pyra', 'lesson:one'],
       ['More than one way in', 'Compare the short starts of a scramble and what each one leaves.', 'Open the solver', 'pyra', 'solver'],
-      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'pyra', 'library']], later: 'Special cases with an easy end, where the V is not even finished, are not in the app yet.' }] },
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'pyra', 'library']], later: 'The library has the cases where one V edge is still flipped. Other easy ends with an unfinished V are not in the app yet.' }] },
   mega: { name: 'Megaminx', unit: 'seconds', ask: 'Your usual average', limits: [106, 80, 48], timer: 'megaminx', levels: [
     { goal: 'You solve the Megaminx without looking anything up.', work: [['Your first solve', 'Most of it is the first two layers of a 3x3, only more of them.', 'Open the lessons', 'mega', 'lesson:parts']] },
     { goal: 'You solve pairs all the way up, and the last layer in four steps.', work: [

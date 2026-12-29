@@ -86,7 +86,7 @@ export const LESSONS = [
     'After a layer there are 134 cases, counting the 14 with right corners. If you know an alg for each, your solve has two steps and one short stop. The best algs take between eight and nine moves on average.',
     'You do not have to learn them all before they help. When you see a case you know, use it. When you do not, do the corners and then the centres, as before.',
     'Many of these algs are only S and H with a turn of the whole puzzle between them. They have more moves, but your hands know them already. The library shows such an alg first where there is one, and shorter ones below it.'],
-    cases: [{ t: 'Three triggers instead of three steps', p: 'A Peanut, solved together with its centres.', setup: `${TIP} ${undo("H z' S")}`, alg: "H z' S", ends: 'solved' }],
+    cases: [{ t: 'Two triggers for everything after the layer', p: 'A Peanut, solved together with its centres.', setup: `${TIP} ${undo("H z' S")}`, alg: "H z' S", ends: 'solved' }],
     link: ['plan', 'Open the study plan'] },
   { id: 'reading', level: 'Fewer moves', title: 'How to read a case quickly', about: 'Corners first, then two or three centres.', text: [
     'First the corners: Pi or Peanut, and where the yellow stickers are. This tells you how to hold the puzzle. The library shows every case held that way.',
@@ -111,4 +111,13 @@ export const LESSONS = [
       { t: 'Corners, then one alg for the centres', p: 'Three looks, and never more than one alg for each.', scramble: SCRAMBLE, setup: 'z2', alg: WAYS.algs.join(' '), ends: 'solved' },
       { t: 'All at once', p: 'Two looks and twelve moves.', scramble: SCRAMBLE, setup: 'z2', alg: WAYS.one.join(' '), ends: 'solved' }],
     link: ['solver', 'Open the solver'] },
+  { id: 'twisted', level: 'Extra sets', title: 'A twisted corner in the layer', about: 'Go on without repairing the layer first.', text: [
+    'Sometimes the fourth corner of the layer lands in its place but twisted. You can turn it out and put it back. These two sets let you go on instead. Hold the twisted corner at the front right of the bottom layer: its white shows in front or on the right.',
+    'Twisted: corners has 18 cases of 4 to 7 moves. Each brings all eight corners right and leaves the bottom centre in place, and then one of the centre cases you know finishes. Twisted: one alg solves everything at once. It holds only the 36 positions that need 6 moves or fewer, out of 1,080, so about one in thirty.',
+    'Learn the corner set first, and only if a twisted last corner is something you often see. The one alg cases are for later.',
+    'To read a case, look first at the white of the twisted corner, then at the yellow of the four upper corners. There are nine ways they can be for each side of the white. For one alg, look at the centres last.'],
+    cases: [
+      { t: 'Corners first, then the centres', p: 'Five moves for the corners, and then a centre case.', setup: "y' x b' r' l r' B r l' r", alg: "F' L F' L' F' y2 z' B' r' B r B R r' R'", ends: 'solved' },
+      { t: 'One alg for everything', p: 'One of the short cases.', setup: "y' x B b' l B r' l'", alg: "l r B' l' b B'", ends: 'solved' }],
+    link: ['plan', 'Open the study plan'] },
 ];
