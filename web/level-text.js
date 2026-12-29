@@ -1,8 +1,11 @@
 // The ladder: the same five levels for every event. The limits are rounded from public WCA results: the best averages (for
 // Blindfolded the best single) at 74 to 90 competitions between June and November 2026. The big cubes, One-handed and the Megaminx come from 40 competitions each. The third level begins at the slowest
 // quarter, the fourth at the middle, the fifth at the fastest tenth. tests/test_levels.py checks every link.
+// Roux has the limits of the 3x3, because the results do not say which method a solve used. 4x4 and 5x5 blindfolded have
+// no limits: theirs have not been taken from results, so their levels go by what you can do. `note` says so on the page.
 export const LEVELS = ['First solve', 'Basics', 'Improving', 'Advanced', 'Expert'];
 // limits: slower than the first is level 2, and so on. work: [what, why now, button, where it leads].
+const NO_TIMES = 'There are no time limits yet: the limits of most other events were taken from public WCA results, and that has not been done for this event.';
 export const LADDER = {
   333: { name: '3x3', unit: 'seconds', ask: 'Your usual average', limits: [30, 16, 9], timer: '3x3', levels: [
     { goal: 'You solve the cube without looking anything up.', work: [
@@ -22,7 +25,8 @@ export const LADDER = {
       ['Recognising OLL', 'A case you see at once is as good as a faster alg.', 'Open the guide', 'lessons', 'guide:reading']] },
     { goal: 'The first pair is planned with the cross, and nothing in the last layer surprises you.', work: [
       ['Cross and first pair together', 'You have 15 seconds to look. Use them for more than the cross.', 'Practise the cross', 'cross'],
-      ['Your slowest cases', 'With all cases known, the slow ones decide.', 'Open Statistics', 'stats']], later: 'COLL, Winter Variation, ZBLL and Roux are not in the app yet.' }] },
+      ['Your slowest cases', 'With all cases known, the slow ones decide.', 'Open Statistics', 'stats'],
+      ['Extra sets', 'COLL, Winter Variation, OLLCP and ZBLL skip a step or make the next one easier. One set at a time.', 'Open More sets', 'sets']] }] },
   oh: { name: 'One-handed', unit: 'seconds', ask: 'Your usual average', limits: [36, 26, 15], timer: '3x3-oh', levels: [
     { goal: 'You finish a solve with one hand.', work: [['Getting started', 'You need no new method. Which hand, the rules, and your first solves.', 'Open the lessons', 'oh', 'lesson:hand']] },
     { goal: 'You solve pairs with two sides where you can, and know which algs suit one hand.', work: [
@@ -40,7 +44,8 @@ export const LADDER = {
     { goal: 'You see the next step while you turn, and every alg runs in one grip.', work: [
       ['Looking ahead', 'You turn slower than with two hands, so there is time to look.', 'Open the lesson', 'oh', 'lesson:look'],
       ['Every case at a glance', 'A case you see at once costs no pause.', 'Practise seeing them', 'oh', 'practice:name'],
-      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'oh', 'library']], later: 'COLL and ZBLL, which many use for one hand, are not in the app yet.' }] },
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'oh', 'library'],
+      ['COLL and ZBLL', 'Many use them for one hand. The algs there are not sorted for one hand.', 'Open More sets', 'sets']] }] },
   two: { name: '2x2', unit: 'seconds', ask: 'Your usual average', limits: [8, 5.5, 3], timer: '2x2', levels: [
     { goal: 'You solve the 2x2 without looking anything up.', work: [['Your first solve', 'Three steps, and algs you may know from the 3x3.', 'Open the lessons', 'two', 'lesson:cube']] },
     { goal: 'You solve with Ortega.', work: [
@@ -222,6 +227,64 @@ export const LADDER = {
     { goal: 'You know all your pairs, and memorising takes less time than solving.', work: [
       ['Every pair, and none slow', 'Keep the ones you hesitate on coming back.', 'Practise', 'bld', 'algs:corner'],
       ['Straight from the cube', 'At this speed memorising is the longer half.', 'Open the lesson', 'bld', 'lesson:blind']] }] },
+  roux: { name: 'Roux', unit: 'seconds', ask: 'Your usual average with Roux', limits: [30, 16, 9], timer: null,
+    note: 'These are the time limits of the 3x3 levels. The public WCA results do not record which method a solve used, so there are no limits of their own for Roux. Only the skills are different. The Timer does not know your method either, so type your average here.', levels: [
+    { goal: 'You solve the cube with Roux without looking anything up.', work: [
+      ['The lessons, in order', 'They go from the two blocks to the last six edges.', 'Open the lessons', 'roux', 'lesson:what'],
+      ['Your study plan', 'It puts the steps of a first solve in an order.', 'Open your plan', 'roux', 'plan']] },
+    { goal: 'You build both blocks on your own, do the corners in two looks and the last six edges in three steps.', work: [
+      ['The first block', 'Most of a Roux solve is worked out, and this is where it begins.', 'Practise it', 'roux', 'practice:fb'],
+      ['The second block', 'It must leave the first one alone, so it needs practice of its own.', 'Practise it', 'roux', 'practice:sb'],
+      ['Corners in two looks', 'Four algs, and they solve every set of top corners.', 'Open the lesson', 'roux', 'lesson:cmll']] },
+    { goal: 'You plan the first square before you start and stop less in the last six edges.', work: [
+      ['Square, then pair', 'A square is short enough to plan all of it in the inspection.', 'Open the lesson', 'roux', 'lesson:square'],
+      ['Turning the edges', 'The first part of the last six decides how the rest goes.', 'Practise it', 'roux', 'practice:eo'],
+      ['The corners in one alg', 'Each case you add saves a second look.', 'Open your plan', 'roux', 'plan']] },
+    { goal: 'You know the corners in one alg and choose your first block well.', work: [
+      ['All of CMLL', 'The top corners then take one look in every solve.', 'Open the cases', 'sets', 'pack:cmll'],
+      ['Choosing the first block', 'It is where the most moves can be saved.', 'Open the lesson', 'roux', 'lesson:choose'],
+      ['Every shape of bad edges', 'A shape you know costs no thought.', 'Open the cases', 'sets', 'pack:eo4a']] },
+    { goal: 'You plan the whole first block and see the next step while you turn.', work: [
+      ['Inspection', 'What you plan before the clock runs costs no time.', 'Open the lesson', 'roux', 'lesson:inspect'],
+      ['Common wastes', 'At this level the gain is in what you leave out.', 'Open the lesson', 'roux', 'lesson:wastes'],
+      ['Shorter last six edges', 'Compare your way with the shortest one the app knows.', 'Look one up', 'roux', 'lookup']], later: 'Lessons that join the steps of the last six edges are not in the app yet.' }] },
+  fourbld: { name: '4x4 blindfolded', limits: [], timer: null, note: NO_TIMES, levels: [
+    { goal: 'You trace a scramble of the 4x4 without a mistake. Tracing means writing down, as letters, where each piece has to go.', work: [
+      ['The lessons, in order', 'They start with what you need from the 3x3.', 'Open the lessons', 'fourbld', 'lesson:start'],
+      ['Tracing one kind of piece', 'One wrong letter spoils the whole solve.', 'Practise tracing', 'fourbld', 'practice:trace']] },
+    { goal: 'You solve the centres blindfolded.', work: [
+      ['Letters for centres', 'Four places hold the same colour, so there is a choice to make.', 'Open the lesson', 'fourbld', 'lesson:centre-letters'],
+      ['Your first centre commutator', 'A commutator is four short parts: in, turn, out, turn back.', 'Open the lesson', 'fourbld', 'lesson:commutator'],
+      ['One kind of piece blind', 'Centres alone are a short attempt that you can repeat often.', 'Practise it', 'fourbld', 'practice:solve']] },
+    { goal: 'You have solved a whole 4x4 blindfolded.', work: [
+      ['Wings, one at a time', 'You can solve them before you know any wing commutator.', 'Open the lesson', 'fourbld', 'lesson:r2'],
+      ['Parity', 'An odd number of letters needs one more alg.', 'Open the lesson', 'fourbld', 'lesson:parity'],
+      ['The whole solve', 'Memorising and solving, timed apart.', 'Try it', 'fourbld', 'practice:full']] },
+    { goal: 'Two of your last five full solves work.', work: [
+      ['Remembering for longer', 'A memo that fades is a common way for a solve to fail.', 'Practise it', 'fourbld', 'practice:recall'],
+      ['Choosing the hold', 'It can save letters before you begin.', 'Practise it', 'fourbld', 'practice:hold'],
+      ['Your cases', 'Cases you know by heart leave your head free for the memo.', 'Open your plan', 'fourbld', 'plan']] },
+    { goal: 'Most of your full solves work: three of five or more.', work: [
+      ['Wing commutators', 'Two wing letters in one go, so there is less to do blind.', 'Open the lesson', 'fourbld', 'lesson:wing-commutators'],
+      ['Other algs for the same case', 'Keep the one your hands do without a mistake.', 'Open the library', 'fourbld', 'library']] }] },
+  fivebld: { name: '5x5 blindfolded', limits: [], timer: null, note: NO_TIMES, levels: [
+    { goal: 'You trace a scramble of the 5x5 without a mistake. Tracing means writing down, as letters, where each piece has to go.', work: [
+      ['From the 4x4 to the 5x5', 'Most of it you know from the 4x4.', 'Open the lesson', 'fivebld', 'lesson:from-four'],
+      ['Tracing one kind of piece', 'One wrong letter spoils the whole solve.', 'Practise tracing', 'fivebld', 'practice:trace']] },
+    { goal: 'You solve the centres blindfolded, both kinds.', work: [
+      ['T-centres', 'They are the second kind of centre, the ones beside the middle of each side.', 'Open the lesson', 'fivebld', 'lesson:t-letters'],
+      ['T-centre commutators', 'A commutator is four short parts: in, turn, out, turn back.', 'Open the lesson', 'fivebld', 'lesson:t-commutators'],
+      ['One kind of piece blind', 'One kind alone is a short attempt that you can repeat often.', 'Practise it', 'fivebld', 'practice:solve']] },
+    { goal: 'You have solved a whole 5x5 blindfolded.', work: [
+      ['Middle edges', 'Your 3x3 pairs work, with some care.', 'Open the lesson', 'fivebld', 'lesson:midges'],
+      ['Parity', 'On the 5x5 some kinds of piece are odd together.', 'Open the lesson', 'fivebld', 'lesson:parity'],
+      ['The whole solve', 'Memorising and solving, timed apart.', 'Try it', 'fivebld', 'practice:full']] },
+    { goal: 'Two of your last five full solves work.', work: [
+      ['A place for every letter', 'A long memo needs an order you can walk through again.', 'Open the lesson', 'fivebld', 'lesson:memo'],
+      ['Remembering for longer', 'A memo that fades is a common way for a solve to fail.', 'Practise it', 'fivebld', 'practice:recall']] },
+    { goal: 'Most of your full solves work: three of five or more.', work: [
+      ['Your cases', 'Cases you know by heart leave your head free for the memo.', 'Open your plan', 'fivebld', 'plan'],
+      ['Other algs for the same case', 'Keep the one your hands do without a mistake.', 'Open the library', 'fivebld', 'library']] }] },
   fmc: { name: 'Fewest moves', unit: 'moves', ask: 'Your usual number of moves', limits: [42, 35, 24], timer: null, levels: [
     { goal: 'You hand in a solution that works.', work: [['Your first solution', 'Learn the rules, then write down an ordinary solve.', 'Open the lessons', 'fmc', 'lesson:rules']] },
     { goal: 'You begin with blocks instead of a cross.', work: [
@@ -243,13 +306,14 @@ export const LADDER = {
 };
 /** Which level an average belongs to. Nothing typed: none. */
 export function levelFor(event, value) {
-  const v = +value; if (!value || !(v > 0)) return -1;
+  const v = +value; if (!value || !(v > 0) || !LADDER[event].limits.length) return -1;
   return 1 + LADDER[event].limits.filter(x => v < x).length;
 }
 const LONG = ['bld', 'four', 'five', 'six', 'seven'];
 const say = (event, x) => LONG.includes(event) && x >= 60 ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : `${x}`;
 /** The range of a level in words. */
 export function rangeOf(event, i) {
+  if (!LADDER[event].limits.length) return '';
   const l = LADDER[event].limits, u = LADDER[event].unit, long = LONG.includes(event), t = x => say(event, x) + (long && x >= 60 ? '' : ` ${u}`);
   return i === 0 ? 'Not solved alone yet' : i === 1 ? `${u === 'moves' ? 'More than' : 'Slower than'} ${t(l[0])}` : i === 4 ? `Under ${t(l[2])}` : `${long && l[i - 1] < 60 && l[i - 2] >= 60 ? t(l[i - 1]) : say(event, l[i - 1])} to ${t(l[i - 2])}`;
 }

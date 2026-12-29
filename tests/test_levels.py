@@ -15,6 +15,14 @@ read = lambda name: (WEB / name).read_text("utf-8")
 node = shutil.which("node")
 
 
+TIMELESS = ("fourbld", "fivebld")                  # no limits: their levels go by what you can do
+
+
+def bigbld_lessons():
+    four, five = re.split(r"const FIVE = ", read("bigbld-text.js"))
+    return {"fourbld": set(re.findall(r"\{ id: '([\w-]+)'", four)), "fivebld": set(re.findall(r"\{ id: '([\w-]+)'", five))}
+
+
 def big_lessons():
     """The lessons of the 4x4 to 7x7 are in one file, one list after the other."""
     parts = re.split(r"const (?:FIVE|SIX|SEVEN) = ", read("big-text.js"))
@@ -34,10 +42,10 @@ def ladder():
 
 
 def test_every_event_has_the_same_five_levels(ladder):
-    assert len(ladder["names"]) == 5 and set(ladder["L"]) == {"333", "oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "sq", "fto", "bld", "fmc"}
+    assert len(ladder["names"]) == 5 and set(ladder["L"]) == {"333", "oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "sq", "fto", "bld", "fmc", "roux", "fourbld", "fivebld"}
     for e, l in ladder["L"].items():
-        assert len(l["levels"]) == 5 and l["limits"] == sorted(l["limits"], reverse=True) and len(l["limits"]) == 3
-        assert ladder["at"][e] == [-1, -1, 1, 1, 2, 2, 2, 3, 3, 3, 4]
+        assert len(l["levels"]) == 5 and l["limits"] == sorted(l["limits"], reverse=True) and len(l["limits"]) == (0 if e in TIMELESS else 3)
+        assert ladder["at"][e] == ([-1, -1] if e in TIMELESS else [-1, -1, 1, 1, 2, 2, 2, 3, 3, 3, 4])
         assert all(x["goal"] and x["work"] for x in l["levels"])
 
 
@@ -48,12 +56,23 @@ def test_ranges_are_readable(ladder):
     assert ladder["ranges"]["fmc"][1:3] == ["More than 42 moves", "35 to 42 moves"]
 
 
+def test_roux_has_the_times_of_the_3x3_and_big_blindfolded_has_none(ladder):
+    l = ladder["L"]
+    assert l["roux"]["limits"] == l["333"]["limits"] and ladder["ranges"]["roux"] == ladder["ranges"]["333"]
+    assert "do not record which method" in l["roux"]["note"]
+    for e in TIMELESS:
+        assert "no time limits yet" in l[e]["note"] and ladder["ranges"][e] == [""] * 5 and l[e]["timer"] is None
+        assert not re.search(r"\d+ (seconds|minutes)", json.dumps(l[e]))
+
+
 def test_every_link_leads_to_a_page_that_exists(ladder):
     ids = lambda name: set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
-    lessons = {"oh": ids("oh-text.js"), "two": ids("two-text.js"), "pyra": ids("pyra-text.js"), "skewb": ids("skewb-text.js"), "mega": ids("mega-text.js"), "sq": ids("sq-text.js"), "fto": ids("fto-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js"), **big_lessons()}
+    lessons = {"oh": ids("oh-text.js"), "two": ids("two-text.js"), "pyra": ids("pyra-text.js"), "skewb": ids("skewb-text.js"), "mega": ids("mega-text.js"), "sq": ids("sq-text.js"), "fto": ids("fto-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js"), **big_lessons(), **bigbld_lessons(), "roux": ids("roux-text.js")}
     menu = {(t, s) for t, s in re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', read("index.html"))}
     more = {("oh", "practice:two"), ("oh", "practice:name"), ("fmc", "practice:block"), ("fmc", "practice:count"), ("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name"), ("two", "practice:side")} | {("pyra", f"practice:{k}") for k in ("alg", "layer", "v", "next", "turn")} | {("skewb", f"practice:{k}") for k in ("alg", "layer", "name", "next")} | {("mega", "practice:pair"), ("mega", "practice:name"), ("sq", "practice:shape"), ("sq", "practice:name"), ("sq", "library:cp"), ("sq", "library:par")} | {("fto", a) for a in ("practice:centre", "practice:triple", "practice:finish", "practice:name", "library:tri", "library:centre3")}
     more |= {(e, f"practice:{k}") for e, ks in bt.KINDS.items() for k in (*ks, "alg", "name")} | {("four", "library:centres")}
+    more |= {("roux", a) for a in ("plan", "lookup", "practice:fb", "practice:sb", "practice:eo")} | {("sets", "pack:cmll"), ("sets", "pack:eo4a")}
+    more |= {(e, f"practice:{k}") for e in TIMELESS for k in ("trace", "hold", "recall", "solve", "full") if (e, k) != ("fivebld", "hold")}
     for l in ladder["L"].values():
         for what, why, button, tab, *arg in (w for x in l["levels"] for w in x["work"]):
             arg = arg[0] if arg else ""
@@ -81,5 +100,5 @@ def test_every_start_leads_to_a_lesson():
 
 
 def test_the_words_keep_to_the_apps_style():
-    for name in ("level-text.js", "levels.js", "events.js", "event-plan.js", "bld-lib.js", "bld-data.js", "bld-plan.js", "bld-algs.js", "bld-text.js", "bld-course.js", "fmc.js", "fmc-text.js", "fmc-lib.js", "fmc-data.js", "fmc-plan.js", "fmc-practice.js", "fmc-finder.js", "fmc-show.js", "welcome.js"):
+    for name in ("level-text.js", "levels.js", "roux-plan.js", "events.js", "event-plan.js", "bld-lib.js", "bld-data.js", "bld-plan.js", "bld-algs.js", "bld-text.js", "bld-course.js", "fmc.js", "fmc-text.js", "fmc-lib.js", "fmc-data.js", "fmc-plan.js", "fmc-practice.js", "fmc-finder.js", "fmc-show.js", "welcome.js"):
         assert not re.search("[\u2013\u2014]", read(name)), name

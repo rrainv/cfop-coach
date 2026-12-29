@@ -122,3 +122,29 @@ export const LESSONS = [
     'Start as with two hands. Do the blocks slowly, then the corners, then the last six. In the exercises the moves are counted the same way.'],
     cases: [{ t: 'A pair with the right hand', p: 'Only the right side and the top move.', setup: "R U R'", alg: "R U' R'", ends: 'solved' }] },
 ];
+
+// The study plan: stages from the first solve to shorter blocks. `lesson` and `practice` are ids of the lessons above and
+// of the exercises; `cases` are ids of the packs CMLL and EO4a in More sets, taken from there with what you know of them.
+export const FIRST_LESSONS = ['what', 'hold', 'moves'];
+const TWO_LOOK = ['cmll-sune-1', 'cmll-antisune-1', 'cmll-cp-1', 'cmll-cp-2'];
+const CMLL_GROUPS = ['Sune', 'Antisune', 'H', 'Pi', 'U', 'T', 'L'];
+export const caseName = c => c.name.replace('Antisune', 'Anti-Sune');
+/** `cases`: those of both packs, each { id, group }. Gives [{ id, name, about, lesson, practice, cases: ids }]. */
+export function planStages(cases) {
+  const stage = (key, name, lesson, practice, about, ids = []) => ({ id: key, name, lesson, practice, about, cases: ids });
+  const have = new Set(cases.map(c => c.id)), these = ids => ids.filter(i => have.has(i));
+  const group = g => cases.filter(c => c.id.startsWith('cmll-') && c.group === g && !TWO_LOOK.includes(c.id)).map(c => c.id);
+  return [
+    stage('fb', 'The first block', 'pieces', 'fb', 'Find the five pieces and build the block on the left, however many moves it takes.'),
+    stage('square', 'Square, then pair', 'square', 'fb', 'The same block in two parts that are short enough to plan.'),
+    stage('sb', 'The second block', 'second', 'sb', 'The block on the right, with turns that leave the first one alone.'),
+    stage('two-look', 'Corners in two looks', 'cmll', '', 'Four algs: Sune, Anti-Sune and one for each of the two swaps. The lesson shows another alg for two neighbours. Both work.', these(TWO_LOOK)),
+    stage('eo', 'Turn the edges', 'eo', 'eo', 'The first part of the last six edges.'),
+    stage('lr', 'The left and right edges', 'lr', 'lr', 'The second part: both sides become complete.'),
+    stage('l4', 'The last four edges', 'l4', 'l4', 'The third part. With it you can finish a solve.'),
+    stage('choose', 'Choosing the first block', 'choose', 'fb', 'Look at more than one square before you start, and take the one that leaves an easy pair.'),
+    stage('eo4a', 'Every shape of bad edges', 'eo', 'eo', 'All the ways the bad edges can lie (the EO4a set), so that you know the moves when you see them.', cases.filter(c => c.id.startsWith('eo4a-')).map(c => c.id)),
+    ...CMLL_GROUPS.map(g => { const n = g.replace('Antisune', 'Anti-Sune'); return stage(`cmll-${g}`, `Corners in one alg: ${n}`, 'cmll', '', `Cases of CMLL with the ${n} shape.${['Sune', 'Antisune'].includes(g) ? ' One of them you know from the two looks.' : ''}`, group(g)); }).filter(s => s.cases.length),
+    stage('inspect', 'Inspection and wastes', 'inspect', 'fb', 'Plan more of the first block in the inspection, and look through the lesson on common wastes.'),
+  ];
+}

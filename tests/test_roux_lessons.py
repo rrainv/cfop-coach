@@ -1,4 +1,5 @@
 """Every example of the Roux lessons on the simulator, and every number in their words counted again."""
+import json
 import random
 from collections import Counter
 from itertools import permutations, product
@@ -172,3 +173,21 @@ def test_two_looks_at_the_corners():
     assert "four times in six" in words(BY["cmll"])
     for k in BY["cmll"]["cases"][2:]:
         assert cmll(roux.play(k["setup"] + " " + k["alg"])) and not cmll(roux.play(k["setup"]))
+
+
+def test_the_study_plan():
+    """Every stage has a lesson that exists, and its cases are those of the two Roux packs, each once."""
+    cases = [{"id": c["id"], "group": c["group"]} for c in sets.load().values() if c["set"] in ("cmll", "eo4a")]
+    stages = node(f"const g = await import(web + '/roux-text.js'); console.log(JSON.stringify([g.planStages({json.dumps(cases)}), g.FIRST_LESSONS]))", None)
+    stages, first = stages
+    assert set(first) <= set(BY) and len({s["id"] for s in stages}) == len(stages)
+    assert all(s["lesson"] in BY and s["practice"] in ("", "fb", "sb", "eo", "lr", "l4") and s["about"].endswith(".") for s in stages)
+    listed = [i for s in stages for i in s["cases"]]
+    assert sorted(listed) == sorted(c["id"] for c in cases) and len(listed) == len(set(listed))
+    two = next(s for s in stages if s["id"] == "two-look")
+    firsts = [sets.load()[i]["algs"][0]["alg"] for i in two["cases"]]
+    assert len(firsts) == 4 and "Four algs" in two["about"] and firsts[:2] == ["R U R' U R U2 R'", "R U2 R' U' R U' R'"]
+    # the alg for two neighbours in the lesson is one of the case's own
+    assert BY["cmll"]["cases"][2]["alg"] in [a["alg"] for a in sets.load()["cmll-cp-1"]["algs"]]
+    text = " ".join(s["name"] + " " + s["about"] for s in stages)
+    assert "Antisune" not in text and "\u2014" not in text and "\u2013" not in text

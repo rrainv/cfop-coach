@@ -12,25 +12,30 @@ export function readAverage(text) {
 }
 export const showAverage = v => { const n = +v; return n >= 60 ? `${Math.floor(n / 60)}:${(n % 60).toFixed(n % 1 ? 2 : 0).padStart(n % 1 ? 5 : 2, '0')}` : String(v); };
 async function measured(event) {
+  if (!LADDER[event].limits.length || (event !== 'fmc' && !LADDER[event].timer)) return null;     // nothing the app measures tells this
   if (event === 'fmc') { const { mean } = await api('/api/fmc/attempts'); return mean ? { v: mean, text: `Your last three attempts: ${mean} moves` } : null; }
   const { stats } = await api(`/api/solves?limit=1&event=${encodeURIComponent(LADDER[event].timer)}`), ms = event === 'bld' ? stats.mean : stats.ao12 || stats.ao5; if (!ms) return null;
   const v = Math.round(ms / 10) / 100; return { v, text: `${event === 'bld' ? 'Your solves that worked, in the Timer' : `Your last ${stats.ao12 ? 12 : 5} in the Timer`}: ${showAverage(v)}` };
 }
-export function renderLevels(event) {
-  const l = LADDER[event], gen = S.gen; let open = null;
+/** `page`: for a ladder shown inside another page, its title, its row of tabs and what a tab does. */
+export function renderLevels(event, page = {}) {
+  const l = LADDER[event], gen = S.gen, timed = l.limits.length > 0; let open = null;
+  $('#view').onkeydown = null;
   const draw = found => {
-    const avg = averageOf(event), at = avg ? levelFor(event, avg) : startOf(event) === 'new' ? 0 : -1; open ??= Math.max(at, 0);
-    $('#view').innerHTML = `<div class="page">${head(`${l.name}: levels`)}<p>The same five levels for every event. Your average shows roughly where you are. What you know can be ahead of it or behind it, so look at the level before yours as well.</p>
+    const avg = timed ? averageOf(event) : '', at = avg ? levelFor(event, avg) : startOf(event) === 'new' ? 0 : -1; open ??= Math.max(at, 0);
+    $('#view').innerHTML = `<div class="page">${head(page.title || `${l.name}: levels`, page.tabs || '')}${timed ? `<p>The same five levels for every event. Your average shows roughly where you are. What you know can be ahead of it or behind it, so look at the level before yours as well.</p>
       <div class="panel along"><label><b>${l.ask}</b><br><input id="lavg" inputmode="decimal" autocomplete="off" value="${avg ? esc(showAverage(avg)) : ''}" placeholder="${event === 'fmc' ? 'such as 38' : l.limits[0] > 60 ? 'such as 2:30' : 'such as 24.5'}"> <span class="muted">${l.shown || l.unit}</span></label>
-        <div class="grow"><p id="lsay" role="status">${at < 0 ? 'Nothing typed yet.' : avg ? `That is level ${at + 1}, ${esc(LEVELS[at])}.` : 'You said you are new to this, so you begin at level 1.'}</p>${found ? `<p class="muted">${esc(found.text)} ${String(found.v) === avg ? '' : '<button class="ghost sm" id="luse">Use it</button>'}</p>` : ''}</div><button id="lset">Set</button></div>
+        <div class="grow"><p id="lsay" role="status">${at < 0 ? 'Nothing typed yet.' : avg ? `That is level ${at + 1}, ${esc(LEVELS[at])}.` : 'You said you are new to this, so you begin at level 1.'}</p>${found ? `<p class="muted">${esc(found.text)} ${String(found.v) === avg ? '' : '<button class="ghost sm" id="luse">Use it</button>'}</p>` : ''}</div><button id="lset">Set</button></div>` : `<p>The same five levels for every event, here by what you can do. ${l.note}</p>`}
       ${l.levels.map((x, i) => `<details class="tstage" ${i === open ? 'open' : ''} data-level="${i}"><summary><b>${i + 1}. ${LEVELS[i]}</b><span class="muted">${rangeOf(event, i)}${i === at ? ', you are here' : ''}</span></summary><p>${esc(x.goal)}</p>
         ${x.work.map(([what, why, button], n) => `<div class="lwork"><div><b>${esc(what)}</b><p class="muted">${esc(why)}</p></div><button data-work="${i}.${n}" class="${i === at && !n ? 'primary' : ''}">${esc(button)}</button></div>`).join('')}${x.later ? `<p class="muted">${esc(x.later)}</p>` : ''}</details>`).join('')}
-      <p class="muted">${event === 'fto' ? 'The limits are our own estimate. The FTO is too new as a competition event to take them from results.</p></div>' : `The limits come from public WCA results in the second half of 2026: the slowest quarter, the middle and the fastest tenth of the people who competed. Most people who do not compete are slower than that.</p></div>`}`;
+      ${timed ? `<p class="muted">${l.note || (event === 'fto' ? 'The limits are our own estimate. The FTO is too new as a competition event to take them from results.' : 'The limits come from public WCA results in the second half of 2026: the slowest quarter, the middle and the fastest tenth of the people who competed. Most people who do not compete are slower than that.')}</p>` : ''}</div>`;
     const set = v => { store.setItem(`avg:${event}`, v); open = null; draw(found); };
     const typed = () => { const text = $('#lavg').value, v = readAverage(text); if (text.trim() && !v) { $('#lsay').textContent = `Type a ${event === 'fmc' ? 'number of moves' : 'time, such as 24.5 or 1:20'}.`; return; } set(v); };
-    $('#lset').onclick = typed; $('#lavg').onkeydown = e => { if (e.key === 'Enter') typed(); };
-    if ($('#luse')) $('#luse').onclick = () => set(String(found.v));
-    $('#view').onclick = e => { const b = e.target.closest('[data-work]'); if (!b) return; const [i, n] = b.dataset.work.split('.'); switchTab(...l.levels[i].work[n].slice(3)); };
+    if (timed) {
+      $('#lset').onclick = typed; $('#lavg').onkeydown = e => { if (e.key === 'Enter') typed(); };
+      if ($('#luse')) $('#luse').onclick = () => set(String(found.v));
+    }
+    $('#view').onclick = e => { const tab = e.target.closest('[data-go]'); if (tab) return page.go(tab.dataset.go); const b = e.target.closest('[data-work]'); if (!b) return; const [i, n] = b.dataset.work.split('.'); switchTab(...l.levels[i].work[n].slice(3)); };
   };
   draw(); measured(event).then(f => { if (f && gen === S.gen && $('#lavg') && document.activeElement !== $('#lavg')) { open = +document.querySelector('.tstage[open]')?.dataset.level || 0; draw(f); } }).catch(e => toast(e.message));
 }

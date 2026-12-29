@@ -562,3 +562,8 @@ dialog.ask.search .answer{margin:0}
 .rlines label{grid-template-columns:80px minmax(0,1fr)}.rlines input{min-width:0;width:100%}
 @media(max-width:560px){.mres th,.mres td{padding:6px 3px;font-size:13px}.mmark,.mmark tbody{display:block}.mmark tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}.mmark tr:first-child{display:none}.mmark th,.mmark td{border:0;padding:0}.mmark tr>th::before{content:"Cube "}.mmark td[data-l]::before{content:attr(data-l) " "}.mmark td:empty{display:none}.mmark .seg button{white-space:nowrap;padding-left:9px;padding-right:9px}}
 .trow:has(>.mgoal){grid-template-columns:minmax(0,210px) minmax(0,1fr) 116px}@media (max-width:760px){.trow:has(>.mgoal){grid-template-columns:minmax(0,1fr) auto}}
+
+/* the study plan of Roux: stages with and without cases, and its card of what comes next */
+.rstage div.tstage .rhead{display:flex;gap:12px;align-items:baseline}.rstage div.tstage .rhead .muted{font-size:13px}.rnow .row{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){.rnow{flex-direction:column;align-items:flex-start}.rnow .row{justify-content:flex-start}}
+.rstage .trow>.bname{white-space:normal;min-width:0}

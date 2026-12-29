@@ -1,4 +1,4 @@
-// The Roux method, a page of the 3x3: lessons, exercises and a look-up for the last six edges.
+// The Roux method, a page of the 3x3: lessons, a study plan, levels, exercises and a look-up for the last six edges.
 import { $, esc, post, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -6,6 +6,8 @@ import { mountPlayer } from './cube3d.js';
 import { LESSONS } from './roux-text.js';
 import { TASKS, renderTask } from './roux-tasks.js';
 import { movesWord } from './event-data.js';
+import { renderLevels } from './levels.js';
+import { renderRouxPlan } from './roux-plan.js';
 
 const go = (arg = '') => switchTab('roux', arg);
 const opened = () => (store.getItem('rouxOpened') || '').split(',').filter(Boolean);
@@ -15,11 +17,12 @@ export function renderRoux(arg = '') {
   cancelTimers(); $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, id] = (arg || 'lessons').split(':');
   if (tab === 'lesson') return renderLesson(LESSONS.find(l => l.id === id) || LESSONS[0]);
-  const page = ['practice', 'lookup'].includes(tab) ? tab : 'lessons';
-  const tabs = `<div class="seg">${[['lessons', 'Lessons'], ['practice', 'Practice'], ['lookup', 'Last six edges']].map(([k, n]) => `<button data-go="${k}" class="${k === page ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const page = ['plan', 'levels', 'practice', 'lookup'].includes(tab) ? tab : 'lessons';
+  const tabs = `<div class="seg wrapseg">${[['lessons', 'Lessons'], ['plan', 'Study plan'], ['levels', 'Levels'], ['practice', 'Practice'], ['lookup', 'Last six edges']].map(([k, n]) => `<button data-go="${k}" class="${k === page ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  if (page === 'levels') return renderLevels('roux', { title: 'Roux', tabs, go });
   $('#view').innerHTML = `<div class="page">${head('Roux', tabs)}<div id="roux"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
-  return ({ lessons: renderLessons, practice: renderPractice, lookup: renderLookup }[page])($('#roux'), id);
+  return ({ lessons: renderLessons, plan: renderRouxPlan, practice: renderPractice, lookup: renderLookup }[page])($('#roux'), id);
 }
 
 // ---- lessons
