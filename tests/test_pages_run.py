@@ -436,5 +436,6 @@ def test_a_guide_waits_goes_on_where_you_left_it_and_counts_a_case_only_if_you_d
     assert g["one"] == [1, True] and g["waits"] and g["stays"] and g["heard"].endswith("r")
     assert g["left"] == {"at": "b", "memory": {"seen": True}} and g["closed"] is False
     assert g["resumed"] and g["goesOn"] and g["remembers"] and g["finished"] == "done" and g["visits"] and g["broken"] is None
+    assert g["liveWaits"] and g["liveStays"] and g["liveGoesOn"] and g["liveEnd"] == ["done", 1, False] and g["liveLeft"] == [None, 2, False]
     assert g["notDone"] == [0, ""] and g["already"] == [0, "in 10 minutes"] and g["offline"] == ""
     assert g["once"] == [1, "45", 3, "in 10 minutes"] and g["looked"] == 2 and g["leftAlone"] == 2

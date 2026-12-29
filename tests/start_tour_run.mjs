@@ -87,9 +87,16 @@ export async function run(app, out) {
     press('ArrowRight'); await wait(50); U.stays = html().includes('>B<'); press('r'); U.heard = heard.join(' ');
     act.memory.seen = true; press('Escape'); await wait(300); U.left = leftAt('test'); U.closed = guiding();
     startGuide(guide); await wait(50); U.resumed = html().includes('>B<');
-    act.done(); U.goesOn = !foot().includes('Skip') && foot().includes('Next'); press('ArrowRight'); await wait(50); U.remembers = html().includes('>seen<');
+    act.done(); U.goesOn = !foot().includes('Skip') && foot().includes('Next'); press('ArrowRight'); await wait(50); U.remembers = last().querySelector('.tourcard').querySelector('#gsay').textContent === 'seen';
     press('Escape'); await wait(300); U.finished = leftAt('test'); U.visits = store.getItem('leftLibrary') === before;
     store.setItem('guide:test', '{broken'); U.broken = leftAt('test'); store.removeItem('guide:test');
+    // a live step: the page is free to use, and the guide goes on by itself once you have done it; a page guide is not resumed
+    let did = false, gone = 0;
+    const live = { id: 'live', name: 'Live', page: true, leave: () => { gone++; }, steps: [{ id: 'a', pose: 'turn', title: 'Do', say: 'x', live: true, until: () => did }, { id: 'b', pose: 'done', title: 'After', say: 'y' }] };
+    startGuide(live); await wait(400); U.liveWaits = html().includes('>Do<') && foot().includes('Skip this step'); press('ArrowRight'); await wait(50); U.liveStays = html().includes('>Do<');
+    did = true; await wait(400); U.liveGoesOn = html().includes('>After<') && foot().includes('Done');
+    press('Escape'); await wait(300); U.liveEnd = [leftAt('live'), gone, guiding()]; store.removeItem('guide:live');
+    did = false; startGuide(live); await wait(50); press('Escape'); await wait(300); U.liveLeft = [leftAt('live'), gone, guiding()];
     // the first case
     const key = 'oll:45', had45 = S.user[key]; delete S.user[key]; log.length = 0;
     const sent = () => log.filter(x => x.startsWith('POST /api/review')).length;

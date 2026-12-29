@@ -672,6 +672,9 @@ dialog.tour::backdrop{background:transparent}
 .gtop{display:flex;gap:18px;align-items:center;min-height:118px}.gwho{flex:none;width:173px}.gcard.big .gwho{width:204px}.gwho svg{display:block;margin:auto;height:112px;width:auto}.gcard.big .gwho svg{height:210px}
 .gwords{flex:1;min-width:0;padding-right:44px}.gwords h2{outline:none}.gwords p{margin:0;min-height:4.5em;line-height:1.5}
 .gstage{border-top:1px solid var(--line);margin-top:14px;padding-top:16px}.gfoot{margin-top:16px}
+.gsr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);min-height:0!important}.unsaid{opacity:0}
+.gwall{display:none}dialog.guide.live{z-index:60;pointer-events:none}.live .tourcard,.live .gwall{pointer-events:auto}.live .gwall{display:block;position:absolute}
+.pguide{color:var(--muted)}.atlasoffer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1444px;margin:16px 28px -8px;padding:10px 14px;border:1px solid var(--line);border-radius:8px}@media (max-width:760px){.atlasoffer{margin:12px 16px 0}}.atlasoffer span{margin-right:6px}#main:has(#view .drill) .atlasoffer{display:none}#main:focus{outline:none}
 .gone{text-align:center}.gone svg{display:inline-block}
 .gpick{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.gpick button{padding:8px;height:auto}
 .gcard button.yes,.gcard button.yes:disabled{border-color:var(--ok);opacity:1}.gcard button.no:disabled{border-color:var(--bad);opacity:.45}

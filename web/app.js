@@ -45,6 +45,7 @@ import { noteVisit, noteLast, startTarget } from './home.js';
 import { timerOf } from './today-event.js';
 import { startTour, touring as onTour } from './tour.js';
 import { guiding } from './atlas-guide.js';
+import { offerPage, openingGuide, pageButton, wirePageGuides } from './page-guides.js';
 import { applyTextSize } from './textsize.js';
 import { openReport, watchErrors } from './report.js';
 import { renderPracticePage } from './practice-page.js';
@@ -60,8 +61,11 @@ function showHelp() {
   $('#helpreport').onclick = () => { closeModal(false); openReport(); };
 }
 
+S.pageButton = pageButton; wirePageGuides();
+// a page a new user has not opened yet; people who used the app before the dots came are not new
+const freshPage = tab => { const seen = store.getItem('seen'); return seen !== null && (tab === 'cases' ? !store.getItem('leftLibrary') : !seen.split(',').includes(tab)); };
 // pages that the tour or a guide opens are not your own visits
-const touring = () => onTour() || guiding();
+const touring = () => onTour() || guiding() || openingGuide();
 
 export function applySimple() { if (S.settings?.simple_mode && S.tab === 'learn') switchTab('practice'); else markTab(S.tab); }
 
@@ -139,7 +143,7 @@ export function switchTab(tab, arg) {
   reveal(group);
   followUntil = Date.now() + 700;
   if (group && (!group.classList.contains('open') || !store.getItem('menuMany') && openEvents().length > 1)) toggleEvent(group.dataset.event, true);
-  markTab(tab); drawSubtabs(tab); if (!touring()) markSeen(menuTab(tab));
+  markTab(tab); drawSubtabs(tab); if (!touring()) { offerPage(tab, freshPage(menuTab(tab)), !!arg && tab !== 'timer'); markSeen(menuTab(tab)); }
   const done = (PAGES[tab] || renderBrowse)(arg);
   if (!touring()) { noteVisit(tab, arg, done); noteLast(tab, arg); }        // the tour's visits are not yours
   missed = null; Promise.resolve(done).catch(e => { if (connected()) throw e; missed = [tab, arg]; });

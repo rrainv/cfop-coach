@@ -20,7 +20,7 @@ const TIMER = { '3x3': '333', oll: '333', pll: '333', ll: '333', f2l: '333', '3x
 export const mineLeft = l => isMine(l.type === 'fmc' ? 'fmc' : l.type === 'mbld' ? 'mbld' : TIMER[l.event] || l.event);
 
 // ---------- where you left off ----------
-const kindOf = (tab, arg) => (tab === 'lessons' && arg && arg !== 'route') || String(arg).startsWith('lesson:') ? 'Lesson'
+const kindOf = (tab, arg) => (tab === 'lessons' && arg && arg !== 'route' && arg !== 'atlas') || String(arg).startsWith('lesson:') ? 'Lesson'
   : ['oll', 'pll', 'f2l'].includes(tab) || arg === 'library' || (tab === 'sets' && /^(pack|case):/.test(String(arg))) ? 'Library' : null;
 const read = kind => { try { const x = JSON.parse(store.getItem(`left${kind}`) || '[]'); return Array.isArray(x) ? x : []; } catch { return []; } };
 /** Called by switchTab: keeps the last lesson and library page of each event, under the title the page shows. */

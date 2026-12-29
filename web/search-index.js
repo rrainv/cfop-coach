@@ -133,6 +133,7 @@ export const SETTINGS = [
   ['[data-seg=motion]', 'Motion', 'Appearance', 'animation reduced movement'], ['[data-seg=textsize]', 'Text size', 'Appearance', 'bigger smaller font zoom'], ['#myevents', 'My events', 'My events', 'menu hide show order more'],
   ['[data-seg=sq-scheme]', 'Square-1 colours', 'Appearance', 'sq1 black yellow scheme'], ['[data-seg=mega-scheme]', 'Megaminx colours', 'Appearance', 'black grey gray scheme'], ['[data-seg=fto-scheme]', 'FTO colours', 'Appearance', 'brown grey gray scheme'],
   ['[data-seg=palette]', 'Cube colours', 'Appearance', 'colour blind stickers palette'], ['#setupagain', 'Set up again', 'Help', 'welcome questions plan reset'],
+  ['[data-atlas-set=atlasShow]', 'Atlas', 'Atlas', 'teacher coach guide figure hide show'], ['[data-atlas-set=atlasPace]', 'His words', 'Atlas', 'teacher speed typing word by word'], ['[data-atlas-set=atlasOffers]', 'Offer his help', 'Atlas', 'teacher guide suggestions stop off'],
   ['#set-new_per_day', 'New cases learned at once', 'Practice', 'per day'], ['#set-daily_goal', 'Daily review goal', 'Practice', ''],
   ['#set-target_oll', 'OLL target', 'Practice', 'time'], ['#set-target_pll', 'PLL target', 'Practice', 'time'], ['#set-target_f2l', 'F2L pair target', 'Practice', 'time'],
   ['#set-two_look_oll', 'Two-look OLL time', 'Practice', ''], ['#set-two_look_pll', 'Two-look PLL time', 'Practice', ''], ['#set-two_look_f2l', 'Unlearned F2L pair time', 'Practice', ''],

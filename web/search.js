@@ -1,5 +1,8 @@
 // One search over the whole app: cases of every event, lessons, pages, settings and the words cubers use.
 // Opened with Ctrl+K or the Search button. The matching itself is in search-index.js.
+import { leftAt } from './atlas-guide.js';
+import { startFirstCase } from './first-case.js';
+import { PAGE_GUIDES, startPageGuide } from './page-guides.js';
 import { $, esc, api, S, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -30,6 +33,9 @@ function pages() {
   out.push(entry('page', 'page:round', 'Competition round', 'Timer', () => switchTab('round'), { words: ['timer', 'average', 'cutoff', 'wca', 'simulation'] }));
   out.push(entry('page', 'page:mysolve', 'My solve', '3x3', () => { store.setItem('crossPage', 'solve'); switchTab('cross'); }, { names: ['solve step by step'], words: words('3x3', 'reconstruction', 'turns', 'cross') }));
   out.push(entry('page', 'page:type', 'Type the alg', 'Practice', () => switchTab('type'), { words: ['recall', 'check', 'alg'] }));
+  out.push(entry('page', 'page:guides', 'Guides with Atlas', '3x3', () => switchTab('lessons', 'atlas'), { words: ['teacher', 'walkthrough', 'help', 'tutorial', 'tour'] }));
+  out.push(entry('lesson', 'guide:first-case', 'Your first case, with Atlas', '3x3', () => startFirstCase({ afresh: leftAt('first-case') === 'done' }), { words: ['guide', 'beginner', 'learn', 'alg'] }));
+  Object.entries(PAGE_GUIDES).forEach(([id, p]) => out.push(entry('lesson', `guide:${id}`, `Guide: ${p.name}`, 'Atlas', () => startPageGuide(id), { words: ['show me', 'help', 'page'] })));
   out.push(entry('page', 'page:timecost', 'What usually costs time', '3x3', () => switchTab('lessons', 'time'), { words: ['plateau', 'faster', 'average', 'improve'] }));
   if (!document.querySelector('#tabs button[data-tab="flash"]')) out.push(entry('page', 'page:flash', 'Recognition trainer', 'Practice', () => switchTab('flash'), { words: ['flash', 'recognise', 'cases'] }));
   out.push(entry('page', 'page:help', 'Keyboard shortcuts', 'Help', () => $('#help').click(), { words: ['keys', 'help', 'tips'] }));

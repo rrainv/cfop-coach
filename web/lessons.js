@@ -11,6 +11,7 @@ import { routeRow, routeRows, renderRoute } from './route.js';
 import { textHtml } from './lesson-parts.js';
 import { startFirstCase } from './first-case.js';
 import { leftAt } from './atlas-guide.js';
+import { renderGuideList } from './guide-list.js';
 import { renderTimeGuide } from './time-guide.js';
 
 // lessons of the route (route-text.js) that are listed here too, by the step of a solve
@@ -20,6 +21,7 @@ const STATE = { new: 'not tried', missed: 'missed', done: 'solved', fast: 'on ta
 export async function renderLessons(open) {
   const gen = S.gen;
   if (open?.startsWith('guide:')) return renderGuide(open.slice(6));
+  if (open === 'atlas') return renderGuideList();
   if (open === 'time') return renderTimeGuide();
   if (open?.startsWith('route')) return renderRoute(open.slice(6));
   if (open) return renderLesson(open);
@@ -31,7 +33,7 @@ export async function renderLessons(open) {
     ${routeRow()}
     <button class="lesson-row plain bare" data-atlas><span class="t"><b>Your first case, with Atlas</b><span class="muted">For everyone who can solve the cube with a beginner method. You do one alg yourself, step by step. About five minutes.</span></span>
       <span class="p muted">${leftAt('first-case') === 'done' ? 'done' : leftAt('first-case') ? 'go on' : ''}</span></button>
-    <p><button data-time>What usually costs time</button></p>
+    <p class="row"><button data-time>What usually costs time</button><button data-guides>All guides with Atlas</button></p>
     <h2>Your first solve</h2>${guideRows(['moves', 'words'])}
     <h2>The cross</h2>${routeRows(CROSS)}
     <h2>First two layers: the idea</h2>${routeRows(PAIRS)}
@@ -42,7 +44,7 @@ export async function renderLessons(open) {
     <h2>Choosing pairs, and example solves</h2>${guideRows(F2L_GUIDES.map(g => g.id))}
     <h2>The last layer</h2>${guideRows(['two-look', 'reading', 'reading-pll', 'learn-alg'])}
     <h2>Putting it together</h2>${guideRows(['whole-solve', 'look-ahead'])}</div>`;
-  $('#view').onclick = e => { if (e.target.closest('[data-atlas]')) return startFirstCase({ afresh: leftAt('first-case') === 'done' }); if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
+  $('#view').onclick = e => { if (e.target.closest('[data-atlas]')) return startFirstCase({ afresh: leftAt('first-case') === 'done' }); if (e.target.closest('[data-guides]')) return switchTab('lessons', 'atlas'); if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
 }
 
 async function renderLesson(id) {

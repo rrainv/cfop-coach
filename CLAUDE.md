@@ -14,7 +14,7 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `tests/`: pytest. Some tests run the JavaScript modules too and need Node.
 - `web/icons.css`: the line icons, given to buttons by selector, so pages write only the words. `web/logo.js`, `web/icon.svg` and
   `web/icon.ico` are built by `python -m pipeline.logo --ico`; do not edit them. `web/atlas.js` (Atlas, the teacher) comes from `python -m pipeline.atlas`.
-- `web/atlas-guide.js`: the guides Atlas gives. The steps of a guide are in a file of its own, such as `web/first-case.js`; `web/turner.js` is the cube you turn yourself.
+- `web/atlas-guide.js`: the guides Atlas gives. The steps of a guide are in a file of its own, such as `web/first-case.js`; `web/turner.js` is the cube you turn yourself. `web/page-guides.js` holds "Show me this page" for each page (a changed page may need its steps changed), `web/atlas-prefs.js` what you chose about Atlas.
 - `desktop.py`: the native window. It runs the backend on a free local port inside pywebview.
 - `version.py`: the version number. `docs/ROADMAP.md`: what is done and what is left.
 

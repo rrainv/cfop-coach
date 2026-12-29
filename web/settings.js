@@ -10,6 +10,7 @@ import { applySimple, switchTab } from './app.js';
 import { renderWelcome } from './welcome.js';
 import { PLATE } from './logo.js';
 import { enter } from './motion.js';
+import { setOffers } from './atlas-prefs.js';
 import { PALETTES, FACE_NAMES, coloursNow, setColours, setScheme } from './colours.js';
 import { SCHEMES, schemeOf } from './schemes.js';
 import { iconPicker, wireIconPicker } from './icon-style.js';
@@ -29,8 +30,21 @@ const UPDATE_FIELD = ['auto_update', 'Install new versions automatically', 'bool
 const fieldHtml = (cfg, [k, l, t]) => `<div class="field"><label for="set-${k}">${l}</label>${t === 'bool' ? `<input id="set-${k}" type="checkbox" data-k="${k}" ${cfg[k] ? 'checked' : ''}>` : `<input id="set-${k}" data-k="${k}" data-t="${t}" type="number" min="0" step="${t === 'int' ? 1 : 0.1}" value="${cfg[k]}">`}</div>`;
 const triggerRow = t => `<div class="trow" data-id="${esc(t.id || '')}"><input type="color" class="co" value="${t.color}" aria-label="Colour"><input class="nm" value="${esc(t.name)}" placeholder="Name" maxlength="30" aria-label="Name"><input class="mv" value="${esc(t.moves)}" placeholder="R U R' U" aria-label="Moves"><button class="ghost sm" data-remove>Remove</button></div>`;
 const fieldsHtml = list => list.map(f => fieldHtml(S.settings, f)).join('');
+const seg2 = (key, options) => options.map(([v, l]) => `<button data-v="${v}" class="${(store.getItem(key) || '') === v ? 'on' : ''}">${l}</button>`).join('');
 /** One tab: its name, a line about it, what it shows, and what to do once that is on the page. */
 const TABS = {
+  atlas: ['Atlas', 'The teacher who guides you through the app.', () => `
+      <div class="field"><span>Atlas<small>With the figure, or only what he says</small></span><div class="seg" data-atlas-set="atlasShow">${seg2('atlasShow', [['', 'Show him'], ['words', 'Words only']])}</div></div>
+      <div class="field"><span>His words<small>All at once, or one after the other</small></span><div class="seg" data-atlas-set="atlasPace">${seg2('atlasPace', [['', 'At once'], ['words', 'Word by word']])}</div></div>
+      <div class="field"><span>Offer his help<small>On pages that are new to you, once each time the app starts. He stops after you pass him over twice</small></span><div class="seg" data-atlas-set="atlasOffers">${seg2('atlasOffers', [['', 'On'], ['off', 'Off']])}</div></div>
+      <div class="field"><span>All guides<small>Start any of them, also one you have finished</small></span><button id="atlasguides">Open the list</button></div>`, () => {
+    $('#atlasguides').onclick = () => switchTab('lessons', 'atlas');
+    $('#setpanel').querySelectorAll('[data-atlas-set]').forEach(seg => seg.onclick = e => {
+      const v = e.target.dataset.v, key = seg.dataset.atlasSet; if (v === undefined) return;
+      if (key === 'atlasOffers') setOffers(v !== 'off'); else v ? store.setItem(key, v) : store.removeItem(key);
+      seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target));
+    });
+  }],
   look: ['Appearance', 'Theme, size and how cases are drawn.', () => { const theme = document.documentElement.dataset.theme; return `<div class="field">Theme<div class="seg" data-seg="theme">${['dark', 'light'].map(t => `<button data-v="${t}" class="${t === theme ? 'on' : ''}">${label(t)}</button>`).join('')}</div></div>
       <div class="field"><span>Motion<small>Reduced turns every animation into a plain cut</small></span><div class="seg" data-seg="motion">${[['', 'Full'], ['off', 'Reduced']].map(([v, l]) => `<button data-v="${v || 'on'}" class="${(store.getItem('motion') || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="field"><span>Text size<small>Makes the whole app smaller or larger</small></span><div class="seg" data-seg="textsize">${SIZES.map(([v, l]) => `<button data-v="${v}" class="${v === sizeNow()[0] ? 'on' : ''}">${l}</button>`).join('')}</div></div>
@@ -63,7 +77,7 @@ const TABS = {
       <p class="muted">The event icons are from <a href="https://github.com/cubing/icons" target="_blank" rel="noopener">cubing/icons</a>, the set used at competitions (MIT licence).</p>
       <p class="muted">This app is not affiliated with SpeedCubeDB. Every alg is checked again by the app's own cube simulator, so mistakes in what is shown here are ours. Scrambles use Herbert Kociemba's two-phase method. The app is free software under GPL-3.0.</p>`],
 };
-const GROUPS = [['The app', ['look', 'events']], ['Practice', ['practice', 'timer', 'triggers']], ['System', ['profiles', 'data', 'updates', 'help', 'about']]];
+const GROUPS = [['The app', ['look', 'events', 'atlas']], ['Practice', ['practice', 'timer', 'triggers']], ['System', ['profiles', 'data', 'updates', 'help', 'about']]];
 let at = 'look';                                               // the tab you had open, until the app closes
 const places = prepare(SETTINGS.map(([where, title, name, more]) => ({ kind: 'setting', key: where, title, where, name, names: [title], words: [name, more] })));
 

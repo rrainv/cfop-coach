@@ -84,7 +84,7 @@ export function renderBrowse() {
       <div class="opt">Pictures</div><div class="seg" id="vm" aria-label="Pictures"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div></div></details>`;
   $('#view').innerHTML = `
     <div class="bar">
-    <div class="head"><h1>${stage.toUpperCase()}</h1><span class="muted" id="count"></span><div class="grow"></div>${stage === 'f2l' ? modeHtml() : ''}
+    <div class="head"><h1>${stage.toUpperCase()}</h1>${S.pageButton?.(stage.toUpperCase()) || ''}<span class="muted" id="count"></span><div class="grow"></div>${stage === 'f2l' ? modeHtml() : ''}
       ${view}
       <button class="ghost" data-printsheet>Print</button>
       <details class="menu"><summary class="primary">Practice</summary><div class="menu-body">

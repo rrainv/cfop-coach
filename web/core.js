@@ -32,6 +32,7 @@ export const onViewKey = fn => {
   document.addEventListener('keydown', handler, { signal: S.scope.signal });
   return () => document.removeEventListener('keydown', handler);
 };
-export const head = (title, right = '') => `<div class="head"><h1>${title}</h1><div class="grow"></div>${right}</div>`;
+// `S.pageButton(title)` is set by app.js: the button that explains the page, for pages that have a guide
+export const head = (title, right = '') => `<div class="head"><h1>${title}</h1>${S.pageButton?.(title) || ''}<div class="grow"></div>${right}</div>`;
 
 export function toast(m) { const t = $('#toast'); t.setAttribute('role', 'status'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }
