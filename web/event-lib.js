@@ -85,7 +85,7 @@ export function libraryOf(p) {
     box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(full(c))}</h2>${c.also?.length ? `<span class="muted">Also ${esc(c.also.join(', '))}</span>` : ''}</div>
         <label class="pstatus"><span class="dot st-${st.status}"></span><select id="tst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
         <div class="grow"></div><button class="ghost ic" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" data-step="1" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
-      <section class="panel phero"><div class="pfigs">${p.views.map(v => p.pic(c, 170, v[0])).join('')}</div>
+      <section class="panel phero"><div class="pfigs">${[...new Set(p.views.map(v => p.pic(c, 170, v[0])))].join('')}</div>
         <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${p.algHtml(a)}</div><div class="muted">${esc(meta(a))}${a.last ? `. Then ${esc(a.last)}` : ''}</div>
           <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>
         <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div></section>

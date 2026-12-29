@@ -1,0 +1,63 @@
+// The Megaminx case finder: tap what is grey, or give the colours around the top.
+import { esc, S } from './core.js';
+import { store } from './store.js';
+import { COLOURS, NAMES, megaTop, solved } from './mega3d.js';
+import { BARS, RING, TOP, greyFits, homeFits, isEdge } from './mega-rules.js';
+import { MG, algHtml, picOf } from './mega-data.js';
+import { openMega } from './mega-lib.js';
+
+const MODES = [['grey', 'The top is not all grey'], ['home', 'The top is grey']], drafts = {};         // kept while the app is open
+export async function renderFinder(el) {
+  const gen = S.gen, mode = store.getItem('megaFind') === 'home' ? 'home' : 'grey';
+  await MG.load(); if (gen !== S.gen) return;
+  el.innerHTML = `<div class="seg twomodes">${MODES.map(([m, l]) => `<button data-mode="${m}" class="${m === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div class="bigfind"><div data-in></div><div data-out aria-live="polite"></div></div>`;
+  el.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { store.setItem('megaFind', b.dataset.mode); renderFinder(el); }; });
+  (mode === 'grey' ? grey : home)(el.querySelector('[data-in]'), el.querySelector('[data-out]'));
+}
+const turnWords = turns => turns.includes('') ? 'You hold it as in the picture.' : `Turn the top first: ${turns.map(esc).join(' or ')}.`;
+const holdWords = (front, edge) => `Hold it with ${NAMES[front]} in front. Turn the top until the ${front === edge ? `${NAMES[edge]} edge is there too` : `${NAMES[edge]} edge is at the front`}.`;
+const show = (out, found, words) => {
+  out.innerHTML = found.length ? found.map(([c, x, edge]) => { const a = MG.active(c);
+    return `<div class="panel along named">${picOf(c, 110)}<div><b>${esc(c.name)}</b><p class="muted">${edge ? holdWords(x, edge) : turnWords(x)}</p><p>${algHtml(a)}</p></div><button data-case="${c.id}">Open the case</button></div>`; }).join('') : `<p class="muted">${words}</p>`;
+  out.querySelectorAll('[data-case]').forEach(b => { b.onclick = () => openMega(b.dataset.case); });
+};
+/** The top as a picture whose stickers can be tapped or reached with the Tab key. */
+function board(el, state, tap, name) {
+  el.innerHTML = megaTop(state, { size: 260 });
+  const svg = el.querySelector('svg'); svg.removeAttribute('aria-hidden'); svg.classList.add('tapboard');
+  svg.querySelectorAll('[data-at]').forEach(p => { const i = +p.dataset.at, words = name(i); if (!words) return; p.setAttribute('role', 'button'); p.setAttribute('tabindex', '0'); p.setAttribute('aria-label', words); });
+  const go = e => { const p = e.target.closest('[role=button]'); if (!p) return false; const i = +p.dataset.at; tap(i); el.querySelector(`[data-at="${i}"]`)?.focus({ preventScroll: true }); return true; };
+  svg.onclick = go; svg.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && go(e)) e.preventDefault(); };
+}
+const place = i => TOP.includes(i) ? `${isEdge(i) ? 'edge' : 'corner'} on top, ${i}` : `${isEdge(i) ? 'edge' : 'corner'} on a side, ${i}`;
+
+function grey(el, out) {
+  const on = drafts.grey ||= new Set();
+  el.innerHTML = '<p>Look at the top from above and tap everything that is grey. The narrow ones are the sides, with the front at the bottom.</p><div data-board></div><p><button class="sm" data-clear>Start again</button></p>';
+  const draw = () => {
+    board(el.querySelector('[data-board]'), solved().map((c, i) => i === 0 || on.has(i) ? 'U' : 'X'), i => { on.has(i) ? on.delete(i) : on.add(i); draw(); }, i => i && `${place(i)}${on.has(i) ? ', grey' : ''}`);
+    if (!on.size) { out.innerHTML = ''; return; }
+    if (TOP.every(i => on.has(i))) out.innerHTML = '<p>The top is grey already. Go on with the edges home.</p>';
+    else show(out, greyFits(MG.cases, on), 'No case looks like this yet. For the edges tap what is grey on top. When all five are, add the corners, and the grey on the sides.');
+  };
+  el.querySelector('[data-clear]').onclick = () => { on.clear(); draw(); }; draw();
+}
+
+function home(el, out) {
+  const row = drafts.home ||= {}; let at = drafts.at ?? -1; const order = [...BARS.filter(isEdge), ...BARS.filter(i => !isEdge(i))];
+  el.innerHTML = `<p>Tap a sticker on a side, then its colour. Start with the five edges. When they are home already, the corners decide.</p><div data-board></div>
+    <div class="row">${RING.map(f => `<button class="tcell" data-c="${f}" aria-label="${NAMES[f]}" title="${NAMES[f]}" style="background:${COLOURS[f]}"></button>`).join('')}<button class="sm" data-clear>Start again</button></div>`;
+  const draw = () => {
+    if (at < 0 || row[at]) at = order.find(i => !row[i]) ?? at;
+    drafts.at = at;
+    board(el.querySelector('[data-board]'), solved().map((c, i) => i < 11 ? 'U' : row[i] || 'X'), i => { delete row[i]; at = i; draw(); }, i => BARS.includes(i) && `${place(i)}${row[i] ? `, ${NAMES[row[i]]}` : ''}`);
+    const mark = el.querySelector(`[data-at="${at}"]`), ring = mark.cloneNode();      // on top of its neighbours, and out of the way of a tap
+    ring.classList.add('ring'); ['data-at', 'role', 'tabindex', 'aria-label'].forEach(a => ring.removeAttribute(a)); mark.parentNode.append(ring);
+    const n = BARS.filter(i => isEdge(i) && row[i]).length;
+    if (n < 5) { out.innerHTML = '<p class="muted">Give the five edges first.</p>'; return; }
+    const found = homeFits(MG.cases, row);
+    show(out, found.length > 1 ? [] : found, found.length > 1 ? 'The edges are home. Now give the corners until one case is left.' : 'No case looks like this. It may be solved up to a turn of the top. Otherwise check the colours.');
+  };
+  el.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { row[at] = b.dataset.c; draw(); }; });
+  el.querySelector('[data-clear]').onclick = () => { Object.keys(row).forEach(k => delete row[k]); at = -1; draw(); }; draw();
+}

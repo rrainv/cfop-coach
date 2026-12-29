@@ -28,6 +28,8 @@ from pipeline import pyra as pyra_mod
 from pipeline import pyra_cases, pyra_tasks
 from pipeline import skewb as skewb_mod
 from pipeline import skewb_cases, skewb_tasks
+from pipeline import mega_cases
+from pipeline import mega as mega_mod
 from pipeline import big_cases, big_tasks, nxn, oh_cases
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
@@ -107,6 +109,8 @@ def _with_slots(st: dict) -> dict:
         st["custom_info"] = [pyra_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] == "skewb":
         st["custom_info"] = [skewb_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
+    elif st["stage"] == "mega":
+        st["custom_info"] = [mega_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] in big_cases.EVENTS:
         st["custom_info"] = [big_cases.check(st["stage"], st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] == "oh":
@@ -171,7 +175,7 @@ def _key(stage: str, case_id: str) -> str:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
     if stage == "bldalg" and bld_library.exists(case_id) or stage == "fmcalg" and case_id in fmc_library.by_id():
         return key
-    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id() or stage == "oh" and case_id in oh_cases.by_id() or stage in big_cases.EVENTS and case_id in big_cases.by_id(stage)):
+    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id() or stage == "mega" and case_id in mega_cases.by_id() or stage == "oh" and case_id in oh_cases.by_id() or stage in big_cases.EVENTS and case_id in big_cases.by_id(stage)):
         raise HTTPException(404, f"unknown case {key}")
     return key
 
@@ -291,6 +295,8 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
         return _own_pyra(case_id, str(alg))
     if stage == "skewb":
         return _own_skewb(case_id, str(alg))
+    if stage == "mega":
+        return _own_mega(case_id, str(alg))
     if stage == "oh":
         return _own_oh(case_id, str(alg), body.get("hand"))
     if stage in big_cases.EVENTS:
@@ -324,7 +330,7 @@ def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if body.get("alg") not in st["custom_algs"]:
         raise HTTPException(404, "not one of your algs")
     own = [a for a in st["custom_algs"] if a != body["alg"]]
-    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else oh_cases.by_id()[case_id] if stage == "oh" else big_cases.by_id(stage)[case_id] if stage in big_cases.EVENTS else two_cases.by_id()[case_id])
+    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else mega_cases.by_id()[case_id] if stage == "mega" else oh_cases.by_id()[case_id] if stage == "oh" else big_cases.by_id(stage)[case_id] if stage in big_cases.EVENTS else two_cases.by_id()[case_id])
     gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
     active = 0 if active == gone else active - (active > gone)
     with con:
@@ -700,6 +706,8 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
         return {"event": event, "scramble": pyra_mod.scramble(rng), "random_state": True}
     if event == "skewb":
         return {"event": event, "scramble": skewb_mod.scramble(rng), "random_state": True}
+    if event == "megaminx":                                                    # seven lines, joined by newlines
+        return {"event": event, "scramble": mega_mod.scramble(rng), "random_state": False, "random_moves": True}
     if event in BIG_TIMER:                                                     # random moves, as in competitions from the 5x5 on
         return {"event": event, "scramble": nxn.scramble(BIG_TIMER[event], rng), "random_state": False, "random_moves": True}
     try:
@@ -909,7 +917,7 @@ def _keep_noes(noes: list[dict]) -> None:
 def _left_off() -> list[dict]:
     """The fewest moves attempt you are in the middle of, and the session you last timed in."""
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -968,7 +976,7 @@ def _practice_days(since) -> int:
                 for r in con.execute(f"SELECT ts FROM {t} WHERE ts>=?", (since.isoformat(),))})
 
 
-OTHER = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
+OTHER = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "mega": "mega", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
 
 
 @app.get("/api/events/overview")
@@ -977,7 +985,7 @@ def events_overview():
     from datetime import timedelta
     week, out = (_now() - timedelta(days=7)).isoformat(), []
     for event, stage in OTHER.items():
-        states = {"oh": oh_states, "two": two_states, "pyra": pyra_states, "skewb": skewb_states, "bld": bld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
+        states = {"oh": oh_states, "two": two_states, "pyra": pyra_states, "skewb": skewb_states, "mega": mega_states, "bld": bld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
         due = sorted((s["due"], i) for i, s in states.items() if s["due"] and s["status"] not in ("unseen", "suspended") and datetime.fromisoformat(s["due"]) <= _now())
         if due and event == "bld":                                              # another buffer has other cases
             mine = {c["id"] for c in bld_library_all()["cases"]}
@@ -1881,6 +1889,70 @@ def skewb_solve(body: dict = Body(...)):
         return {**skewb_tasks.solve(net), "net": net, "cases": skewb_cases.which(net), "ways": skewb_tasks.ways(net)}
     except skewb_mod.Problem as e:
         raise HTTPException(422, str(e))
+
+
+# ---------------- Megaminx ----------------
+@app.get("/api/mega/cases")
+def mega_library():
+    """Every case of the Megaminx with its algs and clue."""
+    return mega_cases.load()
+
+
+@app.get("/api/mega/states")
+def mega_states():
+    """What you know of the Megaminx. A case that is not listed was never touched."""
+    rows = con.execute("SELECT * FROM case_state WHERE stage='mega'").fetchall()
+    return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if r["case_id"] in mega_cases.by_id()}
+
+
+@app.post("/api/mega/known")
+def mega_known(body: dict = Body(...)):
+    """Marks several cases as known. What you already know better stays as it is."""
+    return _mark_known("mega", body, mega_states)
+
+
+def _mega_moves(text) -> str:
+    try:
+        moves = " ".join(mega_mod.parse(str(text or "")))
+    except ValueError:
+        raise HTTPException(422, "The app cannot read these moves. Use the sides U, R, F, L, BR and BL, with ' for back and 2 for two fifths, such as R U2' R'.")
+    if not moves:
+        raise HTTPException(422, "Type some moves first.")
+    if len(moves.split()) > 200:
+        raise HTTPException(422, "That is too long.")
+    return moves
+
+
+def _own_mega(case_id: str, alg: str) -> dict:
+    moves = _mega_moves(alg)
+    if "y" in moves:
+        raise HTTPException(422, "Write the alg without y. The app turns the top for you when you hold it another way.")
+    if not mega_mod.length(moves) or not mega_cases.check(case_id, moves):
+        raise HTTPException(422, "This alg does not solve the case from any angle.")
+    return _add_own("mega", case_id, moves)
+
+
+@app.get("/api/mega/drill")
+def mega_drill(case: str):
+    try:
+        return mega_cases.drill(case, random.Random())
+    except KeyError:
+        raise HTTPException(404, "unknown case")
+
+
+@app.get("/api/mega/task")
+def mega_task():
+    """An exercise: a pair to put in, as it lies on the puzzle."""
+    c = random.choice([c for c in mega_cases.load()["cases"] if c["set"] == "pair"])
+    return {"case": c["id"], **mega_cases.pair_task(c["id"], random.Random())}
+
+
+@app.post("/api/mega/task")
+def mega_task_check(body: dict = Body(...)):
+    """Checks your way to put the pair in. Any way that leaves everything below the top solved is right."""
+    if body.get("case") not in mega_cases.by_id():
+        raise HTTPException(404, "unknown case")
+    return mega_cases.judge_pair(_mega_moves(body.get("setup")), _mega_moves(body.get("text")))
 
 
 # ---------------- 4x4 to 7x7 ----------------

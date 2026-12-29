@@ -2,7 +2,7 @@
 
 (Called CFOP Coach before. The program file, the data folder and this repository keep the old name, so that installed copies go on updating.)
 
-An offline desktop trainer for **3x3** (cross, F2L, OLL, PLL), **one-handed, blindfolded, fewest moves, 2x2, 4x4 to 7x7, Pyraminx** and **Skewb**, built around one rule: *every algorithm is
+An offline desktop trainer for **3x3** (cross, F2L, OLL, PLL), **one-handed, blindfolded, fewest moves, 2x2, 4x4 to 7x7, Pyraminx, Skewb** and **Megaminx**, built around one rule: *every algorithm is
 checked by an exact simulator before it reaches the dataset* (938 algs for OLL, PLL and F2L, 0 unverified, no OLL or PLL alg that starts with a `y` rotation).
 
 - **Start:** a short setup asks how far you are, what you know (presets such as 2-look OLL, all cross cases or one shape; single pictures;
@@ -19,6 +19,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Pyraminx:** a library of 53 cases with 247 checked algs: the last edge of a layer, the last three edges, the last four edges (L4E), and the cases for beginning with the top. A study plan, 15 lessons from the first solve to planning the whole solve, exercises the app checks, and a solver that takes a scramble or the colours of your own Pyraminx.
 - **One-handed:** the 119 F2L, OLL and PLL cases with algs chosen for one hand, five for each hand and all checked, sorted by how easy their sides are to turn. The order is the app's own judgement. Switch between left and right hand and every alg, picture and lesson is mirrored. A study plan with PLL first, 15 lessons, exercises the app checks, a case finder, and its own times.
 - **Skewb:** a library of 136 cases with 478 checked algs: the corners, the centres, and both in one alg, with names from SpeedCubeDB and the shortest alg for every case. A study plan, 16 lessons from the first solve with one trigger to planning the whole solve, exercises the app checks, and a solver that takes a scramble or the colours of your own Skewb.
+- **Megaminx:** the last layer in four steps and every last pair: 84 cases with 364 algs, all found by the app's own search and checked. A study plan, 15 lessons from the first star to the last layer, exercises, and a case finder that works from what you see on top.
 - **Every event has its own group in the menu** that folds open and shut, and the same five levels: type your average, see where you are and what to work on next, with the reason. The limits come from public WCA results.
 - **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits, optional times per step (cross, F2L or every pair, OLL, PLL).
 - **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill, and a commutator finder for corner and edge 3-cycles.

@@ -1,5 +1,5 @@
 // The ladder: the same five levels for every event. The limits are rounded from public WCA results: the best averages (for
-// Blindfolded the best single) at 74 to 90 competitions between June and November 2026. The big cubes come from 40 competitions of their own. The third level begins at the slowest
+// Blindfolded the best single) at 74 to 90 competitions between June and November 2026. The big cubes, One-handed and the Megaminx come from 40 competitions each. The third level begins at the slowest
 // quarter, the fourth at the middle, the fifth at the fastest tenth. tests/test_levels.py checks every link.
 export const LEVELS = ['First solve', 'Basics', 'Improving', 'Advanced', 'Expert'];
 // limits: slower than the first is level 2, and so on. work: [what, why now, button, where it leads].
@@ -138,6 +138,22 @@ export const LADDER = {
       ['One look', 'The V and the case after it, both planned.', 'Open the lesson', 'pyra', 'lesson:one'],
       ['More than one way in', 'Compare the short starts of a scramble and what each one leaves.', 'Open the solver', 'pyra', 'solver'],
       ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'pyra', 'library']], later: 'Special cases with an easy end, where the V is not even finished, are not in the app yet.' }] },
+  mega: { name: 'Megaminx', unit: 'seconds', ask: 'Your usual average', limits: [106, 80, 48], timer: 'megaminx', levels: [
+    { goal: 'You solve the Megaminx without looking anything up.', work: [['Your first solve', 'Most of it is the first two layers of a 3x3, only more of them.', 'Open the lessons', 'mega', 'lesson:parts']] },
+    { goal: 'You solve pairs all the way up, and the last layer in four steps.', work: [
+      ['The last layer in four steps', 'A few short algs replace a long way around.', 'Open the lesson', 'mega', 'lesson:four'],
+      ['The part in the middle', 'It is the longest part of the solve, so an order for it saves the most.', 'Open the lesson', 'mega', 'lesson:middle'],
+      ['The last pairs', 'With grey on top they lie in ways you can learn to see at once.', 'Practise pairs', 'mega', 'practice:pair']] },
+    { goal: 'You know every case for the edges and corners up, and stop less in the middle.', work: [
+      ['All sixteen cases for the corners up', 'You need one of them in almost every solve.', 'Open your plan', 'mega', 'plan'],
+      ['An order for the middle', 'Most of the time goes into looking for pieces.', 'Open the lesson', 'mega', 'lesson:order']] },
+    { goal: 'Four looks for the last layer, and each step in one alg.', work: [
+      ['The corners home', 'The longer cases take away the second alg at the very end.', 'Open the lesson', 'mega', 'lesson:corners-home'],
+      ['Pairs with a piece in the slot', 'They cost the most moves when you have to think.', 'Open your plan', 'mega', 'plan'],
+      ['Naming a case at once', 'The algs are quick. Seeing which one you need often is not.', 'Practise naming them', 'mega', 'practice:name']] },
+    { goal: 'You find the next pair while you solve this one, all the way to the top.', work: [
+      ['Better algs for the same case', 'Each case has more than one. Keep the one that fits your hands.', 'Open the library', 'mega', 'library'],
+      ['Turning well', 'Two fifths in one push, and no force.', 'Open the lesson', 'mega', 'lesson:hands']], later: 'Edges and corners up in one alg, and both home in one, are not in the app yet.' }] },
   skewb: { name: 'Skewb', unit: 'seconds', ask: 'Your usual average', limits: [13, 9, 4.5], timer: 'skewb', levels: [
     { goal: 'You solve the Skewb without looking anything up.', work: [['Your first solve', 'One layer without algs, and one trigger of four moves for the rest.', 'Open the lessons', 'skewb', 'lesson:pieces']] },
     { goal: 'You finish the corners and then the centres without hesitating.', work: [

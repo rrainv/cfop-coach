@@ -1,6 +1,7 @@
 import { twoNet } from './two-cube.js';
 import { pyraNet } from './pyra3d.js';
 import { skewbNet } from './skewb3d.js';
+import { apply as megaAfter, megaNet, solved as megaStart, whiteTop } from './mega3d.js';
 import { apply, netOf, netPic, solved } from './big3d.js';
 import { showMemo } from './bld-suggest.js';
 import { request } from './net.js';
@@ -46,6 +47,7 @@ export const TOOLS = {
   shortP: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
     el.firstChild.onclick = async () => { const r = await pyra(cur); el.innerHTML = `<p class="muted">${r.moves} moves${r.tips ? ' and the tips' : ''}. Yellow at the bottom, green in front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(`${s} ${r.tips}`.trim())}</div>`).join('')}</div>`; }; } },
+  pictureM: { label: 'Picture', async render(el, cur) { el.innerHTML = `${megaNet(whiteTop(megaAfter(megaStart(), cur.scramble)))}<div class="muted">White top, green front. On the right is the bottom.</div>`; } },
   pictureK: { label: 'Picture', async render(el, cur) { el.innerHTML = `${skewbNet((await skewb(cur)).net)}<div class="muted">White top, green front</div>`; } },
   shortK: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';

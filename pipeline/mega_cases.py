@@ -1,0 +1,455 @@
+"""Builds data/mega_cases.json: the Megaminx cases, in the order of a solve, as five sets:
+"pair"  the last pair next to the top: a corner and an edge go into the slot between F and R,
+"eo"    turn the last layer's edges grey side up,
+"co"    then its corners,
+"ep"    then bring the edges to their sides,
+"cp"    then the corners.
+Which cases there are is counted, not looked up. Every alg comes from our own search and is played on the simulator.
+What a step does to the parts that come later is left open, so its algs are shorter.
+
+The search: all short move sequences are listed once. Two that leave the lower parts alike differ only on top, so one
+followed by the reverse of the other is an alg. Corner cases too long for that are two such algs with a turn between them.
+Run: python -m pipeline.mega_cases"""
+from __future__ import annotations
+
+import json
+import sys
+import time
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
+from itertools import permutations, product
+from pathlib import Path
+
+from . import mega
+from .mega import IX, KEYS, RING, SOLVED, SUFFIX
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "mega_cases.json"
+SETS = ("pair", "eo", "co", "ep", "cp")
+TURNS = ("", "U", "U2", "U2'", "U'")
+KEEP = 5
+SLOT = (frozenset(("F", "R", "DR")), frozenset(("F", "R")))
+EDGE = [tuple(IX[frozenset(("U", f)), x] for x in ("U", f)) for f in RING]                              # the top sticker first
+CORNER = [tuple(IX[frozenset(("U", RING[i], RING[(i + 1) % 5])), x] for x in ("U", RING[i], RING[(i + 1) % 5])) for i in range(5)]
+_LOW = [i for i, (p, _) in enumerate(KEYS) if "U" not in p]
+_REST = [i for i in _LOW if KEYS[i][0] not in SLOT]
+E_AT = ["in front", "on the right", "at the back right", "at the back left", "on the left"]
+C_AT = ["front right", "right", "back", "left", "front left"]
+
+
+def join(*parts: str) -> str:
+    return " ".join(p for p in parts if p)
+
+
+# ---------------- which case it is ----------------
+def read(s: tuple) -> tuple:
+    """The last layer: at each place the edge that lies there, whether it is flipped, the corner, and how it is twisted."""
+    ep, eo, cp, co = [], [], [], []
+    for a, b in EDGE:
+        eo.append(int(s[a] != "U"))
+        ep.append(RING.index(s[b] if s[a] == "U" else s[a]))
+    for spots in CORNER:
+        c = [s[i] for i in spots]
+        t = c.index("U")
+        co.append(t)
+        cp.append(RING.index(c[(t + 1) % 3]))
+    return tuple(ep), tuple(eo), tuple(cp), tuple(co)
+
+
+def _ways(t: tuple) -> list[tuple]:
+    return [t[k:] + t[:k] for k in range(5)]
+
+
+def _turning(t: tuple) -> tuple:
+    return min(_ways(t))
+
+
+def _placing(t: tuple) -> tuple:
+    return min(tuple((x + j) % 5 for x in w) for w in _ways(t) for j in range(5))
+
+
+def _relative(t: tuple) -> tuple:
+    return min(tuple((x - k) % 5 for x in w) for k, w in enumerate(_ways(t)))
+
+
+_ID = tuple(range(5))
+
+
+def key(s: tuple) -> tuple | None:
+    """(set, which case) of the next step, None when nothing is left but a turn of the top or when more is unsolved."""
+    if any(s[i] != SOLVED[i] for i in _REST):
+        return None
+    if any(s[i] != SOLVED[i] for i in _LOW):
+        return "pair", min(_pair_at(mega.play(t, s)) for t in TURNS)
+    ep, eo, cp, co = read(s)
+    if any(eo):
+        return "eo", _turning(eo)
+    if any(co):
+        return "co", _turning(co)
+    if _placing(ep) != _placing(_ID):
+        return "ep", _placing(ep)
+    k = _relative(tuple((c - ep[0]) % 5 for c in cp))
+    return None if k == _ID else ("cp", k)
+
+
+def _pair_at(s: tuple) -> tuple:
+    """Where the two pieces of the slot are: the sticker of the side below, and the F sticker of the edge."""
+    out = []
+    for piece, mark in ((SLOT[0], "DR"), (SLOT[1], "F")):
+        for i, (p, _) in enumerate(KEYS):
+            if s[i] == mark and len(p) == len(piece) and {s[IX[p, f]] for f in p} == set(piece):
+                out.append(i)
+    return tuple(out)
+
+
+def _all() -> dict[tuple, int]:
+    """Every case of the last layer, with how many of its set's positions show it."""
+    even = [p for p in permutations(_ID) if sum(p[i] > p[j] for i in range(5) for j in range(i)) % 2 == 0]
+    count = Counter()
+    count.update(("eo", _turning(t)) for t in product((0, 1), repeat=5) if sum(t) % 2 == 0)
+    count.update(("co", _turning(t)) for t in product((0, 1, 2), repeat=5) if sum(t) % 3 == 0)
+    count.update(("ep", _placing(p)) for p in even)
+    count.update(("cp", _relative(p)) for p in even)
+    done = {("eo", (0,) * 5), ("co", (0,) * 5), ("ep", _placing(_ID)), ("cp", _ID)}
+    return {k: n for k, n in count.items() if k not in done}
+
+
+TOTAL = {"eo": 16, "co": 81, "ep": 60, "cp": 60}
+
+
+def _pairs() -> dict[tuple, int]:
+    """Every place the two pieces of the last slot can lie in, the solved one left out."""
+    places = {n: [p for p in {q for q, _ in KEYS} if len(p) == n and ("U" in p or p in SLOT)] for n in (2, 3)}
+    count = Counter()
+    for c in places[3]:
+        for f in c:
+            for e in places[2]:
+                for g in e:
+                    at = (IX[c, f], IX[e, g])
+                    count["pair", min(tuple(mega._GO["U" + x][i] if x is not None else i for i in at) for x in (None, *SUFFIX.values()))] += 1
+    del count["pair", (IX[SLOT[0], "DR"], IX[SLOT[1], "F"])]
+    return dict(count)
+
+
+# ---------------- the search ----------------
+_PIECES = mega.EDGES + mega.CORNERS
+_ONE = [IX[p, min(p)] for p in _PIECES if "U" not in p and p not in SLOT]                   # one sticker of each piece that must stay
+_FREE = [IX[p, min(p)] for p in _PIECES if "U" in p or p in SLOT]
+_START = bytes(_ONE + _FREE)
+_TABLE = {k: bytes(v) + bytes(range(132, 256)) for k, v in mega._GO.items()}
+
+
+def _short(sides: tuple, depth: int) -> dict[bytes, tuple]:
+    """Every position these sides reach in so many turns, with a shortest way there. It says where each piece has gone."""
+    seen, front = {_START: ()}, [_START]
+    moves = [(f, f + x, _TABLE[f + x]) for f in sides for x in mega.POWER]
+    for _ in range(depth):
+        new = []
+        for s in front:
+            way = seen[s]
+            last = mega.split(way[-1])[0] if way else ""
+            for f, m, t in moves:
+                if f != last and (n := s.translate(t)) not in seen:
+                    seen[n] = way + (m,)
+                    new.append(n)
+        front = new
+    return seen
+
+
+def _reverse(way: tuple) -> tuple:
+    return tuple(mega.undo(" ".join(way)).split())
+
+
+def _find(job: tuple) -> dict[bytes, list[tuple]]:
+    """For every effect on the free pieces, the shortest algs with these sides."""
+    sides, depth, most, pairs = job
+    same = defaultdict(list)
+    keep = len(_ONE)
+    slot = [_FREE.index(IX[p, min(p)]) for p in SLOT]
+    for s, way in _short(sides, depth).items():
+        k = s[:keep] if pairs else s[:keep] + bytes(s[keep + i] for i in slot)
+        same[k].append((s, way))
+    out: dict[bytes, list[tuple]] = {}
+    for group in same.values():
+        group.sort(key=lambda x: len(x[1]))
+        for sa, a in group:
+            for sb, b in group:
+                if len(a) + len(b) > most:
+                    break
+                if sa is sb or not a or a[0][0] == "U" or b and (b[0][0] == "U" or mega.split(a[-1])[0] == mega.split(b[-1])[0]):
+                    continue
+                alg = a + _reverse(b)
+                s = _START[keep:]
+                for m in alg:
+                    s = s.translate(_TABLE[m])
+                got = out.setdefault(s, [])
+                if len(got) < 12:
+                    got.append(alg)
+                elif len(alg) < len(got[-1]):
+                    got[-1] = alg
+                    got.sort(key=len)
+    return out
+
+
+JOBS = [(("R", "U"), 8, 16, False), *(((("R", "U", f)), 6, 11, False) for f in ("F", "L", "BR")),
+        (("R", "U"), 7, 13, True), (("R", "U", "F"), 5, 10, True)]
+_EASE = {"R": 1, "U": 1, "F": 1.4, "L": 1.3, "BR": 1.8, "BL": 2}
+
+
+def cost(alg: str) -> float:
+    """How we sort the algs: easy sides first, then few turns. Two fifths cost a little more than one. Our own judgement."""
+    t = [mega.split(m) for m in alg.split()]
+    return round(sum(_EASE.get(f, 2.4) + (.25 if "2" in x else 0) for f, x in t) + len({f for f, _ in t} - {"R", "U"}) * .8, 2)
+
+
+def _joined(found: dict[bytes, list[tuple]], want: set) -> dict[tuple, set]:
+    """Corner cases made of two algs with a turn of the top between them."""
+    # only algs that leave the lower parts and every top sticker alone
+    good = []
+    for s, algs in found.items():
+        alg = min(algs, key=lambda a: cost(" ".join(a)))
+        alg = alg[:-1] if alg[-1][0] == "U" else alg
+        if len(alg) <= 15:
+            ep, eo, cp, co = read(mega.play(" ".join(alg)))
+            if not any(eo) and not any(co):
+                good.append((alg, ep, cp))
+    good.sort(key=lambda g: len(g[0]))
+    best = {}
+    for alg, ep, cp in good:                                              # the easiest for each effect is enough
+        if (ep, cp) not in best or cost(" ".join(alg)) < cost(" ".join(best[ep, cp])):
+            best[ep, cp] = alg
+    out, small = defaultdict(set), sorted(best.items(), key=lambda x: len(x[1]))
+    for (e1, c1), a in small:
+        for (e2, c2), b in small:
+            if len(a) + len(b) > 25:
+                break
+            for k in range(1, 5):
+                # after a the top turns: place i then holds what lay k places further on. b carries places to places
+                e = [e1[(x + k) % 5] for x in e2]
+                c = [c1[(x + k) % 5] for x in c2]
+                if all((e[i] - e[0]) % 5 == i for i in range(5)):
+                    # this is the effect of the whole alg on a solved puzzle; the case it solves is the reverse of it
+                    whole = " ".join(a + ("U" + SUFFIX[k],) + b)
+                    at = key(mega.play(mega.undo(whole)))
+                    if at in want:
+                        out[at].add(whole)
+    return out
+
+
+# ---------------- algs on a case ----------------
+def done(name: str, s: tuple) -> bool:
+    if not mega.below_done(s):
+        return False
+    if name == "pair":
+        return True
+    ep, eo, cp, co = read(s)
+    return not any(eo) and (name == "eo" or not any(co) and (name == "co" or _placing(ep) == _placing(_ID) and (name == "ep" or s == SOLVED)))
+
+
+def fits(name: str, s: tuple, alg: str) -> tuple[str, str] | None:
+    """The turn of the top this alg needs first, and the one that finishes the corners. None when it does not do the case."""
+    for turn in TURNS:
+        t = mega.play(join(turn, alg), s)
+        for last in TURNS if name == "cp" else ("",):
+            if done(name, mega.play(last, t)):
+                return turn, last
+    return None
+
+
+# ---------------- words ----------------
+def _list(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
+def _moves(p: tuple, at: list[str], what: str) -> str:
+    """Which pieces are home and where the others belong. p[i] is the home of the piece at place i."""
+    home = [at[i] for i in range(5) if p[i] == i]
+    out, seen = [], set()
+    if home:
+        out.append(f"The {what}{'s' if len(home) > 1 else ''} {_list(home)} {'are' if len(home) > 1 else 'is'} home already.")
+    for i in range(5):
+        if i in seen or p[i] == i:
+            continue
+        ring = [i]
+        while p[ring[-1]] != i:
+            ring.append(p[ring[-1]])
+        seen |= set(ring)
+        if len(ring) == 2:
+            out.append(f"The two {what}s {at[i]} and {at[ring[1]]} trade places.")
+        else:
+            steps = [f"the one {at[i]} belongs {at[ring[1]]}", *(f"the one there belongs {at[x]}" for x in (*ring[2:], i))]
+            out.append(f"{['Three', 'Four', 'All five'][len(ring) - 3]} {what}s go round: {', '.join(steps[:-1])}, and {steps[-1]}.")
+    return " ".join(out)
+
+
+C_WHERE = ["at the front right", "on the right", "at the back", "on the left", "at the front left"]
+
+
+def clue(name: str, s: tuple) -> str:
+    if name == "pair":
+        c, e = _pair_at(s)
+        (cp, cf), (ep, ef) = KEYS[c], KEYS[e]
+        side = {"U": "up", "F": "to the front", "R": "to the right", "BR": "to the back right", "BL": "to the back left", "L": "to the left", "DR": "down"}
+        low = f"its lower colour faces {side[cf]}"
+        if cp == SLOT[0]:
+            first = "The corner is in the slot, the way it should be." if cf == "DR" else f"The corner is in the slot, and {low}."
+        else:
+            i = next(i for i in range(5) if KEYS[CORNER[i][0]][0] == cp)
+            first = f"The corner is on top {C_WHERE[i]}, and {low}."
+        if ep == SLOT[1]:
+            return f"{first} The edge is in the slot{', the way it should be' if ef == 'F' else ', flipped'}."
+        i = next(i for i in range(5) if KEYS[EDGE[i][0]][0] == ep)
+        return f"{first} The edge is on top {E_AT[i]}, with the colour of the {'front' if ef == 'U' else 'right'} side up."
+    ep, eo, cp, co = read(s)
+    if name == "eo":
+        up = [E_AT[i] for i in range(5) if not eo[i]]
+        return f"Grey edge{'s' if len(up) > 1 else ''} on top: {_list(up)}."
+    if name == "co":
+        up = [C_AT[i] for i in range(5) if not co[i]]
+        out = [f"Grey corner{'s' if len(up) > 1 else ''} on top: {_list(up)}."] if up else ["All five corners are twisted."]
+        # what each side shows of the corners at its left and right end
+        for f, words in (("F", "In front"), ("R", "On the right side"), ("L", "On the left side")):
+            i = RING.index(f)
+            ends = [w for w, seen in (("left", co[i - 1] == 2), ("right", co[i] == 1)) if seen]
+            if ends:
+                out.append(f"{words}: grey at {'both ends' if len(ends) == 2 else 'the ' + ends[0] + ' end'}.")
+        return " ".join(out)
+    return _moves(ep, E_AT, "edge") if name == "ep" else _moves(cp, C_WHERE, "corner")
+
+
+EO_NAMES = {(0, 0, 0, 1, 1): "Two side by side", (0, 0, 1, 0, 1): "Two apart", (0, 1, 1, 1, 1): "Four"}
+
+
+def _group(name: str, k: tuple) -> str:
+    if name == "pair":
+        c, e = KEYS[k[0]][0] == SLOT[0], KEYS[k[1]][0] == SLOT[1]
+        return "Both in the slot" if c and e else "Corner in the slot" if c else "Edge in the slot" if e else "Both on top"
+    if name == "co":
+        return {3: "Two corners to twist", 2: "Three corners to twist", 1: "Four corners to twist", 0: "Five corners to twist"}[k.count(0)]
+    if name == "cp":
+        moved = sum(x != i for i, x in enumerate(k))
+        return "Three corners" if moved == 3 else "Two pairs trade" if moved == 4 else "All five corners"
+    return {"eo": "Edges to flip", "ep": "Edges to move"}[name]
+
+
+def build() -> dict:
+    began, want = time.time(), {**_pairs(), **_all()}
+    algs: dict[tuple, set] = defaultdict(set)
+    top: dict[bytes, list[tuple]] = defaultdict(list)
+    with ProcessPoolExecutor(4) as pool:
+        for job, found in zip(JOBS, pool.map(_find, JOBS)):
+            print(job, len(found), "effects", round(time.time() - began), "s", file=sys.stderr, flush=True)
+            for effect, ways in found.items():
+                k = key(mega.play(mega.undo(" ".join(ways[0]))))          # the same effect is the same case
+                if k in want and (k[0] == "pair") == job[3]:
+                    algs[k] |= {" ".join(w[:-1] if w[-1][0] == "U" else w) for w in ways}   # a last turn of the top is no part of an alg
+                if not job[3]:
+                    top[effect] += ways
+    for k, ways in _joined(top, {k for k in want if k[0] == "cp"}).items():
+        algs[k] |= ways
+    print("joined", round(time.time() - began), "s", file=sys.stderr, flush=True)
+    missing = [k for k in want if not algs[k]]
+    assert not missing, missing
+
+    cases, number = [], Counter()
+    order = sorted(want, key=lambda k: (SETS.index(k[0]), min(map(cost, algs[k])), k[1]))
+    groups = {n: list(dict.fromkeys(_group(*k) for k in order if k[0] == n)) for n in SETS}
+    groups |= {"pair": ["Both on top", "Edge in the slot", "Corner in the slot", "Both in the slot"], "co": ["Two corners to twist", "Three corners to twist", "Four corners to twist", "Five corners to twist"],
+               "cp": ["Three corners", "Two pairs trade", "All five corners"]}
+    order.sort(key=lambda k: (SETS.index(k[0]), groups[k[0]].index(_group(*k))))
+    for k in order:
+        name = k[0]
+        number[name] += 1
+        ways = _choose(algs[k])
+        # held so that the first alg needs no turn; edges and corners that move are shown with as many at home as can be
+        ends = [mega.play(mega.undo(join(ways[0], t))) for t in (TURNS if name in ("ep", "cp") else ("",))]
+        home = lambda s: sum(x == i for i, x in enumerate(read(s)[0]))
+        n = max(range(len(ends)), key=lambda i: (home(ends[i]), -i)) if name in ("ep", "cp") else 0
+        s, setup = ends[n], mega.undo(join(ways[0], TURNS[n]))
+        rows = []
+        for alg in ways:
+            turn, last = fits(name, s, alg)
+            rows.append({"alg": alg, "turn": turn, "last": last, "moves": mega.length(alg), "from": "app"})
+        word = {"pair": "Pair", "co": "Corners", "ep": "Edges", "cp": "Corner move"}.get(name)
+        cases.append({"id": f"{name}-{number[name]}", "set": name, "group": _group(*k), "name": EO_NAMES.get(k[1]) if name == "eo" else f"{word} {number[name]}",
+                      "odds": [want[k], TOTAL.get(name, 0)], "setup": setup, "clue": clue(name, s), "algs": rows})
+    return {"source": "app", "cases": cases}
+
+
+def _choose(ways: set[str]) -> list[str]:
+    """The easiest, then others that use different sides or start differently, so that there is a choice."""
+    out, kinds = [], Counter()
+    for alg in sorted(ways, key=lambda a: (cost(a), a)):
+        kind = frozenset(mega.split(m)[0] for m in alg.split())
+        if kinds[kind] < 2:
+            kinds[kind] += 1
+            out.append(alg)
+        if len(out) == KEEP:
+            break
+    return out
+
+
+# ---------------- what the app asks for ----------------
+@lru_cache(None)
+def load() -> dict:
+    from .paths import bundle_root
+    return json.loads((bundle_root() / "data" / "mega_cases.json").read_text("utf-8"))
+
+
+@lru_cache(None)
+def by_id() -> dict[str, dict]:
+    return {c["id"]: c for c in load()["cases"]}
+
+
+@lru_cache(None)
+def _keys() -> dict[tuple, str]:
+    return {key(mega.play(c["setup"])): c["id"] for c in load()["cases"]}
+
+
+def which(s: tuple) -> str | None:
+    """The case of the next step, when everything below the top is solved or only the slot between F and R is open."""
+    return _keys().get(key(s))
+
+
+def check(cid: str, alg: str) -> dict | None:
+    """What an alg of your own needs before and after it from the picture, or None when it does not do the case."""
+    c = by_id()[cid]
+    got = fits(c["set"], mega.play(c["setup"]), alg)
+    return got and {"turn": got[0], "last": got[1], "moves": mega.length(alg)}
+
+
+def drill(cid: str, rng) -> dict:
+    """A scramble that leaves this case, from a solved puzzle. What later steps do is mixed as well."""
+    c = by_id()[cid]
+    later = {"pair": ("co", "eo"), "eo": ("ep", "co"), "co": ("cp", "ep"), "ep": ("cp",), "cp": ()}[c["set"]]
+    parts = []
+    for name in later:
+        other = rng.choice([x for x in load()["cases"] if x["set"] == name])
+        parts += [mega.undo(other["algs"][0]["alg"]), rng.choice(TURNS)]
+    parts += [mega.undo(join(rng.choice(c["algs"])["alg"])), rng.choice(TURNS)]
+    return {"case": cid, "scramble": join(*parts)}
+
+
+def pair_task(cid: str, rng) -> dict:
+    """A pair to put in, with the top turned some way: how it lies, and the easiest ways of the library from there."""
+    turn = rng.choice(TURNS)
+    c = by_id()[cid]
+    s = mega.play(turn, mega.play(c["setup"]))
+    ways = []
+    for a in c["algs"]:
+        pre, _ = fits("pair", s, a["alg"])
+        ways.append({"alg": join(pre, a["alg"]), "moves": mega.length(join(pre, a["alg"]))})
+    return {"setup": join(c["setup"], turn), "ways": ways}
+
+
+def judge_pair(setup: str, text: str) -> dict:
+    """Turning the whole puzzle on the way (y) is allowed, so it may end up held another way."""
+    s = mega.play(text, mega.play(setup))
+    return {"ok": any(done("pair", mega.play(" ".join(["y"] * n), s)) for n in range(5)), "moves": mega.length(text)}
+
+
+if __name__ == "__main__":
+    data = build()
+    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(Counter(c["set"] for c in data["cases"]), sum(len(c["algs"]) for c in data["cases"]), "algs,", OUT.stat().st_size // 1024, "KB", file=sys.stderr)
