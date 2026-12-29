@@ -84,6 +84,13 @@ document.addEventListener('click', e => {
   else toggleFocus(v);
 }, true);
 document.addEventListener('click', e => { for (const m of document.querySelectorAll('details.menu[open]')) if (!m.contains(e.target)) m.open = false; });
+document.addEventListener('keydown', e => {
+  // a case or trigger name is not a button to the browser, so Enter and Space are passed on
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.ref')) { e.preventDefault(); e.target.click(); return; }
+  if (e.key !== 'Escape') return;
+  const m = document.querySelector('details.menu[open]'); if (!m || !document.querySelector('#modal[hidden]')) return;
+  e.preventDefault(); m.open = false; m.querySelector('summary').focus();
+});
 
 // ---------- diagrams ----------
 // `held` = top, front and right, the way you hold the cube; `3d` may look from another corner to show more

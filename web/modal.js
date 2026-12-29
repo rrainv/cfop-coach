@@ -41,6 +41,7 @@ function renderModal() {
   const pre = a => turnOf(stage, c, a) ? `<span class="pre">${term('preauf', turnOf(stage, c, a))}</span> ` : '';
   const meta = a => `${a.stm} moves${a.custom ? ', yours' : ''}`;
   const same = a => (a.slice_equivalents || []).length ? `<div class="muted same">Same turns: <span class="alg">${esc(a.slice_equivalents[0])}</span></div>` : '';
+  const was = box.contains(document.activeElement) && document.activeElement.id;     // the button you pressed is redrawn
   box.innerHTML = `<header class="phead">
       <div class="ptitle">${prev ? `<button class="ghost sm" id="back">${prev[0].toUpperCase()} ${esc(prev[1])}</button>` : ''}<h2>${stage.toUpperCase()} ${esc(c.id)}</h2><span class="muted nm">${esc(name)}</span></div>
       <label class="pstatus"><span class="dot st-${st.status}"></span><select id="mst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
@@ -73,6 +74,7 @@ function renderModal() {
     <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
       <div id="algprev"></div><div class="bad" id="algmsg"></div></details>
     <p class="muted credit">${stage === 'oll' ? 'More algs, videos and votes for this case on' : 'Algs and their order from'} <a href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB</a>. Every alg here is checked by this app's own cube simulator.</p>`;
+  if (was) $('#' + was)?.focus({ preventScroll: true });
   if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; });
   $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
@@ -120,9 +122,11 @@ function renderModal() {
   $('#mforget')?.addEventListener('click', e => { e.currentTarget.setAttribute('aria-expanded', String(!$('#forget').innerHTML)); mountForget($('#forget'), stage, c, async change => { if (change) { S.user = await api('/api/state'); refresh(); } renderModal(); }); });
   box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(algs[+b.dataset.copy].alg, b));
   $('#newalg').oninput = e => { $('#algprev').innerHTML = chunksHtml({ alg: e.target.value }); $('#algmsg').textContent = ''; };
-  $('#addalg').onclick = async () => {
+  $('#newalg').onkeydown = e => { if (e.key === 'Enter') $('#addalg').click(); };
+  $('#addalg').onclick = async e => {
+    const add = e.currentTarget; if (add.disabled) return; add.disabled = true;
     try { const r = await post(`/api/custom_alg/${stage}/${id}`, { alg: $('#newalg').value }); S.user = await api('/api/state'); renderModal(); toast('Verified and added: ' + r.alg); }
-    catch (err) { $('#algmsg').textContent = '✗ ' + err.message; }
+    catch (err) { $('#algmsg').textContent = '✗ ' + err.message; add.disabled = false; }
   };
   applyFocus(box);
 }
@@ -141,7 +145,7 @@ export function openCompare(stage, group, ids) {
   const cs = S.data.stages[stage].filter(c => ids ? ids.map(String).includes(String(c.id)) : c.group === group);
   const rules = new Set(cs.map(c => recognition(stage, c, activeAlg(stage, c)).check)), one = rules.size === 1 && cs.length > 1, drill = stage !== 'f2l' && cs.length > 1 && cs.length < 7;   // one rule for all: say it once
   box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Lookalikes: ${esc(group)}</h2><span class="muted nm">${cs.length} cases, each held for your alg</span></div><div class="grow"></div>${drill ? '<button id="cmpdrill">Drill these</button>' : ''}${CLOSE}</header>
-    ${one ? `<p class="cmprule">${tokenize([...rules][0])}</p>` : ''}<div class="cmp">${cs.map(c => { const a = activeAlg(stage, c), r = recognition(stage, c, a); return `<div class="panel cmpc" tabindex="0" data-open="${esc(c.id)}">
+    ${one ? `<p class="cmprule">${tokenize([...rules][0])}</p>` : ''}<div class="cmp">${cs.map(c => { const a = activeAlg(stage, c), r = recognition(stage, c, a); return `<div class="panel cmpc" role="button" tabindex="0" data-open="${esc(c.id)}">
       <b>${stage.toUpperCase()} ${esc(c.id)}</b> <span class="muted">${esc(String(c.name) !== String(c.id) ? c.name : '')}</span>
       <div class="row" style="flex-wrap:nowrap">${diagram(stage, c, a, 92, 'top')}${diagram(stage, c, a, 92, 'held')}</div>
       <div class="muted" style="font-size:12px">${one ? '' : tokenize(r.check)}</div><div>${chunksHtml(a)}</div></div>`; }).join('')}</div>`;
@@ -161,6 +165,8 @@ export function showModal() {
   if (!box.contains(document.activeElement)) box.focus({ preventScroll: true });
 }
 let opener = null;
+// every panel is named after its heading, for screen readers
+new MutationObserver(() => box.setAttribute('aria-label', box.querySelector('h2')?.textContent || 'Panel')).observe(box, { childList: true });
 // the list may have redrawn behind the panel: find the same card again
 function returnFocus() {
   const back = opener?.isConnected ? opener : opener?.dataset?.id && $(`#grid .case-card[data-id="${CSS.escape(opener.dataset.id)}"]`);

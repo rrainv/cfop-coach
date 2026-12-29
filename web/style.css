@@ -519,3 +519,40 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .timer:has(>.scr.scrlines),.scrbox{container-type:inline-size}
 .scr.scrlines,.alg.scrlines{white-space:pre;word-spacing:0;text-align:left;width:fit-content;max-width:100%;overflow-x:auto;margin-inline:auto}
 .alg.scrlines{font-size:clamp(11px,100cqw / 26,13px)}.scr.scrlines{font-size:clamp(12px,100cqw / 26,19px)}
+/* Square-1: two layers side by side */
+.sqtwo{display:inline-flex}.sqtwo svg{max-width:100%;height:auto}.trow:has(.sqtwo){grid-template-columns:106px 150px minmax(0,1fr) 116px}.trow:has(.sqtwo) .alg{white-space:normal}
+.case-card:has(.sqtwo){grid-template-columns:minmax(0,1fr)}.case-card:has(.sqtwo) .fig{grid-row:auto;justify-self:center}.sqpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;margin-top:14px}.sqpick h2 .muted{font-size:12px;font-weight:400}.sqkinds{display:flex;flex-wrap:wrap;gap:6px}.sqkinds button{display:grid;justify-items:center;gap:2px;padding:6px;width:102px;height:auto;font-size:12px;white-space:normal}
+@media (max-width:900px){.sqpick{grid-template-columns:minmax(0,1fr)}}@media (max-width:760px){.trow:has(.sqtwo){grid-template-columns:106px minmax(0,1fr) auto}}
+/* ---------- layout polish: narrow windows, rows of controls, long names ---------- */
+.case-card .wraps{flex-wrap:wrap;row-gap:0}.case-card .wraps b,.case-card .wraps .nm{min-width:0;max-width:100%}.case-card .wraps .nm{flex:0 1 auto;white-space:normal}
+.menu>summary{border:1px solid transparent}input.alg{line-height:1.45;max-width:100%}.row>input.grow{min-width:0;flex:1 1 180px}
+summary{min-height:24px}.shapes,.cmp,.looks,.twins{min-width:0}.cmp{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}.looks{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.twins{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}.choices.small,.firsts{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.tools .tool-body svg,.cmp svg,.panel>.row svg{max-width:100%;height:auto}.group-head{flex-wrap:wrap}
+.field{flex-wrap:wrap}.field .seg{max-width:100%}.field .seg button,.field>button,.field>a.button{white-space:nowrap}#stickers{max-width:100%}
+.planrow .body{min-width:0;overflow-wrap:anywhere}.planrow .body .chunk{white-space:normal}.planrow .acts>button,.planrow .acts>select{height:28px}
+@media (min-width:861px) and (max-width:1150px){.planrow{grid-template-columns:auto 64px 58px minmax(0,1fr) 104px}.planrow .acts{grid-column:4/-1;justify-content:flex-end}.planrow.built{grid-template-columns:auto 64px minmax(0,1fr)}}
+/* the trigger rows in Settings share a class name with the level rows */
+div.trow:has(.co){grid-template-columns:34px 150px minmax(0,1fr) auto;gap:8px;background:none;padding:0;margin:0 0 6px}.trow:has(.co)>*{height:34px;min-width:0}
+@media (max-width:560px){
+.grid{grid-template-columns:minmax(0,1fr)}.case-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;padding:14px 12px 8px}.case-card .fig{grid-row:auto;justify-self:center}.case-card .hd{flex-wrap:wrap}.case-card .body{min-width:0;overflow-wrap:anywhere}.case-card .body .chunk{white-space:normal}.case-card .ctl{flex-wrap:wrap}
+.bar{position:static}.seg{flex-wrap:wrap;max-width:100%}.set,.phero{min-width:0}.set{grid-template-columns:minmax(0,1fr)}.set>*{min-width:0}
+.row label{max-width:100%}.head label select{max-width:min(170px,100%)}
+div.trow:has(.co){grid-template-columns:34px minmax(0,1fr) auto}.trow:has(.co) .mv{grid-column:2/-1}.trow:has(.co) button{grid-row:1;grid-column:3}
+}
+@media (max-width:480px){#app{grid-template-columns:136px minmax(0,1fr)}#tabs{padding:0 6px}.brand,.navfoot{margin:0 -6px}.brand{padding:12px 10px 10px;gap:8px;font-size:14px}#tabs button{gap:8px;padding-left:8px;padding-right:6px}#tabs .evbody button{padding-left:12px}#view{padding:14px 12px 40px}.bar{margin:-14px -12px 8px;padding:10px 12px 2px}}
+@media (max-width:560px){.fname b,.fname .muted{overflow-wrap:anywhere}#view>.table td,#view>.table th{padding:6px 4px;overflow-wrap:anywhere}#view>.table .ref{white-space:normal;padding:0 4px}}
+.case-card .mid,.case-card .mid>div{min-width:0;overflow-wrap:anywhere}
+@media (max-width:560px){.phead:has(#mprev) .grow{flex-basis:100%;height:0}}
+
+/* search over everything */
+dialog.ask.search{padding:0;width:min(640px,94vw);max-width:none;margin-top:8vh}
+.search .sbox{padding:16px}
+dialog.ask.search .answer{margin:0}
+#searchlist{max-height:60vh;overflow:hidden auto;margin-top:8px}
+.shead{font-size:12px;padding:8px 10px 4px}
+.sopt{margin:0;cursor:pointer;justify-content:space-between}
+.sopt[aria-selected=true],.sopt[aria-selected=true]:hover{background:var(--raised)}
+.sopt .swhat{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sopt>.alg{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+#searchsay{margin:8px 10px 0;font-size:12px}
+#searchsay:empty{display:none}

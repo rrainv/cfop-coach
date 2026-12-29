@@ -217,7 +217,7 @@ const FIVE = [
   { id: 'last-edges', level: START, title: 'The last two edges', about: 'Hold them on top, in front and at the back.', text: [
     'When ten edges are done there is nothing left to swap in. Bring the two open ones to the top, one in front and one at the back. Look at the four outer pieces, and compare each with the middle piece beside it.',
     'Two cases share the same seven moves in the middle, and only the wide turns around them differ. Learn those first. They are below, together with the shortest one.',
-    'All 13 are in the library. If only one single edge is flipped, that is the parity, and it has its own lesson.'],
+    'All 13 are in the library. Four of the 23 ways the last two edges can lie look like none of the pictures. Then turn one edge over with outer turns first. The case finder tells you how. If only one single edge is flipped, that is the parity, and it has its own lesson.'],
     list: c => ['edges-1', 'edges-2', 'edges-4'].includes(c.id), link: ['five/practice:alg', 'Practise the cases'] },
   { id: 'parity', level: START, title: 'The only parity', about: 'Both outer pieces of one edge are the wrong way round.', text: [
     'Everything is joined but one edge: its middle piece is right, and the two beside it show the other colour. This is the OLL parity of the 4x4, seen earlier. An odd number of quarter turns of the second layer is missing.',
@@ -246,7 +246,7 @@ const FIVE = [
     'Better still, avoid them. If you look for the last bar as a whole, you rarely end with single pieces.'],
     list: c => ['centres-1', 'centres-2'].includes(c.id), link: ['five/library:centres', 'Open all centre cases'] },
   { id: 'all-edges', level: FAST, title: 'All cases of the last two edges', about: '13 cases, and fewer ideas than that.', text: [
-    'Look at the front edge first. Does the left piece match the middle? Does the right one? Is a piece from the other edge there? Then look at the back in the same way. These few questions name every case.',
+    'Look at the front edge first. Does the left piece match the middle? Does the right one? Is a piece from the other edge there? Then look at the back in the same way. These few questions name nearly every case. For the few that look like no picture, use the case finder.',
     'You will notice pairs: many cases have a mirror image, and its alg is the same with left and right exchanged. So there is much less to learn than the number says.',
     'Without the alg you can always go on in two steps. So take your time, and learn them in the order of your plan.'],
     list: c => c.set === 'edges' && ['edges-3', 'edges-8', 'edges-9'].includes(c.id), link: ['five/plan', 'Open your plan'] },

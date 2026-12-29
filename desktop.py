@@ -4,7 +4,6 @@ import socket
 import sys
 import threading
 import time
-import urllib.request
 
 os.environ.setdefault("CFOP_DESKTOP", "1")
 
@@ -48,14 +47,13 @@ def free_port() -> int:
 def main() -> None:
     port = free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
-    threading.Thread(target=server.run, daemon=True).start()
+    serving = threading.Thread(target=server.run, daemon=True)
+    serving.start()
     url = f"http://127.0.0.1:{port}/"
-    for _ in range(100):                       # wait until the API answers
-        try:
-            urllib.request.urlopen(url + "api/scramble/status", timeout=0.5)
-            break
-        except Exception:
-            time.sleep(0.1)
+    # wait until it listens. Asking over HTTP instead costs half a second here: Windows is slow to refuse a connection
+    until = time.monotonic() + 60
+    while not server.started and serving.is_alive() and time.monotonic() < until:
+        time.sleep(0.01)
     smoke = "--smoke" in sys.argv
     webview.settings["ALLOW_DOWNLOADS"] = True     # otherwise "Download backup" silently does nothing
     chrome = Chrome()

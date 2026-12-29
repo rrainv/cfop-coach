@@ -154,6 +154,23 @@ export const LADDER = {
     { goal: 'You find the next pair while you solve this one, all the way to the top.', work: [
       ['Better algs for the same case', 'Each case has more than one. Keep the one that fits your hands.', 'Open the library', 'mega', 'library'],
       ['Turning well', 'Two fifths in one push, and no force.', 'Open the lesson', 'mega', 'lesson:hands']], later: 'Edges and corners up in one alg, and both home in one, are not in the app yet.' }] },
+  sq: { name: 'Square-1', unit: 'seconds', ask: 'Your usual average', limits: [38, 26, 12], timer: 'square1', levels: [
+    { goal: 'You solve the Square-1 without looking anything up.', work: [['Your first solve', 'How it turns, how it becomes square again, and eight algs for the rest.', 'Open the lessons', 'sq', 'lesson:pieces']] },
+    { goal: 'You find the way back to the square on your own, and each step after it in one or two algs.', work: [
+      ['The shapes up to three slices', 'Every other shape ends in one of these seventeen.', 'Open the lesson', 'sq', 'lesson:shape'],
+      ['Corners and edges up', 'Fourteen short cases that take away the second look.', 'Open your plan', 'sq', 'plan'],
+      ['Solving a shape without help', 'It trains your eye for what a slice does.', 'Practise shapes', 'sq', 'practice:shape']] },
+    { goal: 'You plan the shape before you start, and know every case up to the corner places.', work: [
+      ['More shapes', 'Forty-four cases with four slices, each with one new slice.', 'Open the lesson', 'sq', 'lesson:shapes-more'],
+      ['All eight cases for the corner places', 'After that this step takes one alg.', 'Open the library', 'sq', 'library:cp'],
+      ['Naming a case at once', 'You have to read two layers, and one of them is below.', 'Practise naming them', 'sq', 'practice:name']] },
+    { goal: 'You do the edge places in one alg, and know most shapes.', work: [
+      ['The edge places', 'The cases that come up most save the most.', 'Open the lesson', 'sq', 'lesson:look'],
+      ['Shapes with five slices', 'The largest group. A few at a time are enough.', 'Open your plan', 'sq', 'plan'],
+      ['The other parity algs', 'They finish the solve when only the top is left, and give you a choice when it is not.', 'Open the library', 'sq', 'library:par']] },
+    { goal: 'You see the whole shape, and the corners after it, before you start the clock.', work: [
+      ['Better algs for the same case', 'Most cases have more than one. Keep the one that fits your hands.', 'Open the library', 'sq', 'library'],
+      ['Turning well', 'Slices up and down in turn, and both layers at once.', 'Open the lesson', 'sq', 'lesson:hands']], later: 'Seeing parity before the first slice is not in the app yet.' }] },
   skewb: { name: 'Skewb', unit: 'seconds', ask: 'Your usual average', limits: [13, 9, 4.5], timer: 'skewb', levels: [
     { goal: 'You solve the Skewb without looking anything up.', work: [['Your first solve', 'One layer without algs, and one trigger of four moves for the rest.', 'Open the lessons', 'skewb', 'lesson:pieces']] },
     { goal: 'You finish the corners and then the centres without hesitating.', work: [

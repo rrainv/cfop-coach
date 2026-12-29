@@ -60,9 +60,14 @@ export function renderGrid() {
     : groups.map(g => { const cs = list.filter(c => c.group === g); return `
     <div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span><button class="ghost sm" data-compare="${esc(g)}">Compare</button></div>
     ${cards(cs)}`; }).join('');
+  const at = document.activeElement?.closest?.('#grid .case-card'), id = at?.dataset.id, act = document.activeElement?.dataset?.act;
   reflow($('#grid'), () => { $('#grid').innerHTML = learningRow(stage) + (body || '<div class="empty">No cases match these filters.</div>'); });
   $('#count').textContent = `${list.length} of ${S.data.stages[stage].length}`;
   const d = $('#drillShown'); d.textContent = `Drill the ${list.length} shown`; d.disabled = !list.length;
+  if (at && !at.isConnected) {             // keyboard users stay on the card they were on
+    const card = $(`#grid .case-card[data-id="${CSS.escape(id)}"]`);
+    ((act && card?.querySelector(`[data-act="${act}"]`)) || card)?.focus({ preventScroll: true });
+  }
   applyFocus(); updateCounts();
 }
 export function renderBrowse() {

@@ -46,5 +46,5 @@ export function stagesOf(cases, hand, side) {
     { id: 'oll-2', name: 'OLL: the middle', about: 'One harder side in most of them.', lesson: 'oll', cases: olls.slice(third, 2 * third) },
     { id: 'oll-3', name: 'OLL: the hardest algs', about: 'Look at the other algs of each case too, before you choose one.', lesson: 'table', cases: olls.slice(2 * third) },
     { id: 'f2l-two', name: `F2L with only ${side} and U`, about: 'Look these up when a pair goes in slowly. You do not have to learn them like OLL.', lesson: 'pairs', cases: pick('f2l', only) },
-    { id: 'f2l-rest', name: 'F2L: the other cases', about: 'With F, D or a turn of the cube.', lesson: 'front', cases: pick('f2l', c => !only(c)) }];
+    { id: 'f2l-rest', name: 'F2L: the other cases', about: 'With F, a wide turn or a turn of the cube.', lesson: 'front', cases: pick('f2l', c => !only(c)) }];
 }

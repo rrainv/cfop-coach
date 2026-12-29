@@ -74,8 +74,8 @@ export function nameDrill(el, p) {
     const sel = el.querySelector('[data-set]'); sel.value = at[0]; sel.onchange = () => { store.setItem(key, sel.value); last = null; ask(); };
     const view = p.player(el.querySelector('[data-pic]'), { setup: `${before} ${c.setup} ${after}`.trim(), alg: '', size: 230, bare: true, case: c });
     choose(el.querySelector('[data-ans]'), shown.map(x => [x.id, x]), c.id, ok => {
-      el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.hold || '')} ${esc(c.clue)}</p>${p.quiz.extra?.(c, t) || ''}<div>${p.algHtml(D.active(c))}</div><p class="row center"><button class="ghost" data-behind>See the back</button><button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
-      let back = false; el.querySelector('[data-behind]').onclick = e => { back = !back; view.look(back); e.currentTarget.textContent = back ? 'See the front' : 'See the back'; };
+      el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.hold || '')} ${esc(c.clue)}</p>${p.quiz.extra?.(c, t) || ''}<div>${p.algHtml(D.active(c))}</div><p class="row center">${view.look ? '<button class="ghost" data-behind>See the back</button>' : ''}<button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
+      let back = false; if (view.look) el.querySelector('[data-behind]').onclick = e => { back = !back; view.look(back); e.currentTarget.textContent = back ? 'See the front' : 'See the back'; };
       el.querySelector('[data-next]').onclick = ask; el.querySelector('[data-open]').onclick = () => p.open(c.id); applyFocus(el);
     }, ask, x => p.quiz.label ? p.quiz.label(x) : p.quiz.words ? esc(x.name) : `${p.pic(x, 104, p.home || p.views[0][0])}<span>${esc(x.name)}</span>`);
   };

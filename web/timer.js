@@ -5,13 +5,15 @@ import { STEPS, stripHtml } from './steps.js';
 import { store } from './store.js';
 import { pulse } from './motion.js';
 import { ask, blocked } from './dialog.js';
+import { effective, possible } from './solve-stats.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().then(e => Promise.reject(new Error(e.detail || r.status))));
+const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(new Error(typeof e.detail === 'string' ? e.detail : `the request failed (${r.status})`))));
 const send = (m, u, b) => api(u, { method: m, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 
 export const fmt = ms => {
   if (ms == null) return '—';
-  const s = ms / 1000; if (s < 60) return s.toFixed(2);
+  const s = Math.round(ms / 10) / 100;                      // rounded first, so it never reads 60.00 or 1:60.00
+  if (s < 60) return s.toFixed(2);
   return `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 };
 const solveStr = s => s.penalty === 'DNF' ? 'DNF' : fmt(s.time_ms + (s.penalty === '+2' ? 2000 : 0)) + (s.penalty === '+2' ? '+' : '');
@@ -28,7 +30,7 @@ export function mountTimer(root, opts) {
     <div id="tSteps"></div><div class="muted" id="tHint"></div>
     <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel" class="danger">Delete</button><button id="tType" class="ghost">Type a time</button>
     <label><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label></div>
-    <div id="tAfter"></div><div id="tStats" class="tstats"></div><div id="tList" class="tlist"></div><div id="tTools" class="tools"></div></div>`;
+    <div id="tAfter"></div><div id="tStats" class="tstats"></div><div id="tNext" class="muted" style="text-align:center"></div><div id="tList" class="tlist"></div><div id="tTools" class="tools"></div></div>`;
   const $ = s => root.querySelector(s);
   const clock = $('#tClock'), hint = $('#tHint');
   const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
@@ -40,6 +42,9 @@ export function mountTimer(root, opts) {
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection. Hold Space and release to start',
     running: more() ? `${names[st.splits.length]}. Press Space when it is done` : names.length ? `${names.at(-1)}. Press Space to stop` : 'Press Space to stop', done: ''
   })[st.state] || '';
+  const sayCall = () => { if (st.call && st.insp0) hint.textContent = `${st.call} seconds. ${hint.textContent}`; };
+  let audio = null;
+  const beep = () => { try { audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .15); } catch { } };   // no sound is not an error
   const durations = () => st.splits.map((v, i, a) => i ? v - a[i - 1] : v);
   // the steps under the clock: filled in while you solve
   const strip = () => { $('#tSteps').innerHTML = opts.steps?.kind ? stripHtml(names, st.state === 'running' ? durations() : [], { now: st.state === 'running' ? st.splits.length : -1 }) : ''; };
@@ -57,12 +62,15 @@ export function mountTimer(root, opts) {
 
   function startRun() {
     stopLoop(); st.state = 'running'; st.t0 = performance.now(); st.splits = []; clock.className = 'clock run'; setHint(); strip();
-    loop(() => { clock.textContent = fmt(performance.now() - st.t0).replace(/(\.\d)\d$/, '$1'); });
+    if (opts.hideRunning) clock.textContent = 'solve';
+    loop(() => { if (!opts.hideRunning) clock.textContent = fmt(performance.now() - st.t0).replace(/(\.\d)\d$/, '$1'); });
   }
   function startInspection() {
-    st.state = 'inspecting'; st.insp0 = performance.now(); setHint();
+    st.state = 'inspecting'; st.insp0 = performance.now(); st.call = 0; setHint();
     loop(() => {
       const left = 15 - (performance.now() - st.insp0) / 1000;
+      const call = left <= 3 ? 12 : left <= 7 ? 8 : 0;
+      if (opts.calls && call > st.call) { st.call = call; setHint(); sayCall(); beep(); }
       clock.textContent = left > 0 ? Math.ceil(left) : left > -2 ? '+2' : 'DNF'; clock.className = 'clock insp' + (left < 3 ? ' warn' : '');
     });
   }
@@ -74,7 +82,10 @@ export function mountTimer(root, opts) {
     st.splits.push(total);
     const at = st.splits.map(Math.round), splits = names.length ? at.map((v, i) => i ? v - at[i - 1] : v) : [];
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: Math.round(total), penalty, splits, extra: { ...st.cur?.extra, ...(opts.steps?.kind ? { steps: opts.steps.kind } : {}) } };
-    const r = await send('POST', '/api/solves', body); st.last = { id: r.id, ...body };
+    let r;
+    try { r = await send('POST', '/api/solves', body); }
+    catch (e) { st.state = 'idle'; st.splits = []; setHint(); strip(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
+    st.last = { id: r.id, ...body }; clock.textContent = solveStr(body);
     $('#tSteps').innerHTML = ''; $('#tAfter').innerHTML = '';
     if (opts.event === '3bld') $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
     if (opts.lookBack) lookBack(st.last, 'The solve you just did');
@@ -113,8 +124,10 @@ export function mountTimer(root, opts) {
     const r = await api(`/api/solves?event=${opts.event}&session=${encodeURIComponent(st.session)}&limit=12`), s = r.stats;
     if (st.dead) return;
     $('#tStats').innerHTML = !s.count ? '' : [['best', s.best], ['ao5', s.ao5], ['ao12', s.ao12], ['ao100', s.ao100], ['mean', s.mean]].filter(x => x[1] != null).map(([k, v]) => `<span><b>${k}</b> ${fmt(v)}</span>`).join('') + `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>`;
-    ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = !s.count; });
-    $('#tList').innerHTML = r.solves.map(x => `<button class="tchip ${x.penalty === 'DNF' ? 'bad' : ''}" data-solve="${x.id}" title="Details">${solveStr(x)}${x.splits.length === 2 ? ` <i>(${fmt(x.splits[0])}/${fmt(x.splits[1])})</i>` : ''}</button>`).join('');
+    const times = r.solves.map(effective).reverse(), show = v => v == null ? 'DNF' : fmt(v);
+    $('#tNext').textContent = [5, 12].map(n => { const p = possible(times, n); return p ? `Next ao${n}: ${show(p.best)} to ${show(p.worst)}.` : ''; }).filter(Boolean).join(' ');
+    ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = !st.last; });      // they act on the solve you just did
+    $('#tList').innerHTML = r.solves.map(x => `<button class="tchip ${x.penalty === 'DNF' ? 'bad' : ''}" data-solve="${x.id}" title="${x.note ? 'Details, has a comment' : 'Details'}">${solveStr(x)}${x.note ? '<sup>*</sup>' : ''}${x.splits.length === 2 ? ` <i>(${fmt(x.splits[0])}/${fmt(x.splits[1])})</i>` : ''}</button>`).join('');
     st.rows = r.solves; await loadUsual();
     const looked = $('.lookback');                          // the solve being looked at may just have been deleted or given a penalty
     if (looked) { const row = r.solves.find(x => x.id === +looked.dataset.id); if (row) looked.querySelector('[data-time]').textContent = solveStr(row); else looked.remove(); }
@@ -130,49 +143,56 @@ export function mountTimer(root, opts) {
     if (st.state === 'idle' || st.state === 'inspecting' || st.state === 'done') {
       if (st.state === 'done') { newScramble(); return; }
       if (st.state === 'idle' && $('#tInsp').checked && !st.insp0) { startInspection(); return; }
-      const prev = st.state; st.prev = prev; st.state = 'arming'; clock.className = 'clock arm'; setHint();
+      const prev = st.state; st.prev = prev; st.state = 'arming'; clock.className = 'clock arm'; setHint(); sayCall();
       const hold = opts.hold ?? 250;
-      st.armTimer = setTimeout(() => { if (st.state === 'arming') { st.state = 'ready'; clock.className = 'clock go'; setHint(); } }, hold);
+      st.armTimer = setTimeout(() => { if (st.state === 'arming') { st.state = 'ready'; clock.className = 'clock go'; setHint(); sayCall(); } }, hold);
     }
   };
   const up = () => {
     clearTimeout(st.armTimer);
     if (st.state === 'ready') { startRun(); pulse(clock); }
-    else if (st.state === 'arming') { st.state = st.prev; clock.className = 'clock' + (st.prev === 'inspecting' ? ' insp' : ''); setHint(); }
+    else if (st.state === 'arming') { st.state = st.prev; clock.className = 'clock' + (st.prev === 'inspecting' ? ' insp' : ''); setHint(); sayCall(); }
   };
   const abort = () => { stopLoop(); st.state = 'idle'; st.insp0 = 0; st.splits = []; clock.textContent = '0.00'; clock.className = 'clock'; setHint(); strip(); };
+  // on these, Space keeps its usual job
+  const ownSpace = e => e.target.matches?.('input,select,textarea,summary,button:not(.tchip)');
   const kd = e => {
     if (blocked()) return;
     if (e.key === 'Escape' && (st.state === 'running' || st.state === 'inspecting')) { e.preventDefault(); abort(); return; }     // cancel: nothing is saved
-    if (e.code !== 'Space' || e.repeat || e.target.matches?.('input,select,textarea,button:not(.tchip)')) return; e.preventDefault(); down();
+    if (e.code !== 'Space' || e.repeat || ownSpace(e)) return; e.preventDefault(); down();
   };
   // click a time to see its scramble, change its penalty or delete it
   $('#tList').onclick = async e => {
     const id = e.target.closest('[data-solve]')?.dataset.solve, x = st.rows?.find(r => String(r.id) === id); if (!x) return;
     e.target.closest('button').blur();
-    const pick = await ask({ title: solveStr(x), body: `<div${x.scramble?.includes('\n') ? ' class="scrbox"' : ''}><div class="alg${x.scramble?.includes('\n') ? ' scrlines' : ''}">${esc(x.scramble || 'typed time')}</div></div>${STEPS[x.extra.steps] && x.splits.length ? stripHtml(STEPS[x.extra.steps].names, x.splits) : ''}`,
-      actions: [...(opts.lookBack && x.scramble ? [{ label: 'Look back at it', value: 'look' }] : []), { label: x.penalty === '+2' ? 'Remove +2' : '+2', value: '+2' }, { label: x.penalty === 'DNF' ? 'Remove DNF' : 'DNF', value: 'DNF' }, { label: 'Delete', value: 'delete', kind: 'danger' }, { label: 'Close', value: null, kind: 'primary' }] });
+    const pick = await ask({ title: solveStr(x), body: `<div${x.scramble?.includes('\n') ? ' class="scrbox"' : ''}><div class="alg${x.scramble?.includes('\n') ? ' scrlines' : ''}">${esc(x.scramble || 'typed time')}</div></div>${STEPS[x.extra.steps] && x.splits.length ? stripHtml(STEPS[x.extra.steps].names, x.splits) : ''}${x.note ? `<p class="scrlines">Comment: ${esc(x.note)}</p>` : ''}`,
+      actions: [...(opts.lookBack && x.scramble ? [{ label: 'Look back at it', value: 'look' }] : []), { label: x.penalty === '+2' ? 'Remove +2' : '+2', value: '+2' }, { label: x.penalty === 'DNF' ? 'Remove DNF' : 'DNF', value: 'DNF' }, { label: x.note ? 'Edit comment' : 'Comment', value: 'note' }, ...(x.note ? [{ label: 'Remove comment', value: 'nonote' }] : []), { label: 'Delete', value: 'delete', kind: 'danger' }, { label: 'Close', value: null, kind: 'primary' }] });
     if (!pick || st.dead) return;
     if (pick === 'look') { lookBack(x, 'Looking back'); $('#tAfter').scrollIntoView({ block: 'nearest' }); return; }
-    if (pick === 'delete') { await send('DELETE', `/api/solves/${x.id}`); if (st.last?.id === x.id) st.last = null; }
+    if (pick === 'note' || pick === 'nonote') {
+      const note = pick === 'nonote' ? '' : await ask({ title: 'Comment on this solve', input: x.note || '' });
+      if (note === null || st.dead) return;
+      await send('PATCH', `/api/solves/${x.id}`, { note: note.slice(0, 2000) });
+    }
+    else if (pick === 'delete') { await send('DELETE', `/api/solves/${x.id}`); if (st.last?.id === x.id) st.last = null; }
     else await send('PATCH', `/api/solves/${x.id}`, { penalty: x.penalty === pick ? '' : pick });
     await refreshList();
   };
-  const ku = e => { if (e.code !== 'Space') return; e.preventDefault(); up(); };
+  const ku = e => { if (e.code !== 'Space') return; up(); if (!blocked() && !ownSpace(e)) e.preventDefault(); };       // preventing it would stop a button being pressed
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
   clock.addEventListener('pointerdown', e => { e.preventDefault(); down(); }); clock.addEventListener('pointerup', up);
 
   $('#tPlus').onclick = () => penal(st.last?.penalty === '+2' ? '' : '+2');
   $('#tDnf').onclick = () => penal(st.last?.penalty === 'DNF' ? '' : 'DNF');
-  async function penal(p) { if (!st.last) return; await send('PATCH', `/api/solves/${st.last.id}`, { penalty: p }); st.last.penalty = p; await refreshList(); }
-  $('#tDel').onclick = async () => { if (!st.last) return; await send('DELETE', `/api/solves/${st.last.id}`); st.last = null; await refreshList(); };
+  async function penal(p) { const x = st.last; if (!x) return; await send('PATCH', `/api/solves/${x.id}`, { penalty: p }); x.penalty = p; if (st.state !== 'running' && st.state !== 'inspecting') clock.textContent = solveStr(x); await refreshList(); }
+  $('#tDel').onclick = async () => { const x = st.last; if (!x) return; st.last = null; await send('DELETE', `/api/solves/${x.id}`); await refreshList(); };      // cleared first: a double click deletes once
   const free = () => st.state === 'idle' || st.state === 'inspecting';
   $('#tNew').onclick = () => { if (!free()) return; stopLoop(); st.insp0 = 0; newScramble(); };
   $('#tPrev').onclick = () => { if (free() && history.length) { stopLoop(); st.insp0 = 0; show(history.pop()); } };
   $('#tCopy').onclick = () => st.cur && navigator.clipboard?.writeText(st.cur.scramble).catch(() => {});
   $('#tType').onclick = async () => {
     const v = await ask({ title: 'Add a time', body: 'Seconds, or m:ss.cc', input: '' }); if (!v) return;
-    const m = v.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); if (!m) return ask({ title: 'That is not a time', body: 'Use something like 14.52 or 1:02.30.', actions: [{ label: 'OK', value: true, kind: 'primary' }] });
+    const m = v.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); if (!m || (m[1] && +m[2] >= 60) || !(+m[2] || +m[1])) return ask({ title: 'That is not a time', body: 'Use something like 14.52 or 1:02.30.', actions: [{ label: 'OK', value: true, kind: 'primary' }] });
     const ms = Math.round(((+(m[1] || 0)) * 60 + +m[2]) * 1000);
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: ms, penalty: '', splits: [], extra: { typed: true } };
     const r = await send('POST', '/api/solves', body); st.last = { id: r.id, ...body };
@@ -183,5 +203,5 @@ export function mountTimer(root, opts) {
   const letGo = e => { if (e.detail) e.target.closest?.('button,input[type=checkbox]')?.blur(); };
   root.addEventListener('click', letGo);
   newScramble(); refreshList();
-  return { destroy() { tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  return { destroy() { tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

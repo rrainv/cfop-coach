@@ -1,13 +1,13 @@
 # Cubing Atlas (before: CFOP Coach)
 
 An offline desktop trainer for speedcubing on Windows. It covers 3x3 (cross, F2L, OLL, PLL), blindfolded, fewest moves,
-one-handed, 2x2, 4x4 to 7x7, Pyraminx, Skewb and Megaminx, each with a library, a study plan, lessons and practice, plus a timer and statistics.
+one-handed, 2x2, 4x4 to 7x7, Pyraminx, Skewb, Megaminx and Square-1, each with a library, a study plan, lessons and practice, plus a timer and statistics.
 
 ## Folders
 - `app/`: FastAPI backend. All endpoints are in `app/main.py`, the SQLite schema is in `app/db.py`.
 - `web/`: the UI. Plain JavaScript modules, one `style.css`, no framework and no build step.
 - `pipeline/`: cube simulators, solvers, scramblers and the scripts that build the data files.
-  `cube.py` is the 3x3, `two.py` the 2x2, `nxn.py` every bigger cube, `pyra.py` the Pyraminx, `skewb.py` the Skewb, `mega.py` the Megaminx.
+  `cube.py` is the 3x3, `two.py` the 2x2, `nxn.py` every bigger cube, `pyra.py` the Pyraminx, `skewb.py` the Skewb, `mega.py` the Megaminx, `sq1.py` the Square-1.
   `oh_cases.py` picks the one-handed algs from the 3x3 data, so rebuild it after `python -m pipeline`.
 - `data/`: the built data files (committed) and `data/seed/` (the OLL source). `data/raw/` and `data/user.db` are ignored by git.
 - `tests/`: pytest. Some tests run the JavaScript modules too and need Node.
@@ -30,7 +30,8 @@ powershell -File build_desktop.ps1 -OneFile # dist\CFOPCoach.exe (the file a rel
 - The rebuild needs the source pages in `data/raw/`. `python -m pipeline.fetch_raw` downloads them from other people's
   sites, so run it only when they are missing.
 - The other data files have a builder each: `python -m pipeline.<name>` with `f2l_finder`, `f2l_pairs`, `two_cases`, `big_cases`,
-  `pyra_cases`, `skewb_cases`, `mega_cases`, `oh_cases`, `bld_moves`, `bld_library` or `fmc_library`.
+  `pyra_cases`, `skewb_cases`, `mega_cases`, `sq1_cases`, `oh_cases`, `bld_moves`, `bld_library`, `fmc_library`,
+  `coll_cases`, `slot_cases` (Winter and Summer Variation), `zbll_cases` (needs `coll_cases` first), `more_sets` (VLS, ELL, Roux), `three_style`, `two_packs` or `small_packs`.
 - A new data file must also be added to `build_desktop.ps1` and `CFOPCoach.spec`, or the exe will not have it.
 
 ## Core rule

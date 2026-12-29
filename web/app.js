@@ -20,14 +20,21 @@ import { renderTwo, twoSub } from './two.js';
 import { renderPyra, pyraSub } from './pyra.js';
 import { renderSkewb, skewbSub } from './skewb.js';
 import { renderMega, megaSub } from './mega.js';
+import { renderSq, sqSub } from './sq.js';
 import { renderOh, ohSub } from './oh.js';
+import { renderSets } from './sets.js';
+import { renderDue } from './due.js';
+import { openSearch } from './search.js';
+import { renderFlash } from './flash.js';
+import { renderRound } from './round.js';
+import { renderMbld, mbldSub } from './mbld.js';
 import { renderBig, bigSub } from './big.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
 import { FIGURE, MARK } from './logo.js';
 
 // ---------- keyboard help ----------
 function showHelp() {
-  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header><table class="table">${[['/', 'search the cases'], ['Ctrl + 1 to 9, 0', 'jump to an open section of the menu'], ['← →', 'previous or next case in an open case'], ['Esc', 'close a panel, or leave practice'], ['Space', 'in a drill: you know the case, then you are done. On the timer: hold, release to start, press to stop. With Steps on, press after each step'], ['1 to 4, or A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open the selected case'], ['?', 'this list']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
+  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header><table class="table">${[['/', 'search the cases'], ['Ctrl + K', 'search everything: cases, lessons, pages, settings and words'], ['Ctrl + 1 to 9, 0', 'jump to an open section of the menu'], ['← →', 'previous or next case in an open case'], ['Esc', 'close a panel, or leave practice'], ['Space', 'in a drill: you know the case, then you are done. On the timer: hold, release to start, press to stop. With Steps on, press after each step'], ['1 to 4, or A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open the selected case'], ['?', 'this list']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
     <p class="muted">Click a case to open it. Its status, flag, copy and drill buttons work without opening it. Rest the pointer on a case or trigger name for a preview.</p>`;
   showModal();
 }
@@ -62,8 +69,8 @@ export function markTab(name, sub = S.sub) {
   const m = $('#nav-mark'), foot = !on || !!on.closest('.navfoot'); m.classList.toggle('off', foot);      // the foot stays in view and marks its own buttons
   if (!foot) { m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
-const SUBS = { oh: ohSub, two: twoSub, four: bigSub, five: bigSub, six: bigSub, seven: bigSub, pyra: pyraSub, skewb: skewbSub, mega: megaSub, bld: bldSub, fmc: fmcSub };
+const PAGES = { session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const SUBS = { oh: ohSub, two: twoSub, four: bigSub, five: bigSub, six: bigSub, seven: bigSub, pyra: pyraSub, skewb: skewbSub, mega: megaSub, sq: sqSub, bld: bldSub, mbld: mbldSub, fmc: fmcSub };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {
   const main = $('#main'), again = tab === S.tab;
@@ -88,6 +95,7 @@ document.querySelectorAll('[data-logo]').forEach(x => { x.innerHTML = x.dataset.
 $('#tabs').onclick = e => {
   const fold = e.target.closest('[data-toggle]'); if (fold) { if (e.detail) fold.blur(); return toggleEvent(fold.dataset.toggle, !openEvents().includes(fold.dataset.toggle)); }
   const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) enter($('#view'), () => switchTab(b.dataset.tab, b.dataset.sub)); else switchTab(b.dataset.tab, b.dataset.sub); };
+$('#findall').onclick = () => openSearch();
 $('#help').onclick = e => { if (e.detail) e.currentTarget.blur(); showHelp(); };
 // window buttons exist only in the desktop shell
 function initWindowChrome() {
@@ -101,6 +109,7 @@ window.addEventListener('pywebviewready', initWindowChrome);
 document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   const typing = e.target.matches?.('input,select,textarea');
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); return openSearch(); }
   if (!modal.hidden && !typing && box.querySelector('#mnext') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepCase(e.key === 'ArrowLeft' ? -1 : 1); }
   else if (!modal.hidden && !typing && box.querySelector('[data-step]') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); box.querySelector(`[data-step="${e.key === 'ArrowLeft' ? -1 : 1}"]`).click(); }
   else if (!modal.hidden && !typing && box.querySelector('.cmpc') && ['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(e.key)) {

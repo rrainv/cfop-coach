@@ -13,6 +13,7 @@ import { keyName } from './picker.js';
 import { appear } from './motion.js';
 import { fmt } from './timer.js';
 import { eventsToday, wireEvents } from './progress.js';
+import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
 const GO = { drill: 'Start', look: 'Start', coach: 'Start', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer' };
@@ -41,7 +42,8 @@ const asideHtml = list => !list.length ? '' : `<details class="taside"><summary>
   <span class="muted">${esc(n.words || NO.find(x => x[0] === n.how)[1])}. ${n.until ? `Back on ${new Date(n.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : 'Away until you bring it back'}</span><div class="grow"></div><button class="sm" data-back="${i}">Bring back</button></div>`).join('')}</details>`;
 const leftHtml = left => !left.length ? '' : `<h3>Where you left off</h3>${left.map((l, i) => `<div class="session-item">${l.type === 'fmc'
   ? '<b>Fewest moves</b><span class="muted">An attempt is waiting for you.</span>'
-  : `<b>${l.event === '3x3' ? 'Timer' : `Timer, ${l.event === '3bld' ? '3BLD' : l.event === 'll' ? 'last layer' : /^\dx\d$/.test(l.event) ? l.event : l.event === '3x3-oh' ? 'one-handed' : l.event === 'pyra' ? 'Pyraminx' : l.event === 'skewb' ? 'Skewb' : l.event === 'megaminx' ? 'Megaminx' : l.event.toUpperCase()}`}</b><span class="muted">${l.session === 'main' ? '' : `Session ${esc(l.session)}. `}${l.count} ${l.count === 1 ? 'solve' : 'solves'}, the last one ${l.penalty === 'DNF' ? 'a DNF' : fmt(l.time_ms + (l.penalty === '+2' ? 2000 : 0))} ${ago(l.ts)}.</span>`}<div class="grow"></div><button class="sm" data-left="${i}">Go on</button></div>`).join('')}`;
+  : l.type === 'mbld' ? '<b>Multi-blind</b><span class="muted">An attempt is waiting for you.</span>'
+  : `<b>${l.event === '3x3' ? 'Timer' : `Timer, ${l.event === '3bld' ? '3BLD' : l.event === 'll' ? 'last layer' : /^\dx\d$/.test(l.event) ? l.event : l.event === '3x3-oh' ? 'one-handed' : l.event === 'pyra' ? 'Pyraminx' : l.event === 'skewb' ? 'Skewb' : l.event === 'megaminx' ? 'Megaminx' : l.event === 'square1' ? 'Square-1' : l.event.toUpperCase()}`}</b><span class="muted">${l.session === 'main' ? '' : `Session ${esc(l.session)}. `}${l.count} ${l.count === 1 ? 'solve' : 'solves'}, the last one ${l.penalty === 'DNF' ? 'a DNF' : fmt(l.time_ms + (l.penalty === '+2' ? 2000 : 0))} ${ago(l.ts)}.</span>`}<div class="grow"></div><button class="sm" data-left="${i}">Go on</button></div>`).join('')}`;
 
 export async function renderToday() {
   const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;
@@ -61,7 +63,7 @@ export async function renderToday() {
     wire(r);
   };
   $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices"></div>${leftHtml(sug.left)}${eventsToday(events)}
-    <h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p>'}
+    <h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
     <p class="row"><button id="check">${measured ? 'Run the check-up again' : 'Start check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
     <p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today. <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label>
@@ -92,12 +94,14 @@ export async function renderToday() {
     });
   }
   draw(sug); wireEvents($('#view'), events);
+  if (!measured) mountCoachNotes($('[data-coachnotes]')).catch(() => {});
   $('#totimer').onclick = () => switchTab('timer', '3x3'); $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
   $('#view').querySelectorAll('[data-left]').forEach(b => b.onclick = () => {
     const l = sug.left[+b.dataset.left]; if (l.type === 'fmc') return switchTab('fmc', 'attempts');
+    if (l.type === 'mbld') return switchTab('mbld', 'attempt');
     S.timerSession = { ...S.timerSession, [l.event]: l.session }; switchTab('timer', l.event);
   });
   $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
-  $('#sugon').onchange = async e => { S.settings = await api('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ suggest: e.target.checked }) }); renderToday(); };
+  $('#sugon').onchange = async e => { S.settings = await api('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ suggest: e.target.checked }) }); if (gen === S.gen) renderToday(); };      // not over the page you went to
   $('#train')?.addEventListener('click', async () => { const items = await api('/api/coach/plan'); if (gen === S.gen) items.length ? run(items, 'today') : toast('Nothing to train yet.'); });
 }

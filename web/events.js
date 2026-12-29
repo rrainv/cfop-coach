@@ -42,6 +42,10 @@ export const STARTS = {
     ['trigger', 'I solve it with a layer and sledgehammers', 'You go on with short layers, then the centres in one alg.', 'any', []],
     ['centres', 'I know an alg for every centre case', 'The corners and centres are marked as known, and all at once comes next.', 'all', ['corners', 'centres']],
     ['all', 'I solve everything after the layer in one alg', 'All cases are marked as known, and you go on with planning.', 'look', ['corners', 'centres', 'all']]] },
+  sq: { name: 'Square-1', q: 'How far are you with the Square-1?', levels: [
+    ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'pieces', []],
+    ['some', 'I can solve it with a few algs', 'Eight algs for the steps after the shape are marked as known, and you go on with more shapes.', 'shapes-more', ['co-1', 'co-2', 'eo-1', 'eo-2', 'cp-2', 'ep-9', 'ep-10', 'par-3']],
+    ['four', 'I know corners up, edges up and the corner places', 'Those 22 cases are marked as known, and you go on with the edge places.', 'edge-places', ['co', 'eo', 'cp']]] },
   mega: { name: 'Megaminx', q: 'How far are you with the Megaminx?', levels: [
     ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'parts', []],
     ['some', 'I can solve it with a few algs', 'You go on with the last layer, one step at a time.', 'edges-up', []],
@@ -51,6 +55,9 @@ export const STARTS = {
     ['trace', 'I can trace a cube, but not remember it', 'You go on with memorising.', 'words', []],
     ['op', 'I have solved a cube blindfolded', 'Your single letters are marked as known, and faster edges come next.', 'm2', ['letters']],
     ['comm', 'I use M2, or already some commutators', 'Your single letters are marked as known, and you go on with flips, twists and commutators.', 'turned-algs', ['letters']]] },
+  mbld: { name: 'Multi-blind', q: 'How far are you with multi-blind?', levels: [
+    ['new', 'I have never tried it', 'You start with the first lesson.', 'ready', []],
+    ['some', 'I have solved two or more cubes in one attempt', 'You go on with reviewing.', 'review', []]] },
   fmc: { name: 'Fewest moves', q: 'How far are you with fewest moves?', levels: [
     ['new', 'I have never tried it', 'You start with the first lesson.', 'rules', []],
     ['some', 'I have done a few attempts', 'You go on with building blocks.', 'blocks', []],
@@ -59,7 +66,7 @@ export const STARTS = {
 export const startOf = event => store.getItem(`start:${event}`) || '';
 export const averageOf = event => store.getItem(`avg:${event}`) || '';
 // the lesson that fits each level of the ladder, for people who only gave an average
-const BY_LEVEL = { oh: ['hand', 'sides', 'pairs', 'keep', 'look'], two: ['cube', 'face', 'look', 'cll', 'eg'], four: ['pieces', 'last-centres', 'yau', 'yau-edges', 'full-parity'], five: ['pieces', 'last-centres', 'yau', 'freeslice', 'look'], six: ['pieces', 'last-centres', 'edges', 'look', 'look'], seven: ['pieces', 'last-centres', 'edges', 'look', 'look'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], mega: ['parts', 'edges-up', 'corners-up', 'order', 'next'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
+const BY_LEVEL = { oh: ['hand', 'sides', 'pairs', 'keep', 'look'], two: ['cube', 'face', 'look', 'cll', 'eg'], four: ['pieces', 'last-centres', 'yau', 'yau-edges', 'full-parity'], five: ['pieces', 'last-centres', 'yau', 'freeslice', 'look'], six: ['pieces', 'last-centres', 'edges', 'look', 'look'], seven: ['pieces', 'last-centres', 'edges', 'look', 'look'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], mega: ['parts', 'edges-up', 'corners-up', 'order', 'next'], sq: ['pieces', 'corner-places', 'shapes-more', 'look', 'next'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
 const levelOf = event => STARTS[event].levels.find(l => l[0] === startOf(event));
 /** The lesson to go on with: the first one you have not opened, counted from where you said you are. */
 export function nextLesson(event, lessons, opened) {
@@ -72,7 +79,7 @@ export async function setStart(event, id) {
     const { bldData, SB } = await import('./bld-data.js'); await bldData(true);
     SB.states = await post('/api/bld/known', { ids: SB.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
   } else if (l[4].length) {
-    const D = event === 'oh' ? (await import('./oh-data.js')).OH : event === 'pyra' ? (await import('./pyra-data.js')).SP : event === 'skewb' ? (await import('./skewb-data.js')).SK : event === 'mega' ? (await import('./mega-data.js')).MG : ['four', 'five', 'six', 'seven'].includes(event) ? (await import('./big-data.js')).BIG[event].D : (await import('./two-data.js')).S2; await D.load();
+    const D = event === 'oh' ? (await import('./oh-data.js')).OH : event === 'pyra' ? (await import('./pyra-data.js')).SP : event === 'skewb' ? (await import('./skewb-data.js')).SK : event === 'mega' ? (await import('./mega-data.js')).MG : event === 'sq' ? (await import('./sq-data.js')).SQ : ['four', 'five', 'six', 'seven'].includes(event) ? (await import('./big-data.js')).BIG[event].D : (await import('./two-data.js')).S2; await D.load();
     D.states = await post(`/api/${event}/known`, { ids: D.cases.filter(c => l[4].includes(c.set) || l[4].includes(c.id)).map(c => c.id) });
   }
   store.setItem(`start:${event}`, id);

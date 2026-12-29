@@ -4,7 +4,8 @@ import { request } from './net.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export { esc } from './html.js';
-export const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().then(e => Promise.reject(new Error(e.detail || r.status))));
+// an error without a readable message (a crash page, a list of field errors) still says something plain
+export const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(new Error(typeof e.detail === 'string' ? e.detail : `the request failed (${r.status})`))));
 export const put = (u, b) => api(u, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 export const post = (u, b) => api(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 
@@ -22,7 +23,9 @@ export function startTimer(el) {
   S.timers.add(h); tick(); return h;
 }
 // Leaving a view stops its timers, removes its key handlers and marks in-flight loads as stale.
-export const cancelTimers = () => { S.gen++; S.scope.abort(); S.scope = new AbortController(); [...S.timers].forEach(h => h.stop()); S.mounted?.destroy(); S.mounted = null; };
+export const cancelTimers = () => { S.gen++; S.scope.abort(); S.scope = new AbortController(); [...S.timers].forEach(h => h.stop()); S.mounted?.destroy(); S.mounted = null;
+  const pop = globalThis.document?.getElementById('pop'); if (pop) pop.hidden = true;                     // its word is gone with the page
+};
 // quiet behind dialogs; the returned function removes the handler, for a screen that redraws itself
 export const onViewKey = fn => {
   const handler = e => { if (!blocked()) fn(e); };
@@ -31,4 +34,4 @@ export const onViewKey = fn => {
 };
 export const head = (title, right = '') => `<div class="head"><h1>${title}</h1><div class="grow"></div>${right}</div>`;
 
-export function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }
+export function toast(m) { const t = $('#toast'); t.setAttribute('role', 'status'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }

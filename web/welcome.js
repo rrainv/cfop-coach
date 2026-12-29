@@ -17,15 +17,17 @@ const LEVELS = [
   ['twolook', 'I know 2-look OLL and PLL, or most of it', 'You tick what is missing and go on to the full sets.', ['oll-2look', 'pll-2look']],
   ['some', 'I know part of full OLL or PLL', 'You tick what you know and get a plan for the rest.', ['oll-2look', 'pll-2look']],
   ['all', 'I know all of OLL and PLL', 'No plan needed. Reviews, timing and the solver are ready.', ['oll-full', 'pll-full']],
-  ['other', 'I am here for another event', 'Such as one-handed, 2x2, 4x4 to 7x7, Pyraminx, Skewb, Megaminx, blindfolded or fewest moves. Nothing about the 3x3 changes.', []],
+  ['other', 'I am here for another event', 'Such as one-handed, 2x2, 4x4 to 7x7, Pyraminx, Skewb, Megaminx, Square-1, blindfolded or fewest moves. Nothing about the 3x3 changes.', []],
 ];
-const HOME = { oh: ['oh', 'plan'], two: ['two', 'plan'], four: ['four', 'plan'], five: ['five', 'plan'], six: ['six', 'plan'], seven: ['seven', 'plan'], pyra: ['pyra', 'plan'], skewb: ['skewb', 'plan'], mega: ['mega', 'plan'], bld: ['bld', 'course'], fmc: ['fmc', 'plan'] };        // where each event starts
+const HOME = { oh: ['oh', 'plan'], two: ['two', 'plan'], four: ['four', 'plan'], five: ['five', 'plan'], six: ['six', 'plan'], seven: ['seven', 'plan'], pyra: ['pyra', 'plan'], skewb: ['skewb', 'plan'], mega: ['mega', 'plan'], sq: ['sq', 'plan'], bld: ['bld', 'course'], mbld: ['mbld', 'plan'], fmc: ['fmc', 'plan'] };        // where each event starts
 const PACE = [[1, 'One at a time', 'Calm. A new case only once the last one holds.'], [2, 'Two at a time', 'Good for most people.'], [4, 'Four at a time', 'If you practise every day.']];
 
 export async function renderWelcome(again = false) {
   cancelTimers(); const gen = S.gen;
   const { presets } = await api('/api/welcome'); if (gen !== S.gen) return;
   document.documentElement.classList.add('welcoming');
+  // the menu is hidden here, so its shortcuts must not switch pages behind it
+  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && /^[0-9]$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, signal: S.scope.signal });
   const known = new Set(), answer = { level: null, prefs: null, first: 'pll', pace: 2, averages: Object.fromEntries(Object.keys(LADDER).map(e => [e, averageOf(e)])), events: Object.fromEntries(Object.keys(STARTS).map(e => [e, startOf(e)])) };
   let step = 0, program = null;
   const leave = async (tab, arg, skipped = false) => {
@@ -44,7 +46,7 @@ export async function renderWelcome(again = false) {
     $('#main').scrollTop = 0; $('.welcome h1').focus({ preventScroll: true });
     $('#view').onclick = async e => {
       const w = e.target.closest('[data-w]')?.dataset.w; if (!w) return;
-      if (w === 'skip') return leave('oll', undefined, true);
+      if (w === 'skip') return leave(again ? 'settings' : 'oll', undefined, true);      // Cancel goes back to where you came from
       const all = path(), i = all.indexOf(step);
       if (w === 'back') { step = all[i - 1]; return draw(); }
       if (step === 2) { answer.prefs = prefsOf($('.welcome')); }
@@ -72,7 +74,7 @@ export async function renderWelcome(again = false) {
     if (!other && answer.level !== 'all') await put('/api/settings', { new_per_day: answer.pace });
     try { for (const [event, level] of Object.entries(answer.events)) if (level) await setStart(event, level); } catch (e) { return toast(e.message); }
     if (!other) return leave('session');
-    if (['oh', 'two', 'four', 'five', 'six', 'seven', 'pyra', 'skewb', 'mega'].includes(chosen[0]) && answer.events[chosen[0]] === 'new') return leave(chosen[0], 'lessons');
+    if (['oh', 'two', 'four', 'five', 'six', 'seven', 'pyra', 'skewb', 'mega', 'sq'].includes(chosen[0]) && answer.events[chosen[0]] === 'new') return leave(chosen[0], 'lessons');
     leave(...HOME[chosen[0]]);
   }
   /** Saves what you know and the plan for it. Never drops cases you already marked without asking. */

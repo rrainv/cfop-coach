@@ -19,7 +19,7 @@ def _pll(*ids) -> list[str]:
 
 # (id, puzzle, label, what it means, cases)
 _LEVELS = [
-    ("oll-basic", "oll", "Beginner's yellow face", "F R U R' U' F' and the Sune, repeated", _oll(45, 27)),
+    ("oll-basic", "oll", "Beginner's yellow face", "F R U R' U' F' and the Anti-Sune, repeated", _oll(45, 26)),
     ("oll-2look", "oll", "2-look OLL", "One alg each for a line, an L and a dot, then the 7 cross cases", CROSS_ALGS + CROSS_CASES),
     ("oll-cross", "oll", "All cross cases", "The 7 cases with a yellow cross already made", CROSS_CASES),
     ("pll-2look", "pll", "2-look PLL", "T and Y for the corners, then Ua, Ub, H and Z", TWO_LOOK_PLL),

@@ -5,11 +5,13 @@ import csv
 import html
 import io
 import json
+import math
 import os
 import random
 import re
+import sqlite3
 import sys
-from functools import lru_cache
+from functools import lru_cache, wraps
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -30,7 +32,12 @@ from pipeline import skewb as skewb_mod
 from pipeline import skewb_cases, skewb_tasks
 from pipeline import mega_cases
 from pipeline import mega as mega_mod
+from pipeline import sq1 as sq1_mod
+from pipeline import sq1_cases
 from pipeline import big_cases, big_tasks, nxn, oh_cases
+from pipeline import sq1_solver
+from app import due_api, sets_api
+from app.mbld_api import make_router as mbld_router
 from pipeline import lessons as lessons_mod
 from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
@@ -75,6 +82,33 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _atomic(f):
+    """The whole call reads and writes as one, so two requests at once cannot undo each other."""
+    @wraps(f)
+    def run(*args, **kwargs):
+        with con:
+            return f(*args, **kwargs)
+    return run
+
+
+def _number(value, what: str) -> float:
+    """A time or a count: a real number, not below zero."""
+    try:
+        x = float(value)
+    except (TypeError, ValueError, OverflowError):
+        x = math.nan
+    if not (math.isfinite(x) and x >= 0):
+        raise HTTPException(422, f"{what} must be a number, 0 or more")
+    return x
+
+
+def _whole(value, what: str) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        raise HTTPException(422, f"{what} must be a whole number")
+
+
 def _ensure(key: str) -> None:
     stage, cid = key.split(":", 1)
     con.execute("INSERT OR IGNORE INTO case_state(stage,case_id,status,updated) VALUES(?,?,?,?)",
@@ -111,8 +145,12 @@ def _with_slots(st: dict) -> dict:
         st["custom_info"] = [skewb_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] == "mega":
         st["custom_info"] = [mega_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
+    elif st["stage"] == "sq":
+        st["custom_info"] = [sq1_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] in big_cases.EVENTS:
         st["custom_info"] = [big_cases.check(st["stage"], st["case_id"], alg) or {} for alg in st["custom_algs"]]
+    elif st["stage"] == "sets":
+        st["custom_info"] = [sets_api.sets.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif st["stage"] == "oh":
         st["custom_info"] = [oh_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif case and st["stage"] == "f2l":
@@ -140,7 +178,8 @@ def _state_of(stage: str, case_id: str) -> dict:
     key = f"{stage}:{case_id}"
     if key in CASES:
         return _states()[key]                       # its stage depends on the rest of the plan
-    return _with_slots(row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()))
+    row = con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()
+    return _with_slots(row_to_state(row)) if row else {"stage": stage, "case_id": case_id, "custom_algs": []}
 
 
 def _setting(key: str):
@@ -175,7 +214,7 @@ def _key(stage: str, case_id: str) -> str:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
     if stage == "bldalg" and bld_library.exists(case_id) or stage == "fmcalg" and case_id in fmc_library.by_id():
         return key
-    if key not in CASES and not (stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id() or stage == "mega" and case_id in mega_cases.by_id() or stage == "oh" and case_id in oh_cases.by_id() or stage in big_cases.EVENTS and case_id in big_cases.by_id(stage)):
+    if key not in CASES and not (stage == "sets" and case_id in sets_api.sets.by_id() or stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id() or stage == "mega" and case_id in mega_cases.by_id() or stage == "sq" and case_id in sq1_cases.by_id() or stage == "oh" and case_id in oh_cases.by_id() or stage in big_cases.EVENTS and case_id in big_cases.by_id(stage)):
         raise HTTPException(404, f"unknown case {key}")
     return key
 
@@ -198,12 +237,13 @@ def _learned(stage: str, case_id: str) -> None:
 
 
 @app.put("/api/state/{stage}/{case_id}")
+@_atomic
 def set_state(stage: str, case_id: str, body: dict = Body(...)):
     key = _key(stage, case_id)
     _ensure(key)
     sets, vals = [], []
     if "status" in body:
-        if body["status"] not in STATUSES:
+        if not isinstance(body["status"], str) or body["status"] not in STATUSES:
             raise HTTPException(422, "bad status")
         sets.append("status=?"); vals.append(body["status"])
         was = con.execute("SELECT status,due FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()
@@ -217,14 +257,17 @@ def set_state(stage: str, case_id: str, body: dict = Body(...)):
         elif body["status"] in queue.KNOWN and not (due and datetime.fromisoformat(due) > _now()):
             sets.append("due=?"); vals.append(queue.first_review(key, _now()).isoformat())
     if "comfort" in body:
-        c = int(body["comfort"])
+        c = _whole(body["comfort"], "comfort")
         if not 1 <= c <= 5:
             raise HTTPException(422, "comfort 1..5")
         sets.append("comfort=?"); vals.append(c)
         if c <= 2 and "status" not in body:                             # flagged: practise it now
             sets.append("due=?"); vals.append(_now().isoformat())
     if "active_alg" in body:
-        sets.append("active_alg=?"); vals.append(int(body["active_alg"]))
+        active = _whole(body["active_alg"], "active_alg")
+        if not 0 <= active < 10_000:
+            raise HTTPException(422, "active_alg counts from 0")
+        sets.append("active_alg=?"); vals.append(active)
     if sets:
         sets.append("updated=?"); vals.append(_now().isoformat())
         con.execute(f"UPDATE case_state SET {','.join(sets)} WHERE stage=? AND case_id=?", (*vals, stage, case_id))
@@ -247,12 +290,21 @@ def _log_review(body: dict, rating) -> None:
 
 
 @app.post("/api/review")
+@_atomic
 def review(body: dict = Body(...)):
+    if not isinstance(body.get("stage"), str) or body.get("case_id") is None:
+        raise HTTPException(422, "need stage and case_id")
+    rating = _whole(body.get("rating", 3), "rating")
+    if rating not in (1, 2, 3, 4):
+        raise HTTPException(422, "rating 1..4")
+    for k in ("recog_ms", "exec_ms", "total_ms", "auf_ok"):
+        if body.get(k) is not None:
+            _number(body[k], k)
     key = _key(body["stage"], str(body["case_id"]))
     _ensure(key)
     row = row_to_state(con.execute("SELECT * FROM case_state WHERE stage=? AND case_id=?",
                                    (body["stage"], str(body["case_id"]))).fetchone())
-    rating = Rating(int(body.get("rating", 3)))
+    rating = Rating(rating)
     # The quiz only asks for the name. That says nothing about the alg, so it never starts or finishes learning a case.
     quiz = bool(body.get("quiz"))
     if quiz and row["status"] in ("unseen", "learning"):
@@ -286,9 +338,14 @@ def review(body: dict = Body(...)):
 
 
 @app.post("/api/custom_alg/{stage}/{case_id}")
+@_atomic
 def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     key = _key(stage, case_id)
     alg = body.get("alg", "")
+    if not isinstance(alg, str) or stage == "bld":
+        raise HTTPException(422, "a letter pair has no algs" if stage == "bld" else "alg must be text")
+    if stage == "sets":
+        return sets_api.own(case_id, str(alg))
     if stage == "two":
         return _own_two(case_id, str(alg))
     if stage == "pyra":
@@ -297,6 +354,8 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
         return _own_skewb(case_id, str(alg))
     if stage == "mega":
         return _own_mega(case_id, str(alg))
+    if stage == "sq":
+        return _own_sq(case_id, str(alg))
     if stage == "oh":
         return _own_oh(case_id, str(alg), body.get("hand"))
     if stage in big_cases.EVENTS:
@@ -324,17 +383,17 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
 
 
 @app.delete("/api/custom_alg/{stage}/{case_id}")
+@_atomic
 def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     key = _key(stage, case_id)
     st = _state_of(stage, case_id)
     if body.get("alg") not in st["custom_algs"]:
         raise HTTPException(404, "not one of your algs")
     own = [a for a in st["custom_algs"] if a != body["alg"]]
-    case = CASES.get(key) or (bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else mega_cases.by_id()[case_id] if stage == "mega" else oh_cases.by_id()[case_id] if stage == "oh" else big_cases.by_id(stage)[case_id] if stage in big_cases.EVENTS else two_cases.by_id()[case_id])
+    case = CASES.get(key) or (sets_api.sets.by_id()[case_id] if stage == "sets" else bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else sq1_cases.by_id()[case_id] if stage == "sq" else mega_cases.by_id()[case_id] if stage == "mega" else oh_cases.by_id()[case_id] if stage == "oh" else big_cases.by_id(stage)[case_id] if stage in big_cases.EVENTS else two_cases.by_id()[case_id])
     gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
     active = 0 if active == gone else active - (active > gone)
-    with con:
-        con.execute("UPDATE case_state SET custom_algs=?, active_alg=? WHERE stage=? AND case_id=?", (json.dumps(own), active, stage, case_id))
+    con.execute("UPDATE case_state SET custom_algs=?, active_alg=? WHERE stage=? AND case_id=?", (json.dumps(own), active, stage, case_id))
     return _state_of(stage, case_id)
 
 
@@ -548,6 +607,24 @@ def export_all():
             **{t: [dict(r) for r in con.execute(f"SELECT * FROM {t}")] for t in BACKUP_TABLES}}
 
 
+JSON_COLUMNS = {("case_state", "custom_algs"): list, ("case_state", "telemetry"): dict, ("case_state", "fsrs_json"): dict,
+                ("solves", "splits"): list, ("solves", "extra"): dict, ("settings", "value"): object}
+
+
+def _readable(table: str, row: dict) -> bool:
+    """The columns that hold JSON hold it: one that does not would break every page after the restore."""
+    for column, value in row.items():
+        kind = JSON_COLUMNS.get((table, column))
+        if kind is None or value is None and column == "fsrs_json":
+            continue
+        try:
+            if not isinstance(json.loads(value), kind):
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
 @app.post("/api/import/backup")
 def import_backup(body: dict = Body(...)):
     if body.get("format") != "cfop-coach-backup":
@@ -557,17 +634,21 @@ def import_backup(body: dict = Body(...)):
     tables = [t for t in BACKUP_TABLES if isinstance(body.get(t), list)]        # one an older file lacks is left alone
     for t in tables:
         known = {r["name"] for r in con.execute(f"PRAGMA table_info({t})")}
-        if not all(isinstance(r, dict) and r and set(r) <= known for r in body[t]):
+        if not all(isinstance(r, dict) and r and set(r) <= known and _readable(t, r) for r in body[t]):
             raise HTTPException(422, f"this backup has rows that do not fit the {t} table; nothing was changed")
     counts = {}
-    with con:
-        for t in tables:
-            con.execute(f"DELETE FROM {t}")
-            for r in body[t]:
-                cols = ",".join(r)
-                con.execute(f"INSERT INTO {t}({cols}) VALUES({','.join('?' * len(r))})", list(r.values()))
-            counts[t] = len(body[t])
+    try:
+        with con:
+            for t in tables:
+                con.execute(f"DELETE FROM {t}")
+                for r in body[t]:
+                    cols = ",".join(r)
+                    con.execute(f"INSERT INTO {t}({cols}) VALUES({','.join('?' * len(r))})", list(r.values()))
+                counts[t] = len(body[t])
+    except (sqlite3.Error, OverflowError):
+        raise HTTPException(422, "this backup has rows the database cannot hold; nothing was changed")
     keep_the_plan_you_had()                          # the backup may come from before the plan changed
+    _move_to_classic_corner_buffer()
     queue.configure(_settings())
     return counts
 
@@ -609,10 +690,7 @@ def lookalike_sets():
 def lookalike_answer(body: dict = Body(...)):
     stage, shown, said = str(body.get("stage")), str(body.get("shown")), str(body.get("said"))
     _key(stage, shown); _key(stage, said)
-    try:
-        ms = float(body.get("ms"))
-    except (TypeError, ValueError):
-        raise HTTPException(422, "ms must be a number")
+    ms = _number(body.get("ms"), "ms")
     con.execute("INSERT INTO looks(stage,shown,said,ms,ts) VALUES(?,?,?,?,?)", (stage, shown, said, ms, _now().isoformat()))
     if shown != said:
         _mixed_up(stage, shown, said)
@@ -644,8 +722,22 @@ def stats():
     return out
 
 
+def _text(value) -> str:
+    if not isinstance(value, str):
+        raise TypeError("text")
+    return value
+
+
 @app.post("/api/import/v4")
 def import_v4(body: dict = Body(...)):
+    try:
+        with con:
+            return _import_v4(body)
+    except (AttributeError, TypeError, ValueError, KeyError, OverflowError, sqlite3.Error):
+        raise HTTPException(422, "this is not a file from the v4 trainer; nothing was changed")
+
+
+def _import_v4(body: dict) -> dict:
     imported, skipped = 0, []
     for cid, status in body.get("status", {}).items():
         key = f"oll:{cid}"
@@ -654,13 +746,13 @@ def import_v4(body: dict = Body(...)):
             continue
         _ensure(key)
         con.execute("UPDATE case_state SET status=?, active_alg=?, custom_algs=? WHERE stage='oll' AND case_id=?",
-                    (V4_STATUS.get(status, "unseen"), int(body.get("selectedAlg", {}).get(cid, 0)),
-                     json.dumps([a["alg"] if isinstance(a, dict) else a for a in body.get("customAlgs", {}).get(cid, [])]),
+                    (V4_STATUS.get(status, "unseen"), max(0, int(body.get("selectedAlg", {}).get(cid, 0))),
+                     json.dumps([_text(a["alg"] if isinstance(a, dict) else a) for a in body.get("customAlgs", {}).get(cid, [])]),
                      str(cid)))
         st = body.get("stats", {}).get(cid, {})
         if st.get("times"):
-            tel = {"total_ms": st["times"][-50:], "recog_ms": st.get("recogTimes", [])[-50:],
-                   "exec_ms": st.get("execTimes", [])[-50:]}
+            tel = {k: [float(x) for x in st.get(name, [])[-50:] if x is not None]
+                   for k, name in (("total_ms", "times"), ("recog_ms", "recogTimes"), ("exec_ms", "execTimes"))}
             con.execute("UPDATE case_state SET telemetry=? WHERE stage='oll' AND case_id=?", (json.dumps(tel), str(cid)))
         imported += 1
     for k, n in body.get("confusions", {}).items():
@@ -670,7 +762,6 @@ def import_v4(body: dict = Body(...)):
             continue
         con.execute("INSERT OR REPLACE INTO confusion(stage,a,b,count,last_ts) VALUES('oll',?,?,?,?)",
                     (min(a, b), max(a, b), int(n), _now().isoformat()))
-    con.commit()
     return {"imported": imported, "skipped": skipped}
 
 
@@ -708,6 +799,12 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
         return {"event": event, "scramble": skewb_mod.scramble(rng), "random_state": True}
     if event == "megaminx":                                                    # seven lines, joined by newlines
         return {"event": event, "scramble": mega_mod.scramble(rng), "random_state": False, "random_moves": True}
+    if event == "square1":
+        import threading
+        if sq1_solver.ready():
+            return {"event": event, "scramble": sq1_solver.scramble(rng), "random_state": True, "random_moves": False}
+        threading.Thread(target=sq1_solver.tables, daemon=True).start()       # some seconds, then every scramble is a random position
+        return {"event": event, "scramble": sq1_mod.scramble(rng), "random_state": False, "random_moves": True}
     if event in BIG_TIMER:                                                     # random moves, as in competitions from the 5x5 on
         return {"event": event, "scramble": nxn.scramble(BIG_TIMER[event], rng), "random_state": False, "random_moves": True}
     try:
@@ -743,19 +840,31 @@ def scramble_status():
 
 @app.post("/api/solves")
 def add_solve(body: dict = Body(...)):
-    ev = body.get("event", "free")
-    kind = (body.get("extra") or {}).get("steps")
-    if kind and (why := steps_mod.problem(kind, body.get("splits"), float(body["time_ms"]))):
+    ev, session, scramble = body.get("event", "free"), body.get("session", "main"), body.get("scramble")
+    time_ms, penalty = _number(body.get("time_ms"), "time_ms"), body.get("penalty", "")
+    if penalty not in ("", "+2", "DNF"):
+        raise HTTPException(422, "penalty '', '+2' or 'DNF'")
+    if not isinstance(ev, str) or not isinstance(session, str) or not (scramble is None or isinstance(scramble, str)):
+        raise HTTPException(422, "event, session and scramble are text")
+    splits, extra = body.get("splits", []), body.get("extra", {})
+    try:
+        if not isinstance(splits, list) or not isinstance(extra, dict):
+            raise ValueError
+        kept = json.dumps(splits, allow_nan=False), json.dumps(extra, allow_nan=False)
+    except ValueError:
+        raise HTTPException(422, "splits is a list and extra an object, with real numbers")
+    kind = extra.get("steps")
+    if kind and (why := steps_mod.problem(str(kind), splits, time_ms)):
         raise HTTPException(422, why)
     cur = con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,splits,extra,ts) VALUES(?,?,?,?,?,?,?,?)",
-                      (ev, body.get("session", "main"), body.get("scramble"), float(body["time_ms"]),
-                       body.get("penalty", ""), json.dumps(body.get("splits", [])), json.dumps(body.get("extra", {})),
-                       _now().isoformat()))
+                      (ev, session, scramble, time_ms, penalty, *kept, _now().isoformat()))
     con.commit()
-    return {"id": cur.lastrowid, **_solve_stats(ev, body.get("session", "main"))}
+    return {"id": cur.lastrowid, **_solve_stats(ev, session)}
 
 
 def _solve_stats(event: str, session: str) -> dict:
+    if event == "mbld":                                # ranked by cubes, so an average of times says nothing
+        return {"stats": None}
     rows = con.execute("SELECT id,time_ms,penalty FROM solves WHERE event=? AND session=? ORDER BY id", (event, session)).fetchall()
     return {"stats": st_mod.summary([(r["time_ms"], r["penalty"]) for r in rows])}
 
@@ -794,8 +903,18 @@ def series(event: str, session: str = "main", limit: int = 5000):
         if v is not None and (best is None or v < best):
             best = v
             pb.append({"index": i, "time_ms": v, "ts": rows[i]["ts"]})
-    return {"ids": [r["id"] for r in rows], "times": eff, "ao5": st_mod.rolling(eff, 5), "ao12": st_mod.rolling(eff, 12),
+    return {"ids": [r["id"] for r in rows], "ts": [r["ts"] for r in rows], "times": eff, "ao5": st_mod.rolling(eff, 5), "ao12": st_mod.rolling(eff, 12),
             "ao100": st_mod.rolling(eff, 100), "pbs": pb, **_solve_stats(event, session)}
+
+
+def _moment(seconds) -> str:
+    """csTimer's date for a solve; now when it has none, or one no calendar holds."""
+    if isinstance(seconds, (int, float)):
+        try:
+            return datetime.fromtimestamp(seconds, timezone.utc).isoformat()
+        except (OverflowError, OSError, ValueError):
+            pass
+    return _now().isoformat()
 
 
 @app.post("/api/import/cstimer")
@@ -817,8 +936,7 @@ def import_cstimer(body: dict = Body(...)):
             name = (body.get("session") or ("cs:" + g["name"])) if isinstance(data, dict) else g["name"]
             for sv in g["solves"]:
                 con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES(?,?,?,?,?,?,?)",
-                            (event, name, sv["scramble"], sv["time_ms"], sv["penalty"], sv["note"],
-                             datetime.fromtimestamp(sv["ts"], timezone.utc).isoformat() if isinstance(sv["ts"], (int, float)) else _now().isoformat()))
+                            (event, name, sv["scramble"], sv["time_ms"], sv["penalty"], sv["note"], _moment(sv["ts"])))
             summary.append({"event": event, "session": name, "count": len(g["solves"])})
     if not any(x["count"] for x in summary):
         raise HTTPException(422, "no solves found in that data")
@@ -832,10 +950,16 @@ def delete_session(event: str, name: str):
     return {"deleted": n}
 
 
+NOTE_MOST = 2000
+
+
 @app.patch("/api/solves/{sid}")
 def patch_solve(sid: int, body: dict = Body(...)):
     if body.get("penalty", "") not in ("", "+2", "DNF"):
         raise HTTPException(422, "penalty '', '+2' or 'DNF'")
+    note = body.get("note")
+    if note is not None and (not isinstance(note, str) or len(note) > NOTE_MOST):
+        raise HTTPException(422, f"a note is text of at most {NOTE_MOST} characters")
     if body.get("splits", []) != []:
         raise HTTPException(422, "step times can only be taken off")
     r = con.execute("SELECT event,session,extra FROM solves WHERE id=?", (sid,)).fetchone()
@@ -897,6 +1021,13 @@ def put_settings(body: dict = Body(...)):
                 raise HTTPException(422, "a letter scheme needs 24 distinct letters A-Z")
             if k in ("bld_top", "bld_front") and v not in "WYGBRO" or k in ("bld_top", "bld_front") and len(v) != 1:
                 raise HTTPException(422, "colour must be one of W Y G B R O")
+            if k == "bld_setups":
+                try:
+                    for key, setup in v.items():
+                        kind, letter = key.split(":")
+                        bld_moves.check_setup(kind, letter, _moves_only(setup))
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    raise HTTPException(422, "a setup is saved per target, like corner:B, as moves")
             con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, json.dumps(v)))
     queue.configure(_settings())
     return _settings()
@@ -917,7 +1048,9 @@ def _keep_noes(noes: list[dict]) -> None:
 def _left_off() -> list[dict]:
     """The fewest moves attempt you are in the middle of, and the session you last timed in."""
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    if _setting("mbld_current"):
+        out.append({"type": "mbld"})
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -936,13 +1069,15 @@ def suggestions():
                             sets=lookalikes.ordered(looks, confusions, states), looks=looks, confusions=confusions,
                             profile=coach.profile(_attempts(), states, CASES, _solve_times()), lessons=_lessons(),
                             at_once=cfg["new_per_day"], noes=noes, now=_now())
+    if not _solve_times() and not _attempts() and con.execute("SELECT 1 FROM solves WHERE event!='3x3' LIMIT 1").fetchone():
+        found = [f for f in found if f["group"] != "measure"]            # someone who only times other puzzles is not asked for 3x3 solves
     return {"on": True, "choices": found, "aside": noes, "left": _left_off(), "rule": suggest.RULE}
 
 
 @app.post("/api/suggest/no")
 def suggestion_no(body: dict = Body(...)):
     how = body.get("how")
-    if how not in suggest.HOW or not all(isinstance(body.get(k), str) and body[k] for k in ("id", "group", "title")):
+    if not isinstance(how, str) or how not in suggest.HOW or not all(isinstance(body.get(k), str) and body[k] for k in ("id", "group", "title")):
         raise HTTPException(422, "need id, group, title, and how long")
     no = {**{k: body[k][:200] for k in ("id", "group", "title")}, "how": how, "words": str(body.get("words") or "")[:200],
           "until": suggest.until(how, _now().astimezone())}
@@ -959,24 +1094,32 @@ def suggestion_back(body: dict = Body(...)):
 @app.get("/api/today")
 def today():
     from datetime import timedelta
-    days = {r["d"] for r in con.execute("SELECT DISTINCT substr(ts,1,10) d FROM review_log")}
-    d0 = _now().date()
-    n = sum(1 for r in con.execute("SELECT 1 FROM review_log WHERE substr(ts,1,10)=?", (d0.isoformat(),)))
-    streak, d = 0, d0 if d0.isoformat() in days else d0 - timedelta(days=1)
-    while d.isoformat() in days:
+    dates = [_day(r["ts"]) for r in con.execute("SELECT ts FROM review_log WHERE ts IS NOT NULL")]
+    days, d0 = set(dates), _now().astimezone().date()
+    n = dates.count(d0)
+    streak, d = 0, d0 if d0 in days else d0 - timedelta(days=1)
+    while d in days:
         streak += 1
         d -= timedelta(days=1)
     sess = queue.daily_session(CASES, _states(), [dict(r) for r in con.execute("SELECT * FROM confusion")], _now(), 0)
-    return {"reviews_today": n, "days_of_7": _practice_days(_now() - timedelta(days=7)), "streak": streak, "goal": _settings()["daily_goal"], "queued": len(sess)}
+    return {"reviews_today": n, "days_of_7": _practice_days(_now()), "streak": streak, "goal": _settings()["daily_goal"], "queued": len(sess)}
 
 
-def _practice_days(since) -> int:
-    """Days on this computer's calendar with a review, a drill or a solve."""
-    return len({datetime.fromisoformat(r["ts"]).astimezone().date() for t in ("review_log", "drills", "solves")
-                for r in con.execute(f"SELECT ts FROM {t} WHERE ts>=?", (since.isoformat(),))})
+def _day(ts: str):
+    """The date on this computer's calendar."""
+    return datetime.fromisoformat(ts).astimezone().date()
 
 
-OTHER = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "mega": "mega", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
+def _practice_days(now) -> int:
+    """How many of the last seven dates, today among them, had a review, a drill or a solve."""
+    from datetime import timedelta
+    today, since = now.astimezone().date(), now - timedelta(days=8)
+    days = {_day(r["ts"]) for t in ("review_log", "drills", "solves")
+            for r in con.execute(f"SELECT ts FROM {t} WHERE ts>=?", (since.isoformat(),))}
+    return sum(0 <= (today - d).days < 7 for d in days)
+
+
+OTHER = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "mega": "mega", "sq": "sq", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
 
 
 @app.get("/api/events/overview")
@@ -985,7 +1128,7 @@ def events_overview():
     from datetime import timedelta
     week, out = (_now() - timedelta(days=7)).isoformat(), []
     for event, stage in OTHER.items():
-        states = {"oh": oh_states, "two": two_states, "pyra": pyra_states, "skewb": skewb_states, "mega": mega_states, "bld": bld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
+        states = {"oh": oh_states, "two": two_states, "pyra": pyra_states, "skewb": skewb_states, "mega": mega_states, "sq": sq_states, "bld": bld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
         due = sorted((s["due"], i) for i, s in states.items() if s["due"] and s["status"] not in ("unseen", "suspended") and datetime.fromisoformat(s["due"]) <= _now())
         if due and event == "bld":                                              # another buffer has other cases
             mine = {c["id"] for c in bld_library_all()["cases"]}
@@ -1016,7 +1159,7 @@ def progress():
         weeks = min(4, max(1, -(-age // 7)))
         since = now - timedelta(days=7 * weeks)
         pace = {"per_week": round(sum(r["ts"] >= since.isoformat() for r in learned) / weeks, 2), "weeks": weeks}
-    return {"week": {"days": _practice_days(week), "reviews": con.execute("SELECT COUNT(*) n FROM review_log WHERE ts>=?", (week.isoformat(),)).fetchone()["n"],
+    return {"week": {"days": _practice_days(now), "reviews": con.execute("SELECT COUNT(*) n FROM review_log WHERE ts>=?", (week.isoformat(),)).fetchone()["n"],
                      "learned": keys(r for r in learned if r["ts"] >= week.isoformat()),
                      "elsewhere": {e: n for e, s in OTHER.items() if (n := sum(r["stage"] == s and r["ts"] >= week.isoformat() for r in everything))},
                      "slipped": keys(con.execute("SELECT DISTINCT l.stage,l.case_id FROM review_log l JOIN case_state s ON s.stage=l.stage AND s.case_id=l.case_id "
@@ -1513,7 +1656,7 @@ def bld_wrong(body: dict = Body(...)):
             bad = [x for x in letters[kind] if x not in bld_moves.tables(method)[kind]]
             if bad:
                 raise HTTPException(422, f"{scheme.to_user(kind, bad)[0]} is on your buffer piece, which never gets a letter.")
-    except (KeyError, ValueError):
+    except (KeyError, ValueError, TypeError):
         raise HTTPException(422, "There is a letter in there that you do not use.")
     if not places:
         raise HTTPException(422, "Tap the pieces that are wrong first.")
@@ -1594,6 +1737,7 @@ def bld_known(body: dict = Body(...)):
     return _mark_known("bldalg", body, bld_states)
 
 
+@_atomic
 def _own_checked(stage: str, library, case_id: str, alg: str) -> dict:
     """Adds an alg of your own to a case of the blindfolded or the fewest moves library, once the simulator has checked it."""
     text = " ".join(alg.split())
@@ -1606,8 +1750,7 @@ def _own_checked(stage: str, library, case_id: str, alg: str) -> dict:
     if moves in [a["alg"] for a in library.case(case_id)["algs"]] + [library.own(case_id, x) for x in cur]:
         raise HTTPException(409, "This one is already in the list.")
     cur.append(text)
-    with con:
-        con.execute("UPDATE case_state SET custom_algs=? WHERE stage=? AND case_id=?", (json.dumps(cur), stage, case_id))
+    con.execute("UPDATE case_state SET custom_algs=? WHERE stage=? AND case_id=?", (json.dumps(cur), stage, case_id))
     return {"alg": text, "moves": moves, "custom_algs": cur}
 
 
@@ -1668,13 +1811,13 @@ def _own_two(case_id: str, alg: str) -> dict:
     return _add_own("two", case_id, moves)
 
 
+@_atomic
 def _add_own(stage: str, case_id: str, moves: str) -> dict:
     _ensure(f"{stage}:{case_id}")
     cur = _state_of(stage, case_id)["custom_algs"]
     if moves not in cur:
         cur.append(moves)
-    with con:
-        con.execute("UPDATE case_state SET custom_algs=? WHERE stage=? AND case_id=?", (json.dumps(cur), stage, case_id))
+    con.execute("UPDATE case_state SET custom_algs=? WHERE stage=? AND case_id=?", (json.dumps(cur), stage, case_id))
     return {"alg": moves, "custom_algs": cur}
 
 
@@ -1732,6 +1875,8 @@ def two_solve(body: dict = Body(...)):
         return {**two_mod.solve_faces(faces), "net": faces, "faces": firsts, "case": two_cases.which(faces)}
     except two_mod.Problem as e:
         raise HTTPException(422, str(e))
+    except (TypeError, ValueError):
+        raise HTTPException(422, "faces: the colours of each side")
 
 
 # ---------------- Pyraminx ----------------
@@ -1815,6 +1960,8 @@ def pyra_solve(body: dict = Body(...)):
                 "ways": pyra_tasks.ways(net)}
     except pyra_mod.Problem as e:
         raise HTTPException(422, str(e))
+    except (TypeError, ValueError):
+        raise HTTPException(422, "faces: the colours of each side")
 
 
 # ---------------- Skewb ----------------
@@ -1889,6 +2036,8 @@ def skewb_solve(body: dict = Body(...)):
         return {**skewb_tasks.solve(net), "net": net, "cases": skewb_cases.which(net), "ways": skewb_tasks.ways(net)}
     except skewb_mod.Problem as e:
         raise HTTPException(422, str(e))
+    except (TypeError, ValueError):
+        raise HTTPException(422, "faces: the colours of each side")
 
 
 # ---------------- Megaminx ----------------
@@ -1953,6 +2102,77 @@ def mega_task_check(body: dict = Body(...)):
     if body.get("case") not in mega_cases.by_id():
         raise HTTPException(404, "unknown case")
     return mega_cases.judge_pair(_mega_moves(body.get("setup")), _mega_moves(body.get("text")))
+
+
+# ---------------- Square-1 ----------------
+@app.get("/api/sq/cases")
+def sq_library():
+    """Every case of the Square-1 with its algs and clue."""
+    return sq1_cases.load()
+
+
+@app.get("/api/sq/states")
+def sq_states():
+    """What you know of the Square-1. A case that is not listed was never touched."""
+    rows = con.execute("SELECT * FROM case_state WHERE stage='sq'").fetchall()
+    return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if r["case_id"] in sq1_cases.by_id()}
+
+
+@app.post("/api/sq/known")
+def sq_known(body: dict = Body(...)):
+    """Marks several cases as known. What you already know better stays as it is."""
+    return _mark_known("sq", body, sq_states)
+
+
+def _sq_moves(text) -> str:
+    text = str(text or "")
+    if len(text) > 2000:
+        raise HTTPException(422, "That is too long.")
+    try:
+        moves = sq1_mod.clean(text)
+    except ValueError:
+        raise HTTPException(422, "The app cannot read these moves. Write the turn of the top, a comma, the turn of the bottom, and / for a slice, such as 1,0 / 3,0 / -1,0.")
+    if not moves:
+        raise HTTPException(422, "Type some moves first.")
+    return moves
+
+
+def _own_sq(case_id: str, alg: str) -> dict:
+    moves = _sq_moves(alg)
+    fit = sq1_cases.check(case_id, moves) if "/" in moves else None
+    if not fit:
+        raise HTTPException(422, "This alg does not solve the case from any angle.")
+    return _add_own("sq", case_id, fit["alg"])         # with its first and last small turn, as the page shows it
+
+
+@app.get("/api/sq/drill")
+def sq_drill(case: str):
+    try:
+        return sq1_cases.drill(case, random.Random())
+    except KeyError:
+        raise HTTPException(404, "unknown case")
+
+
+@app.get("/api/sq/task")
+def sq_task(kind: str = "cs"):
+    """An exercise: a step of a solve to do your own way."""
+    if kind not in ("cs", "co", "eo"):
+        raise HTTPException(404, "unknown exercise")
+    c = random.choice([c for c in sq1_cases.load()["cases"] if c["set"] == kind])
+    return sq1_cases.task(c["id"], random.Random())
+
+
+@app.post("/api/sq/task")
+def sq_task_check(body: dict = Body(...)):
+    """Checks your way to do the step. What comes later in a solve may be open."""
+    c = sq1_cases.by_id().get(str(body.get("case")))
+    if not c:
+        raise HTTPException(404, "unknown case")
+    setup, text = _sq_moves(body.get("setup")), _sq_moves(body.get("text"))
+    try:
+        return sq1_cases.judge(c["set"], setup, text)
+    except ValueError:
+        raise HTTPException(422, "A corner is in the way of one of the slices. Turn the layers so that the cut is free on both of them.")
 
 
 # ---------------- 4x4 to 7x7 ----------------
@@ -2268,11 +2488,12 @@ def fmc_attempts():
 def fmc_hand_in(body: dict = Body(...)):
     """Checks a solution the way a judge does and keeps it, solved or not."""
     scramble, solution, draft = _fmc_scramble(body), _fmc_text(body, "solution", 2000), _fmc_text(body, "draft")
+    spent = _number(body.get("time_ms") or 0, "time_ms")
     r = fmc_mod.check(scramble, solution)
     extra = {"moves": r["moves"], "solution": solution, "draft": draft, "clock": bool(body.get("clock"))}
     with con:
         cur = con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,splits,extra,ts) VALUES('fmc','main',?,?,?,'[]',?,?)",
-                          (scramble, float(body.get("time_ms") or 0), "" if r["ok"] else "DNF", json.dumps(extra), _now().isoformat()))
+                          (scramble, spent, "" if r["ok"] else "DNF", json.dumps(extra), _now().isoformat()))
     results = _fmc_results()
     return {"id": cur.lastrowid, **r, **{k: results[k] for k in ("best", "mean", "best_mean")}}
 
@@ -2309,7 +2530,7 @@ def beginner_practice(stage: str, gentle: bool = False):
 
 # ---------------- timer tools ----------------
 def _moves_only(text: str) -> str:
-    if len(text) > 600 or re.sub(r"[RLUDFBMESxyzrludfb]w?(2'|2|')?|\s", "", text):
+    if len(text) > 600 or re.sub(r"(?:[RLUDFBrludfb]w?|[MESxyz])(2'|2|')?|\s", "", text):
         raise HTTPException(422, "not a scramble")
     return text
 
@@ -2385,12 +2606,15 @@ def _letters(s: str) -> list[str]:
 @app.post("/api/bld/check")
 def bld_check(body: dict = Body(...)):
     cfg = _bld_cfg(body.get("method"))
-    m = bld_mod.memo_for(bld_mod.bld_cube(body["scramble"], cfg["top"], cfg["front"]), cfg["top"], cfg["front"], buffers=cfg["buffers"])
+    scramble = _moves_only(str(body.get("scramble", "")))
+    if not scramble.strip():
+        raise HTTPException(422, "a scramble")
+    m = bld_mod.memo_for(bld_mod.bld_cube(scramble, cfg["top"], cfg["front"]), cfg["top"], cfg["front"], buffers=cfg["buffers"])
     u = cfg["scheme"].memo_to_user(m)
     out = {}
-    cube = bld_mod.bld_cube(body["scramble"], cfg["top"], cfg["front"])
+    cube = bld_mod.bld_cube(scramble, cfg["top"], cfg["front"])
     for kind, want in (("corners", u["corners"]), ("edges", u["edges"])):
-        got, one = _letters(body.get(kind, "")), kind[:-1]
+        got, one = _letters(str(body.get(kind, ""))), kind[:-1]
         letters = cfg["scheme"].corners if one == "corner" else cfg["scheme"].edges
         def follow(memo):                  # where this memo leaves the pieces; a letter that does not exist is just wrong
             usable = next((i for i, x in enumerate(memo) if x not in letters), len(memo))
@@ -2596,4 +2820,7 @@ class WebFiles(StaticFiles):
         return r
 
 
+app.include_router(sets_api.router)
+app.include_router(due_api.router)
+app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")
