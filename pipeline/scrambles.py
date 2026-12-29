@@ -42,9 +42,40 @@ def _plain(alg: str) -> str | None:
     return None if any(x[0] in "xyz" for x in t) else " ".join(t)
 
 
+# a wide turn or a slice as outer turns and a turn of the whole cube
+_OUTER = {"r": "L x", "l": "R x'", "u": "D y", "d": "U y'", "f": "B z", "b": "F z'", "M": "R L' x'", "E": "U D' y'", "S": "F' B z"}
+_ROLL = {"x": "UBDF", "y": "FLBR", "z": "URDL"}                    # where each side goes with a turn of the whole cube
+
+
+def held_still(alg: str) -> str:
+    """The same alg with outer turns only, so the cube is never tilted on the way."""
+    at, out = {f: f for f in "URFDLB"}, []                         # at: which side of the start is now at this place
+    for t in parse_moves(alg):
+        for _ in range({"": 1, "2": 2, "'": 3}[t[1:]]):
+            for m in _OUTER.get(t[0], t[0]).split():
+                if m[0] in _ROLL:
+                    ring = _ROLL[m[0]] if len(m) == 1 else _ROLL[m[0]][::-1]
+                    at = {**at, **{ring[(i + 1) % 4]: at[ring[i]] for i in range(4)}}
+                else:
+                    out.append(at[m[0]] + m[1:])
+    done: list[tuple[str, int]] = []
+    for m in out:
+        n = 3 if m.endswith("'") else 1
+        if done and done[-1][0] == m[0]:
+            n = (n + done.pop()[1]) % 4
+        if n:
+            done.append((m[0], n))
+    return " ".join(f + ("", "", "2", "'")[n] for f, n in done)
+
+
+def _level(alg: str) -> bool:
+    """Yellow is still on top afterwards. Otherwise a turn of the top in front of the alg would be one of another side."""
+    return any(p == (0, 1, 0) and c == "Y" for p, _, c in Cube.solved().apply(alg).stickers)
+
+
 def pick_alg(case: dict, rng: random.Random) -> str:
-    ok = [p for p in (_plain(a["alg"]) for a in case["algs"]) if p]
-    return rng.choice(ok)
+    ok = [p for p in (_plain(a["alg"]) for a in case["algs"]) if p and _level(p)]
+    return rng.choice(ok or [held_still(a["alg"]) for a in case["algs"]])
 
 
 def _u(k: str) -> str:   # inverse of an AUF label

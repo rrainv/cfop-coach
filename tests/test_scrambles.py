@@ -1,7 +1,7 @@
 import random
 import pytest
 from pipeline.cube import Cube
-from pipeline.scrambles import dataset, f2l_scramble, ll_scramble, oll_scramble, pll_scramble, inverse
+from pipeline.scrambles import dataset, f2l_scramble, ll_scramble, oll_scramble, pll_scramble, held_still, inverse
 
 OLL = [c["id"] for c in dataset()["stages"]["oll"]]
 PLL = [c["id"] for c in dataset()["stages"]["pll"]]
@@ -43,3 +43,22 @@ def test_ll_scramble_has_requested_oll_case_and_is_fully_solvable():
 
 def test_inverse_roundtrip():
     assert inverse("R U2 F'") == "F U2 R'" and inverse("") == ""
+
+
+def test_a_scramble_really_shows_its_case():
+    """The first two layers are done and yellow is on top, whatever alg and turn it was made from."""
+    for stage, make in (("oll", oll_scramble), ("pll", pll_scramble)):
+        for c in dataset()["stages"][stage]:
+            for seed in range(6):
+                state = Cube.solved().apply(make(c["id"], random.Random(seed))["scramble"])
+                assert state.u_layer_solved_below() if stage == "pll" else state.f2l_solved(), (stage, c["id"], seed)
+                assert any(p == (0, 1, 0) and x == "Y" for p, _, x in state.stickers), (stage, c["id"], seed)
+
+
+def test_an_alg_without_tilts_does_the_same():
+    for stage in ("oll", "pll"):
+        for c in dataset()["stages"][stage]:
+            for a in c["algs"]:
+                still = held_still(a["alg"])
+                assert set(still) <= set("URFDLB'2 ")
+                assert sorted(Cube.solved().apply(still).held().stickers) == sorted(Cube.solved().apply(a["alg"]).held().stickers), a["alg"]
