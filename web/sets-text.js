@@ -100,7 +100,7 @@ export const PACKS = {
     who: 'Very few people ever learn it all. Most use it to look up a case after a solve and keep the few they like.',
     task: 'Solve the whole last layer.',
     idea: ['1LLL means one look, one alg for the last layer. Up to turns of the top there are 3916 last layers. PLL, ZBLL, ELL and the solved cube take 519 of them, which leaves 3397 here.',
-      'The app found its own algs, so not all are as good as the ones people pick by hand. An alg counts as a true one-alg answer only when it is at least 3 moves shorter than an OLL alg then a PLL alg, and at most 18 moves. 3032 of the 3397 cases have one. The others show an OLL then a PLL and say so.'],
+      'The app found its own algs, so not all are as good as the ones people pick by hand. An alg counts as a true one-alg answer only when it is at least 3 moves shorter than an OLL alg then a PLL alg, and at most 18 moves. 3034 of the 3397 cases have one. The others show an OLL then a PLL and say so.'],
     examples: [{ t: 'A short one', p: 'Nine moves solve the whole last layer here, after a turn of the top. An OLL then a PLL would need more.', setup: "R U2 R2 F R F' R U2 R' U", alg: "U' R U2 R' F R' F' R2 U2 R'", ends: 'solved' }],
     steps: ['Name the OLL shape and open it.', 'Find where the four corners belong, as in OLLCP.', 'Read the colours on the front and right sides.', 'If nothing fits, turn the top and read again.'],
     order: ['Only look up cases that just came up in a solve.', 'Learn one whose alg is short and feels good to turn.', 'Then another of the same OLL shape, so you practise telling them apart.'],
