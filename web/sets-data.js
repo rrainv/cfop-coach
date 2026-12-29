@@ -7,7 +7,7 @@ import { mountPlayer } from './cube3d.js';
 import { topSvg, f2lCorner } from './svg.js';
 
 export const SD = dataOf('sets');
-const SLOT = ['wv', 'sv', 'vls'];
+const SLOT = ['wv', 'sv', 'cls', 'vls'];
 export const isSlot = pack => SLOT.includes(pack);
 const fetched = new Map();
 let here = { pack: '', group: '' };

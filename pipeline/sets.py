@@ -1,4 +1,4 @@
-"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, OLLCP, ZBLL, VLS, ELL, the Roux corners), read from their data files.
+"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, CLS, OLLCP, ZBLL, VLS, ELL, the Roux corners), read from their data files.
 
 Each file that exists is loaded, the others are left out. `check` plays an alg on the simulator from the case and says what
 turn it needs, `drill` gives a scramble for a solved cube, and `picture` is the case with the stickers that do not count greyed."""
@@ -13,10 +13,10 @@ from .cube import Cube, parse_moves
 from .oh_cases import TURNS, _homes, held, play, top_done
 from .paths import bundle_root
 
-FILES = ("coll_cases.json", "slot_cases.json", "ollcp_cases.json", "zbll_cases.json", "vls_cases.json", "ell_cases.json", "roux_cases.json")
-ORDER = ("coll", "wv", "sv", "ollcp", "zbll", "vls", "ell", "cmll", "eo4a")
+FILES = ("coll_cases.json", "slot_cases.json", "cls_cases.json", "ollcp_cases.json", "zbll_cases.json", "vls_cases.json", "ell_cases.json", "roux_cases.json")
+ORDER = ("coll", "wv", "sv", "cls", "ollcp", "zbll", "vls", "ell", "cmll", "eo4a")
 FOLDER: Path | None = None                       # the tests point this at packs of their own
-SLOT_SETS = ("wv", "sv", "vls")
+SLOT_SETS = ("wv", "sv", "cls", "vls")
 
 
 def clear() -> None:
@@ -116,7 +116,7 @@ GOALS = {
     "coll": lambda s: top_done(s) and _home(s, _corners()),
     "cmll": lambda s: _home(s, _blocks()) and _home(s, _corners()),
     "ollcp": lambda s: top_done(s) and _home(s, _corners()),
-    "wv": top_done, "sv": top_done, "vls": top_done,
+    "wv": top_done, "sv": top_done, "cls": top_done, "vls": top_done,
     "zbll": lambda s: s == nxn.solved(3), "ell": lambda s: s == nxn.solved(3),
     "eo4a": lambda s: _home(s, _blocks()) and _home(s, _corners()) and all(s[i] in "YW" for i in _faces()),
 }

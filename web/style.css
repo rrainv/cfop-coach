@@ -12,7 +12,7 @@
 [data-theme=light]{
   --side:#e4e4e6;--bg:#eeeef0;--surface:#fafafa;--raised:#e6e6e9;--hover:#dbdbdf;--line:#d4d4d8;
   --fg:#1d1d20;--muted:#65656d;--solid:#2c2c30;--solid-hover:#000;--on-solid:#fff;
-  --logo-f:#1d1b1a;--c-X:#d5d5da;--tile-off:#d5d5da;--tile-stroke:#fafafa;--yellow:#e8b400;--ok:#23794b;--warn:#8f6410;--bad:#b83a3a;--k-sune:#8f6410;--k-pll:#3b5fa8;color-scheme:light;
+  --logo-f:#1d1b1a;--c-X:#b3b3bb;--tile-off:#d5d5da;--tile-stroke:#fafafa;--yellow:#e8b400;--ok:#23794b;--warn:#8f6410;--bad:#b83a3a;--k-sune:#8f6410;--k-pll:#3b5fa8;color-scheme:light;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}

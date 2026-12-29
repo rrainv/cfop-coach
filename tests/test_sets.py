@@ -140,3 +140,5 @@ def test_the_real_packs():
     assert set(sets.packs()) <= set(sets.ORDER)
     if "wv" in sets.packs():
         assert len(sets.packs()["wv"]) == 27
+    if "cls" in sets.packs():
+        assert len(sets.packs()["cls"]) == 97
