@@ -4,7 +4,8 @@
 "co"    then its corners,
 "ep"    then bring the edges to their sides,
 "cp"    then the corners.
-Which cases there are is counted, not looked up. Every alg comes from our own search and is played on the simulator.
+Which cases there are is counted, not looked up. The algs come from SpeedCubeDB's Megaminx pages, saved in data/raw/,
+and from our own search. Every one is played on the simulator.
 What a step does to the parts that come later is left open, so its algs are shorter.
 
 The search: all short move sequences are listed once. Two that leave the lower parts alike differ only on top, so one
@@ -22,6 +23,7 @@ from itertools import permutations, product
 from pathlib import Path
 
 from . import mega
+from .ingest import parse_page
 from .mega import IX, KEYS, RING, SOLVED, SUFFIX
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -333,9 +335,35 @@ def _group(name: str, k: tuple) -> str:
     return {"eo": "Edges to flip", "ep": "Edges to move"}[name]
 
 
-def build() -> dict:
+def _listed(raw: Path) -> dict[tuple, dict[str, None]]:
+    """The algs of SpeedCubeDB by the case they do, without turns before and after them. What does no case is named and left out."""
+    out, left = defaultdict(dict), []
+    for page in ("EO", "CO", "EP", "CP"):
+        for case in parse_page((raw / f"mega_{page}.html").read_text("utf-8")):
+            for text in (a for algs in case.algs.values() for a in algs):
+                try:
+                    moves = mega.parse(text)
+                except ValueError as e:
+                    left.append(f"{page} {case.name}: {e}")
+                    continue
+                while moves and moves[0][0] in "yU":
+                    moves = moves[1:]
+                while moves and moves[-1][0] in "yU":
+                    moves = moves[:-1]
+                alg = " ".join(moves)
+                k = None if any(m[0] == "y" for m in moves) else key(mega.play(mega.undo(alg)))
+                if k and k[0] == page.lower():
+                    out[k][alg] = None
+                else:
+                    left.append(f"{page} {case.name}: {text} does not do a case of this step")
+    print(sum(map(len, out.values())), "listed algs for", len(out), "cases; left out:", *left, sep="\n  ", file=sys.stderr)
+    return out
+
+
+def build(raw: Path = ROOT / "data" / "raw") -> dict:
     began, want = time.time(), {**_pairs(), **_all()}
     algs: dict[tuple, set] = defaultdict(set)
+    listed = _listed(raw)
     top: dict[bytes, list[tuple]] = defaultdict(list)
     with ProcessPoolExecutor(4) as pool:
         for job, found in zip(JOBS, pool.map(_find, JOBS)):
@@ -361,7 +389,8 @@ def build() -> dict:
     for k in order:
         name = k[0]
         number[name] += 1
-        ways = _choose(algs[k])
+        known = listed.get(k, {})
+        ways = sorted({*_choose(algs[k]), *known}, key=lambda a: (cost(a), a))
         # held so that the first alg needs no turn; edges and corners that move are shown with as many at home as can be
         ends = [mega.play(mega.undo(join(ways[0], t))) for t in (TURNS if name in ("ep", "cp") else ("",))]
         home = lambda s: sum(x == i for i, x in enumerate(read(s)[0]))
@@ -370,7 +399,7 @@ def build() -> dict:
         rows = []
         for alg in ways:
             turn, last = fits(name, s, alg)
-            rows.append({"alg": alg, "turn": turn, "last": last, "moves": mega.length(alg), "from": "app"})
+            rows.append({"alg": alg, "turn": turn, "last": last, "moves": mega.length(alg), "from": "scdb" if alg in known else "app"})
         word = {"pair": "Pair", "co": "Corners", "ep": "Edges", "cp": "Corner move"}.get(name)
         cases.append({"id": f"{name}-{number[name]}", "set": name, "group": _group(*k), "name": EO_NAMES.get(k[1]) if name == "eo" else f"{word} {number[name]}",
                       "odds": [want[k], TOTAL.get(name, 0)], "setup": setup, "clue": clue(name, s), "algs": rows})

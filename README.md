@@ -19,7 +19,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Pyraminx:** a library of 53 cases with 247 checked algs: the last edge of a layer, the last three edges, the last four edges (L4E), and the cases for beginning with the top. A study plan, 15 lessons from the first solve to planning the whole solve, exercises the app checks, and a solver that takes a scramble or the colours of your own Pyraminx.
 - **One-handed:** the 119 F2L, OLL and PLL cases with algs chosen for one hand, five for each hand and all checked, sorted by how easy their sides are to turn. The order is the app's own judgement. Switch between left and right hand and every alg, picture and lesson is mirrored. A study plan with PLL first, 15 lessons, exercises the app checks, a case finder, and its own times.
 - **Skewb:** a library of 136 cases with 478 checked algs: the corners, the centres, and both in one alg, with names from SpeedCubeDB and the shortest alg for every case. A study plan, 16 lessons from the first solve with one trigger to planning the whole solve, exercises the app checks, and a solver that takes a scramble or the colours of your own Skewb.
-- **Megaminx:** the last layer in four steps and every last pair: 84 cases with 364 algs, all found by the app's own search and checked. A study plan, 15 lessons from the first star to the last layer, exercises, and a case finder that works from what you see on top.
+- **Megaminx:** the last layer in four steps and every last pair: 84 cases with 387 checked algs, from SpeedCubeDB and the app's own search. A study plan, 15 lessons from the first star to the last layer, exercises, and a case finder that works from what you see on top.
 - **Every event has its own group in the menu** that folds open and shut, and the same five levels: type your average, see where you are and what to work on next, with the reason. The limits come from public WCA results.
 - **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits, optional times per step (cross, F2L or every pair, OLL, PLL).
 - **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill, and a commutator finder for corner and edge 3-cycles.
@@ -28,7 +28,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 ## Run
 ```
 python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m pipeline.fetch_raw      # once: fetch the PLL, F2L, 2x2, 4x4 to 7x7, Pyraminx and Skewb source pages (personal use)
+.venv\Scripts\python -m pipeline.fetch_raw      # once: fetch the PLL, F2L, 2x2, 4x4 to 7x7, Pyraminx, Skewb, Megaminx and Square-1 source pages (personal use)
 .venv\Scripts\python -m pipeline                # rebuild data/cfop_dataset.json (aborts on any unverified alg)
 .venv\Scripts\python desktop.py                 # native window   |   run_dev.py -> http://localhost:8765
 .venv\Scripts\python -m pytest                  # 1600+ tests
@@ -40,7 +40,7 @@ low-priority process (30+ min); until then scrambles are random-move and labelle
 ## Licence and data
 GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3). 
 **Credit:** the PLL and F2L algorithms and their order come from [SpeedCubeDB](https://speedcubedb.com), and every case links to its page there.
-Most 2x2, 4x4 to 7x7, Pyraminx and Skewb algs come from there too.
+Most 2x2, 4x4 to 7x7, Pyraminx and Skewb algs come from there too, and many of the Megaminx ones.
 The F2L case finder also uses algs from [Expert F2L](http://algs.expertcuber.by/) by Viktor Danilov and the ZZ sheet by Brant Holbein.
 Thank you to the people who run it and submit algs. This project is not affiliated with SpeedCubeDB. The pages were fetched for personal
 use (robots.txt: `ai-train=no, use=reference`); the raw pages are not included in this repository.
