@@ -1,5 +1,7 @@
 """The FTO library: every case there is, every alg played, clues that tell the cases apart."""
 import random
+from collections import Counter
+from itertools import permutations, product
 
 from pipeline import fto
 from pipeline import fto_cases as fc
@@ -19,10 +21,10 @@ def does(c, a):
 
 
 def test_every_case_is_there_once():
-    assert [len(SET(n)) for n in fc.SETS] == [3, 24, 49, 5, 8, 27] and len(fc.by_id()) == len(CASES) == 116
+    assert [len(SET(n)) for n in fc.SETS] == [3, 24, 47, 5, 8, 27] and len(fc.by_id()) == len(CASES) == 114
     # positions: the slot's triple away from home (7), corner and two triangles (72), 40 ways three edges go round and 9
-    # trades of two triangles, the formed triples (11), and the 89 ways of six triangles, 16 of them with three wrong
-    assert [sum(c["odds"][0] for c in SET(n)) for n in fc.SETS] == [7, 72, 49, 11, 16, 73]
+    # trades of two triangles less the two a U turn solves, the formed triples (11), and the 89 ways of six triangles, 16 of them with three wrong
+    assert [sum(c["odds"][0] for c in SET(n)) for n in fc.SETS] == [7, 72, 47, 11, 16, 73]
     assert all(c["odds"][1] == sum(x["odds"][0] for x in SET(c["set"])) for c in CASES)
     for n in fc.SETS:
         turns = range(1 if n == "centre3" else 3)
@@ -55,7 +57,12 @@ def test_an_alg_does_not_care_how_the_rest_lies():
     rng = random.Random(7)
     mixers = fc._mixers()
     for c in SET("insert") + SET("join") + SET("centre3"):
-        mix = fc.join(*(rng.choice(mixers) for _ in range(3)))
+        while True:
+            mix = fc.join(*(rng.choice(mixers) for _ in range(3)))
+            if c["set"] == "centre3":                                       # the slot and its triangles are free as well
+                mix = fc.join(fto.undo(whole(rng.choice(rng.choice(SET("insert"))["algs"]))), mix)
+            if all(not g or fc.COLOURS[g] == x for g, x in zip(fc.GOAL[c["set"]], fto.play(mix))):
+                break
         setup = fc.join(mix, fto.undo(whole(c["algs"][0])))
         for a in c["algs"]:
             assert does({**c, "setup": setup}, a), (c["id"], a)
@@ -93,8 +100,7 @@ def test_what_a_triangle_clue_says_is_what_you_see():
 
 def test_the_finder():
     assert fc.which(fto.SOLVED) is None and fc.which(fto.play("F")) is None
-    # the top may be mixed while the centres are finished, so after a U turn only the three edges of U are out
-    assert [m["case"] for m in fc.matches(fto.play("U"))] == [next(c["id"] for c in SET("centre3") if c["setup"] == "U")]
+    assert fc.matches(fto.play("U")) == []                                  # one U turn back is no case
     for c in CASES:
         s = fto.play(c["setup"])
         assert c["id"] in [m["case"] for m in fc.matches(s)], c["id"]
@@ -121,3 +127,55 @@ def test_drills_leave_the_case():
             m = found[0]
             after = fto.play(fc.join(m["turn"], c["algs"][0]["turn"], c["algs"][0]["alg"], c["algs"][0]["last"], m["last"]), s)
             assert all(not g or fc.COLOURS[g] == x for g, x in zip(fc.GOAL[c["set"]], after)), (c["id"], scramble)
+
+
+def test_the_last_triple_is_free_while_the_centres_are_finished():
+    """Free are the top and the slot's corner with its two triangles, and those are in no centre."""
+    free = {*fc.FREE_TOP, *fc.CORNERS[fc.SLOT], *fc.TRIANGLES[fc.SLOT]}
+    assert {i for i, g in enumerate(fc.GOAL["centre3"]) if not g} == free
+    centres = {i for i, (p, f) in enumerate(fto.KEYS) if p[0] == "centre" and f in fc.GROUP_A}
+    reach = set(fc.TRIANGLES[fc.SLOT])
+    for _ in range(12):
+        reach |= {go[i] for go in fto._GO.values() for i in reach}
+    assert len(reach) == 12 and not reach & centres                     # no turn takes such a triangle into a centre
+    for c in SET("centre3"):
+        assert all(c["pic"][i] == "X" for i in free) and c["algs"][0]["alg"] not in ("U", "U'")
+    rng, seen = random.Random(11), set()
+    for _ in range(30):                                                 # and a drill does mix them
+        s = fto.play(fc.drill("centre3-1", rng)["scramble"])
+        seen.add(tuple(s[i] for i in (*fc.CORNERS[fc.SLOT], *fc.TRIANGLES[fc.SLOT])))
+    assert len(seen) > 5
+
+
+def test_every_joined_corner_is_a_case_or_one_lift_from_it():
+    """The slot's corner at each place, and the eight triangles that can be anywhere around it in every order of their
+    colours. With one triangle on the corner it is a case of "join", except with the corner on top, its R triangle on it
+    and the D triangle down at the slot. There, with the corner turned to the front, F' U F U' leaves a case."""
+    lift = "F' U F U'"
+    kept = dict(enumerate(fc._kept("bottom")))
+    places = [*fc.TOP_TRIANGLES, *(fc.CENTRE[f, fc.SLOT] for f in ("R", "D"))]
+    orders = sorted(set(permutations("RRRLLBBD")))                      # the colours that are not in a finished triple
+    lifted, seen = Counter(), 0
+    for at in (fc.SLOT, *fc.TOP):
+        for r in fc._placings(fc.SLOT, at):
+            corner = {r[i]: fc.SOLVED[i] for i in fc.CORNERS[fc.SLOT]}
+            beside = {r[i]: fc.COLOURS[fc.SOLVED[i]] for i in fc.TRIANGLES[fc.SLOT]}
+            for order in orders[::7]:
+                at_place = dict(zip(places, order))
+                if at != fc.SLOT and not all(p in places for p in beside):
+                    continue
+                on = [p for p, c in beside.items() if at_place[p] == c]
+                if len(on) != 1:
+                    continue
+                s = fc._state(kept | corner | {p: fc.COLOURS.index(c) for p, c in at_place.items()})
+                names = fc.colours(s)
+                seen += 1
+                if any(m["case"].startswith("join") for m in fc.matches(names)):
+                    continue
+                slot = [at_place[fc.CENTRE[f, fc.SLOT]] for f in ("R", "D")]
+                assert at != fc.SLOT and beside[on[0]] == "R" and "D" in slot, (at, order)
+                turn = next(t for t in fc.TURNS if fc._is_slot_corner(fc._after(t, s), fc.FRONT))
+                after = fc.colours(fc._after(fc.join(turn, lift, fto.undo(turn)), s))
+                assert any(m["case"].startswith("join") for m in fc.matches(after)), (at, order)
+                lifted[at] += 1
+    assert seen > 100 and len(lifted) == 3

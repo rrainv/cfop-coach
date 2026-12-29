@@ -2,7 +2,8 @@
 Held with a corner towards you, U on top. The "slot" is the bottom corner on the right, the "top" the three corners of U.
 "insert"  the last bottom triple (that corner and its two triangles), already together, goes into the slot,
 "join"    one of its triangles is on the corner, the other is still on top,
-"centre3" three edges, or two triangles that trade places, of the last two centres (U and F); the top may be mixed,
+"centre3" three edges, or two triangles that trade places, of the last two centres (U and F); the top and the slot
+          with its triangles may be mixed, as the last triple comes after. What one U turn solves is left out,
 "triple"  the three top triples, formed, go home,
 "tri3"    three top triangles show wrong colours, the corners are solved,
 "tri"     every other way the six top triangles can lie with the corners solved.
@@ -122,6 +123,8 @@ def _goal(kind: str) -> bytes:
     if kind == "top":
         return SOLVED
     free = set(FREE_TOP)
+    if kind == "centre":                # the last bottom triple is done after the last centres
+        free |= {*CORNERS[SLOT], *TRIANGLES[SLOT]}
     return _state({i: SOLVED[i] for i in range(72) if i not in free})
 
 
@@ -132,7 +135,7 @@ def _kept(kind: str) -> bytes:
     elif kind == "bottom":
         free = {*FREE_TOP, *CORNERS[SLOT], *TRIANGLES[SLOT]}
     else:
-        free = {*FREE_TOP, *(CENTRE[f, c] for f, c in CENTRE if f in ("U", "F"))}
+        free = {*FREE_TOP, *CORNERS[SLOT], *TRIANGLES[SLOT], *(CENTRE[f, c] for f, c in CENTRE if f in ("U", "F"))}
         free |= {i for e, at in EDGES.items() if e & {"U", "F"} for i in at}
     return _state({i: SOLVED[i] for i in range(72) if i not in free})
 
@@ -241,7 +244,7 @@ def _centre_states() -> list[bytes]:
     for a, b in combinations(triangles, 2):
         if goal[a] != goal[b]:
             out.append(_state(goal | {a: goal[b], b: goal[a]}))
-    return out
+    return [s for s in out if _after("U", s) != _state(goal) != _after("U'", s)]     # a single U turn is no case
 
 
 @lru_cache(None)
@@ -607,14 +610,20 @@ def _whole(row: dict) -> str:
 
 
 def _fill(name: str, rng) -> str:
-    """Moves from solved that keep the goal of this set and mix what may be left mixed."""
-    later = {"insert": ("triple", "tri3"), "join": ("triple", "tri3", "triple"), "centre3": ("triple", "tri3")}.get(name, ())
-    parts = []
-    for other in later:
-        c = rng.choice([x for x in load()["cases"] if x["set"] == other])
-        turn = rng.choice(TURNS)
-        parts.append(join(turn, _whole(rng.choice(c["algs"])), fto.undo(turn)))
-    return join(*parts)
+    """Moves from solved that keep the goal of this set and mix what may be left mixed. While the centres are finished
+    that is the slot too, so a case of "insert" or "join" is set up first."""
+    later = {"insert": ("triple", "tri3"), "join": ("triple", "tri3", "triple"), "centre3": (rng.choice(("insert", "join")), "triple", "tri3")}.get(name, ())
+    while True:
+        parts = []
+        for other in later:
+            c = rng.choice([x for x in load()["cases"] if x["set"] == other])
+            turn = rng.choice(TURNS)
+            row = _whole(rng.choice(c["algs"]))
+            parts.append(fto.undo(row) if KIND[other] == "bottom" else join(turn, row, fto.undo(turn)))
+        out = join(*parts)
+        # an alg is only sure to keep a finished piece where its own case has it, so the whole mix is looked at
+        if name not in KIND or _holds(_after(out, SOLVED), GOAL[name]):
+            return out
 
 
 def _holds(s: bytes, pattern: bytes) -> bool:
@@ -721,7 +730,7 @@ def drill(cid: str, rng) -> dict:
         row = rng.choice(c["algs"])
         back = fto.undo(join(turn, _whole(row), fto.undo(turn))) if c["set"] in TOPSETS else fto.undo(_whole(row))
         scramble = join(*tidy(join(_fill(c["set"], rng), back).split()))
-        if c["set"] != "join" or not _whole_triple(bytes(COLOURS.index(x) for x in fto.play(scramble))):
+        if any(m["case"] == cid for m in matches(fto.play(scramble))):
             return {"case": cid, "scramble": scramble}
     raise AssertionError(("no scramble", cid))
 
