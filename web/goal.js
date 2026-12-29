@@ -17,7 +17,7 @@ export function goalText(remaining, days, pace) {
   if (have == null) return `${ask} Your own pace shows here once you have learned a case or two in the app.`;
   const mine = `You have been learning ${num(have)} a week over the last ${pace.weeks === 1 ? 'week' : `${pace.weeks} weeks`}`;
   if (have >= need) return `${ask} ${mine}, so the date fits.`;
-  if (!have) return `${ask} ${mine}.`;
+  if (!have) return `${ask} You have not learned a case in the app over the last ${pace.weeks === 1 ? 'week' : `${pace.weeks} weeks`}.`;
   const weeks = Math.ceil(remaining / have);
   return `${ask} ${mine}. At that pace it takes about ${weeks} ${weeks === 1 ? 'week' : 'weeks'}.`;
 }

@@ -13,13 +13,13 @@ export const cueOf = (stage, id) => store.getItem(cueKey(stage, id)) || '';
 export async function mountForget(host, stage, c, done) {
   if (host.innerHTML) { host.innerHTML = ''; return; }
   const id = String(c.id), others = algsOf(stage, c).length > 1;
-  const mixed = (await api('/api/confusions')).filter(r => r.stage === stage && [String(r.a), String(r.b)].includes(id)).map(r => String(r.a) === id ? String(r.b) : String(r.a));
+  const mixed = [...new Set((await api('/api/confusions')).filter(r => r.stage === stage && [String(r.a), String(r.b)].includes(id)).map(r => String(r.a) === id ? String(r.b) : String(r.a)))];
   const queued = ['learning', 'shaky'].includes(stateOf(stage, id).status);
   host.innerHTML = `<div class="panel" style="margin-top:12px">
     <h3 style="margin-top:0">A cue in your own words</h3><p class="muted">What does the case look like, or what do your hands do first? Your own words stick better than anyone else's.</p>
     <div class="row"><input id="fcue" maxlength="200" style="flex:1;min-width:220px" value="${esc(cueOf(stage, id))}" placeholder="For example: fish swims away, then two triggers"><button id="fsave">Save cue</button></div>
     ${others ? '<h3>Try a different alg</h3><p class="muted">Sometimes the alg is the problem, not you. The others are listed below; watch one and press Use.</p>' : ''}
-    ${mixed.length ? `<h3>You mixed it up with ${mixed.map(esc).join(', ')}</h3><p><button data-mix="${esc(mixed[0])}">Quiz just these two</button></p>` : ''}
+    ${mixed.length ? `<h3>You mixed it up with ${mixed.map(esc).join(' and ')}</h3><p><button data-mix="${esc(mixed[0])}">Quiz just these two</button></p>` : ''}
     ${queued ? '<p class="muted">It is already in your practice queue.</p>' : '<h3>Practise it again</h3><p><button id="fqueue">Put it back in the queue</button></p>'}</div>`;
   $('#fsave').onclick = () => { const v = $('#fcue').value.trim(); v ? store.setItem(cueKey(stage, id), v) : store.removeItem(cueKey(stage, id)); toast(v ? 'Cue saved' : 'Cue removed'); done(false); };
   const mix = host.querySelector('[data-mix]'); if (mix) mix.onclick = () => { const back = backTo(stage, id); closeModal(); stage === 'f2l' ? startQuiz(stage, [id, mix.dataset.mix], false, null, back) : startLookalikes(stage, [id, mix.dataset.mix], `${stage.toUpperCase()} ${id} and ${mix.dataset.mix}`, back); };

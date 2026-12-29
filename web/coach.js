@@ -2,31 +2,45 @@
 import { $, esc, post, startTimer, cancelTimers, onViewKey, toast } from './core.js';
 import { chunksHtml, applyFocus } from './cases.js';
 import { switchTab } from './app.js';
+import { openCase } from './modal.js';
+import { roundSummary } from './coach-notes.js';
+import { mountCoachNotes } from './coach-panel.js';
 
-const CONFIDENCE = { none: 'not measured', rough: 'rough, under 5 tries', measured: '' };
+const CONFIDENCE = { none: 'not measured' };
+const PART = { cross: 'Cross', f2l: 'F2L pair', oll: 'OLL', pll: 'PLL' };
 const WHAT = { cross: 'Solve only the cross.', f2l: 'Solve the front-right pair.', oll: 'Orient the last layer.', pll: 'Permute the last layer and line it up.' };
 const secs = v => v == null ? '—' : `${v.toFixed(v < 10 ? 1 : 0)} s`;
 
 export function skillRows(p) {
   const top = Math.max(.1, ...p.skills.map(s => s.cost || 0));
+  setTimeout(() => { const host = document.querySelector('[data-coachnotes]'); if (host) mountCoachNotes(host).catch(() => {}); });
+  const guess = p.solves >= 5 ? '' : `<p class="muted">The targets assume a sub-${p.goal} solve. The app has ${p.solves ? `only ${p.solves}` : 'none'} of your timed solves, so treat them as a guess until it has five.</p>`;
   return `<table class="table skills"><tr><th>Skill</th><th>You</th><th>Target</th><th>Worked</th><th>Costs you per solve</th></tr>${p.skills.map(s => `<tr>
     <td><b>${s.name}</b>${s.coverage == null ? '' : `<div class="muted">${Math.round(s.coverage * 100)}% of cases marked known</div>`}</td>
-    <td>${secs(s.seconds)}<div class="muted">${CONFIDENCE[s.confidence]}</div></td><td>${secs(s.target)}</td>
+    <td>${secs(s.seconds)}<div class="muted">${s.attempts ? `${s.attempts} ${s.attempts === 1 ? 'try' : 'tries'}${s.confidence === 'rough' ? ', too few to be sure' : ''}` : CONFIDENCE.none}</div></td><td>${secs(s.target)}</td>
     <td>${s.success == null ? '—' : Math.round(s.success * 100) + '%'}</td>
-    <td>${s.cost == null ? '—' : `<div class="cost"><i style="width:${Math.round(100 * s.cost / top)}%"></i></div>${s.cost ? secs(s.cost) : 'on target'}`}</td></tr>`).join('')}</table>`;
+    <td>${s.cost == null ? '—' : `<div class="cost"><i style="width:${Math.round(100 * s.cost / top)}%"></i></div>${s.cost ? secs(s.cost) : 'on target'}`}</td></tr>`).join('')}</table>${guess}<div data-coachnotes></div>`;
+}
+
+function summaryHtml({ parts, missed }) {
+  if (!parts.length) return '';
+  return `<table class="table"><tr><th>Part</th><th>Worked</th><th>Usual time</th></tr>${parts.map(x => `<tr><td>${PART[x.skill]}</td><td>${x.right} of ${x.tries}</td><td>${x.ms == null ? '—' : secs(x.ms / 1000)}</td></tr>`).join('')}</table>
+    ${missed.length ? `<p>Look at these once more before you stop. You know they are fixed if they work first time in your next session.</p><p class="row">${missed.map(m => `<button class="sm" data-missed="${m.stage}:${esc(m.case_id)}">${PART[m.stage]} ${esc(m.case_id)}</button>`).join('')}</p>` : ''}`;
 }
 
 /** One attempt at a time: apply the scramble, Space, solve that part, Space, say whether it worked. */
 export function run(items, source, back = ['session']) {
   cancelTimers();
-  const queue = [...items], repeated = new Set();
+  const queue = [...items], repeated = new Set(), log = [];
   let at = 0, done = 0, missed = 0;
   const leave = () => { cancelTimers(); switchTab(...back); };
   const step = () => {
     cancelTimers();
     if (at >= queue.length) {
-      $('#view').innerHTML = `<div class="drill"><h3>${{ checkup: 'Check-up done', lesson: 'Practice done' }[source] || 'Session done'}</h3><p class="muted">${done} attempts, ${missed} missed.</p><button class="primary" id="back">${source === 'lesson' ? 'Back to the lesson' : 'Back to Today'}</button></div>`;
-      $('#back').onclick = leave; return;
+      $('#view').innerHTML = `<div class="drill"><h3>${{ checkup: 'Check-up done', lesson: 'Practice done' }[source] || 'Session done'}</h3><p class="muted">${done} ${done === 1 ? 'attempt' : 'attempts'}, ${missed} missed.</p>${summaryHtml(roundSummary(log))}<button class="primary" id="back">${source === 'lesson' ? 'Back to the lesson' : 'Back to Today'}</button></div>`;
+      $('#back').onclick = leave;
+      $('#view').querySelectorAll('[data-missed]').forEach(b => b.onclick = () => openCase(...b.dataset.missed.split(':')));
+      return;
     }
     const it = queue[at];
     let phase = 0, timer = null, ms = 0;
@@ -53,6 +67,7 @@ export function run(items, source, back = ['session']) {
       try { await post('/api/coach/attempt', { skill: it.skill, case_id: it.case_id, time_ms: Math.round(ms), ok: ok === '1', source }); }
       catch (e) { phase = 2; return toast('Not saved: ' + e.message); }
       done++;
+      log.push({ skill: it.skill, case_id: it.case_id, ms: Math.round(ms), ok: ok === '1' });
       if (ok === '0') { missed++; const key = it.skill + it.case_id; if (!repeated.has(key)) { repeated.add(key); queue.push({ ...it, reason: 'missed earlier in this session' }); } }
       at++; step();
     };

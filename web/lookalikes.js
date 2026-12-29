@@ -2,6 +2,7 @@
 import { $, esc, api, post, S, caseOf, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
 import { activeAlg, algsOf, chunksHtml, applyFocus, tokenize, recognition, landed } from './cases.js';
 import { dealRound, twinTurn, sameStart, turnsTo, turnWord } from './reading.js';
+import { mostMixed } from './coach-notes.js';
 import { rotateMask } from './svg.js';
 import { appear } from './motion.js';
 import { openCase, openCompare } from './modal.js';
@@ -74,7 +75,7 @@ export function startLookalikes(stage, ids, name, back = ['Other sets', () => sw
     const rows = ids.map(id => { const mine = log.filter(x => x.id === id), good = mine.filter(x => x.said === id), said = [...new Set(mine.filter(x => x.said !== id).map(x => x.said))];
       return `<tr><td><button class="ghost sm" data-open="${esc(id)}">${esc(caseName(stage, id))}</button></td><td>${good.length} of ${mine.length}</td><td>${good.length ? secs(middle(good.map(x => x.ms))) : ''}</td><td>${said.map(esc).join(', ')}</td></tr>`; }).join('');
     $('#view').innerHTML = `<div class="page">${head('Round done')}<p class="muted">${esc(name)}. The time is your usual one when you were right.</p>
-      <table class="table"><tr><th>Case</th><th>Right</th><th>Time</th><th>Taken for</th></tr>${rows}</table>${alignTip(stage, ids)}
+      <table class="table"><tr><th>Case</th><th>Right</th><th>Time</th><th>Taken for</th></tr>${rows}</table>${mixedTip(stage, log)}${alignTip(stage, ids)}
       <p class="row"><button class="primary" id="lagain">Another round <kbd>Space</kbd></button><button id="lquit">${esc(back[0])}</button></p></div>`;
     applyFocus($('#view'));
     const again = () => startLookalikes(stage, ids, name, back);
@@ -83,6 +84,14 @@ export function startLookalikes(stage, ids, name, back = ['Other sets', () => sw
     onViewKey(e => { if (e.key === 'Escape') { e.preventDefault(); leave(); } else if (e.key === ' ') { e.preventDefault(); again(); } });
   };
   step();
+}
+
+/** The pair to sort out before another round, with what settles it. */
+function mixedTip(stage, log) {
+  const m = mostMixed(log);
+  if (!m) return log.every(x => x.said === x.id) ? '<p>All right this round. To check that it holds, do this set again on another day.</p>' : '';
+  const [a, b] = m.ids;
+  return `<div class="panel"><p>You took ${esc(caseName(stage, a))} and ${esc(caseName(stage, b))} for each other ${m.times} times. Look for this first:</p><p class="cmprule">${tokenize(recognition(stage, caseOf(stage, a), activeAlg(stage, caseOf(stage, a))).check)}</p></div>`;
 }
 
 /** Two OLLs whose algs start from different positions: another alg may let you turn while you look. Only a suggestion. */

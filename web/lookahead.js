@@ -13,6 +13,11 @@ const DRILLS = {
   stays: ['What stays the same', 'You see the moves for one pair. Before they are done, say which of the other pairs will still be the same case afterwards. Those are safe to plan ahead.'],
   easiest: ['Find the easiest pair', 'Look around the cube and pick the pair with the shortest solution. It is always at least 2 moves shorter than the others.'],
 };
+const HARDER = {                                       // said after a round with fewer than seven in ten right
+  follow: 'Play the moves on Slow next round, and keep your eyes on one of the two pieces until you have it.',
+  stays: 'Next round, check one pair at a time: do the moves turn a face that its corner or edge is on?',
+  easiest: 'Next round, look for pairs that already touch in the right way, then for pieces that are both on top.',
+};
 const secs = ms => `${(ms / 1000).toFixed(1)} s`;
 const slotName = s => SLOTS.find(([k]) => k === s)[1].toLowerCase();
 const sw = c => `<i class="sw" style="background:var(--c-${c})"></i>`;
@@ -34,7 +39,8 @@ export async function renderLookahead(modeHtml, wireMode, redraw) {
 }
 
 export async function start(drill, leave) {
-  const gen = S.gen, deal = await api(`/api/f2l/lookahead/${drill}`), log = [];
+  const gen = S.gen, log = [], [deal, seen] = await Promise.all([api(`/api/f2l/lookahead/${drill}`), api('/api/f2l/lookahead').catch(() => ({}))]);
+  const before = seen[drill];
   if (gen !== S.gen) return;
   const out = () => { cancelTimers(); leave(); };
   const step = () => {
@@ -71,6 +77,8 @@ export async function start(drill, leave) {
     const good = log.filter(x => x.ok).map(x => x.ms).sort((a, b) => a - b), mid = good.length >> 1;
     const usual = good.length ? (good.length % 2 ? good[mid] : (good[mid - 1] + good[mid]) / 2) : 0;
     $('#view').innerHTML = `<div class="page">${head('Round done')}<p>${DRILLS[drill][0]}: ${good.length} of ${log.length} right${good.length ? `, usually in ${secs(usual)}` : ''}.</p>
+      ${before?.tries ? `<p class="muted">Before this round: ${before.right} of your last ${before.tries} right${before.ms ? `, usually in ${secs(before.ms)}` : ''}.</p>` : ''}
+      ${log.length && good.length * 10 < log.length * 7 ? `<p>${HARDER[drill]}</p>` : ''}
       <p class="row"><button class="primary" id="again">Another round <kbd>Space</kbd></button><button id="aquit">All drills</button></p></div>`;
     const again = () => start(drill, leave).catch(() => toast('The drill could not be loaded'));
     $('#again').onclick = again; $('#aquit').onclick = out;
