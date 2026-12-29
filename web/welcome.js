@@ -19,7 +19,7 @@ const LEVELS = [
   ['all', 'I know all of OLL and PLL', 'No plan needed. Reviews, timing and the solver are ready.', ['oll-full', 'pll-full']],
   ['other', 'I am here for another event', 'Such as one-handed, 2x2, 4x4 to 7x7, Pyraminx, Skewb, Megaminx, Square-1, FTO, blindfolded or fewest moves. Nothing about the 3x3 changes.', []],
 ];
-const HOME = { oh: ['oh', 'plan'], two: ['two', 'plan'], four: ['four', 'plan'], five: ['five', 'plan'], six: ['six', 'plan'], seven: ['seven', 'plan'], pyra: ['pyra', 'plan'], skewb: ['skewb', 'plan'], mega: ['mega', 'plan'], sq: ['sq', 'plan'], fto: ['fto', 'plan'], bld: ['bld', 'course'], mbld: ['mbld', 'plan'], fmc: ['fmc', 'plan'] };        // where each event starts
+const HOME = { oh: ['oh', 'plan'], two: ['two', 'plan'], four: ['four', 'plan'], five: ['five', 'plan'], six: ['six', 'plan'], seven: ['seven', 'plan'], pyra: ['pyra', 'plan'], skewb: ['skewb', 'plan'], mega: ['mega', 'plan'], sq: ['sq', 'plan'], fto: ['fto', 'plan'], fourbld: ['fourbld', 'plan'], fivebld: ['fivebld', 'plan'], bld: ['bld', 'course'], mbld: ['mbld', 'plan'], fmc: ['fmc', 'plan'] };        // where each event starts
 const PACE = [[1, 'One at a time', 'Calm. A new case only once the last one holds.'], [2, 'Two at a time', 'Good for most people.'], [4, 'Four at a time', 'If you practise every day.']];
 
 export async function renderWelcome(again = false) {

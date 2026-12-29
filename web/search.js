@@ -21,6 +21,7 @@ function pages() {
     return entry('page', `page:${tab}:${sub || ''}`, title, event, () => switchTab(tab, sub), { names: event ? [`${event} ${title}`, `${title} ${event}`] : [], words: event ? words(event) : [] });
   });
   for (const stage of ['oll', 'pll']) out.push(entry('page', `page:lookalikes:${stage}`, `${stage.toUpperCase()} lookalikes`, '3x3', () => switchTab('lookalikes', stage), { words: words('3x3', 'compare') }));
+  out.push(entry('page', 'page:3style', '3-style groups', 'Blindfolded study plan', () => switchTab('bld', 'plan'), { names: ['3-style', '3style'], words: words('Blindfolded', 'commutator', 'plan') }));
   out.push(entry('page', 'page:round', 'Competition round', 'Timer', () => switchTab('round'), { words: ['timer', 'average', 'cutoff', 'wca', 'simulation'] }));
   if (!document.querySelector('#tabs button[data-tab="flash"]')) out.push(entry('page', 'page:flash', 'Recognition trainer', 'Practice', () => switchTab('flash'), { words: ['flash', 'recognise', 'cases'] }));
   out.push(entry('page', 'page:help', 'Keyboard shortcuts', 'Help', () => $('#help').click(), { words: ['keys', 'help', 'tips'] }));
@@ -49,6 +50,7 @@ const SOURCES_LESSONS = {
   ...Object.fromEntries(['two', 'pyra', 'skewb', 'mega', 'sq', 'fto', 'bld', 'fmc'].map(e => [e, async () => (await import(`./${e}-text.js`)).LESSONS.map(l => lessonOf(EVENT[e], l, () => switchTab(e, `lesson:${l.id}`)))])),
   sets: async () => Object.entries((await import('./sets-text.js')).PACKS).map(([id, p]) =>
     entry('lesson', `lesson:sets:${id}`, `${p.name} lesson`, '3x3, More sets', () => switchTab('sets', `lesson:${id}`), { names: [p.name], words: words('3x3', 'more sets', p.short, p.about, 'lesson guide') })),
+  bigbld: async () => Object.entries((await import('./bigbld-text.js')).LESSONS).flatMap(([e, list]) => list.map(l => lessonOf(e === 'fourbld' ? '4x4 blindfolded' : '5x5 blindfolded', l, () => switchTab(e, `lesson:${l.id}`)))),
   mbld: async () => (await import('./mbld-text.js')).LESSONS.map(l => lessonOf('Multi-blind', l, () => switchTab('mbld', `lesson:${l.id}`))),
   big: async () => Object.entries((await import('./big-text.js')).LESSONS).flatMap(([e, list]) => list.map(l => lessonOf(EVENT[e], l, () => switchTab(e, `lesson:${l.id}`)))),
 };

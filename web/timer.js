@@ -87,7 +87,7 @@ export function mountTimer(root, opts) {
     catch (e) { st.state = 'idle'; st.splits = []; setHint(); strip(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
     st.last = { id: r.id, ...body }; clock.textContent = solveStr(body);
     $('#tSteps').innerHTML = ''; $('#tAfter').innerHTML = '';
-    if (opts.event === '3bld') $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
+    if (['3bld', '4bld', '5bld'].includes(opts.event)) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
     if (opts.lookBack) lookBack(st.last, 'The solve you just did');
     try {
       if (opts.after && st.cur) $('#tAfter').innerHTML += await opts.after(st.last, st.cur);

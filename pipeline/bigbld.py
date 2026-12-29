@@ -127,9 +127,9 @@ def to_user(scheme: str, letters) -> list[str]:
 # ---------------- holds and scrambles ----------------
 @lru_cache(None)
 def turn_to(n: int, top: str = "W", front: str = "G") -> str:
-    """The rotation from yellow up, green in front to this hold."""
+    """The rotation to this hold from the way a scramble is done: white on top, green in front."""
     for r in nxn.rotations():
-        s = nxn.play(r, 3)
+        s = nxn.play(f"z2 {r}", 3)
         if s[4] == nxn.COLOUR.get(top, top) or s[4] == top:
             if s[22] == front:
                 return r
@@ -139,13 +139,14 @@ def turn_to(n: int, top: str = "W", front: str = "G") -> str:
 @lru_cache(None)
 def target(n: int, top: str = "W", front: str = "G") -> str:
     """The finished cube as the solver holds it."""
-    return nxn.play(turn_to(n, top, front), n)
+    return nxn.play(f"z2 {turn_to(n, top, front)}", n)
 
 
 def held(scramble: str, n: int, top: str = "W", front: str = "G", turn: str = "") -> str:
-    """The scrambled cube in the solver's hands. The fixed centres decide the hold on the 5x5. The 4x4 has none, so
-    any further ``turn`` of the whole cube is allowed there."""
-    s = nxn.play(scramble, n)
+    """The scrambled cube in the solver's hands. The scramble is done with white on top and green in front, as on the
+    timer and in 3x3 blindfolded. The fixed centres decide the hold on the 5x5. The 4x4 has none, so any further
+    ``turn`` of the whole cube is allowed there."""
+    s = nxn.play(scramble, n, nxn.play("z2", n))
     if n % 2:
         k, mid = n * n, n * n // 2
         want = target(n, top, front)

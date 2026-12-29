@@ -5,7 +5,7 @@ import json
 import math
 import re
 
-SCR_EVENT = {"333": "3x3", "333ni": "3bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "sqrs": "square1", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7"}
+SCR_EVENT = {"333": "3x3", "333ni": "3bld", "444bld": "4bld", "555bld": "5bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "sqrs": "square1", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7"}
 
 
 def _time_to_ms(tok: str) -> float:

@@ -2,7 +2,7 @@
 
 (Called CFOP Coach before. The program file, the data folder and this repository keep the old name, so that installed copies go on updating.)
 
-An offline desktop trainer for **3x3** (cross, F2L, OLL, PLL), **one-handed, blindfolded, fewest moves, 2x2, 4x4 to 7x7, Pyraminx, Skewb, Megaminx** and **Square-1**, built around one rule: *every algorithm is
+An offline desktop trainer for **3x3** (cross, F2L, OLL, PLL), **one-handed, blindfolded (3x3, 4x4, 5x5 and multi-blind), fewest moves, 2x2, 4x4 to 7x7, Pyraminx, Skewb, Megaminx, Square-1** and **FTO**, built around one rule: *every algorithm is
 checked by an exact simulator before it reaches the dataset* (938 algs for OLL, PLL and F2L, 0 unverified, no OLL or PLL alg that starts with a `y` rotation).
 
 - **Start:** a short setup asks how far you are, what you know (presets such as 2-look OLL, all cross cases or one shape; single pictures;
@@ -14,6 +14,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Progress:** a map of all cases, the last seven days in plain numbers, and a goal date compared with your own pace. No streaks, no scores.
 - **Solver:** the shortest cross, and the shortest cross plus a first pair, for your own scramble.
 - **Blindfolded:** a library for your own buffers and letters: every single letter, all 378 corner pairs and 440 edge pairs with commutators, and all 122 pairs of flips and twists, to search by letters, places or moves. A study plan, 24 lessons from tracing and memorising to full solves, M2, commutators and 3-style; a finder that names the letter where a failed solve went wrong; memo and recall practice, flips and twists, Old Pochmann and M2 move lists with your own setups, a letter-pair word grid and a commutator finder.
+- **4x4 and 5x5 blindfolded:** every three-cycle of wings and centres for your own buffers and letters, r2, the parities, 14 and 9 lessons, a study plan, a finder, and practice in tracing, choosing the hold, memorising, recalling and full solves.
 - **Multi-blind:** attempts with the official time limit and scoring, saved after every step, eight lessons, a study plan, recall practice for several cubes, and your own list of places.
 - **Fewest moves:** a library with every way three corners or three edges can be left, every set of bad edges, the short domino and half-turn cases and the last pieces, all checked on the simulator. Tap what is on your own cube and see the shortest ways. A study plan, 17 lessons from the rules to whole solutions, practice for every step that the app checks and compares with the shortest way, attempts with or without the hour, a draft it follows line by line on the normal and the inverse scramble, and a finder for starts, insertions and a whole solution on any scramble.
 - **2x2:** a library of all 132 cases of Ortega, CLL, EG-1 and EG-2 with 573 checked algs, and 86 TCLL cases from the app's own search, the shortest one for every case, and what tells each case apart. Every CLL and EG case has a clue from all four sides. A study plan, eighteen lessons from the first solve to EG, and exercises the app checks: a short first side, a first layer, the top that follows, reading both steps, the last turn, and cancelling into the alg. A solver knows the shortest solution of all 3,674,160 positions and names the case on your cube.
@@ -23,8 +24,12 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Skewb:** a library of 190 cases with 607 checked algs: the corners, the centres, both in one alg, and cases with a twisted layer corner, with names from SpeedCubeDB and the shortest alg for every case. A study plan, 17 lessons from the first solve with one trigger to planning the whole solve, exercises the app checks, and a solver that takes a scramble or the colours of your own Skewb.
 - **Megaminx:** the last layer in four steps and every last pair: 84 cases with 387 checked algs, from SpeedCubeDB and the app's own search. A study plan, 15 lessons from the first star to the last layer, exercises, and a case finder that works from what you see on top.
 - **Square-1:** all 169 shapes, corners and edges up, corner places, edge places and parity: 245 cases with 1,117 checked algs. A study plan that starts with eight algs, 15 lessons, exercises, and a case finder.
-- **Every event has its own group in the menu** that folds open and shut, and the same five levels: type your average, see where you are and what to work on next, with the reason. The limits come from public WCA results.
+- **FTO:** 114 cases from the app's own search, from the last bottom triple to the last triangles, 14 lessons from the first solve to planning ahead, a study plan, exercises the app checks, and a case finder.
+- **Every event has its own group in the menu** that folds open and shut, and the same five levels: type your average, see where you are and what to work on next, with the reason. The limits come from public WCA results, for the FTO they are an estimate.
 - **Reviews:** one queue for everything that is due, puzzle by puzzle, for the time you have.
+- **Recognition trainer:** a case shows for a moment and you name it. The time adapts to you, case by case.
+- **Search:** Ctrl+K finds every case, alg, lesson, page, setting and word.
+- **All solves:** filter, edit, move and export the solves of a session, with a goal time and a note.
 - **Competition round:** fixed scrambles, one try each, waiting time, cutoff and time limit, compared with your practice.
 - **Time:** timer with inspection, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits, optional times per step (cross, F2L or every pair, OLL, PLL).
 - **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill, and a commutator finder for corner and edge 3-cycles.

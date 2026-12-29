@@ -78,7 +78,7 @@ button.ic::before{width:17px;height:17px;margin:0}
 #tabs [data-toggle="sq"]{--ic:"";--i:var(--i-sq)}
 #tabs [data-toggle="bld"]{--ic:"";--i:var(--i-blind)}
 #tabs [data-toggle="fmc"]{--ic:"";--i:var(--i-few)}
-#tabs [data-toggle="mbld"]{--ic:"";--i:var(--i-blind)}
+#tabs [data-toggle="fourbld"],#tabs [data-toggle="fivebld"],#tabs [data-toggle="mbld"]{--ic:"";--i:var(--i-blind)}
 #tabs [data-sub=attempt]{--ic:"";--i:var(--i-clock)}
 #tabs [data-sub=results]{--ic:"";--i:var(--i-chart)}
 #tabs [data-tab=due]{--ic:"";--i:var(--i-check)}

@@ -37,7 +37,8 @@ from pipeline import sq1_cases
 from pipeline import big_cases, big_tasks, nxn, oh_cases
 from pipeline import sq1_solver
 from pipeline import fto as fto_mod
-from app import due_api, fto_api, sets_api
+from pipeline import bigbld as bigbld_mod
+from app import bigbld_api, due_api, fto_api, sets_api, solves_api
 from app.fto_api import states as fto_states
 from app.mbld_api import make_router as mbld_router
 from pipeline import lessons as lessons_mod
@@ -216,7 +217,7 @@ def _key(stage: str, case_id: str) -> str:
     key = f"{stage}:{case_id}"
     if stage == "bld" and re.fullmatch(r"[A-Z]{2}", case_id) and case_id[0] != case_id[1]:
         return key                                   # letter pairs are virtual cases (FSRS-scheduled)
-    if stage == "bldalg" and bld_library.exists(case_id) or stage == "fmcalg" and case_id in fmc_library.by_id():
+    if stage == "bigbld" and bigbld_api.exists(case_id) or stage == "bldalg" and bld_library.exists(case_id) or stage == "fmcalg" and case_id in fmc_library.by_id():
         return key
     if key not in CASES and not (stage == "fto" and case_id in fto_api.case_ids() or stage == "sets" and case_id in sets_api.sets.by_id() or stage == "two" and case_id in two_cases.by_id() or stage == "pyra" and case_id in pyra_cases.by_id() or stage == "skewb" and case_id in skewb_cases.by_id() or stage == "mega" and case_id in mega_cases.by_id() or stage == "sq" and case_id in sq1_cases.by_id() or stage == "oh" and case_id in oh_cases.by_id() or stage in big_cases.EVENTS and case_id in big_cases.by_id(stage)):
         raise HTTPException(404, f"unknown case {key}")
@@ -813,6 +814,8 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
             return {"event": event, "scramble": sq1_solver.scramble(rng), "random_state": True, "random_moves": False}
         threading.Thread(target=sq1_solver.tables, daemon=True).start()       # some seconds, then every scramble is a random position
         return {"event": event, "scramble": sq1_mod.scramble(rng), "random_state": False, "random_moves": True}
+    if event in ("4bld", "5bld"):
+        return {"event": event, "scramble": bigbld_mod.scramble(int(event[0]), rng), "random_state": False, "random_moves": True}
     if event in BIG_TIMER:                                                     # random moves, as in competitions from the 5x5 on
         return {"event": event, "scramble": nxn.scramble(BIG_TIMER[event], rng), "random_state": False, "random_moves": True}
     try:
@@ -953,8 +956,9 @@ def import_cstimer(body: dict = Body(...)):
 
 @app.delete("/api/sessions/{event}/{name:path}")
 def delete_session(event: str, name: str):
-    n = con.execute("DELETE FROM solves WHERE event=? AND session=?", (event, name)).rowcount
-    con.commit()
+    with con:
+        n = con.execute("DELETE FROM solves WHERE event=? AND session=?", (event, name)).rowcount
+        con.execute("DELETE FROM settings WHERE key=?", (solves_api._key(event, name),))            # its note and goal
     return {"deleted": n}
 
 
@@ -1058,7 +1062,7 @@ def _left_off() -> list[dict]:
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
     if _setting("mbld_current"):
         out.append({"type": "mbld"})
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -1127,7 +1131,7 @@ def _practice_days(now) -> int:
     return sum(0 <= (today - d).days < 7 for d in days)
 
 
-OTHER = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "mega": "mega", "sq": "sq", "fto": "fto", "bld": "bldalg", "fmc": "fmcalg"}                              # the events with a library of their own
+OTHER = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "mega": "mega", "sq": "sq", "fto": "fto", "bld": "bldalg", "bigbld": "bigbld", "fmc": "fmcalg"}                              # the events with a library of their own
 
 
 @app.get("/api/events/overview")
@@ -1136,7 +1140,7 @@ def events_overview():
     from datetime import timedelta
     week, out = (_now() - timedelta(days=7)).isoformat(), []
     for event, stage in OTHER.items():
-        states = {"oh": oh_states, "two": two_states, "pyra": pyra_states, "skewb": skewb_states, "mega": mega_states, "sq": sq_states, "fto": fto_states, "bld": bld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
+        states = {"oh": oh_states, "two": two_states, "pyra": pyra_states, "skewb": skewb_states, "mega": mega_states, "sq": sq_states, "fto": fto_states, "bld": bld_states, "bigbld": bigbld_states, "fmc": fmc_states, **{e: (lambda e=e: big_states(e)) for e in big_cases.EVENTS}}[event]()
         due = sorted((s["due"], i) for i, s in states.items() if s["due"] and s["status"] not in ("unseen", "suspended") and datetime.fromisoformat(s["due"]) <= _now())
         if due and event == "bld":                                              # another buffer has other cases
             mine = {c["id"] for c in bld_library_all()["cases"]}
@@ -1160,7 +1164,7 @@ def progress():
         return round(sum(t) / len(t) / 1000, 2) if len(t) >= 5 else None                 # fewer say nothing
     recent, earlier = mean(week, now), mean(before, week)
     everything = con.execute("SELECT stage,case_id,ts FROM milestones ORDER BY ts").fetchall()
-    learned = [r for r in everything if r["stage"] not in OTHER.values()]                  # the pace is that of the 3x3 plan
+    learned = [r for r in everything if r["stage"] not in (*OTHER.values(), "sets")]                  # the pace is that of the 3x3 plan
     pace = None
     if learned:
         age = (now - datetime.fromisoformat(learned[0]["ts"])).days
@@ -2063,6 +2067,12 @@ def mega_states():
     return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if r["case_id"] in mega_cases.by_id()}
 
 
+def bigbld_states():
+    """What you know of the wings and centres. The 4x4 and the 5x5 share them."""
+    rows = con.execute("SELECT * FROM case_state WHERE stage='bigbld'").fetchall()
+    return {r["case_id"]: row_to_state(r) for r in rows if bigbld_api.exists(r["case_id"])}
+
+
 @app.post("/api/mega/known")
 def mega_known(body: dict = Body(...)):
     """Marks several cases as known. What you already know better stays as it is."""
@@ -2831,6 +2841,8 @@ class WebFiles(StaticFiles):
 
 app.include_router(sets_api.router)
 app.include_router(due_api.router)
+app.include_router(solves_api.router)
+app.include_router(bigbld_api.make_router(con, _now))
 app.include_router(fto_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")

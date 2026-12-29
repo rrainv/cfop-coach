@@ -1,0 +1,61 @@
+// What the page with all solves works out. Pure functions, no page code.
+import { effective, trimOf } from './solve-stats.js';
+
+/** Seconds or m:ss.cc as milliseconds; null when it is no time above zero. */
+export function parseTime(text) {
+  const m = String(text).trim().replace(',', '.').match(/^(?:(\d+):)?(\d+(?:\.\d*)?|\.\d+)$/);
+  if (!m || (m[1] && +m[2] >= 60)) return null;
+  const ms = Math.round(((+(m[1] || 0)) * 60 + +m[2]) * 1000);
+  return ms > 0 ? ms : null;
+}
+
+/** A solve's time as it is written in the list. `fmt` is the timer's. */
+export const solveText = (s, fmt) => s.penalty === 'DNF' ? 'DNF' : fmt(effective(s)) + (s.penalty === '+2' ? '+' : '');
+
+/** An average in a row: a hyphen before there are enough solves, DNF when the average is one. */
+export const averageText = (value, number, n, fmt) => number < n ? '-' : value == null ? 'DNF' : fmt(value);
+
+// two days typed into date fields, as the instants at your local midnight: from the first, up to the end of the second
+const day = (text, add) => { const [y, m, d] = text.split('-').map(Number); return new Date(y, m - 1, d + add).toISOString(); };
+
+export const NO_FILTERS = { penalty: 'all', text: '', from: '', to: '', under: '', over: '', first: null, last: null };
+
+/** The address of a page of the list (without `page`, for all the ids that match). */
+export function query(event, session, filters = {}, page) {
+  const f = { ...NO_FILTERS, ...filters }, q = new URLSearchParams({ event, session });
+  if (page != null) q.set('page', page);
+  if (f.penalty !== 'all') q.set('penalty', f.penalty);
+  if (f.text) q.set('text', f.text);
+  if (f.from) q.set('since', day(f.from, 0));
+  if (f.to) q.set('until', day(f.to, 1));
+  for (const k of ['under', 'over']) { const ms = parseTime(f[k]); if (ms != null) q.set(k, ms); }
+  for (const k of ['first', 'last']) if (f[k] != null) q.set(k, f[k]);
+  return q.toString();
+}
+
+export const filtered = filters => Object.entries(NO_FILTERS).some(([k, v]) => (filters[k] ?? v) !== v);
+
+/** Which places of an average's solves are dropped from it: the best and the worst few. */
+export function leftOut(values) {
+  if (values.length < 3) return new Set();
+  const key = v => v == null ? Infinity : v, trim = trimOf(values.length);
+  const order = values.map((v, i) => [key(v), i]).sort((a, b) => a[0] === b[0] ? a[1] - b[1] : a[0] < b[0] ? -1 : 1);
+  return new Set([...order.slice(0, trim), ...order.slice(-trim)].map(x => x[1]));
+}
+
+/** The line about the goal of a session. A DNF does not count as under it. */
+export function goalText(under, total, goal, fmt) {
+  if (!goal) return 'No goal time for this session.';
+  if (!total) return `Goal ${fmt(goal)}. No solves yet.`;
+  return `${under} of ${total} ${total === 1 ? 'solve' : 'solves'} under ${fmt(goal)} (${Math.round(100 * under / total)}%).`;
+}
+
+export const solves = n => `${n} ${n === 1 ? 'solve' : 'solves'}`;
+
+/** The scramble of an old solve that was sent to the timer, once, and only to the timer of its event. */
+export function takeScramble(holder, event) {
+  const n = holder.nextScramble;
+  if (!n || n.event !== event) return null;
+  holder.nextScramble = null;
+  return { scramble: n.scramble, extra: n.extra || {}, html: '<span class="pill">scramble of an earlier solve</span>' };
+}

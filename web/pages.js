@@ -5,6 +5,7 @@ import { triggers } from './triggers.js';
 import { ask } from './dialog.js';
 import { mountTimer, fmt } from './timer.js';
 import { STEPS, stepsHtml } from './steps.js';
+import { takeScramble } from './solve-list.js';
 import { trendChart } from './charts.js';
 import { histogram, records, trend, spread } from './solve-stats.js';
 import { histogramSvg, trendSvg, short } from './solve-charts.js';
@@ -35,17 +36,17 @@ export async function renderStats() {
 }
 
 // ---------- Timer (3x3 / OLL / PLL / F2L / 3BLD with memo+exec split) ----------
-const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pll: 'PLL (case scrambles)', ll: 'OLL → PLL (full last layer)', f2l: 'F2L (single pair)', '3x3-oh': 'One-handed', '3bld': '3BLD (memo + exec)', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO' };
+const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pll: 'PLL (case scrambles)', ll: 'OLL → PLL (full last layer)', f2l: 'F2L (single pair)', '3x3-oh': 'One-handed', '3bld': '3BLD (memo + exec)', '4bld': '4BLD (memo + exec)', '5bld': '5BLD (memo + exec)', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO' };
 // step times are chosen per session, so solves with extra presses never mix with your normal ones by accident
 const stepPrefs = () => { try { return JSON.parse(store.getItem('timerSteps') || '{}'); } catch { return {}; } };
 const stepsOf = session => STEPS[stepPrefs()[session]] ? { kind: stepPrefs()[session], names: STEPS[stepPrefs()[session]].names } : null;
 const timerPrefs = () => ({ calls: !!S.settings?.inspection_calls, hideRunning: !!S.settings?.hide_running });
 export function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerEvent = ev; cancelTimers();
-  S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main', steps = ev === '3x3' ? stepsOf(cur) : ev === '3bld' ? { names: ['Memo', 'Execution'] } : null;
+  S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main', steps = ev === '3x3' ? stepsOf(cur) : ['3bld', '4bld', '5bld'].includes(ev) ? { names: ['Memo', 'Execution'] } : null;
   $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${Object.entries(EVENT_LABEL).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select>
-    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session">New</button><button id="tround" class="ghost">Competition round</button>${ev === '3x3' ? `<label>Steps <select id="tsteps"><option value="">Off</option>${Object.entries(STEPS).map(([k, v]) => `<option value="${k}" ${steps?.kind === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>` : ''}`)}${ev === '3bld' || steps ? `<div class="filters center">${ev === '3bld' ? '<div id="tcond" style="width:100%"></div>' : ''} <span class="muted">${ev === '3bld' ? 'Mark DNF if the solve failed.' : `Steps are on for the session ${esc(cur)} only. The extra presses cost a little time, so a session of its own is a good idea.`}</span></div>` : ''}<div id="tmount"></div>`;
-  $('#tev').onchange = e => renderTimer(e.target.value); $('#tround').onclick = () => switchTab('round');
+    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session">New</button><button id="tall" class="ghost">All solves</button><button id="tround" class="ghost">Competition round</button>${ev === '3x3' ? `<label>Steps <select id="tsteps"><option value="">Off</option>${Object.entries(STEPS).map(([k, v]) => `<option value="${k}" ${steps?.kind === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>` : ''}`)}${ev === '3bld' || steps ? `<div class="filters center">${ev === '3bld' ? '<div id="tcond" style="width:100%"></div>' : ''} <span class="muted">${/^\dbld$/.test(ev) ? 'Mark DNF if the solve failed.' : `Steps are on for the session ${esc(cur)} only. The extra presses cost a little time, so a session of its own is a good idea.`}</span></div>` : ''}<div id="tmount"></div>`;
+  $('#tev').onchange = e => renderTimer(e.target.value); $('#tround').onclick = () => switchTab('round'); $('#tall').onclick = () => switchTab('solves', { event: ev, session: cur });
   if (ev === '3x3') $('#tsteps').onchange = e => { const p = stepPrefs(); if (e.target.value) p[cur] = e.target.value; else delete p[cur]; store.setItem('timerSteps', JSON.stringify(p)); renderTimer(ev); };
   if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
   const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
@@ -55,8 +56,8 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   const why = ev !== '3bld' ? {} : { after: last => `<div id="twhy"><button class="ghost" data-why="${esc(last.scramble || '')}">Not solved? Find the mistake</button></div>` };
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
   S.mounted = mountTimer($('#tmount'), { ...why, ...timerPrefs(), hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', ...BIG].includes(ev),
-    top: ['3x3', '3x3-oh', '2x2', 'skewb', ...BIG].includes(ev) ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === 'fto' ? ['pictureF', 'metronome'] : ev === 'square1' ? ['pictureS', 'metronome'] : ev === 'megaminx' ? ['pictureM', 'metronome'] : BIG.includes(ev) ? ['pictureN', 'metronome'] : ev === '2x2' ? ['picture2', 'short2'] : ev === 'pyra' ? ['pictureP', 'shortP'] : ev === 'skewb' ? ['pictureK', 'shortK'] : ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ['3x3', '3x3-oh'].includes(ev) ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
-    scramble: async () => { const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state || r.random_moves ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
+    top: ['3x3', '3x3-oh', '2x2', 'skewb', '4bld', '5bld', ...BIG].includes(ev) ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === 'fto' ? ['pictureF', 'metronome'] : ev === 'square1' ? ['pictureS', 'metronome'] : ev === 'megaminx' ? ['pictureM', 'metronome'] : [...BIG, '4bld', '5bld'].includes(ev) ? ['pictureN', 'metronome'] : ev === '2x2' ? ['picture2', 'short2'] : ev === 'pyra' ? ['pictureP', 'shortP'] : ev === 'skewb' ? ['pictureK', 'shortK'] : ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ['3x3', '3x3-oh'].includes(ev) ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
+    scramble: async () => { const old = takeScramble(S, ev); if (old) return old; const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state || r.random_moves ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
       return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });
 }
 
@@ -95,7 +96,7 @@ export function renderCross() {
 
 // ---------- Solve history (graphs, sessions, csTimer import) ----------
 const BIG = ['4x4', '5x5', '6x6', '7x7'];
-const HIST_EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3x3-oh': 'One-handed', '3bld': '3BLD', 'bld-memo': 'BLD memo checks', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1' };
+const HIST_EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3x3-oh': 'One-handed', '3bld': '3BLD', '4bld': '4BLD', '5bld': '5BLD', 'bld-memo': 'BLD memo checks', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO' };
 const middle = times => { const m = spread(times, 100); return m.ok < 2 ? '' : `<p class="muted">Last ${m.count} ${m.count === 1 ? 'solve' : 'solves'}: median ${short(m.median)}, middle half ${short(m.q1)} to ${short(m.q3)}.</p>`; };
 async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSession || 'main') {
   S.histEvent = ev; S.histSession = session;
@@ -105,7 +106,7 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
   if (gen !== S.gen) return;
   el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Session <select id="hs">${sess.map(x => `<option value="${esc(x.name)}" ${x.name === session ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}</select></label>
-    <button id="himp">Import csTimer / times…</button><input type="file" id="hfile" accept=".json,.txt,.csv" hidden><div class="grow"></div><button id="hdel" class="danger" ${st.count ? '' : 'disabled'}>Delete session</button></div>
+    <button id="hall">All solves</button><button id="himp">Import csTimer / times…</button><input type="file" id="hfile" accept=".json,.txt,.csv" hidden><div class="grow"></div><button id="hdel" class="danger" ${st.count ? '' : 'disabled'}>Delete session</button></div>
     ${s.times.length > 150 ? trendSvg(trend(s.times), records(s.times, 1, s.ts || [])) : trendChart(s)}${middle(s.times)}<div class="hist" ${st.count ? '' : 'hidden'}><div><div class="muted">Distribution</div>${histogramSvg(histogram(s.times), { width: 300 })}</div>
     <table class="table" style="max-width:340px"><tr><th>solves</th><td>${st.count} (${st.dnf} DNF)</td></tr>${['best', 'worst', 'mean', 'mo3', 'ao5', 'ao12', 'ao50', 'ao100', 'best_ao5', 'best_ao12', 'best_ao100'].map(k => `<tr><th>${k.replace('_', ' ')}</th><td>${st[k] == null ? '—' : fmt(st[k])}</td></tr>`).join('')}</table>
     <div><div class="muted">PB history</div>${s.pbs.slice(-8).reverse().map(p => `<div class="alg">${fmt(p.time_ms)} <span class="muted">#${p.index + 1}</span></div>`).join('') || '—'}</div></div>${steps ? `<div id="hsteps">${stepsHtml(steps)}</div>` : ''}`;
@@ -116,7 +117,7 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
     else if (go) switchTab(go);
   };
   $('#he').onchange = e => renderHistory(el, e.target.value, 'main'); $('#hs').onchange = e => renderHistory(el, ev, e.target.value);
-  $('#himp').onclick = () => $('#hfile').click();
+  $('#himp').onclick = () => $('#hfile').click(); $('#hall').onclick = () => switchTab('solves', { event: ev, session });
   $('#hfile').onchange = async e => {
     try { const f = e.target.files[0], text = await f.text(); let data = text; try { data = JSON.parse(text); } catch { }
       const r = await post('/api/import/cstimer', { data, event: typeof data === 'object' ? undefined : ev, session: typeof data === 'object' ? undefined : f.name.replace(/\.\w+$/, '') });

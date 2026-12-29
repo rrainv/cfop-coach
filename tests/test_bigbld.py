@@ -1,5 +1,6 @@
 """Orbits, letters, tracing, holds and scrambles of 4x4 and 5x5 blindfolded."""
 import random
+from pathlib import Path
 
 import pytest
 
@@ -113,3 +114,26 @@ def test_the_5x5_is_held_by_its_fixed_centres_and_scrambles_turn_the_cube():
         turns.add(text.split()[-1][0] in "xyz")
     assert True in turns
     assert want[2 * 25 + 12] == "G" and want[12] == "W"
+
+
+@pytest.mark.parametrize("n", [4, 5])
+def test_the_hold_of_a_scramble_is_the_picture_the_timer_shows(n):
+    """web/tools.js pictureN: white on top and green in front (z2), then the scramble."""
+    assert "z2 ${cur.scramble}" in (Path(__file__).parents[1] / "web" / "tools.js").read_text(encoding="utf-8")
+    rng = random.Random(5)
+    for _ in range(20):
+        text = nxn.scramble(n, rng)
+        assert bb.held(text, n) == nxn.play(f"z2 {text}", n)
+        # with the random turn at the end the 5x5 is turned back by its middles; the 4x4 stays as the picture shows it
+        turned = bb.scramble(n, rng)
+        shown = nxn.play(f"z2 {turned}", n)
+        held = bb.held(turned, n)
+        assert held == shown if n == 4 else held in {nxn.play(r, n, shown) for r in nxn.rotations()}
+
+
+@pytest.mark.parametrize("n", [4, 5])
+def test_a_scramble_solved_by_its_inverse_is_solved_in_that_hold(n):
+    rng = random.Random(6)
+    for top, front in (("W", "G"), ("Y", "R"), ("G", "O")):
+        text = bb.scramble(n, rng)
+        assert bb.held(f"{text} {nxn.invert(text, n)}", n, top, front) == bb.target(n, top, front)
