@@ -1,4 +1,5 @@
 """Builds data/two_cases.json: every case of Ortega, CLL, EG-1 and EG-2, with algs, a clue and how often it comes up.
+The app reads TCLL+ and TCLL- along with them, from data/two_packs.json (see two_packs.py).
 
 The algs come from SpeedCubeDB pages saved by fetch_raw.py. Each is checked here on the simulator, and the shortest
 alg there is for a case is found by our own solver. Run: python -m pipeline.two_cases"""
@@ -259,7 +260,9 @@ def _does(c: dict, moves: str) -> bool:
 @lru_cache(None)
 def load() -> dict:
     from .paths import bundle_root
-    return json.loads((bundle_root() / "data" / "two_cases.json").read_text("utf-8"))
+    from .two_packs import load as packs
+    mine = json.loads((bundle_root() / "data" / "two_cases.json").read_text("utf-8"))
+    return {**mine, "cases": mine["cases"] + packs()["cases"]}
 
 
 @lru_cache(None)
@@ -269,7 +272,7 @@ def by_id() -> dict[str, dict]:
 
 @lru_cache(None)
 def _tops() -> dict:
-    return {(c["set"], top_key(c["net"])): c["id"] for c in load()["cases"] if c["kind"] == "both"}
+    return {(c["set"], top_key(c["net"])): c["id"] for c in load()["cases"] if c["set"] in SETS}
 
 
 def which(net: dict) -> str | None:
@@ -278,7 +281,8 @@ def which(net: dict) -> str | None:
     pair = next((a for a, b in ("DU", "FB", "RL") if a in whole and b in whole), None)
     side = pair or next(iter(whole), None)
     if side is None:
-        return None
+        from .two_packs import which as twisted
+        return twisted(net)
     n = two._faces(two.play(net, two._OVER[side])) if two._OVER[side] else net
     if pair:
         return two.layers_of(two.layer(n, 0), two.layer(n, 1)) or "solved"
@@ -339,7 +343,9 @@ def drill(cid: str, rng) -> dict:
     c = by_id()[cid]
     if c["kind"] != "both":
         return two.drill(cid, rng)
-    return {"case": cid, "scramble": two.written(two.net(join(rng.choice(WHOLE), rng.choice(SPIN), c["setup"], rng.choice(SPIN), rng.choice(WHOLE))), rng)}
+    # a turn of the whole cube would move the twisted corner of TCLL to where the colours are read from
+    spun = ("",) if c["set"].startswith("tcll") else WHOLE
+    return {"case": cid, "scramble": two.written(two.net(join(rng.choice(spun), rng.choice(SPIN), c["setup"], rng.choice(SPIN), rng.choice(spun))), rng)}
 
 
 if __name__ == "__main__":

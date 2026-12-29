@@ -11,7 +11,7 @@ from pipeline import two, two_cases as tc, two_tasks as tasks
 from pipeline.cube import Cube
 
 c = TestClient(main.app)
-BOTH = [x for x in tc.load()["cases"] if x["kind"] == "both"]
+BOTH = [x for x in tc.load()["cases"] if x["set"] in tc.SETS]                   # TCLL has its own tests
 
 
 def test_every_clue_from_another_side_belongs_to_one_case_only():

@@ -84,7 +84,7 @@ export const LESSONS = [
   { id: 'both', level: 'Ortega', title: 'Both layers at once', about: 'Five cases for the last step.', text: [
     'Turn the top until the two layers stand as the picture shows, then do the alg. A last turn of the top may be left over.',
     'Start with the first two. The one without any bar is three moves long, and the one with a bar in both layers is the most common.'], list: 'bars',
-    tail: 'A finished layer is rare after a random first side, so the last two cases can wait.' },
+    tail: 'One layer is already finished in more than a quarter of solves, so learn the last two cases soon after.' },
   { id: 'look', level: 'Ortega', title: 'See it before you start', about: 'Fifteen seconds to look, and the whole first step fits into them.', text: [
     'In a competition you may look at the cube for 15 seconds before the timer starts. Use them to plan the first side completely, so that you can do it without looking.',
     'After that, follow the two corners that are not part of the side yet. When you know where they end up, you can name the top before you start. It takes a while to learn. Begin with first sides of two or three moves.',
@@ -152,4 +152,14 @@ export const LESSONS = [
     'Get there in steps. First plan the side so well that you can do it with your eyes closed. Then follow one of the corners that end up on top. Then two of them, and work out the shape.',
     'Most scrambles have several short first sides. With time to look, compare two and take the one that leaves a case you like.'],
     link: ['solver', 'See the short sides of a scramble, and the case each one leaves'] },
+  { id: 'tcll', level: 'One alg after the first step', title: 'TCLL: a twisted corner', about: 'The layer fits, but one corner is turned in its place. One alg still solves everything.', text: [
+    'Sometimes all four white corners are in the right places, but one of them shows white on a side. CLL does not fit, because the first side is not finished. TCLL has an alg that turns that corner and solves the top at the same time.',
+    'Hold the twisted corner at the bottom, front right. Then look where its white is. When it faces the front, the corner is twisted clockwise, and the case is TCLL+. When it faces the right side, it is twisted anticlockwise, and the case is TCLL-.',
+    'The top can never be all yellow here, because the twist of one corner has to be made up by the others. There are eight patterns of yellow: three on top, two side by side, two across, one on top in three ways, the pinwheel, and three turned alike.',
+    'To see the case, take it in this order: where the white of the twisted corner faces, then the pattern of yellow, then the two or three stickers that the clue names, those in front first.',
+    'It is worth learning late. Learn CLL and EG first: together with TCLL+ and TCLL- there are 86 more cases. It helps when the first layer with a twisted corner is much quicker to build than any finished side. No alg of the app needs more than 10 moves at its shortest.'],
+    cases: [
+      { t: 'TCLL+: white to the front', p: 'The bottom front right corner shows white in front. Turn the top twice, then play the alg.', setup: "U R' F U' R U F2 R2 U' R'", alg: "U2 R' U2 R U2 R' U R2 U' R2 U'", ends: 'solved' },
+      { t: 'TCLL-: white to the right', p: 'The bottom front right corner shows white on the right side. The alg starts right away.', setup: "U R' U F' R' F2 U2 R F R'", alg: "R2 U R2 U' R U2 R' U2 R U'", ends: 'solved' }],
+    link: ['library:tcllp', 'Open the TCLL+ cases'], tail: 'The finder under "From your cube" names a TCLL position too.' },
 ];
