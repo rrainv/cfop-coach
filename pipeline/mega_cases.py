@@ -19,10 +19,10 @@ import time
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
-from itertools import permutations, product
+from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import mega
+from . import clue_words, mega
 from .ingest import parse_page
 from .mega import IX, KEYS, RING, SOLVED, SUFFIX
 
@@ -264,60 +264,91 @@ def _list(words: list[str]) -> str:
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
-def _moves(p: tuple, at: list[str], what: str) -> str:
-    """Which pieces are home and where the others belong. p[i] is the home of the piece at place i."""
-    home = [at[i] for i in range(5) if p[i] == i]
-    out, seen = [], set()
-    if home:
-        out.append(f"The {what}{'s' if len(home) > 1 else ''} {_list(home)} {'are' if len(home) > 1 else 'is'} home already.")
-    for i in range(5):
-        if i in seen or p[i] == i:
-            continue
-        ring = [i]
-        while p[ring[-1]] != i:
-            ring.append(p[ring[-1]])
-        seen |= set(ring)
-        if len(ring) == 2:
-            out.append(f"The two {what}s {at[i]} and {at[ring[1]]} trade places.")
-        else:
-            steps = [f"the one {at[i]} belongs {at[ring[1]]}", *(f"the one there belongs {at[x]}" for x in (*ring[2:], i))]
-            out.append(f"{['Three', 'Four', 'All five'][len(ring) - 3]} {what}s go round: {', '.join(steps[:-1])}, and {steps[-1]}.")
-    return " ".join(out)
-
-
 C_WHERE = ["at the front right", "on the right", "at the back", "on the left", "at the front left"]
 
 
 def clue(name: str, s: tuple) -> str:
+    """Names only what is seen on top, in front and on the right. The clues of the corners, and of the steps that move
+    pieces, depend on the other cases of their group: see write_clues."""
     if name == "pair":
         c, e = _pair_at(s)
         (cp, cf), (ep, ef) = KEYS[c], KEYS[e]
-        side = {"U": "up", "F": "to the front", "R": "to the right", "BR": "to the back right", "BL": "to the back left", "L": "to the left", "DR": "down"}
-        low = f"its lower colour faces {side[cf]}"
         if cp == SLOT[0]:
-            first = "The corner is in the slot, the way it should be." if cf == "DR" else f"The corner is in the slot, and {low}."
+            first = ("The corner is in the slot, the way it should be." if cf == "DR" else
+                     f"The corner is in the slot, lower colour {'in front' if cf == 'F' else 'on the right'}.")
         else:
             i = next(i for i in range(5) if KEYS[CORNER[i][0]][0] == cp)
-            first = f"The corner is on top {C_WHERE[i]}, and {low}."
+            spots = CORNER[i]
+            # the colour on top says how it is twisted, wherever it lies
+            top = next(KEYS[j][1] for j in range(len(KEYS)) if j == c) if cf == "U" else None
+            up = next(s[j] for j in spots if KEYS[j][1] == "U")
+            first = f"The corner is on top {C_WHERE[i]}, {dict(DR='lower', F='front', R='right')[up]} colour up."
         if ep == SLOT[1]:
             return f"{first} The edge is in the slot{', the way it should be' if ef == 'F' else ', flipped'}."
         i = next(i for i in range(5) if KEYS[EDGE[i][0]][0] == ep)
-        return f"{first} The edge is on top {E_AT[i]}, with the colour of the {'front' if ef == 'U' else 'right'} side up."
+        return f"{first} The edge is on top {E_AT[i]}, {'front' if ef == 'U' else 'right'} colour up."
     ep, eo, cp, co = read(s)
-    if name == "eo":
-        up = [E_AT[i] for i in range(5) if not eo[i]]
-        return f"Grey edge{'s' if len(up) > 1 else ''} on top: {_list(up)}."
-    if name == "co":
-        up = [C_AT[i] for i in range(5) if not co[i]]
-        out = [f"Grey corner{'s' if len(up) > 1 else ''} on top: {_list(up)}."] if up else ["All five corners are twisted."]
-        # what each side shows of the corners at its left and right end
-        for f, words in (("F", "In front"), ("R", "On the right side"), ("L", "On the left side")):
-            i = RING.index(f)
-            ends = [w for w, seen in (("left", co[i - 1] == 2), ("right", co[i] == 1)) if seen]
-            if ends:
-                out.append(f"{words}: grey at {'both ends' if len(ends) == 2 else 'the ' + ends[0] + ' end'}.")
-        return " ".join(out)
-    return _moves(ep, E_AT, "edge") if name == "ep" else _moves(cp, C_WHERE, "corner")
+    up = [E_AT[i] for i in range(5) if not eo[i]]
+    return f"Grey edge{'s' if len(up) > 1 else ''} on top: {_list(up)}."
+
+
+# ---------------- the clues that depend on the group ----------------
+def _corner_view(s: tuple) -> tuple:
+    """Where grey is on the corners: on top, and at the left and right end of the front and of the right side."""
+    co = read(s)[3]
+    top = tuple(co[i] == 0 for i in range(5))
+    return (top, *((co[RING.index(f) - 1] == 2, co[RING.index(f)] == 1) for f in "FR"))
+
+
+def _ends(end: tuple) -> str:
+    return "both ends" if all(end) else "the left end" if end[0] else "the right end"
+
+
+def _corner_clue(s: tuple, others: list[tuple]) -> str:
+    top, *sides = _corner_view(s)
+    up = [C_AT[i] for i in range(5) if top[i]]
+    tail = f" Grey corner{'s' if len(up) > 1 else ''} on top: {_list(up)}." if up else " All five corners are twisted."
+    said = [(n, words, end) for n, (words, end) in enumerate(zip(("In front", "On the right"), sides), 1) if any(end)]
+    text = " ".join(f"{words}: grey at {_ends(end)}." for _, words, end in said) + tail
+    if not any(o[0] == top and all(o[n] == end for n, _, end in said) for o in others):
+        return text.strip()
+    where = " and ".join(f"{words.lower()} at {_ends(end)}" for _, words, end in said)
+    return f"In front and on the right, grey shows only {where}.{tail}"
+
+
+# (name, where) of the pieces whose sides you see, and the number of the place
+_SEEN = {"ep": (("The front edge", 0), ("The right edge", 1)),
+         "cp": (("The front left corner", 4), ("The front right corner", 0), ("The right corner", 1))}
+
+
+def _move_clue(name: str, s: tuple, others: list[tuple]) -> str:
+    """Where the pieces you see belong: the fewest of them that no other case of the group shows."""
+    mine = read(s)[0 if name == "ep" else 2]
+    at = E_AT if name == "ep" else C_WHERE
+    views = [read(o)[0 if name == "ep" else 2] for o in others]
+    said = [(f"{what} is home." if mine[i] == i else f"{what} belongs {at[mine[i]]}.", i) for what, i in _SEEN[name]]
+    for n in range(1, len(said) + 1):
+        for chosen in combinations(said, n):
+            if not any(all(v[i] == mine[i] for _, i in chosen) for v in views):
+                return " ".join(text for text, _ in chosen)
+    raise ValueError(f"no clue tells this {name} case apart")
+
+
+def write_clues(cases: list[dict]) -> None:
+    """Every clue from the setup of its case."""
+    states = {c["id"]: mega.play(c["setup"]) for c in cases}
+    for c in cases:
+        name, s = c["set"], states[c["id"]]
+        # with the corners to move the edges are home, so the top is not turned; anywhere else it may be
+        turns = ("",) if name == "cp" else TURNS
+        others = [mega.play(t, states[o["id"]]) for o in cases
+                  if o["set"] == name and o is not c for t in turns]
+        if name == "co":
+            c["clue"] = _corner_clue(s, [_corner_view(o) for o in others])
+        elif name in _SEEN:
+            c["clue"] = _move_clue(name, s, others)
+        else:
+            c["clue"] = clue(name, s)
 
 
 EO_NAMES = {(0, 0, 0, 1, 1): "Two side by side", (0, 0, 1, 0, 1): "Two apart", (0, 1, 1, 1, 1): "Four"}
@@ -402,7 +433,8 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
             rows.append({"alg": alg, "turn": turn, "last": last, "moves": mega.length(alg), "from": "scdb" if alg in known else "app"})
         word = {"pair": "Pair", "co": "Corners", "ep": "Edges", "cp": "Corner move"}.get(name)
         cases.append({"id": f"{name}-{number[name]}", "set": name, "group": _group(*k), "name": EO_NAMES.get(k[1]) if name == "eo" else f"{word} {number[name]}",
-                      "odds": [want[k], TOTAL.get(name, 0)], "setup": setup, "clue": clue(name, s), "algs": rows})
+                      "odds": [want[k], TOTAL.get(name, 0)], "setup": setup, "clue": "", "algs": rows})
+    write_clues(cases)
     return {"source": "app", "cases": cases}
 
 
@@ -479,6 +511,9 @@ def judge_pair(setup: str, text: str) -> dict:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_clues)
+        sys.exit()
     data = build()
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(Counter(c["set"] for c in data["cases"]), sum(len(c["algs"]) for c in data["cases"]), "algs,", OUT.stat().st_size // 1024, "KB", file=sys.stderr)

@@ -1,5 +1,6 @@
 """The Megaminx library: every case there is, every alg played, clues that tell the cases apart."""
 import random
+import re
 
 import pytest
 
@@ -55,18 +56,78 @@ def test_clues_tell_the_cases_apart():
     assert "\u2014" not in text and "\u2013" not in text
 
 
-def test_what_a_corner_clue_says_is_what_you_see():
-    """Read back from the words: the corners named as grey on top, and the ends of the front, right and left side."""
-    for c in SET("co"):
-        s, words = mega.play(c["setup"]), c["clue"]
-        on_top = {mc.C_AT[i] for i in range(5) if s[mc.CORNER[i][0]] == "U"}
-        first = words.split(".")[0]
-        assert on_top == ({w.strip() for w in first.split(": ")[1].replace(" and ", ", ").split(", ")} if ": " in first else set())
-        for f, name in (("F", "In front"), ("R", "On the right side"), ("L", "On the left side")):
-            i = mega.RING.index(f)
-            left, right = s[mc.CORNER[i - 1][2]] == "U", s[mc.CORNER[i][1]] == "U"
-            said = next((p.split(": ")[1] for p in words.split(". ") if p.startswith(name)), "").rstrip(".")
-            assert said == {(0, 0): "", (1, 0): "grey at the left end", (0, 1): "grey at the right end", (1, 1): "grey at both ends"}[left, right], c["id"]
+# Read back from the words, knowing only what is seen: every sticker on top, the sides in front and on the right
+EDGE_AT = {"in front": 0, "on the right": 1, "at the back right": 2, "at the back left": 3, "on the left": 4}
+CORNER_AT = {"front right": 0, "right": 1, "back": 2, "left": 3, "front left": 4}
+BELONGS = {"at the front right": 0, "on the right": 1, "at the back": 2, "on the left": 3, "at the front left": 4}
+UP = {"lower": "DR", "front": "F", "right": "R"}
+PIECE = {"The front edge": 0, "The right edge": 1, "The front left corner": 4, "The front right corner": 0, "The right corner": 1}
+
+
+def _names(text):
+    return re.split(", | and ", text)
+
+
+def _corners(s):
+    """(grey on top, the left and right end of the front and of the right side)."""
+    top = {i for i in range(5) if s[mc.CORNER[i][0]] == "U"}
+    sides = {}
+    for f, words in (("F", "in front"), ("R", "on the right")):
+        i = mega.RING.index(f)
+        sides[words] = (s[mc.CORNER[i - 1][2]] == "U", s[mc.CORNER[i][1]] == "U")
+    return top, sides
+
+
+def _true(line, s):
+    ep, eo, cp, co = mc.read(s) if not any(s[i] != mega.SOLVED[i] for i in mc._LOW) else (None,) * 4
+    ends = {"the left end": (True, False), "the right end": (False, True), "both ends": (True, True)}
+    if m := re.fullmatch(r"Grey edges? on top: (.+)\.", line):
+        return {i for i in range(5) if not eo[i]} == {EDGE_AT[n] for n in _names(m[1])}
+    if m := re.fullmatch(r"Grey corners? on top: (.+)\.", line):
+        return _corners(s)[0] == {CORNER_AT[n] for n in _names(m[1])}
+    if line == "All five corners are twisted.":
+        return not _corners(s)[0]
+    if m := re.fullmatch(r"(In front|On the right): grey at (.+)\.", line):
+        return _corners(s)[1][m[1].lower()] == ends[m[2]]
+    if m := re.fullmatch(r"In front and on the right, grey shows only (.+)\.", line):
+        want = {"in front": (False, False), "on the right": (False, False)}
+        want.update({side: ends[end] for side, end in re.findall(r"(in front|on the right) at (the left end|the right end|both ends)", m[1])})
+        return _corners(s)[1] == want
+    if m := re.fullmatch(r"(The [a-z ]+?) (?:is home|belongs ((?:at|on) [a-z ]+))\.", line):
+        i = PIECE[m[1]]
+        return (ep if "edge" in m[1] else cp)[i] == (BELONGS[m[2]] if m[2] and "corner" in m[1] else EDGE_AT[m[2]] if m[2] else i)
+    if m := re.fullmatch(r"The corner is on top (.+?), (lower|front|right) colour up\.", line):
+        c = mc._pair_at(s)[0]
+        i = BELONGS[m[1]]
+        return mega.KEYS[c][0] == mega.KEYS[mc.CORNER[i][0]][0] and s[mc.CORNER[i][0]] == UP[m[2]]
+    if m := re.fullmatch(r"The edge is on top (.+?), (front|right) colour up\.", line):
+        e = mc._pair_at(s)[1]
+        i = EDGE_AT[m[1]]
+        return mega.KEYS[e][0] == mega.KEYS[mc.EDGE[i][0]][0] and s[mc.EDGE[i][0]] == UP[m[2]]
+    if m := re.fullmatch(r"The corner is in the slot, (the way it should be|lower colour in front|lower colour on the right)\.", line):
+        c = mc._pair_at(s)[0]
+        face = {"the way it should be": "DR", "lower colour in front": "F", "lower colour on the right": "R"}[m[1]]
+        return mega.KEYS[c] == (mc.SLOT[0], face)
+    if m := re.fullmatch(r"The edge is in the slot, (the way it should be|flipped)\.", line):
+        e = mc._pair_at(s)[1]
+        return mega.KEYS[e] == (mc.SLOT[1], "F" if m[1] != "flipped" else "R")
+    raise AssertionError(f"cannot read: {line}")
+
+
+def test_what_a_clue_says_is_seen_and_fits_no_other_case_of_the_group():
+    """Catches a sticker named on the left or back, a long clue, a wrong one and two cases that read alike."""
+    for c in CASES:
+        s, said = mega.play(c["setup"]), [x + "." for x in c["clue"][:-1].split(". ")]
+        assert len(c["clue"].split()) <= 30, (c["id"], c["clue"])
+        assert all(_true(line, s) for line in said), (c["id"], c["clue"])
+        turns = ("",) if c["set"] == "cp" else mc.TURNS                    # with the edges home the top stays put
+        for o in SET(c["set"]):
+            if o is not c and o["group"] == c["group"]:
+                for t in turns:
+                    # two corner cases can look alike from here with the top turned: only their pictures differ
+                    if t and c["set"] == "co" and _corners(mega.play(t, mega.play(o["setup"]))) == _corners(s):
+                        continue
+                    assert not all(_true(line, mega.play(t, mega.play(o["setup"]))) for line in said), (c["id"], o["id"], c["clue"])
 
 
 def test_own_algs():
