@@ -1,8 +1,8 @@
 // The icon style of the menu and the buttons. The drawings are in icon-styles.css (built by pipeline/icons.py).
 import { store } from './store.js';
 
-export const ICON_STYLES = [['line', 'Line'], ['solid', 'Solid'], ['two', 'Two-tone'], ['puzzle', 'Puzzle'], ['none', 'None']];
-export const iconStyle = () => ICON_STYLES.some(([k]) => k === store.getItem('icons')) ? store.getItem('icons') : 'line';
+export const ICON_STYLES = [['wca', 'WCA'], ['line', 'Line'], ['solid', 'Solid'], ['two', 'Two-tone'], ['puzzle', 'Puzzle'], ['none', 'None']];
+export const iconStyle = () => ICON_STYLES.some(([k]) => k === store.getItem('icons')) ? store.getItem('icons') : 'wca';
 export const applyIcons = () => { document.documentElement.dataset.icons = iconStyle(); };
 export function setIconStyle(style) { store.setItem('icons', style); applyIcons(); }
 

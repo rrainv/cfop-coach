@@ -1,10 +1,13 @@
-"""The other icon styles of the menu and the buttons: Solid, Two-tone, Puzzle and None.
+"""The other icon styles of the menu and the buttons: WCA, Solid, Two-tone, Puzzle and None.
 
     python -m pipeline.icons        writes web/icon-styles.css
 
 web/icons.css stays the "Line" style and the list of which button has which icon. This file draws every one of those icons
 again, on the same 24 grid. A style replaces the --i-name variables, so a button keeps its selector. The buttons that share
-a line icon but do different jobs get their own drawing in the new styles (SPLIT and EVENTS)."""
+a line icon but do different jobs get their own drawing in the new styles (SPLIT and EVENTS).
+
+The event icons of the WCA style are not ours: they are the files in pipeline/wca_icons, from https://github.com/cubing/icons
+(commit 85445524), under the MIT licence that is kept beside them and copied into the stylesheet."""
 from __future__ import annotations
 
 import re
@@ -12,7 +15,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-STYLES = ("line", "solid", "two", "puzzle", "none")
+WCA_FILES = Path(__file__).resolve().parent / "wca_icons"
+STYLES = ("wca", "line", "solid", "two", "puzzle", "none")
 
 
 # ---------- shapes ----------
@@ -267,7 +271,9 @@ EVENTS = ("333", "oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "
 SPLIT = {"#tabs [data-tab=sets]": "sets", "#tabs [data-tab=roux]": "roux", "#tabs [data-tab=due]": "reviews",
          "#tabs [data-sub=attempt]": "attempt", "#tabs [data-sub=results]": "results", "#tabs [data-tab=fmc][data-sub=finder]": "probe",
          "#tabs [data-tab=fourbld][data-sub=finder]": "wand", "#tabs [data-tab=fivebld][data-sub=finder]": "wand"}        # these two are case finders
-NEW = ":is([data-icons=solid],[data-icons=two],[data-icons=puzzle])"
+WCA = {"333": "333", "oh": "333oh", "two": "222", "four": "444", "five": "555", "six": "666", "seven": "777", "pyra": "pyram", "skewb": "skewb", "mega": "minx",
+       "fto": "fto", "sq": "sq1", "bld": "333bf", "fmc": "333fm", "fourbld": "444bf", "fivebld": "555bf", "mbld": "333mbf"}      # our event: its file
+NEW = ":is([data-icons=wca],[data-icons=solid],[data-icons=two],[data-icons=puzzle])"
 
 EXTRA = """/* words only: the menu keeps its indents, and buttons on the pages keep their line icons */
 [data-icons=none] #tabs button::before{display:none}
@@ -287,6 +293,11 @@ EXTRA = """/* words only: the menu keeps its indents, and buttons on the pages k
 """
 
 
+def wca(event: str) -> str:
+    text = (WCA_FILES / f"{WCA[event]}.svg").read_text("utf-8").strip().replace('"', "'")
+    return "url(\"data:image/svg+xml," + quote(text, safe=" ='/:-.,()") + "\")"
+
+
 def line_vars(icons_css: str) -> dict[str, str]:
     return dict(re.findall(r'^\s*--i-([\w-]+):(url\(".*"\));$', icons_css, re.M))
 
@@ -301,9 +312,11 @@ def build(icons_css: str | None = None) -> str:
     assert not missing, f"no drawing for {sorted(missing)}"
     puzzle = puzzles()
     css = "/* Built by python -m pipeline.icons. Do not edit: change the shapes there. The line style is web/icons.css. */\n"
+    css += "/* The event icons of the WCA style: https://github.com/cubing/icons\n\n" + (WCA_FILES / "LICENSE").read_text("utf-8").strip() + "\n*/\n"
     css += block("[data-icons=line]", line)
-    css += block("[data-icons=solid],[data-icons=puzzle]", {k: solid(d) for k, d in ICONS.items()})
+    css += block("[data-icons=wca],[data-icons=solid],[data-icons=puzzle]", {k: solid(d) for k, d in ICONS.items()})
     css += block("[data-icons=two]", {k: two(d) for k, d in ICONS.items()})
+    css += block("[data-icons=wca]", {f"ev-{e}": wca(e) for e in EVENTS})
     css += block("[data-icons=puzzle]", {f"ev-{e}": puzzle[e] for e in EVENTS})
     css += "".join(f'{NEW} #tabs [data-toggle="{e}"]{{--i:var(--i-ev-{e})}}\n' for e in EVENTS)
     css += "".join(f"{NEW} {sel}{{--i:var(--i-{name})}}\n" for sel, name in SPLIT.items())

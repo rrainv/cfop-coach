@@ -56,6 +56,7 @@ The F2L case finder also uses algs from [Expert F2L](http://algs.expertcuber.by/
 Thank you to the people who run it and submit algs. This project is not affiliated with SpeedCubeDB. The pages were fetched for personal
 use with a script, most of them run by an AI coding assistant. Their robots.txt says `ai-train=no, use=reference` and shuts out AI crawlers by name, so
 nothing more is fetched there without their permission. The raw pages are not included in this repository.
+The event icons are the ones of the [cubing/icons](https://github.com/cubing/icons) project (MIT licence, Copyright (c) 2015 Devin Corr-Robinett).
 csTimer (GPLv3) was only a source of ideas; no code was copied.
 
 ## Updates
