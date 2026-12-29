@@ -17,7 +17,7 @@ from functools import lru_cache
 from itertools import combinations, product
 from pathlib import Path
 
-from . import skewb
+from . import clue_words, skewb
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "skewb_cases.json"
@@ -169,50 +169,81 @@ def held_for(s: tuple, alg: str, goal=skewb.solved) -> tuple[str, str] | None:
 
 # ---------------- the clue ----------------
 _THE = {"G": "F", "O": "R", "B": "B", "R": "L", "Y": "U", "W": "D"}          # which side has this colour
-_GOES = {"U": "on top", "F": "in front", "R": "on the right", "B": "at the back", "L": "on the left"}
-_CENTRES = (("F", "front", 0), ("U", "top", 1), ("R", "right", 2), ("L", "left", 3), ("B", "back", 4))   # easiest to see first
-_UP = (("front left", "UFL"), ("front right", "UFR"), ("back left", "UBL"), ("back right", "UBR"))
+_COLOUR = {"F": "the front's colour", "U": "yellow", "R": "the right side's colour", "B": "the back's colour",
+           "L": "the left side's colour"}
+_SHORT = {"F": "the front's", "U": "yellow", "R": "the right's", "B": "the back's", "L": "the left's"}
+_CENTRES = (("F", "front", 0), ("U", "top", 1), ("R", "right", 2))           # the centres you see, the front first
+_UP = (("front left", "UFL"), ("front right", "UFR"), ("back right", "UBR"), ("back left", "UBL"))
+# for each side you see: the words for the corners that show on it
+_SIDES = (("F", "in front", {"UFL": "at the left", "UFR": "at the right"}),
+          ("R", "on the right", {"UFR": "at the near end", "UBR": "at the far end"}))
 
 
-def corner_clue(s: tuple) -> str:
-    """Where the yellow of the four upper corners is, by the shape it makes."""
-    faces = {name: next(skewb.FACES[i // 5] for i in skewb.SLOTS[name] if s[i] == "Y") for _, name in _UP}
-    side = next((f for f in "FRBL" if list(faces.values()).count(f) == 2), None)
-    if side and "U" not in faces.values():
-        return f"Two yellow stickers stand side by side {_GOES[side]}."
-    up = [words for words, name in _UP if faces[name] == "U"]
-    if len(up) == 2:
-        rest = " and ".join(_GOES[f] for name, f in faces.items() if f != "U")
-        return f"Two yellow corners on top, {up[0]} and {up[1]}, across from each other. The other two show yellow {rest}."
+def _yellow(s: tuple) -> set:
+    """(upper corner, side) for the yellow stickers you see."""
+    faces = ((name, next(skewb.FACES[i // 5] for i in skewb.SLOTS[name] if s[i] == "Y")) for _, name in _UP)
+    return {(name, f) for name, f in faces if f in "UFR"}
+
+
+def yellow_words(mine: set, only: bool = False) -> str:
+    """Words for some of the yellow stickers. `only`: these are all there are to be seen."""
     said = []
-    for n, (words, name) in enumerate(_UP):
-        face = next(skewb.FACES[i // 5] for i in skewb.SLOTS[name] if s[i] == "Y")
-        said.append(f"the {words} {'corner shows yellow' if not n else 'one'} {_GOES[face]}")
-    text = ", ".join(said[:-1]) + " and " + said[-1]
-    return text[0].upper() + text[1:] + "."
+    for face, words, ends in _SIDES:
+        at = [w for name, w in ends.items() if (name, face) in mine]
+        if at:
+            said.append(f"{words} {'at both ends' if len(at) == 2 else at[0]}")
+    up = [words for words, name in _UP if (name, "U") in mine]
+    if up:
+        said.append("on top at the " + (up[0] if len(up) == 1 else ", ".join(up[:-1]) + " and " + up[-1]))
+    if not said:
+        raise ValueError("no yellow to be seen")
+    start = "The only yellow is " if only else "Yellow "
+    return start + (", ".join(said[:-1]) + " and " if len(said) > 1 else "") + said[-1] + "."
+
+
+def corner_clue(s: tuple, others: list[tuple] = ()) -> str:
+    """Where yellow shows on the four upper corners, from the front, the right and the top. It says when that is all
+    there is, so that another way of turning the corners with more yellow does not fit."""
+    mine = _yellow(s)
+    return yellow_words(mine, only=any(mine < _yellow(o) for o in others))
 
 
 def _say(facts: list[tuple]) -> str:
-    """"The top centre belongs in front, the front one on the right." `facts`: (side it is on, word, side it belongs to)."""
-    out, moving = [], False
-    for at, word, to in facts:
-        who = f"the {word} {'one' if out else 'centre'}"
+    """"The front and top centres trade places." `facts`: (side it is on, word, side it belongs to)."""
+    pairs = [(a, b) for a, b in combinations(facts, 2) if a[2] == b[0] and b[2] == a[0]]
+    out = [f"The {a[1]} and {b[1]} centres trade places." for a, b in pairs]
+    rest = [f for f in facts if not any(f in p for p in pairs)]
+    said = []
+    for at, word, to in rest:
+        who = f"the {word}" + ("" if said else " centre")
         if at == to:
-            out.append(f"{who} is in place")
+            said.append(f"{who} is home")
+        elif said and "home" not in said[-1]:                                # "... colour, the top the front's"
+            said.append(f"{who} {_SHORT[to]}")
         else:
-            out.append(f"{who} {'' if moving else 'belongs '}{_GOES[to]}")
-        moving = at != to
-    text = ", ".join(out)
-    return text[0].upper() + text[1:] + "."
+            said.append(f"{who} shows {_COLOUR[to]}")
+    if said:
+        text = ", ".join(said)
+        out.append(text[0].upper() + text[1:] + ".")
+    return " ".join(out)
 
 
-def clue(s: tuple, others: list[tuple]) -> str:
-    """As few centres as tell this picture from the others, front and top first."""
+_FROM = {"F": "front", "U": "top", "R": "right", "B": "back", "L": "left"}
+
+
+def centre_list(facts: list[tuple]) -> str:
+    """The short way to say the same, where the corners take the words: "Centres: front from the left, top home"."""
+    said = [f"{word} home" if at == to else f"{word} from {_FROM[to]}" for at, word, to in facts]
+    return "Centres: " + ", ".join(said) + "."
+
+
+def clue(s: tuple, others: list[tuple], short: bool = False) -> str:
+    """As few of the centres you see as tell this picture from the others, front first."""
     mine = []
     for f, word, rank in _CENTRES:
         i = skewb.CENTRE[f]
         mine.append((rank, (f, word, _THE[s[i]]), sum(1 << n for n, o in enumerate(others) if o[i] == s[i])))
-    for size in range(1, 6):
+    for size in range(1, len(mine) + 1):
         found = []
         for c in combinations(mine, size):
             left = (1 << len(others)) - 1
@@ -221,8 +252,28 @@ def clue(s: tuple, others: list[tuple]) -> str:
             if not left:
                 found.append((sum(m[0] for m in c), [m[1] for m in c]))
         if found:
-            return _say(min(found)[1])
+            return (centre_list if short else _say)(min(found)[1])
     raise ValueError("nothing tells this case apart")
+
+
+def write_clues(cases: list[dict]) -> None:
+    """The clue of every picture of the three sets of the listed cases, from the pictures."""
+    views = {c["id"]: [skewb.state(c["net"])] + [skewb.state(a["net"]) for a in c["angles"]] for c in cases}
+    solved = [plain(skewb.play(join("z2", y))) for y in WHOLE]
+    named = {pattern(views[c["id"]][0]): c["name"] for c in cases if c["set"] == "corners"}
+
+    def say(c: dict, s: tuple) -> str:
+        if c["set"] == "corners":
+            return corner_clue(s, [v for o in cases if o["set"] == "corners" and o is not c for v in views[o["id"]]])
+        others = [v for o in cases if o["set"] == c["set"] and o["id"] != c["id"] for v in views[o["id"]]]
+        if c["set"] == "centres":
+            return clue(s, others + solved)
+        # one alg for all: you see the corners, so only the cases with the corners the same way round count
+        return f"{named[pattern(s)]}. {clue(s, [v for v in others if upper(v) == upper(s)])}"
+
+    for c in cases:
+        for holder, s in zip([c, *c["angles"]], views[c["id"]]):
+            holder["clue"] = say(c, s)
 
 
 # ---------------- all of it ----------------
@@ -363,17 +414,6 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
     cases.sort(key=lambda c: SETS.index(c["set"]))
 
     views = {c["id"]: [plain(skewb.play(y, c["picture"])) if y else c["picture"] for y in WHOLE] for c in cases}
-    solved = [plain(skewb.play(join("z2", y))) for y in WHOLE]
-
-    def say(c: dict, s: tuple) -> str:
-        if c["set"] == "corners":
-            return corner_clue(s)
-        others = [v for o in cases if o["set"] == c["set"] and o["id"] != c["id"] for v in views[o["id"]]]
-        if c["set"] == "centres":
-            return clue(s, others + solved)
-        # one alg for all: you see the corners, so only the cases with the corners the same way round count
-        word = next(w for w, p in named.items() if p == pattern(s))
-        return f"{word}. {clue(s, [v for v in others if upper(v) == upper(s)])}"
 
     for c in cases:
         s, algs = c.pop("picture"), c.pop("listed")
@@ -381,12 +421,13 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
         turn = next(r for r, _ in skewb.rotations() if skewb.play(join(r, front)) == s)
         c["setup"] = join(turn, *(FROM_WCA[m[0]] + m[1:] for m in front.split()))
         c["net"] = skewb.faces(s)
-        c["clue"] = say(c, s)
-        c["angles"] = [{"turn": y, "net": skewb.faces(v), "clue": say(c, v)} for y, v in zip(WHOLE[1:], views[c["id"]][1:])]
+        c["clue"] = ""
+        c["angles"] = [{"turn": y, "net": skewb.faces(v), "clue": ""} for y, v in zip(WHOLE[1:], views[c["id"]][1:])]
         if c["set"] == "corners":
             c["algs"] = [{"alg": alg, "turn": y, "last": "", "moves": length(alg), "shortest": False, "from": "app"} for y, alg in algs]
         else:
             c["algs"] = _algs(c, s, algs)
+    write_clues(cases)
     return {"source": "speedcubedb.com/a/Skewb", "notation": "scdb", "cases": cases}
 
 
@@ -507,6 +548,9 @@ def drill(cid: str, rng) -> dict:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_clues)
+        sys.exit()
     data = build()
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(len(data["cases"]), "cases,", sum(len(c["algs"]) for c in data["cases"]), "algs,", OUT.stat().st_size // 1024, "KB", file=sys.stderr)

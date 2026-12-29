@@ -18,7 +18,7 @@ from functools import lru_cache
 from itertools import combinations, product
 from pathlib import Path
 
-from . import pyra, skewb
+from . import clue_words, pyra, skewb
 from . import pyra_cases as pc
 from . import skewb_cases as sc
 
@@ -237,9 +237,48 @@ def _setup(s: tuple) -> str:
     return sc.join(turn, *(sc.FROM_WCA[m[0]] + m[1:] for m in front.split()))
 
 
-def _corner_words(white: str, s: tuple) -> str:
-    where = "in front" if white == "front" else "on the right"
-    return f"The twisted corner shows white {where}. {sc.corner_clue(s)}"
+def _where(white: str) -> str:
+    return f"Corner white {'in front' if white == 'front' else 'on the right'}."
+
+
+def _corner_words(white: str, s: tuple, kinds: dict) -> str:
+    others = [group[0] for (w, up), group in kinds.items() if w == white and up != sc.upper(s)]
+    return f"{_where(white)} {sc.corner_clue(s, others)}"
+
+
+def _full_clue(white: str, t: tuple, kinds: dict) -> str:
+    """One alg for all: the fewest yellow stickers and centres, of those you see, that no other position with this
+    twisted corner shows."""
+    others = [o for (w, _), group in kinds.items() if w == white for o in group if o != t]
+    yellow = [(("y", y), {n for n, o in enumerate(others) if y in sc._yellow(o)})
+              for y in sorted(sc._yellow(t), key=lambda y: ("FRU".index(y[1]), y[0]))]
+    centres = []
+    for f, word, _ in sc._CENTRES:
+        i = skewb.CENTRE[f]
+        centres.append((("c", (f, word, sc._THE[t[i]])), {n for n, o in enumerate(others) if o[i] == t[i]}))
+    everyone = set(range(len(others)))
+    found = []
+    for size in range(1, len(yellow) + len(centres) + 1):
+        for chosen in combinations(yellow + centres, size):
+            if not everyone.intersection(*(m for _, m in chosen)):
+                seen = {y for (kind, y), _ in chosen if kind == "y"}
+                middle = [c for (kind, c), _ in chosen if kind == "c"]
+                found.append(" ".join([_where(white), *([sc.yellow_words(seen)] if seen else []), *([sc.centre_list(middle)] if middle else [])]))
+    if found:
+        return min(found, key=lambda x: len(x.split()))                       # the quickest to read
+    # another way of turning the corners shows all the yellow this one does: say that there is no more
+    return f"{_where(white)} {sc.yellow_words(sc._yellow(t), only=True)} {sc.clue(t, [o for o in others if sc._yellow(o) == sc._yellow(t)], short=True)}"
+
+
+def write_skewb_clues(cases: list[dict]) -> None:
+    """The clue of every twisted corner case, from its picture."""
+    kinds: dict[tuple, list[tuple]] = {}
+    for white, s in twisted_states():
+        kinds.setdefault((white, sc.upper(s)), []).append(s)
+    for c in cases:
+        s = skewb.state(c["net"])
+        white = sc.twist_kind(s)[0]
+        c["clue"] = _corner_words(white, s, kinds) if c["set"] == "twist-corners" else _full_clue(white, s, kinds)
 
 
 def build_skewb() -> dict:
@@ -258,7 +297,7 @@ def build_skewb() -> dict:
             more, other = corner_ways(s, 1, size)
             ways += [(more, a) for a in other]
         step.append({"set": "twist-corners", "group": "The corners", "name": group_name, "also": [], "odds": len(group), "setup": _setup(s),
-                     "net": skewb.faces(s), "clue": _corner_words(white, s), "angles": [],
+                     "net": skewb.faces(s), "clue": _corner_words(white, s, kinds), "angles": [],
                      "algs": [{"alg": a, "turn": "", "last": "", "moves": m, "shortest": m == size, "from": "solver"} for m, a in ways]})
         short = [(skewb.solve(skewb.faces(t), 1)["moves"], "".join(t), t) for t in group]
         count = 0
@@ -267,7 +306,7 @@ def build_skewb() -> dict:
                 continue
             count += 1
             full.append({"set": "twist", "group": group_name.split(",")[0], "name": f"{white.title()} {names[white, up]}.{count}", "also": [], "odds": 1, "setup": _setup(t),
-                         "net": skewb.faces(t), "clue": f"{_corner_words(white, t)} {sc.clue(t, [o for o in group if o != t])}", "angles": [],
+                         "net": skewb.faces(t), "clue": _full_clue(white, t, kinds), "angles": [],
                          "algs": skewb_ways(t)})
     for n, c in enumerate(step, 1):
         c["id"] = f"twist-corners-{n}"
@@ -286,6 +325,9 @@ def load(name: str) -> dict:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                          # the words of the Skewb pack only; the Pyraminx one names no case anew
+        clue_words.rewrite(SKEWB_OUT, write_skewb_clues)
+        sys.exit()
     for out, data in ((PYRA_OUT, build_pyra()), (SKEWB_OUT, build_skewb())):
         out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(out.name, len(data["cases"]), "cases,", sum(len(c["algs"]) for c in data["cases"]), "algs,", out.stat().st_size // 1024, "KB", file=sys.stderr)

@@ -1,5 +1,6 @@
 """The Skewb library: every last layer there is, every alg checked, clues that tell the cases apart."""
 import random
+import re
 
 from pipeline import skewb
 from pipeline import skewb_cases as sc
@@ -76,6 +77,88 @@ def test_clues_tell_the_cases_apart():
             assert seen.setdefault((c["set"], corners, text), c["id"]) == c["id"], text
             assert "no " not in text.lower() and " not " not in text
     assert all(c["clue"].startswith(("Pi. ", "Peanut. ")) for c in SET("all"))
+
+
+# Read back from the words: the three centres you see and the yellow on the upper corners
+_SIDE = {"front": "F", "top": "U", "right": "R", "back": "B", "left": "L"}
+_HAS = {"G": "F", "O": "R", "B": "B", "R": "L", "Y": "U", "W": "D"}
+_YELLOW = {"in front": {"at the left": ["UFL"], "at the right": ["UFR"], "at both ends": ["UFL", "UFR"]},
+           "on the right": {"at the near end": ["UFR"], "at the far end": ["UBR"], "at both ends": ["UFR", "UBR"]}}
+_CORNER = {"front left": "UFL", "front right": "UFR", "back right": "UBR", "back left": "UBL"}
+
+
+def _face_of_yellow(s, name):
+    return next(skewb.FACES[i // 5] for i in skewb.SLOTS[name] if s[i] == "Y")
+
+
+def _centre(s, f):
+    return _HAS[s[skewb.CENTRE[f]]]
+
+
+def _said_yellow(line, s):
+    want = {f: set() for f in "FRU"}
+    for words, ends in _YELLOW.items():
+        for end, names in ends.items():
+            if f"{words} {end}" in line:
+                want[words == "in front" and "F" or "R"] |= set(names)
+    if "on top at the " in line:
+        want["U"] = {_CORNER[n] for n in re.split(", | and ", line.split("on top at the ")[1].rstrip("."))}
+    seen = {f: {n for n in _CORNER.values() if _face_of_yellow(s, n) == f} for f in "FRU"}
+    if line.startswith("The only yellow"):
+        return seen == want
+    assert any(want.values()), line
+    return all(want[f] <= seen[f] for f in "FRU")
+
+
+def _said_centres(line, s):
+    if m := re.fullmatch(r"The (\w+) and (\w+) centres trade places\.", line):
+        a, b = _SIDE[m[1]], _SIDE[m[2]]
+        return _centre(s, a) == b and _centre(s, b) == a
+    if line.startswith("Centres: "):
+        parts = [re.fullmatch(r"(front|top|right) (?:(home)|from (\w+))", p).groups() for p in line[9:-1].split(", ")]
+        return all(_centre(s, _SIDE[at]) == _SIDE[at if home else to] for at, home, to in parts)
+    for part in line.rstrip(".").split(", "):
+        m = re.fullmatch(r"(?i:the) (front|top|right)(?: centre| one)? (?:(is home)|(?:shows )?(yellow|the (\w+?)(?: side)?'s(?: colour)?))", part)
+        assert m, f"cannot read: {line}"
+        to = m[1] if m[2] else "top" if m[3] == "yellow" else m[4]
+        if _centre(s, _SIDE[m[1]]) != _SIDE[to]:
+            return False
+    return True
+
+
+def _true(text, s, white=None):
+    for line in (x.rstrip(".") + "." for x in text.split(". ")):
+        if line in ("Pi.", "Peanut."):
+            continue
+        if line.startswith("Corner white "):
+            ok = white == ("front" if "front" in line else "right")
+        elif "ellow" in line and "centre" not in line and "Centres" not in line:
+            ok = _said_yellow(line, s)
+        else:
+            ok = _said_centres(line, s)
+        if not ok:
+            return False
+    return True
+
+
+def test_what_a_clue_says_is_seen_and_fits_no_other_case():
+    """Catches a long clue, a wrong one, and one that also fits another case of its set."""
+    for s in sc.SETS + ("twist", "twist-corners"):
+        mine = SET(s)
+        views = {c["id"]: [c, *c["angles"]] for c in mine}
+        for c in mine:
+            for v in views[c["id"]]:
+                at, text = skewb.state(v["net"]), v["clue"]
+                white = sc.twist_kind(at)[0] if s.startswith("twist") else None
+                assert len(text.split()) <= 30, (c["id"], text)
+                assert _true(text, at, white), (c["id"], text)
+                for o in mine:
+                    for w in views[o["id"]] if o is not c else []:
+                        other = skewb.state(w["net"])
+                        if s == "all" and sc.upper(other) != sc.upper(at):
+                            continue
+                        theirs = sc.twist_kind(other)[0] if s.startswith("twist") else None
+                        assert not _true(text, other, theirs), (c["id"], o["id"], text)
 
 
 def test_a_case_is_known_however_it_is_held():
