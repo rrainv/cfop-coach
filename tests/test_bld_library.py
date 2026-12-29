@@ -134,7 +134,7 @@ def test_the_examples_of_the_commutator_lessons_work(tmp_path):
     assert [l["id"] for l in lessons] == ["three-find", "three-setup"]
     names = piece_names()
     for lesson in lessons:
-        text = " ".join(lesson["text"]["all"])
+        text = " ".join(s for t in lesson["text"]["all"] for s in (t if isinstance(t, list) else [t]))      # steps one by one
         assert "\u2013" not in text and "\u2014" not in text
         for x in lesson["examples"]:
             kind = x["kind"]

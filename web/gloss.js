@@ -9,6 +9,8 @@ export const PATTERNS = {
   wide: /wide (?:moves?|turns?)/i, slice: /slice (?:moves?|turns?)|M slice/i, rotation: /(?:cube )?rotations?/i, setup: /setup(?! moves?)/i,
   setupmoves: /setup moves?/i, buffer: /buffers?/i, commutator: /commutators?/i, parity: /parity/i, inspection: /inspection/i,
   recognition: /recognition/i, alg: /algs?/i,
+  slot: /slots?/i, insert: /inserts?/i, tracing: /tracing/i, cycle: /cycles?/i, memo: /memos?/i, skeleton: /skeletons?/i,
+  reduction: /reduction/i, bar: /bars?/i, wing: /wings?/i, lookahead: /look(?:ing)?[- ]ahead/i,
 };
 // words whose meaning here is the 3x3 one
 const CUBE_ONLY = new Set(['oll', 'pll', 'f2l', 'twolook', 'wide', 'slice', 'lopsided', 'headlights', 'eo']);

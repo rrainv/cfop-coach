@@ -1,6 +1,7 @@
 """Every example of the Roux lessons on the simulator, and every number in their words counted again."""
 import json
 import random
+import re
 from collections import Counter
 from itertools import permutations, product
 from pathlib import Path
@@ -11,7 +12,14 @@ from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 WEB = Path(__file__).resolve().parent.parent / "web"
 LESSONS = node("const g = await import(web + '/roux-text.js'); console.log(JSON.stringify(g.LESSONS))", None)
 BY = {x["id"]: x for x in LESSONS}
-words = lambda x: " ".join(x["text"] + [k["p"] for k in x["cases"]])
+def flat(entry):
+    """A paragraph, a list of steps or a table, as one list of strings."""
+    if isinstance(entry, str):
+        return [entry]
+    return entry if isinstance(entry, list) else [cell for row in entry["table"] for cell in row]
+
+
+words = lambda x: " ".join([s for t in x["text"] for s in flat(t)] + [k["p"] for k in x["cases"]])
 
 
 def has(state, *names):
@@ -46,6 +54,98 @@ def _of(state):
     return roux.read(roux.play(roux.both_home(state), state))
 
 
+def bad(state):
+    """The bad edges among the last six, by the places they are in."""
+    return {a + b for a, b in roux.EDGES if state[roux.sticker(a + b)] not in "YW"}
+
+
+TOP = ("UF", "UL", "UB", "UR")                              # the way U carries an edge round
+
+
+def every_position():
+    """Each set of bad edges with a white or yellow centre on top, reached with M and U."""
+    found, seen, todo = {}, set(), [""]
+    for alg in todo:
+        state = roux.play(alg)
+        key = (frozenset(bad(state)), state[roux.sticker("U")])
+        if key in seen:
+            continue
+        seen.add(key)
+        if key[1] in "YW":
+            found[key] = state
+        if len(alg.split()) < 12:
+            todo += [f"{alg} {m}".strip() for m in roux.LSE_MOVES]
+    return found
+
+
+# for each row of the table: what the top must hold, given whether a bad edge underneath is at the front
+HOLDS = {
+    "3 and 1": lambda top, front: ("UB" if front else "UF") not in top,
+    "1 and 1": lambda top, front: top == {"UB" if front else "UF"},
+    "0 and 2": lambda top, front: True,
+    "2 and 0, side by side": lambda top, front: top == {"UB", "UL"},
+    "2 and 0, across": lambda top, front: top == {"UF", "UB"},
+    "2 and 2, side by side": lambda top, front: "UF" in top and bool(top & {"UL", "UR"}),
+    "2 and 2, across": lambda top, front: top == {"UL", "UR"},
+    "4 and 0": lambda top, front: True,
+    "4 and 2": lambda top, front: True,
+}
+
+
+def row_of(state):
+    edges = bad(state)
+    top = edges & set(TOP)
+    name = f"{len(top)} and {len(edges - top)}"
+    if len(top) == 2:
+        a, b = sorted(TOP.index(x) for x in top)
+        name += ", across" if b - a == 2 else ", side by side"
+    return name
+
+
+def test_the_table_takes_every_count_to_solved_edges():
+    """Follows the rows of the lesson from all 32 sets of bad edges: a wrong hold, move or result in a row fails here."""
+    table = next(t["table"] for t in BY["eo-any"]["text"] if isinstance(t, dict))
+    rows = {r[0]: r for r in table[1:]}
+    assert set(rows) == set(HOLDS)
+    positions = every_position()
+    assert len({edges for edges, _ in positions}) == 32
+    for state in positions.values():
+        used = 0
+        while bad(state):
+            name = row_of(state)
+            _, _, do, then = rows[name]
+            algs = re.findall(r"M'? U2? M'?", do)
+            front = "DF" in bad(state)
+            alg = algs[0] if len(algs) == 1 or front else algs[1]
+            turn = next(u for u in roux.U_TURNS if HOLDS[name](bad(roux.play(u, state)) & set(TOP), front))
+            state = roux.play(f"{turn} {alg}".strip(), state)
+            assert state[roux.sticker("U")] in "YW", name
+            assert row_of(state) == {"none bad": "0 and 0"}.get(then, then), (name, then)
+            used += 1
+            assert used <= 3, "At most three rows are needed"
+
+
+def test_the_arrow_and_why_it_works():
+    front, back = BY["eo-arrow"]["cases"]
+    for case, under in ((front, "DF"), (back, "DB")):
+        state = roux.play(case["setup"])
+        assert bad(state) & {"DF", "DB"} == {under} and len(bad(state)) == 4
+        first, turn, last = case["alg"].split()
+        assert bad(roux.play(f"{first} {turn}", state)) == {"UF", "UB", "DF", "DB"}          # four on the slice
+        assert not bad(roux.play(case["alg"], state))
+
+
+def test_the_whole_solve_runs_from_the_scramble_to_solved():
+    cases = BY["solve"]["cases"]
+    moves = " ".join([cases[0]["setup"], *(k["alg"] for k in cases)])
+    assert roux.play(moves) == roux.SOLVED
+    for i, k in enumerate(cases):                            # each picture starts where the one before ended
+        assert roux.play(k["setup"]) == roux.play(" ".join([cases[0]["setup"], *(x["alg"] for x in cases[:i])])), k["t"]
+    assert [len(cases[i]["alg"].split()) for i in (3, 4, 7)] == [8, 4, 6]
+    assert cases[0]["setup"] in BY["solve"]["text"][0]
+    assert bad(roux.play(cases[6]["setup"])) == {"DF", "UL"}                                 # one and one, at the front
+
+
 def ends(kind, before, after):
     if kind == "solved":
         return after == roux.SOLVED
@@ -55,6 +155,8 @@ def ends(kind, before, after):
         return roux.fb_done(after, False)
     if kind == "square-front":
         return has(after, "DL", "LD", "FL", "LF", "DFL", "FDL", "LDF")
+    if kind == "square-right-front":
+        return has(after, "DR", "RD", "FR", "RF", "DFR", "FDR", "RDF") and roux.built(after, "L")
     if kind == "square-right-back":
         return has(after, "DR", "RD", "BR", "RB", "DRB", "BDR", "RDB") and roux.built(after, "L")
     if kind == "pair-back":
@@ -69,27 +171,25 @@ def ends(kind, before, after):
 
 
 def test_every_example_does_what_it_says():
-    assert len({x["id"] for x in LESSONS}) == len(LESSONS) == 15
+    assert len({x["id"] for x in LESSONS}) == len(LESSONS) == 18
     for x in LESSONS:
         assert x["text"] and x["about"].endswith(".")
         for k in x["cases"]:
             before = roux.play(k["setup"])
             after = roux.play(k["alg"], before)
+            if k["ends"] == "count":                  # nothing to do: the words name the bad edges of the picture
+                assert bad(before) == set(k["bad"]) and before[roux.sticker("U")] in "YW", k["t"]
+                continue
             if k["ends"] == "wide":
                 assert after == roux.play("R M'")
                 continue
             assert ends(k["ends"], before, after), (x["id"], k["t"])
-            if k["ends"] in ("fb", "square-front", "square-right-back", "cmll", "corners-yellow", "eo", "lr") and k["alg"]:
+            if k["ends"] in ("fb", "square-front", "square-right-front", "square-right-back", "cmll", "corners-yellow", "eo", "lr") and k["alg"]:
                 assert not ends(k["ends"], before, before), (x["id"], k["t"])
             if k["ends"] == "solved":
                 assert before != after, k["t"]
     for k in BY["l4"]["cases"]:
         assert roux.done("lr", _of(roux.play(k["setup"]))), k["t"]
-    arrow, _, two = BY["eo"]["cases"]
-    state = roux.play(arrow["setup"])
-    assert [a + b for a, b in roux.EDGES if state[roux.sticker(a + b)] not in "YW"] == ["UF", "UL", "UR", "DF"]
-    assert roux.bad_edges(_of(roux.play(two["setup"]))) == 2
-    assert roux.bad_edges(_of(roux.play(two["setup"] + " M U M'"))) == 4
     # the last step goes through its three parts on the way
     state = roux.play(BY["what"]["cases"][0]["setup"])
     seen = []

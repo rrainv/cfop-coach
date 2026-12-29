@@ -8,7 +8,7 @@ export const CROSS = "D' U' L2 F2 B' L F R' L F2 U' L' F B' R' U2 F2 B2 L' U' D'
 // `cases`: moves on a cube with yellow on top, and `ends`: what is true afterwards (cross, f2l, oll or pll). `list`: cases of the library shown below the text,
 // and `other`: the ones for the right hand, where they differ.
 export const LESSONS = [
-  { id: 'hand', both: true, level: 'Getting started', title: 'Which hand', about: 'The hand that holds the cube also turns it.', text: [
+  { id: 'hand', both: true, level: 'Getting started', title: 'Which hand', about: 'The hand that holds the cube also turns it.', doit: [['practice:two', 'Practise pairs with two sides', 'Put pairs in with one hand, turning only the two easy sides.']], text: [
     'One-handed is the normal 3x3, solved with one hand. That hand holds the cube and turns it at the same time: the palm and some fingers keep it still while the others turn.',
     'In the left hand, the right side and the top are free, so R and U are the easy turns. In the right hand it is the left side and the top. Most algs for two hands are built from R and U already, and that is why many people hold the cube in the left hand, also when they write with the right.',
     'Try both for a few solves. Take the one that feels steady when you turn, not the one that is faster on the first day. The switch at the top of the library, the plan and the practice pages sets your hand for the whole event: every alg, picture and example is made for it.'],
@@ -20,18 +20,24 @@ export const LESSONS = [
     'The timer is started and stopped as in every other event. It is stopped with both hands flat on it, so put the cube down first. A round has five solves, and the average is that of the middle three.'],
     link: ['timer', 'Open the timer'] },
   { id: 'first', level: 'Getting started', title: 'Your first solve with one hand', about: 'You need no new method and no new algs.', text: [
-    'Solve the cube the way you do with two hands, slowly, and without a clock. Every method works. The first solves take a few minutes, and most of that is finding a grip.',
+    'Solve the cube the way you do with two hands, slowly, and without a clock. Every method works. The first solves take a few minutes.',
+    ['Let the left side of the cube rest in your palm.',
+      'Check that R and U are free to turn.',
+      'If one of them is blocked, shift the cube before you go on.',
+      'Turn R and then U a few times, until the cube no longer wobbles.'],
     'Keep the cube in the same grip as long as you can. Each time you put your fingers somewhere else, you lose time and often the thread as well. If one move of an alg always forces you to do that, remember it. Those are the algs you will replace first.',
     'Let your hand rest when it gets tired. If it hurts, stop for the day.',
     'For regular practice, one alg at a time works better than whole solves. The practice page gives you the scramble for a case and asks how it went.'],
-    link: ['practice:alg', 'Practise one alg at a time'] },
-  { id: 'sides', level: 'Getting started', title: 'Easy sides and hard sides', about: 'How this app sorts the algs for one hand.', text: [
+    link: ['practice:alg', 'Practise one alg at a time'],
+    slips: ['A turn catches halfway: the cube was not square in your hand. Line the layers up and turn again.',
+      'R or U will not move: a finger is resting on that side. Shift the cube in your palm until both turn.'] },
+  { id: 'sides', level: 'Getting started', title: 'Easy sides and hard sides', about: 'How this app sorts the algs for one hand.', doit: [['library', 'Open the library', 'Open a case you know and compare its algs, the first one and the last one.']], text: [
     'With two hands, a short alg is usually a good one. With one hand it matters more which sides it turns. R and U are easy. A turn of two layers on the right, written r, is close. D and F need another finger or a small change of grip. L is the side your palm holds. B, the middle layers and moves like S need the table or a new grip.',
     'So the app gives every turn a cost: 1 for R and U, 1.5 for r and D, about 2 for F and L, and up to 5 for the middle layers. Half turns cost a little more than quarter turns. The algs of each case are sorted by the sum. A longer alg with only R and U can beat a shorter one with F and B.',
     'This order is our own judgement, not a measurement. Hands differ. If another alg feels better, press Use next to it and the app keeps it, for each hand on its own.'],
     cases: [back("R U R' U R U2 R'", 'oll', { t: 'Only R and U', p: 'Sune: seven moves, and no change of grip.' }), back("R U' L' U R' U' L", 'oll', { t: 'As many moves, but with L', p: 'It does the same job. With one hand, the two turns of the left side cost you the time.' })] },
 
-  { id: 'cross', level: 'The first two layers', title: 'The cross', about: 'Prefer the solution that your hand can turn.', text: [
+  { id: 'cross', level: 'The first two layers', title: 'The cross', about: 'Prefer the solution that your hand can turn.', doit: [['timer', 'Open the timer', 'Do a few solves and look at which sides each cross turned.']], text: [
     'Hold white at the bottom, as with two hands. Every cross can be solved in eight moves or fewer, and most scrambles have several short ways. With one hand, take the one with the most R, U and D, even if it is a move longer.',
     'Both ways below solve the same cross in six moves. The first turns only the right side and the bottom. The second needs the back twice and the left side once.',
     'Half turns of the front or back are the slowest. Often you can turn the whole cube during inspection, so that the edges you need are on the right side instead. That turn is free: the clock is not running.',
@@ -42,7 +48,7 @@ export const LESSONS = [
     'For a pair whose colours belong in the front right slot, there are many ways that turn only R and U. Below are five cases to begin with. The library shows all of them when you choose "Has an alg with only R and U".'],
     cases: [back("R U R'", 'f2l', { step: 'f2l', t: 'Front right', p: 'The pair waits at the top and goes in.' }), back("R' U' R", 'f2l', { step: 'f2l', t: 'Back right', p: 'The same idea on the other side of R. You do not see this slot, so remember which colours are missing there.' })],
     list: ['f2l-4', 'f2l-1', 'f2l-5', 'f2l-21', 'f2l-27'], other: ['f2l-3', 'f2l-2', 'f2l-6', 'f2l-22', 'f2l-28'], link: ['practice:two', 'Practise pairs with two sides'] },
-  { id: 'slots', level: 'The first two layers', title: 'The slots on the other side', about: 'One turn of the whole cube brings them over.', text: [
+  { id: 'slots', level: 'The first two layers', title: 'The slots on the other side', about: 'One turn of the whole cube brings them over.', doit: [['timer', 'Open the timer', 'Do a few solves and count the turns of the whole cube between the pairs.']], text: [
     'The two slots on the left are behind your palm. Turning L works, but slowly. The usual way is to turn the whole cube once, so that the slot comes to the right side. With y, the back left slot moves to the back right. With y\', the front left slot moves to the front right.',
     'One turn like that is enough for a whole solve if you plan it: fill both slots on the right, turn the cube with y2, and the other two are on the right. When you may choose between two pairs, take the one that fits the side you are on.',
     'Turn the cube while your eyes are already on the next pair. Then the turn costs almost nothing.'],
@@ -52,7 +58,7 @@ export const LESSONS = [
     'Neither is better for everyone. F keeps the cube still, so you see the next pair. The turn of the cube keeps your fingers where they are. Try both ways below until one of them feels calm, and then always take the same one.'],
     cases: [back("F' U' F", 'f2l', { step: 'f2l', t: 'With F', p: 'Three moves, and the cube stays as it is.' }), { t: 'With a turn of the cube', p: 'The same pair, with R.', setup: undo("F' U' F"), alg: "y' R' U' R", ends: 'f2l', step: 'f2l' }],
     link: ['practice:pair', 'Practise pairs'] },
-  { id: 'table', level: 'The first two layers', title: 'The table', about: 'It can hold the cube for you, but it ties you down.', text: [
+  { id: 'table', level: 'The first two layers', title: 'The table', about: 'It can hold the cube for you, but it ties you down.', doit: [['library', 'Open the library', 'Find the H perm and try two of its algs, one in the air and one on the table.']], text: [
     'When the cube is pressed on the table, your hand is free to turn sides it cannot turn in the air. Middle layers and turns of the left side become possible at a good speed. That is useful for a few cases of the last layer.',
     'The price is the way down and up again, and that you cannot see the lower sides. So use it for whole algs, not for single moves. Everything before the last layer is better in the air.',
     'Below is the H perm in both styles. Learn the one with R and U first, because it works anywhere.'],
@@ -67,13 +73,13 @@ export const LESSONS = [
     'PLL comes up in almost every solve, so begin here. The two U perms, H and Z can be done with R and U alone. Together they come up once in six or seven solves.',
     'After them, take the ones you meet often: T, Ja and Jb, Ra and Rb, Aa and Ab, F, V, Y and the four G perms each come up once in 18 solves. Only E and the two N perms are rarer. Your study plan puts the easy ones before the hard ones.'],
     list: ['pll-ua', 'pll-ub', 'pll-h', 'pll-z'], link: ['plan', 'Open the plan'] },
-  { id: 'oll', level: 'The last layer', title: 'OLL', about: 'The cases with a yellow cross are the easiest.', text: [
+  { id: 'oll', level: 'The last layer', title: 'OLL', about: 'The cases with a yellow cross are the easiest.', doit: [['plan', 'Open the plan', 'Start with the group where the yellow cross is there.']], text: [
     'When all four yellow edges look up, only the corners remain, and there are seven cases. Four of them have a short alg with only R and U. They are also the seven of 2-look OLL, so you may know them already.',
     'Until you know the others, make the cross first and then the corners, as with two hands. The best known alg for that is F R U R\' U\' F\', and it turns F only twice.',
     'After that, go by how easy the alg is. The study plan has the other 50 cases in three groups, the kindest algs first.'],
     cases: [back("F R U R' U' F'", 'oll', { step: 'oll', t: 'The cross with one alg', p: 'F at the start and at the end, and R and U between.' })], list: ['oll-27', 'oll-26', 'oll-21', 'oll-22'] },
 
-  { id: 'edges', level: 'Going further', title: 'Fewer changes of grip', about: 'What makes a solve run through without a stop.', text: [
+  { id: 'edges', level: 'Going further', title: 'Fewer changes of grip', about: 'What makes a solve run through without a stop.', doit: [['timer', 'Open the timer', 'Do five solves and note where your fingers move to another place.']], text: [
     'The big difference to two hands is not the speed of one turn but the change of grip. Watch yourself for a few solves and note where your fingers move to another place. It is nearly always the same two or three spots.',
     'Look at the way in and the way out. An alg that begins where the last one ended needs no new grip. That is a good reason to prefer an alg that starts with R after a pair that ended with R.',
     'There are methods that go further. ZZ turns all edges the good way round at the start, and after that the solve needs only R, U and L. Roux uses the middle layer a lot, often on the table. Both are popular for one hand, but nobody has to change: this event works with the cross, pairs, OLL and PLL.'] },
@@ -82,7 +88,7 @@ export const LESSONS = [
     'Do a few solves at half your speed and never stop turning. If you have to stop, you were too fast.',
     'The same works in the last layer. During the last pair, watch the yellow edges. During OLL, watch two corners on one side. Then you know a part of the next case before it is there.'],
     link: ['practice:name', 'Practise seeing the case'] },
-  { id: 'right', both: true, level: 'Going further', title: 'The other hand', about: 'Everything mirrored: R becomes L.', text: [
+  { id: 'right', both: true, level: 'Going further', title: 'The other hand', about: 'Everything mirrored: R becomes L.', doit: [['library', 'Open the library', 'Switch the hand and watch how the algs of one case change.']], text: [
     'Held in the right hand, the cube is a mirror image. R becomes L and turns the other way, U turns the other way, and F too. A case turns into its mirror image as well: Sune becomes Anti-Sune, one J perm the other.',
     'The app does this for you. Set your hand, and every case has its own list of algs, sorted for that hand and checked in the same way.',
     'If you use the right hand and know your algs from two hands, look at both lists before you decide. Some people turn the cube instead and keep the algs they know.'],

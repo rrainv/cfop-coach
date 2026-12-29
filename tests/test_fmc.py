@@ -304,7 +304,7 @@ def test_how_the_lesson_tells_bad_edges():
 def test_lessons_use_plain_punctuation(text):
     import re
     for lesson in text["LESSONS"]:
-        words = " ".join([lesson["title"], lesson["about"], *lesson["text"], *(x["t"] + x["p"] for x in lesson.get("cases", []))])
+        words = " ".join([lesson["title"], lesson["about"], *(s for t in lesson["text"] for s in (t if isinstance(t, list) else [t])), *(x["t"] + x["p"] for x in lesson.get("cases", []))])
         assert not re.search("[—–]", words)
 
 

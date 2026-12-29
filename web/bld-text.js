@@ -12,6 +12,17 @@ export const LESSONS = [
   { id: 'letters', level: 'The idea', title: 'Every sticker has a letter', about: 'One letter says which place, and which way round.', show: 'letters', text: {
     all: ['Every sticker place on a corner or an edge has its own letter. An edge has two letters and a corner has three. So one letter tells you where a piece goes and also which way round.'],
     speffz: ['Your letters go side by side: top, left, front, right, back, bottom. Each side has four, starting at the top left corner or the top edge and going clockwise as you look at that side.'] } },
+  { id: 'setups', level: 'The idea', title: 'Setups', about: 'Which layers you may turn to bring a target to the swap spot.', show: 'swap',
+    doit: [['moves', 'Open the setups', 'Say the setup for a letter before you look, then check it on your own cube.']], text: {
+    all: ['A setup is a few turns that bring your target to the place where the swap algorithm acts. Then you swap, and you undo the setup: the last move first, and every move the other way.',
+      'A setup must leave your buffer alone, and also the other pieces the swap algorithm moves. So only some layers may turn.'],
+    op: [['For edges, set up only with L, D and the inner layers M and E.',
+      'For corners, use only R, F and D.',
+      'These never move the buffer or the pieces the swap algorithm moves on the side.']],
+    m2: [['For corners, use only R, F and D.',
+      'For edges, turn outer sides only, never M, E or S.',
+      'An edge setup may move other pieces on the way, but it ends with the buffer, the top front edge and the bottom back edge back where they were.']],
+    other: ['With your buffers, a setup is safe when it ends with your buffer and the other pieces of your swap back where they were.'] } },
   { id: 'edges', level: 'Tracing', title: 'Tracing the edges', about: 'Read the letters off the cube, one after another.', tasks: ['edge-first'], text: {
     all: ['Look at the sticker on your buffer, {eb}. It belongs on the side of its own colour, next to the colour on the other side of the piece. The letter of that place is your first letter.',
       'Now look at the sticker on the place you just wrote down and ask the same question. You read everything off the cube as it lies in front of you. Nothing moves yet.',
@@ -44,9 +55,15 @@ export const LESSONS = [
     example: [['CT', 'cat'], ['BX', 'box'], ['MP', 'map'], ['FR', 'fire']],
     scenes: ['The cat rips open the box.', 'The map falls into the fire.'],
     after: 'Eight letters, two scenes. To get them back, look at each scene and read off who does what: cat, box, map, fire.' } },
+  { id: 'places', level: 'Memorising', title: 'Rooms, and going back', about: 'So that the last letters are still there when you need them.', show: 'recall', sizes: [4, 6, 8, 'whole'], did: 'Recalled', text: {
+    all: ['Until now you may have linked one scene to the next. If one link breaks, everything after it is gone. With places that does not happen: every scene is in a room of its own, and you can walk on even if one room is empty.',
+      'Take a way you know by heart, such as from your bed to the front door. Choose five stops on it, always in the same order. Put one scene, so two pairs, at each stop. Let the scene do something to the place: the cat does not stand in the hall, it scratches the paint off the door.',
+      'Use one way for a while, then another. If you use the same rooms again at once, you may find the pictures from the last cube there. Three or four different ways are plenty.',
+      'Pictures fade quickly at first. So go back early: after every two rooms, walk through them once more, and once through everything before you close your eyes. A short second look keeps more than a long first one.'],
+    tail: 'Start with four pairs. Later try eight: that is more than most cubes need for the edges alone.' } },
   { id: 'recall', level: 'Memorising', title: 'Memorise, hide, recall', about: 'What to keep as pictures, what to keep as sounds, and in which order.', show: 'recall', sizes: [4, 6, 'whole'], did: 'Recalled', text: {
     all: ['You memorise the corners first and the edges last, but you solve the edges first. The edges only have to last for a short while, the corners have to wait until the end.',
-      'So give the corners the strong pictures. Put each scene in a place you know well, such as your front door, then the hall, then the kitchen. To recall them, walk the same way again.',
+      'So give the corners the strong pictures. Put each scene in a room of a way you know, as in the lesson before: your front door, then the hall, then the kitchen. To recall them, walk the same way again.',
       'The edges can be pictures too. Many people keep some of them as sounds instead: say the letters as short syllables, over and over, and start solving at once while they still ring. Try both and keep what holds.',
       'If a single letter is left at the end, it means parity. Keep it as one picture of its own, or as a sound at the very end.',
       'Go over everything once more before you hide it. The second look is quick and saves more solves than a faster first one.'],
@@ -56,7 +73,9 @@ export const LESSONS = [
       'Trace two letters, stop, and make the word. Trace two more, make the word, and join the two into a scene. Only then go on. Tracing everything first and memorising afterwards means doing it twice.',
       'Remember which pieces you have visited, or you will miss a new cycle. Touching each piece with a finger as you pass it helps.',
       'You can start a new cycle on any piece you like, and any order that works counts as right here.'] } },
-  { id: 'edges-only', level: 'Eyes closed', title: 'Edges only', about: 'Your first real blindfolded solves, with half the letters to remember.', show: 'solve', pieces: 'edges', text: {
+  { id: 'edges-only', level: 'Eyes closed', title: 'Edges only', about: 'Your first real blindfolded solves, with half the letters to remember.', show: 'solve', pieces: 'edges',
+    slips: ['Several edges are wrong: most often a setup was not undone, or not backwards. Solve the same letters again slowly with your eyes open.',
+      'Two edges are swapped or flipped: one letter was wrong or left out. Trace the same scramble again and compare.'], text: {
     all: ['Only the edges are scrambled, so there is half as much to remember and the corners show you at once if something went wrong.',
       'For each letter do three things: the setup, the swap, the setup undone. Say the letter, do its moves, and only then think of the next one. Slow and even beats fast.',
       'The setup is undone backwards, with every move the other way. That is the step most often forgotten.'],
@@ -65,7 +84,9 @@ export const LESSONS = [
   { id: 'corners-only', level: 'Eyes closed', title: 'Corners only', about: 'Fewer letters, longer moves.', show: 'solve', pieces: 'corners', text: {
     all: ['Now only the corners. There are about eight letters, but each one has another sticker beside it that is easy to take by mistake. Be sure which side you mean before you begin the setup.',
       'Keep hold of the cube the way you memorised it. If you lose track of which side is on top, do not guess: open your eyes, look at what is left, and take a new scramble.'] } },
-  { id: 'full', level: 'Eyes closed', title: 'A full solve', about: 'Corners in, edges in, edges out, corners out.', show: 'solve', pieces: '', text: {
+  { id: 'full', level: 'Eyes closed', title: 'A full solve', about: 'Corners in, edges in, edges out, corners out.', show: 'solve', pieces: '',
+    slips: ['Edges and corners are both a little off after an odd number of letters: the parity algorithm was left out or done twice.',
+      'Only two or three pieces are wrong: tap them, and the app looks for the letter.'], text: {
     all: ['Memorise the corners, then the edges, and go over both once more. Then close your eyes and solve the edges first, while they are fresh. The corners come last.',
       'Before the corners, stop for a moment and ask whether the number of edge letters was odd. If it was, do the parity algorithm now: {parity}',
       'It is normal that the first ones fail, and often it is a single letter. Then tap the pieces that are wrong, and the app looks for the letter it was.',
@@ -93,42 +114,44 @@ export const LESSONS = [
   { id: 'comm-idea', level: 'Commutators', title: 'Two letters, one sequence', about: 'What a commutator is, and why nothing else moves.', show: 'comm', direct: true, text: {
     all: ['Two letters move three pieces in a circle: the buffer to the first letter, the first to the second, the second back to the buffer. With single letters that is two setups and two swaps. A commutator does it in one go, usually in eight or nine moves.',
       'It has two parts, and you write them as [A, B]. You do A, then B, then A undone, then B undone.',
-      'One part is the swap. It is a single turn, and it brings one of your three places to another. The other part is the insert. It exchanges one piece of that layer with the third piece, which is outside, and leaves the rest of the layer alone.',
+      'One part is the interchange. It is a single turn, and it brings one of your three places to another. The other part is the insert. It exchanges one piece of that layer with the third piece, which is outside, and leaves the rest of the layer alone.',
       'If the two parts had nothing in common, undoing them would bring everything back. They share a single place, and so everything comes back except the three pieces.'],
     tail: 'Play it slowly and stop after each part. Watch when the third piece enters the layer.' } },
-  { id: 'comm-swap', level: 'Commutators', title: 'Find the swap', about: 'The first thing to look for in every pair.', show: 'swapq', text: {
-    all: ['Look at your three stickers: the buffer and your two letters. Which single turn brings one of them exactly to the place of another? The sticker has to land on the sticker, not just on the same piece.',
-      'That turn is the swap. The third sticker is the one you have to insert, and it must be outside of the layer you turn.',
-      'You do not have to name the moves of the insert yet. Seeing the swap is what makes the rest easy to remember.'] } },
-  { id: 'comm-setup', level: 'Commutators', title: 'When no turn fits', about: 'A setup first, and moves that melt together.', show: 'comm', direct: false, text: {
-    all: ['Sometimes no single turn brings one of your stickers to another. Then you do a setup, as with single letters: one or two moves, rarely three, that bring the three stickers into a position where a commutator works. At the end you undo them.',
-      'You write it as [S: [A, B]]. The setup stands in front of the colon.',
-      'Where two parts meet, they often turn the same layer. R and then R becomes R2, and R and then R\u2019 disappears. That is why the moves you really do are fewer than the parts together. Under each commutator you see both.'],
+  { id: 'three-find', level: 'Commutators', title: 'Find one yourself', about: 'The interchange first, then the insert, then the order.', show: 'comm', direct: true, quiz: true,
+    // each example is played on the simulator by tests/test_bld_library.py; a sticker is named with its own side first
+    examples: [{ kind: 'corner', stickers: ['LUB', 'BUR', 'BDR'], alg: '[U, R D R\u2019]' }, { kind: 'edge', stickers: ['UR', 'LU', 'FR'], alg: '[R, U M U\u2019]' }], text: {
+    all: ['A sticker is named with its own side first, so BUR is the back sticker of the corner at the back right of the top. The examples here use the buffers LUB for corners and UR for edges. Each one sends the buffer to the second sticker named, that one to the third, and the third back to the buffer.',
+      ['Look at your three stickers: the buffer and your two letters.',
+        'Find the interchange: the one turn that takes one of them exactly to the place of another. The sticker has to land on the sticker, not just on the same piece.',
+        'Check that the third sticker is outside the layer you turn.',
+        'Find the insert: a short sequence, often three moves, that takes the third sticker to one of the two places you linked and changes nothing else in the layer of the interchange.'],
+      'In LUB, BUR, BDR the interchange is U: it takes LUB to BUR, and BDR is in the bottom layer. The insert is R D R\u2019: R opens the right side, D brings the sticker round, R\u2019 closes it, and BDR has arrived at BUR.',
+      'Put them together as [U, R D R\u2019]: U, then R D R\u2019, then U\u2019, then R D\u2019 R\u2019. If the pieces go round the wrong way, do the insert first. [R D R\u2019, U] is the same pair with the two letters swapped.',
+      'Edges work the same way. For UR, LU, FR the turn R takes FR to UR, and LU is outside the right layer. The insert U M U\u2019 takes LU to UR, so the alg is [R, U M U\u2019]. Some edges with the middle slice have other shapes. The library shows insert and interchange for each pair.'] } },
+  { id: 'three-setup', level: 'Commutators', title: 'Setup and cancel', about: 'When no single turn fits, and the moves that melt away.', show: 'comm', direct: false,
+    examples: [{ kind: 'corner', stickers: ['LUB', 'UBR', 'UFR'], alg: '[R: [R D R\u2019, U]]', moves: 'R2 D R\u2019 U R D\u2019 R\u2019 U\u2019 R\u2019' }, { kind: 'edge', stickers: ['UR', 'LD', 'BR'], alg: '[R: [D M D\u2019, R]]', moves: 'R D M D\u2019 R D M\u2019 D\u2019 R2' }], text: {
+    all: ['Sometimes no single turn brings one of your stickers to the place of another. Then you do a setup, as with single letters: one or two moves, rarely three, that bring the stickers to where an interchange and an insert exist. Do the setup, find the two parts as before, and undo the setup at the end.',
+      'You write it as [S: [A, B]]. The setup stands in front of the colon. Where two parts meet, they often turn the same layer: R and then R becomes R2, and R and then R\u2019 disappears.',
+      'In LUB, UBR, UFR the turn U\u2019 takes UFR to UBR, but LUB is in the top layer too, so there is nothing to insert from outside. R moves UFR to BUR and UBR to BDR, and LUB stays. That is the pair of the first example the other way round: [R D R\u2019, U]. With the setup it is [R: [R D R\u2019, U]].',
+      'Now cancel. Written out it begins R, then R D R\u2019. The two R turns are one R2, so the moves you do are R2 D R\u2019 U R D\u2019 R\u2019 U\u2019 R\u2019.',
+      'An edge example: UR, LD, BR. After the setup R, the turn R takes your buffer sticker to where the BR sticker now is, and D M D\u2019 inserts LD. [R: [D M D\u2019, R]] ends in R\u2019 and R\u2019, which is R2: R D M D\u2019 R D M\u2019 D\u2019 R2.',
+      'To choose a setup, try the turns that move one or two of the three stickers. After each, look again for a turn that links two of them with the third outside.'],
     tail: 'A pair can have several commutators of the same length. In the library you can choose the one your hands like best.' } },
   { id: 'comm-mix', level: 'Commutators', title: 'One pair at a time', about: 'You can use the first one today.', show: 'mix', text: {
     all: ['You do not have to know them all before you start. After two letters, Old Pochmann and M2 have put everything else back in its place. So a pair of letters and its commutator have exactly the same effect, and in one solve you can use both kinds.',
       'Two things to watch. Take the pairs as you memorised them: the first and second letter, the third and fourth, and so on. And do a commutator on its own, not in the middle of a pair.',
       'If one letter is left at the end, do it as a single letter, with the parity alg as before.',
       'Begin with the corners. That is where a commutator saves the most. Learn a pair and the pair the other way round together, because one is the other backwards.'] } },
-  { id: 'three-find', level: 'Commutators', title: 'Find one yourself', about: 'The interchange first, then the insert, then the order.', show: 'comm', direct: true,
-    // each example is played on the simulator by tests/test_bld_library.py; a sticker is named with its own side first
-    examples: [{ kind: 'corner', stickers: ['LUB', 'BUR', 'BDR'], alg: '[U, R D R\u2019]' }, { kind: 'edge', stickers: ['UR', 'LU', 'FR'], alg: '[R, U M U\u2019]' }], text: {
-    all: ['A sticker is named with its own side first, so BUR is the back sticker of the corner at the back right of the top. The examples here use the buffers LUB for corners and UR for edges. Each one sends the buffer to the second sticker named, that one to the third, and the third back to the buffer.',
-      'First find the interchange (the swap of the earlier lessons). Look at the three stickers for two where one turn takes one exactly to the place of the other, with the third sticker outside the layer you turn. In LUB, BUR, BDR it is U: it takes LUB to BUR, and BDR is in the bottom layer.',
-      'Then find the insert. It is a short sequence, often three moves, that takes the third sticker to one of the two places you linked and changes nothing else in the layer of the interchange. R D R\u2019 does that here: R opens the right side, D brings the sticker round, R\u2019 closes it, and BDR has arrived at BUR.',
-      'Put them together as [U, R D R\u2019]: U, then R D R\u2019, then U\u2019, then R D\u2019 R\u2019. If the pieces go round the wrong way, do the insert first. [R D R\u2019, U] is the same pair with the two letters swapped.',
-      'Edges work the same way. For UR, LU, FR the turn R takes FR to UR, and LU is outside the right layer. The insert U M U\u2019 takes LU to UR, so the alg is [R, U M U\u2019]. Some edges with the middle slice have other shapes. The library shows insert and interchange for each pair.'] } },
-  { id: 'three-setup', level: 'Commutators', title: 'Setup and cancel', about: 'When the three stickers do not fit yet, and the moves that melt away.', show: 'comm', direct: false,
-    examples: [{ kind: 'corner', stickers: ['LUB', 'UBR', 'UFR'], alg: '[R: [R D R\u2019, U]]', moves: 'R2 D R\u2019 U R D\u2019 R\u2019 U\u2019 R\u2019' }, { kind: 'edge', stickers: ['UR', 'LD', 'BR'], alg: '[R: [D M D\u2019, R]]', moves: 'R D M D\u2019 R D M\u2019 D\u2019 R2' }], text: {
-    all: ['A setup is one or two moves, rarely three, that bring the stickers to where an interchange and an insert exist. Do the setup, find the two parts as before, and undo the setup at the end.',
-      'In LUB, UBR, UFR the turn U\u2019 takes UFR to UBR, but LUB is in the top layer too, so there is nothing to insert from outside. R moves UFR to BUR and UBR to BDR, and LUB stays. That is the pair of the first example the other way round: [R D R\u2019, U]. With the setup it is [R: [R D R\u2019, U]].',
-      'Now cancel. Written out it begins R, then R D R\u2019. The two R turns are one R2, so the moves you do are R2 D R\u2019 U R D\u2019 R\u2019 U\u2019 R\u2019.',
-      'An edge example: UR, LD, BR. After the setup R, the turn R takes your buffer sticker to where the BR sticker now is, and D M D\u2019 inserts LD. [R: [D M D\u2019, R]] ends in R\u2019 and R\u2019, which is R2: R D M D\u2019 R D M\u2019 D\u2019 R2.',
-      'To choose a setup, try the turns that move one or two of the three stickers. After each, look again for a turn that links two of them with the third outside.'] } },
-  { id: 'places', level: 'Longer memos', title: 'Rooms, and going back', about: 'So that the last letters are still there when you need them.', show: 'recall', sizes: [6, 8, 'whole'], did: 'Recalled', text: {
-    all: ['Until now you may have linked one scene to the next. If one link breaks, everything after it is gone. With places that does not happen: every scene is in a room of its own, and you can walk on even if one room is empty.',
-      'Take a way you know by heart, such as from your bed to the front door. Choose five stops on it, always in the same order. Put one scene, so two pairs, at each stop. Let the scene do something to the place: the cat does not stand in the hall, it scratches the paint off the door.',
-      'Use one way for a while, then another. If you use the same rooms again at once, you may find the pictures from the last cube there. Three or four different ways are plenty.',
-      'Pictures fade quickly at first. So go back early: after every two rooms, walk through them once more, and once through everything before you close your eyes. A short second look keeps more than a long first one.'],
-    tail: 'Try eight pairs. That is more than most cubes need for the edges alone.' } },
 ];
+
+/** Lessons that were joined into another: old id to the one that has its words now. */
+export const MOVED = { 'comm-swap': 'three-find', 'comm-setup': 'three-setup' };
+/** Marks and results kept under a joined lesson's old id, moved to the new one: { course, done } as they should be. */
+export function adopt(course, done) {
+  const kept = { ...course }; let marks = [...done];
+  for (const [old, now] of Object.entries(MOVED)) {
+    if (kept[old]) { kept[now] = { ...kept[old], ...kept[now] }; delete kept[old]; }
+    if (marks.includes(old)) marks = [...marks.filter(x => x !== old && x !== now), now];
+  }
+  return { course: kept, done: marks };
+}

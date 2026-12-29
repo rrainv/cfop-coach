@@ -66,6 +66,7 @@ def test_lessons_for_the_other_hand():
     say = lambda texts: node(STUB + "const m = await import(web + '/oh-rules.js'); console.log(JSON.stringify(data.map(m.mirrorWords)))", texts)
     lessons = [x for x in node("const g = await import(web + '/oh-text.js'); console.log(JSON.stringify(g.LESSONS))", None) if not x.get("both")]
     words = [t for x in lessons for t in (x["title"], x["about"], *x["text"], *(w for c in x.get("cases", []) for w in (c["t"], c["p"])))]
+    words = [s for w in words for s in (w if isinstance(w, list) else [w])]                # numbered steps, one by one
     once = say(words)
     assert say(once) == words and sum(a != b for a, b in zip(words, once)) > 20
     got = say(["y brings it to the back right, and R' U' R fills it.", "Only R and U, or F.", "Sune: seven moves.", "I use F R U R' U' F'. A turn, r, is close."])

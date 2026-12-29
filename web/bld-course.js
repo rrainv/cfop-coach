@@ -1,5 +1,5 @@
 // The blindfolded course: a list of lessons, each with an example you step through and exercises on short scrambles.
-import { doneBox, isDone, partsHtml as lessonParts } from './lesson-parts.js';
+import { doneBox, isDone, partsHtml as lessonParts, setDone } from './lesson-parts.js';
 import { $, esc, api, S, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -7,7 +7,7 @@ import { nextLesson, mountStart } from './events.js';
 import { appear } from './motion.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
-import { LESSONS } from './bld-text.js';
+import { LESSONS, MOVED, adopt } from './bld-text.js';
 import { mountTrace, reason, labels, rings, hold } from './bld-trace.js';
 import { showMemo } from './bld-suggest.js';
 import { mountRecall, mountBlind } from './bld-recall.js';
@@ -24,9 +24,19 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 
 /** `ctx`: letters, buffers, names and picture squares of the learner's own setup (see bld.js). */
 export function bldCourse(ctx, id) {
-  const l = LESSONS.find(x => x.id === id);
+  takeOver();
+  const l = LESSONS.find(x => x.id === (MOVED[id] || id));
   $('#bsetup').hidden = !!l; $('#main').scrollTop = 0;
   return l ? lesson(ctx, l) : list(ctx);
+}
+
+/** Marks of lessons that were joined count for the lesson that took them in. */
+function takeOver() {
+  const old = Object.keys(MOVED), marked = old.filter(id => isDone('bld', id)), had = saved();
+  if (!marked.length && !old.some(id => had[id])) return;
+  const to = adopt(had, marked);
+  store.setItem('bldCourse', JSON.stringify(to.course));
+  to.done.forEach(id => setDone('bld', id, true)); marked.forEach(id => setDone('bld', id, false));
 }
 
 function list(ctx) {
@@ -63,8 +73,8 @@ async function lesson(ctx, l) {
   else if (l.show === 'letters') naming(ctx, box);
   else if (l.show === 'solve') solves(ctx, box, l);
   else if (m2) faster(ctx, box, l, table);
+  else if (l.quiz) { box.innerHTML = '<div></div><div></div>'; swapQuiz(ctx, box.firstElementChild); shows(ctx, box.lastElementChild, l); }
   else if (l.show === 'turned' || l.show === 'comm') shows(ctx, box, l);
-  else if (l.show === 'swapq') swapQuiz(ctx, box);
   else if (l.show === 'mix') mix(ctx, box);
   else if (l.show === 'recall' || l.show === 'blind') memory(ctx, box, l);
   else practice(ctx, box, l);
@@ -163,7 +173,7 @@ async function shows(ctx, box, l) {
 async function swapQuiz(ctx, box) {
   const gen = S.gen, live = () => gen === S.gen && box.isConnected, net = await api('/api/tools/draw?scramble=&top=BLD'); await bldData(true); if (!live()) return;
   let kind = 'corner';
-  box.innerHTML = '<section class="gstep"><h2>Which turn is the swap?</h2><div class="seg" id="qk"><button data-v="corner">Corners</button><button data-v="edge">Edges</button></div><div id="qbody"></div></section>';
+  box.innerHTML = '<section class="gstep"><h2>Which turn is the interchange?</h2><div class="seg" id="qk"><button data-v="corner">Corners</button><button data-v="edge">Edges</button></div><div id="qbody"></div></section>';
   const ask = async () => {
     box.querySelectorAll('#qk button').forEach(b => b.classList.toggle('on', b.dataset.v === kind));
     const mine = kind; let q; try { q = await api('/api/bld/swap-question?kind=' + kind); } catch (e) { if (live()) $('#qbody').innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
