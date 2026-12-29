@@ -82,6 +82,8 @@ export function turns(event, set, kind = '', rnd = Math.random) {
   if (event === 'skewb') return out('', set.startsWith('twist') ? '' : y());   // a twisted corner is read from one side
   if (event === 'mega') return out('', pick(['', 'U', 'U2', "U2'", "U'"], rnd));
   if (event === 'fto') return out('', set === 'centre3' ? '' : pick(['', 'U', "U'"], rnd));
+  // More sets: the colours stay, and a last slot stays at the front right
+  if (event === 'sets') return out('', ['wv', 'sv', 'cls', 'vls', 'zbls', 'sbls'].includes(set.split('.')[0]) ? '' : u());
   if (event === 'sq') return out('', `${pick(SQUARE, rnd)},${pick(SQUARE, rnd)}`);
   return out(y(), u());
 }

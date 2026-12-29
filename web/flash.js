@@ -28,12 +28,15 @@ import { apply as sqApply, solved as sqSolved, sqLayers } from './sq3d.js';
 import { FT, SETS as FTO_SETS, picOf as ftoPicOf } from './fto-data.js';
 import { openFto } from './fto-lib.js';
 import { apply as ftoApply } from './fto3d.js';
+import { FLASH_SETS } from './flash-sets.js';
+import { player as setsPlayer } from './sets-data.js';
 import * as R from './flash-rules.js';
 import * as V from './views-rules.js';
 
 const shared = (name, D, sets, open) => ({ name, sets: () => sets, load: () => D.load(), cases: s => D.cases.filter(c => c.set === s), status: (s, c) => D.state(c.id).status, open: (s, id) => open(id) });
 export const EVENTS = {
   '333': { name: '3x3', sets: () => [['oll', 'OLL'], ['pll', 'PLL'], ['f2l', 'F2L']], load: async () => {}, cases: s => S.data.stages[s], status: (s, c) => stateOf(s, c.id).status, open: (s, id) => openCase(s, id) },
+  sets: FLASH_SETS,
   oh: shared('One-handed', OH, OH_SETS, openOh),
   two: shared('2x2', S2, TWO_SETS, openTwo),
   ...Object.fromEntries(Object.entries(BIG).map(([e, b]) => [e, shared(b.name, b.D, b.sets, id => LIB[e].open(id))])),
@@ -82,7 +85,7 @@ export function itemsOf(ev, set) {
   return all;
 }
 /** A button for a centres or an edges case of the big cubes shows its alg, as in their quiz. The names there are only numbers. */
-const buttonText = (ev, x) => LIB[ev] && ['centres', 'edges'].includes(x.set) ? LIB[ev].algHtml(BIG[ev].D.active(x.c)) : esc(x.label);
+const buttonText = (ev, x) => ev === 'sets' ? `${esc(x.label)} <span class="muted">${esc(FLASH_SETS.algOf(x.c))}</span>` : LIB[ev] && ['centres', 'edges'].includes(x.set) ? LIB[ev].algHtml(BIG[ev].D.active(x.c)) : esc(x.label);
 
 // ---------- the pictures ----------
 const maskOf = (ev, c) => ev === 'oh' ? c.pic.mask : activeAlg('oll', c).exec_mask || c.canonical_mask;
@@ -103,6 +106,7 @@ export function draw(host, ev, x, pose, all, small = false, view = '') {
   else if (lastLayer(ev, set) && set === 'oll') { const m = rotateMask(maskOf(ev, c), pose.k); host.innerHTML = all ? ollSvg(m, size) : ollSvg(m, size, '2sided'); }
   else if (lastLayer(ev, set)) { const p = pllOf(ev, c), f = turnFace(p.view, p.bl, pose.k, pose.y); host.innerHTML = all ? topSvg(f.view, f.bl, size, 1) : viewSvg(f.view, size); }
   else if (ev === '333') mountPlayer(host, { ...bare, setup: `${c.slots.FR.setup} ${pose.after}`, paint: pairPaint });
+  else if (ev === 'sets') setsPlayer(host, { ...bare, case: c, setup: moves });
   else if (ev === 'oh') ohPlayer(host, { ...bare, case: c, setup: moves });
   else if (ev === 'two') twoPlayer(host, { ...bare, case: c, setup: moves });
   else if (BIG[ev]) bigPlayer(BIG[ev].n)(host, { ...bare, case: c, setup: moves });
@@ -140,8 +144,9 @@ export async function renderFlash(arg = '') {
   const [wantEvent, wantSet] = String(arg).split(':'), kept = chosen(), gen = S.gen;
   const ev = EVENTS[wantEvent] ? wantEvent : EVENTS[kept.event] ? kept.event : '333', E = EVENTS[ev];
   await E.load(); if (gen !== S.gen) return;
-  const sets = E.sets(), has = s => s === ALL || sets.some(x => x[0] === s);
+  const sets = E.sets(), has = s => s === ALL && E.whole !== false || sets.some(x => x[0] === s);
   const set = has(wantSet) ? wantSet : has(kept.set) ? kept.set : sets[0][0], which = kept.which === 'learnt' ? 'learnt' : 'all';
+  if (E.parts) { await E.load(set); if (gen !== S.gen) return; }          // the cases come one pack or part at a time
   const views = (ev === '333' || ev === 'oh') && set !== 'f2l';
   const view = views && (kept.view === 'all' || viewsOf(set).includes(kept.view)) ? kept.view : 'part';
   const length = [20, 40, 80].includes(kept.length) ? kept.length : 40;
@@ -152,7 +157,7 @@ export async function renderFlash(arg = '') {
   const field = (label, id, options, now) => `<label class="row"><span class="muted">${label}</span><select id="${id}">${options.map(([v, l]) => `<option value="${v}" ${String(v) === String(now) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   $('#view').innerHTML = `<div class="page">${head('Flash recognition')}
     <p>A case shows for a short time and is hidden. Then you name it. A right answer makes the time for that case shorter, a wrong one makes it longer, so each case settles where you are right four times out of five.</p>
-    <div class="row">${field('Event', 'fevent', Object.entries(EVENTS).map(([k, e]) => [k, e.name]), ev)}${field('Set', 'fset', [...sets.map(s => [s[0], s[1]]), [ALL, 'All sets']], set)}
+    <div class="row">${field('Event', 'fevent', Object.entries(EVENTS).map(([k, e]) => [k, e.name]), ev)}${E.packs ? field('Set', 'fset', E.packs(), E.packOf(set)) + (E.parts(set).length ? field('Part', 'fpart', E.parts(set), set) : '') : field('Set', 'fset', [...sets.map(s => [s[0], s[1]]), [ALL, 'All sets']], set)}
       ${field('Cases', 'fwhich', [['all', 'All of them'], ['learnt', 'Known or being learned']], which)}
       ${views ? field('Picture', 'fview', [['part', set === 'pll' ? 'Two sides only' : set === 'oll' ? 'Without the back' : 'Two sides of the last layer'], ['all', 'All round, from above'], ...viewsOf(set).map(v => [v, V.NAMES[v]])], view) : ''}
       ${field('Questions', 'flength', [20, 40, 80].map(n => [n, String(n)]), length)}</div>
@@ -161,7 +166,7 @@ export async function renderFlash(arg = '') {
     <p class="row"><button class="primary" id="fgo" ${pool.length < 2 || !askable ? 'disabled' : ''}>Start</button></p>
     ${groups.length ? `<h3>Look the same from here</h3><p class="muted">With this picture some angles of these cases cannot be told apart. You are never asked to: when a picture fits several, any of them is right.</p><ul class="muted" id="falike">${groups.map(g => `<li>${esc(g.map(k => named[k]).join(', '))}</li>`).join('')}</ul>` : ''}</div>`;
   const again = () => renderFlash('');
-  const fields = { fevent: v => choose({ event: v, set: '' }), fset: v => choose({ event: ev, set: v }), fwhich: v => choose({ which: v }), fview: v => choose({ view: v }), flength: v => choose({ length: +v }) };
+  const fields = { fevent: v => choose({ event: v, set: '' }), fset: v => choose({ event: ev, set: v }), fpart: v => choose({ event: ev, set: v }), fwhich: v => choose({ which: v }), fview: v => choose({ view: v }), flength: v => choose({ length: +v }) };
   $('#view').onchange = e => { const f = fields[e.target.id]; if (!f) return; f(e.target.value); const id = e.target.id; again().then(() => $(`#${id}`)?.focus()); };
   const start = () => { choose({ event: ev, set }); play({ ev, set, items, pool, all: view === 'all', view, length }); };
   $('#fgo').onclick = start;

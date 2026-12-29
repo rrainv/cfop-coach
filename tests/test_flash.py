@@ -75,6 +75,11 @@ def test_cases_that_are_read_from_one_side_are_not_turned():
     assert {g["after"] for g in js("Array.from({ length: 60 }, () => m.turns('pyra', 'flip'))")} == {"", "U", "U'"}
 
 
+def test_more_sets_keep_the_slot_in_front():
+    assert {g["after"] for g in js("Array.from({ length: 60 }, () => m.turns('sets', 'zbll.2'))")} == {"", "U", "U2", "U'"}
+    assert {(g["before"], g["after"]) for x in ("vls.0", "sbls") for g in js("Array.from({ length: 20 }, () => m.turns('sets', data))", x)} == {("", "")}
+
+
 def test_the_first_difference_between_two_last_layers():
     from app import main
     oll = {str(x["id"]): x["canonical_mask"] for x in main.DATA["stages"]["oll"]}

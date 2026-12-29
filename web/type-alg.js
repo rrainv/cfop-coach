@@ -11,7 +11,7 @@ const LEARNT = ['learning', 'shaky', 'comfortable', 'mastered'];
 const PACKS = { coll: 'COLL', wv: 'Winter Variation', sv: 'Summer Variation', cls: 'CLS', ollcp: 'OLLCP', zbll: 'ZBLL', vls: 'VLS', ell: 'ELL', cmll: 'CMLL', eo4a: 'Roux corners and orientation' };
 const ALL = '*';
 export const stageOf = (ev, x) => ev === '333' ? x.set : ev;
-const events = () => [...Object.entries(EVENTS).map(([k, e]) => [k, e.name]).slice(0, 1), ['sets', 'More 3x3 sets'], ...Object.entries(EVENTS).map(([k, e]) => [k, e.name]).slice(1)];
+const events = () => [...Object.entries(EVENTS).map(([k, e]) => [k, e.name]).slice(0, 1), ['sets', 'More 3x3 sets'], ...Object.entries(EVENTS).map(([k, e]) => [k, e.name]).slice(1).filter(([k]) => k !== 'sets')];
 
 async function setsOf(ev) {
   if (ev === 'sets') return (await api('/api/sets/packs')).packs.map(p => [p.id, PACKS[p.id] || p.id.toUpperCase()]);

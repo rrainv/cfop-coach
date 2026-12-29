@@ -278,3 +278,8 @@ def test_a_window_left_behind_by_a_restore_saves_nothing_and_says_why(ran):
 
 def test_a_profile_that_did_not_open_is_named_on_the_first_page_as_text(ran):
     assert ran["safety"]["unopened"] == "The profile &lt;b&gt;Gone&lt;/b&gt; could not be opened, so Main is open. "
+
+
+def test_more_sets_can_be_flashed(ran):
+    """Catches a pack that does not load, a part that shows the whole pack, and a round without answers to choose."""
+    assert ran["flashSets"] == [[42, False, 6], [72, True, 6], [27, True, 6]]

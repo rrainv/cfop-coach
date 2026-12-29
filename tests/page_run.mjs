@@ -100,6 +100,15 @@ const { store } = await import(web + 'store.js'); store.setItem('flashPick', JSO
 await app.switchTab('flash'); await wait(300);
 out.alike = [view.innerHTML.includes('Look the same from here'), view.innerHTML.includes('Corners only')];
 
+// More sets in the recognition trainer: a small pack whole, a large one part by part, and a round of it
+out.flashSets = [];
+for (const set of ['coll', 'zbll.1', 'vls.0']) {
+  store.setItem('flashPick', JSON.stringify({ event: 'sets', set })); await app.switchTab('flash');
+  for (let t = 0; t < 80 && !/\d+ cases\. Choose/.test(view.innerHTML); t++) await wait(25);
+  const at = [+/(\d+) cases\. Choose/.exec(view.innerHTML)?.[1], view.innerHTML.includes('id="fpart"')];
+  document.querySelector('#fgo').onclick(); await wait(100); at.push((view.innerHTML.match(/<button data-key=/g) || []).length); out.flashSets.push(at);
+}
+
 // what usually costs time: a step's button opens its drill
 await app.switchTab('lessons', 'time'); await wait(500);
 out.time = view.innerHTML.includes('1. ');
