@@ -52,7 +52,7 @@ from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
 from . import trigger_ideas, upgrades, beginner, coach, lookahead, steps as steps_mod, cstimer, lookalikes, queue, stats as st_mod, suggest, updater
-from . import builder, plan as plan_mod
+from . import builder, plan as plan_mod, profiles
 from .presets import presets
 from .db import connect, row_to_state
 
@@ -2848,4 +2848,5 @@ bigbld_router = bigbld_api.make_router(con, _now)
 app.include_router(bigbld_router)
 app.include_router(fto_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
+profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had()))
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")

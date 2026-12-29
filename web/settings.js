@@ -11,6 +11,7 @@ import { renderWelcome } from './welcome.js';
 import { PLATE } from './logo.js';
 import { PALETTES, FACE_NAMES, coloursNow, setColours } from './colours.js';
 import { iconPicker, wireIconPicker } from './icon-style.js';
+import { listProfiles, openName, profilesHtml, wireProfiles } from './profiles.js';
 
 // ---------- Settings ----------
 const SETTING_SECTIONS = [
@@ -23,7 +24,7 @@ export const section = (title, note, body, id = '') => `<section class="set" ${i
 const triggerRow = t => `<div class="trow" data-id="${esc(t.id || '')}"><input type="color" class="co" value="${t.color}" aria-label="Colour"><input class="nm" value="${esc(t.name)}" placeholder="Name" maxlength="30" aria-label="Name"><input class="mv" value="${esc(t.moves)}" placeholder="R U R' U" aria-label="Moves"><button class="ghost sm" data-remove>Remove</button></div>`;
 export async function renderSettings(jump) {
   cancelTimers(); const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Settings')}</div>`;
-  const cfg = await api('/api/settings'); if (gen !== S.gen) return; S.settings = cfg;
+  const [cfg, who] = await Promise.all([api('/api/settings'), listProfiles()]); if (gen !== S.gen) return; S.settings = cfg;
   const theme = document.documentElement.dataset.theme;
   $('#view').innerHTML = `<div class="page">${head('Settings')}
     ${section('Appearance', 'Theme and how cases are drawn.', `<div class="field">Theme<div class="seg" data-seg="theme">${['dark', 'light'].map(t => `<button data-v="${t}" class="${t === theme ? 'on' : ''}">${label(t)}</button>`).join('')}</div></div>
@@ -38,8 +39,9 @@ export async function renderSettings(jump) {
       <h3>Or paint one from an alg</h3><input id="pfrom" class="mv" style="width:100%" placeholder="Paste or type an alg, for example R U R' U R U2 R'"><div id="spainter"></div>`, 'triggers')}
     ${section('Updates', 'New versions come from the project page on GitHub.', `<div class="field"><span id="upstate">Version <b id="upver"></b><small id="upmsg"></small></span>
       <span class="row"><button id="upcheck">Check for updates</button><button class="primary" id="upgo" hidden></button></span></div>${fieldHtml(cfg, UPDATE_FIELD)}`, 'updates')}
-    ${section('Your data', 'Everything is stored on this computer.', `<div class="field"><span>Backup<small>Progress, solves and triggers in one file</small></span><button id="export">Download</button></div>
-      <div class="field"><span>Import<small>A backup from this app, or from the v4 trainer</small></span><button id="import">Choose file</button><input type="file" id="importFile" accept=".json" hidden></div>`)}
+    ${section('Profiles', 'Separate data for each person on this computer. No password.', `<div id="plist">${profilesHtml(who)}</div>`, 'profiles')}
+    ${section('Your data', 'Everything is stored on this computer.', `<div class="field"><span>Backup<small>Progress, solves and triggers of the profile ${esc(openName(who))} in one file</small></span><button id="export">Download</button></div>
+      <div class="field"><span>Import<small>A backup from this app, or from the v4 trainer, into the profile ${esc(openName(who))}</small></span><button id="import">Choose file</button><input type="file" id="importFile" accept=".json" hidden></div>`)}
     ${section('About', 'Where things come from.', `<div class="plate">${PLATE}<div><h3>Cubing Atlas</h3><p class="muted">Atlas was the Titan who held up the sky. An atlas is also a book of maps, to look things up in and to find your way. This app was called CFOP Coach before.</p></div></div>
       <p>The PLL and F2L algs, and the order they are listed in, come from <a href="https://speedcubedb.com" target="_blank" rel="noopener">SpeedCubeDB</a>. The F2L case finder also has algs from <a href="http://algs.expertcuber.by/" target="_blank" rel="noopener">Expert F2L</a> by Viktor Danilov and from the ZZ sheet by Brant Holbein. Every case links to its page there, where you find more algs, videos and votes. Thank you to the people who run it and to everyone who submits algs.</p>
       <p class="muted">This app is not affiliated with SpeedCubeDB. Every alg is checked again by the app's own cube simulator, so mistakes in what is shown here are ours. Scrambles use Herbert Kociemba's two-phase method. The app is free software under GPL-3.0.</p>`, 'about')}
@@ -82,6 +84,7 @@ export async function renderSettings(jump) {
   };
   showIdeas();
   wireUpdates();
+  wireProfiles($('#plist'), who);
   $('#export').onclick = exportBackup;
   $('#import').onclick = () => $('#importFile').click();
   $('#importFile').onchange = importBackup;
@@ -89,14 +92,15 @@ export async function renderSettings(jump) {
 }
 async function exportBackup() {
   const b = new Blob([JSON.stringify(await api('/api/export'))], { type: 'application/json' }), a = document.createElement('a');
-  a.href = URL.createObjectURL(b); a.download = `cubing-atlas-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  const who = await listProfiles(), tag = who.profiles.length > 1 ? openName(who).replace(/[^\p{L}\p{N}]+/gu, '-') + '-' : '';
+  a.href = URL.createObjectURL(b); a.download = `cubing-atlas-backup-${tag}${new Date().toISOString().slice(0, 10)}.json`; a.click();
 }
 async function importBackup(e) {
   let said;
   try {
     const j = JSON.parse(await e.target.files[0].text());
     if (j.format === 'cfop-coach-backup') {
-      if (!await ask({ title: 'Restore this backup?', body: 'It replaces all current progress, solves and triggers.' })) return;
+      if (!await ask({ title: 'Restore this backup?', body: `It replaces all progress, solves and triggers of the profile ${esc(openName(await listProfiles()))}.` })) return;
       const c = await post('/api/import/backup', j); said = `Restored ${c.case_state} cases and ${c.solves} solves`;
     } else { const r = await post('/api/import/v4', j); said = `Imported ${r.imported} cases${r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`; }
     sessionStorage.setItem('said', said); return location.reload();       // every page keeps some of the old data, so start afresh

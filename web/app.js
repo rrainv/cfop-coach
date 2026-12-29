@@ -35,6 +35,7 @@ import { renderMbld, mbldSub } from './mbld.js';
 import { renderBigbld, bigbldSub } from './bigbld.js';
 import { renderBig, bigSub } from './big.js';
 import { section, renderSettings, autoUpdate } from './settings.js';
+import { initProfiles } from './profiles.js';
 import { FIGURE, MARK } from './logo.js';
 
 // ---------- keyboard help ----------
@@ -140,6 +141,7 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
   await loadStore();
   document.documentElement.dataset.theme = store.getItem('theme') || 'dark'; applyColours(); applyIcons();
+  initProfiles(() => S.data && switchTab('settings', 'profiles'));
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);

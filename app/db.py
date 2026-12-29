@@ -63,6 +63,22 @@ class LockedConnection:
     transaction) runs under one re-entrant lock."""
     def __init__(self, con: sqlite3.Connection):
         self._con, self._lock, self._depth = con, threading.RLock(), 0
+        self.path = None
+
+    def locked(self):
+        """Holds the lock without beginning or ending a transaction."""
+        return self._lock
+
+    def replace_with(self, other: "LockedConnection") -> None:
+        """Everyone who holds this object now reads and writes the other database (see app/profiles.py)."""
+        with self._lock:
+            self._con.commit()
+            old, self._con, self.path = self._con, other._con, other.path
+            old.close()
+
+    def close(self):
+        with self._lock:
+            self._con.close()
 
     def execute(self, sql, params=()):
         with self._lock:
@@ -105,10 +121,16 @@ class LockedConnection:
 
 def connect(path: str | Path) -> LockedConnection:
     raw = sqlite3.connect(str(path), check_same_thread=False)
-    raw.row_factory = sqlite3.Row
-    raw.execute("PRAGMA journal_mode=WAL")
-    raw.executescript(SCHEMA)
-    return LockedConnection(raw)
+    try:
+        raw.row_factory = sqlite3.Row
+        raw.execute("PRAGMA journal_mode=WAL")
+        raw.executescript(SCHEMA)
+    except sqlite3.Error:
+        raw.close()                                      # or Windows keeps the file locked
+        raise
+    con = LockedConnection(raw)
+    con.path = Path(path)
+    return con
 
 
 def row_to_state(r: sqlite3.Row) -> dict:

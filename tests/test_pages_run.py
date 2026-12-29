@@ -126,3 +126,8 @@ def test_the_name_of_an_emptied_session_can_be_used_again_and_its_note_is_kept()
 
 def test_an_icon_style_applies_at_once_and_is_saved(ran):
     assert ran["icons"] == [5, "puzzle", "puzzle"]
+
+
+def test_profiles_show_names_as_text_and_tell_a_page_that_was_left_behind(ran):
+    assert ran["profiles"] == [True, False, "Profile: Main"]
+    assert "Reload" in ran["stale"][0] and ran["stale"][1] is True

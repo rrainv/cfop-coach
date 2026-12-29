@@ -64,4 +64,12 @@ await app.switchTab('settings'); await wait(500);
 const offered = view.innerHTML.match(/data-icons="(\w+)"/g)?.length;
 document.querySelector('#iconstyles').onclick({ target: btn({ v: 'puzzle' }) }); await wait(300);
 out.icons = [offered, document.documentElement.dataset.icons, (await J('/api/prefs')).icons];
+// profiles: a name is text and never markup, the side line comes with a second one, and a page left behind says so
+const kid = (await (await send('/api/profiles', { name: '<b>Kid</b>' }, 'POST')).json()).id;
+await app.switchTab('settings'); await wait(500);
+const pf = await import(web + 'profiles.js'); pf.profileLine(await pf.listProfiles());
+out.profiles = [view.innerHTML.includes('&lt;b&gt;Kid&lt;/b&gt;'), view.innerHTML.includes('<b>Kid</b>'), document.querySelector('#who').textContent];
+const { api } = await import(web + 'core.js'), own = p => fetch(`/api/profiles/${p}/open`, { method: 'POST', headers: { 'x-cfop': '1' } });
+await own(kid); out.stale = [await api('/api/prefs').then(() => 'answered', e => e.message), document.body.innerHTML.includes('id="stale"')];
+await own('main'); await fetch(`/api/profiles/${kid}`, { method: 'DELETE' });
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);

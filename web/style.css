@@ -567,3 +567,8 @@ dialog.ask.search .answer{margin:0}
 .rstage div.tstage .rhead{display:flex;gap:12px;align-items:baseline}.rstage div.tstage .rhead .muted{font-size:13px}.rnow .row{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:760px){.rnow{flex-direction:column;align-items:flex-start}.rnow .row{justify-content:flex-start}}
 .rstage .trow>.bname{white-space:normal;min-width:0}
+
+/* ---------- profiles ---------- */
+#tabs #who{font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}#tabs #who[hidden]{display:none}
+#stale button{margin-left:8px}
+#plist .field>span:first-child{min-width:0;overflow-wrap:anywhere}
