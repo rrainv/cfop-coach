@@ -6,6 +6,8 @@ import { switchTab } from './app.js';
 import { applyFocus } from './cases.js';
 import { STARTS, choicesHtml, setStart, startOf } from './events.js';
 
+/** The plans made so far, by event, for Today. */
+export const PLANS = {};
 export const LIMIT = 3;                                                   // learning at the same time
 /** `p`: { event, title, key, stages: () => [{id, name, about, lesson, cases}], state, due, known, name, row, open, touched, practise(ids),
  *  first: { title, count, about, lesson } }. The functions take the id of a case. */
@@ -61,5 +63,5 @@ export function planOf(p) {
       }
     };
   }
-  return { render, now, stages };
+  return PLANS[p.event] = { render, now, stages, name: p.name, practise: p.practise };
 }

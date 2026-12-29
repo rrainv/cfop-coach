@@ -11,6 +11,7 @@ import { LADDER, LEVELS as STEPS, levelFor } from './level-text.js';
 import { readAverage, showAverage } from './levels.js';
 import { FIGURE } from './logo.js';
 import { askMine } from './myevents.js';
+import { startTour } from './tour.js';
 
 const LEVELS = [
   ['new', 'I cannot solve it on my own yet', 'You start with a route that takes you to your first solve, on your own cube.', []],
@@ -34,12 +35,14 @@ export async function renderWelcome(again = false) {
   const leave = async (tab, arg, skipped = false) => {
     if (!skipped) Object.entries(answer.averages).forEach(([e, v]) => { if (v) store.setItem(`avg:${e}`, v); });
     await api('/api/welcome/done', { method: 'POST' }).catch(() => {});
+    let tour = false;
     if (!skipped) {
       const gen = S.gen, chosen = Object.keys(STARTS).filter(e => answer.events[e] || answer.averages[e]);
-      await askMine($('#view'), answer.level === 'other' ? chosen : ['333', ...chosen]); if (gen !== S.gen) return;
+      tour = await askMine($('#view'), answer.level === 'other' ? chosen : ['333', ...chosen]); if (gen !== S.gen) return;
     }
     S.user = await api('/api/state'); S.plan = await api('/api/plan'); S.settings = await api('/api/settings');
-    document.documentElement.classList.remove('welcoming'); switchTab(tab, arg);
+    document.documentElement.classList.remove('welcoming'); await switchTab(tab, arg);
+    if (tour) startTour();
   };
   // 1 where are you, 2 what you know, 3 how you turn, 4 the plan, 5 the other events. People without any case go from 1 to 3.
   const path = () => answer.level === 'new' ? [0] : ['all', 'other'].includes(answer.level) ? [0, 4] : answer.level === 'beginner' ? [0, 2, 3, 4] : [0, 1, 2, 3, 4];
@@ -51,7 +54,7 @@ export async function renderWelcome(again = false) {
     $('#main').scrollTop = 0; $('.welcome h1').focus({ preventScroll: true });
     $('#view').onclick = async e => {
       const w = e.target.closest('[data-w]')?.dataset.w; if (!w || e.detail > 1 || loading && w !== 'skip') return;      // a double click must not run past a step
-      if (w === 'skip') return leave(again ? 'settings' : 'oll', undefined, true);      // Cancel goes back to where you came from
+      if (w === 'skip') return leave(again ? 'settings' : 'session', undefined, true);      // Cancel goes back to where you came from
       const all = path(), i = all.indexOf(step);
       if (w === 'back') { step = all[i - 1]; return draw(); }
       if (step === 2) { answer.prefs = prefsOf($('.welcome')); }

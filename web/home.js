@@ -6,6 +6,8 @@ import { switchTab } from './app.js';
 import { repeat, nameOf } from './due.js';
 import { on5only, only4 } from './progress.js';
 import { eventName, isMine, mine } from './myevents.js';
+import { STARTS, startOf } from './events.js';
+import { openedOf } from './today-event.js';
 
 const AT_ONCE = 10;
 /** The menu group an entry of /api/due belongs to. */
@@ -33,13 +35,37 @@ export function noteVisit(tab, arg, done) {
 }
 export const lastOf = kind => read(kind).find(x => isMine(x.g));
 
+// ---------- where the app opens ----------
+/** '' is Today, 'last' the page you left, 'library' the case library. */
+export const startPage = () => ['last', 'library'].includes(store.getItem('startPage')) ? store.getItem('startPage') : '';
+export function noteLast(tab, arg) {
+  if (startPage() === 'last' && tab !== 'settings' && (arg === undefined || typeof arg === 'string')) store.setItem('lastPage', JSON.stringify([tab, arg ?? null]));
+}
+/** The page to open with, as arguments of switchTab. A page named in the address ('#two/library') wins.
+ *  `reps` says whether you have reviewed anything, `known` whether a tab exists. */
+export function startTarget(hash, reps, known) {
+  const [named, ...rest] = String(hash || '').replace(/^#/, '').split('/');
+  if (named && known(named)) return [named, rest.length ? rest.join('/') : undefined];
+  const first = mine()[0];
+  if (startPage() === 'library') return isMine('333') ? ['oll'] : first === 'mbld' ? ['session'] : [first, 'library'];
+  if (startPage() === 'last') {
+    try { const [tab, arg] = JSON.parse(store.getItem('lastPage')); if (known(tab) && (isMine('333') || tab !== 'oll')) return [tab, arg ?? undefined]; } catch { /* nothing left yet */ }
+  }
+  // someone who cannot solve it yet and has not begun goes to the first lesson
+  if (isMine('333')) return store.getItem('level') === 'new' && !reps && !store.getItem('routeDone') && !store.getItem('routeSolve') ? ['lessons', 'route'] : ['session'];
+  return startOf(first) === 'new' && !openedOf(first).length ? [first, `lesson:${STARTS[first].levels[0][3]}`] : ['session'];
+}
+
+/** A page title that already says its event is not told twice. */
+const titled = (event, title) => title.toLowerCase().startsWith(event.toLowerCase()) ? title : `${event}: ${title}`;
+
 /** @param events the list of /api/due @param sessions the rows of the sessions you can go on with, as Today draws them */
 export function homeHtml(events, sessions) {
   const at = id => mine().indexOf(groupOf(id));
   const due = events.map(dueOf).filter(e => e.due.length && isMine(groupOf(e.event))).sort((a, b) => at(a.event) - at(b.event));
   const rows = due.map(e => `<div class="session-item"><b>${esc(nameOf(e.event))}</b><span class="muted">${e.due.length} ${e.event === 'pairs' ? (e.due.length === 1 ? 'pair' : 'pairs') : e.due.length === 1 ? 'case' : 'cases'} due</span><div class="grow"></div>
     <button class="sm" data-repeat="${esc(e.event)}">${e.due.length > AT_ONCE ? `Repeat ${AT_ONCE} of them` : e.due.length === 1 ? 'Repeat it' : 'Repeat them'}</button></div>`).join('');
-  const last = ['Lesson', 'Library'].map(kind => [kind, lastOf(kind)]).filter(x => x[1]).map(([kind, x]) => `<div class="session-item"><b>${kind === 'Lesson' ? 'Last lesson' : 'Last library page'}</b><span class="muted">${esc(eventName(x.g))}: ${esc(x.title)}</span><div class="grow"></div><button class="sm" data-resume="${kind}">Open</button></div>`).join('');
+  const last = ['Lesson', 'Library'].map(kind => [kind, lastOf(kind)]).filter(x => x[1]).map(([kind, x]) => `<div class="session-item"><b>${kind === 'Lesson' ? 'Last lesson' : 'Last library page'}</b><span class="muted">${esc(titled(eventName(x.g), x.title))}</span><div class="grow"></div><button class="sm" data-resume="${kind}">Open</button></div>`).join('');
   return `<section class="home"><h3>Due in your events</h3>${rows || '<p class="muted">Nothing is due. Cases you learn in a study plan come back here when it is time to repeat them.</p>'}
     ${last || sessions ? `<h3>Where you left off</h3>${last}${sessions}` : ''}</section>`;
 }

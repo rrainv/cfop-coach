@@ -14,6 +14,7 @@ import { PALETTES, FACE_NAMES, coloursNow, setColours } from './colours.js';
 import { iconPicker, wireIconPicker } from './icon-style.js';
 import { listProfiles, openName, profilesHtml, wireProfiles } from './profiles.js';
 import { mountMyEvents } from './myevents.js';
+import { startTour } from './tour.js';
 import { SIZES, sizeNow, setTextSize } from './textsize.js';
 
 // ---------- Settings ----------
@@ -38,7 +39,8 @@ export async function renderSettings(jump) {
       <div class="field"><span>Cube colours<small>Colour-blind friendly keeps all six apart for the common kinds of colour blindness</small></span><div class="seg" data-seg="palette">${Object.entries(PALETTES).map(([k, p]) => `<button data-v="${k}">${p.name}</button>`).join('')}</div></div>
       <div class="field"><span>Or match your own stickers</span><span class="row" id="stickers">${FACE_NAMES.map(([k, n]) => `<input type="color" data-face="${k}" aria-label="${n}" title="${n}">`).join('')}</span></div>`)}
     ${section('My events', 'Which events the side menu shows, and in what order. The others wait under More events and stay in Search.', '<div id="myevents"></div>', 'myevents-set')}
-    ${section('Getting started', 'What you know and how you turn.', `<div class="field"><span>Set up again<small>Answer the first questions once more and get a new plan. Times and reviews stay.</small></span><button id="setupagain">Set up again</button></div>`)}
+    ${section('Getting started', 'What you know and how you turn.', `<div class="field"><span>Set up again<small>Answer the first questions once more and get a new plan. Times and reviews stay.</small></span><button id="setupagain">Set up again</button></div>
+      <div class="field"><span>Show me around<small>A short walk through the places of the app</small></span><button id="tourgo">Show me around</button></div>`)}
     ${SETTING_SECTIONS.map(([t, n, fields]) => section(t, n, fields.map(f => fieldHtml(cfg, f)).join(''))).join('')}
     ${section('Triggers', 'Move groups that are highlighted in every alg, including your own. The longest match wins.', `<div id="trows">${triggers().map(triggerRow).join('')}</div>
       <div class="row" style="margin-top:10px"><button id="tadd">Add trigger</button><button class="primary" id="tsave">Save triggers</button><div class="grow"></div><button class="ghost" id="treset">Restore built-in triggers</button></div><p class="bad" id="terr"></p><div id="ideas"></div>
@@ -69,6 +71,7 @@ export async function renderSettings(jump) {
   mountMyEvents($('#myevents'));
   $('#stickers').oninput = e => { setColours({ ...coloursNow(), [e.target.dataset.face]: e.target.value }); paintColours(); };
   $('#setupagain').onclick = () => renderWelcome(true);
+  $('#tourgo').onclick = () => startTour();
   $('#trows').onclick = e => { if (e.target.dataset.remove !== undefined) e.target.closest('.trow').remove(); };
   $('#tadd').onclick = () => { $('#trows').insertAdjacentHTML('beforeend', triggerRow({ id: '', name: '', moves: '', color: '#8ab4a8' })); $('#trows').lastElementChild.querySelector('.nm').focus(); };
   const saved = (list, msg) => { setTriggers(list); S.focus.clear(); $('#trows').innerHTML = list.map(triggerRow).join(''); $('#terr').textContent = ''; toast(msg); showIdeas(); };

@@ -655,3 +655,14 @@ body.sheetpage{overflow:auto;background:#fff}body.sheetpage #sheet{position:stat
 @media(max-width:560px){.lesson-row.bare.shaped{grid-template-columns:56px minmax(0,1fr)}.lesson-row.bare.shaped .p{grid-column:2}}
 /* lesson parts (lesson-parts.js): numbered steps in a lesson */
 .lsteps{margin:10px 0;padding-left:24px;display:grid;gap:8px;max-width:62ch}.lsteps li{padding-left:4px}.lsteps li::marker{color:var(--muted);font-variant-numeric:tabular-nums}
+/* ---------- the welcome: known shapes in a grid ---------- */
+.shapegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px;margin-bottom:10px}
+.shapegrid .preset{flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:8px 4px;font-size:13px;text-align:center}
+.shapegrid .preset svg{flex:none}.shapegrid .preset[aria-pressed="false"] svg{opacity:.55}
+/* ---------- the tour (tour.js) ---------- */
+dialog.tour{position:fixed;inset:0;width:calc(100*var(--vw,1vw));height:calc(100*var(--vh,1vh));max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:var(--fg);overflow:hidden}
+dialog.tour::backdrop{background:transparent}
+.tourhole{position:absolute;border-radius:8px;box-shadow:0 0 0 200vmax rgba(0,0,0,.55);outline:1px solid var(--line);pointer-events:none}
+.tourcard{position:absolute;width:320px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.tourcard h2{margin:0 0 6px}.tourcard p{margin:0 0 12px}.tourcard .row{gap:6px}
+.tour.moves .tourhole,.tour.moves .tourcard{transition:left var(--t-mid) var(--ease-move),top var(--t-mid) var(--ease-move),width var(--t-mid) var(--ease-move),height var(--t-mid) var(--ease-move)}

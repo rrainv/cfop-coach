@@ -19,7 +19,7 @@ const STAGES = {
 const FIRST = { four: ['Your first 4x4', 'From the pieces to a finished cube, with one parity alg to look up.', 'pieces'], five: ['Your first 5x5', 'What the 4x4 taught you, and what the middle pieces change.', 'pieces'], six: ['Your first 6x6', 'What is new after the 4x4 and the 5x5.', 'pieces'], seven: ['Your first 7x7', 'What is new after the 5x5 and the 6x6.', 'pieces'] };
 
 const plans = {};
-function planFor(event) {
+export function planFor(event) {
   const { D, name } = BIG[event], [title, about, lesson] = FIRST[event];
   return plans[event] ||= planOf({ event, title: `${name} study plan`, key: `${event}Plan`, state: D.state, due: D.due, known: D.known, name: i => D.by[i].name, touched: () => Object.keys(D.states).length > 0,
     stages: () => STAGES[event](D).map(([id, t, a, fn, l]) => ({ id, name: t, about: a, lesson: l, cases: D.cases.filter(fn).map(c => c.id) })),

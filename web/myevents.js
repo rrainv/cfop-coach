@@ -62,7 +62,10 @@ export function mountMyEvents(host) {
     const shown = mine(), rest = all().filter(id => !shown.includes(id));
     const row = (id, i) => `<div class="myrow"><label><input type="checkbox" data-ev="${id}" ${i < 0 ? '' : 'checked'}> ${esc(eventName(id))}</label><span class="grow"></span>${i < 0 ? '<span class="muted">under More events</span>'
       : `<button class="sm" data-move="${id}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Move ${esc(eventName(id))} up">Up</button><button class="sm" data-move="${id}" data-d="1" ${i < shown.length - 1 ? '' : 'disabled'} aria-label="Move ${esc(eventName(id))} down">Down</button>`}</div>`;
-    host.innerHTML = `${shown.map(row).join('')}${rest.map(id => row(id, -1)).join('')}<p class="row"><button class="ghost" data-all ${picked() ? '' : 'disabled'}>Show all, in the usual order</button></p>`;
+    const at = store.getItem('startPage') || '';
+    host.innerHTML = `${shown.map(row).join('')}${rest.map(id => row(id, -1)).join('')}<p class="row"><button class="ghost" data-all ${picked() ? '' : 'disabled'}>Show all, in the usual order</button></p>
+      <div class="field"><label for="startpage">The app opens on</label><select id="startpage">${[['', 'Today'], ['last', 'The page you left'], ['library', 'The library']].map(([v, l]) => `<option value="${v}" ${v === at ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label for="menumany">Keep several events open in the menu</label><input type="checkbox" id="menumany" ${store.getItem('menuMany') ? 'checked' : ''}></div>`;
     if (focus) { const el = host.querySelector(focus); (el?.disabled ? host.querySelector(focus.replace(/\[data-d="-?1"\]/, ':not([disabled])')) : el)?.focus(); }
   };
   host.onclick = e => {
@@ -74,6 +77,12 @@ export function mountMyEvents(host) {
     [list[i], list[j]] = [list[j], list[i]]; setMine(list); draw(`[data-move="${b.dataset.move}"][data-d="${b.dataset.d}"]`);
   };
   host.onchange = e => {
+    const { id: field, value, checked } = e.target;
+    if (field === 'startpage' || field === 'menumany') {
+      e.stopPropagation();
+      const key = field === 'startpage' ? 'startPage' : 'menuMany', v = field === 'startpage' ? value : checked ? '1' : '';
+      return v ? store.setItem(key, v) : store.removeItem(key);
+    }
     const id = e.target.dataset.ev; if (!id) return;
     e.stopPropagation();                                       // not a setting of the server
     const list = e.target.checked ? [...mine(), id] : mine().filter(x => x !== id);
@@ -84,21 +93,23 @@ export function mountMyEvents(host) {
 }
 
 // ---------- asked once by the welcome ----------
-/** Which events do you do? Shows only those in the menu, or keeps all. Resolves once you have answered. */
+/** Which events do you do? Shows only those in the menu, or keeps all. Resolves once you have answered, with true
+ *  when you asked to be shown around. */
 export function askMine(host, chosen) {
   const on = new Set(picked() || chosen);
   return new Promise(done => {
     host.innerHTML = `<div class="welcome"><h1 tabindex="-1">Which events do you do?</h1><p class="muted">The side menu can show only these. The others stay one click away under More events, and in Search. You can change this in Settings.</p>
       <div class="picks">${all().map(id => `<button type="button" class="pick" data-ev="${id}" aria-pressed="${on.has(id)}">${esc(eventName(id))}</button>`).join('')}</div>
-      <div class="row wfoot"><button class="primary" data-mine="set">Show these in the menu</button><button class="ghost" data-mine="all">Skip, keep all</button></div></div>`;
+      <div class="row wfoot"><button class="primary" data-mine="set">Show these in the menu</button><button class="ghost" data-mine="all">Skip, keep all</button><div class="grow"></div><button class="ghost" data-mine="tour">Show me around</button></div></div>`;
     $('.welcome h1')?.focus({ preventScroll: true });
     host.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.ev) { on.has(b.dataset.ev) ? on.delete(b.dataset.ev) : on.add(b.dataset.ev); return b.setAttribute('aria-pressed', String(on.has(b.dataset.ev))); }
       if (!b.dataset.mine) return;
-      if (b.dataset.mine === 'set') { if (!on.size) return toast('Pick at least one, or skip'); setMine([...(picked() || []).filter(id => on.has(id)), ...all().filter(id => on.has(id) && !(picked() || []).includes(id))]); }
+      const how = b.dataset.mine;
+      if (how === 'set' || how === 'tour' && on.size) { if (!on.size) return toast('Pick at least one, or skip'); setMine([...(picked() || []).filter(id => on.has(id)), ...all().filter(id => on.has(id) && !(picked() || []).includes(id))]); }
       else setMine(null);
-      host.onclick = null; done();
+      host.onclick = null; done(how === 'tour');
     };
   });
 }

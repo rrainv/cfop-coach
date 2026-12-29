@@ -3,7 +3,7 @@ import { El, log, hooks, wait, web, btn } from './page_stub.mjs';
 document.documentElement.style.removeProperty = () => {};
 const { S } = await import(web + 'core.js'), app = await import(web + 'app.js');
 const view = document.querySelector('#view');
-for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('id="grid"')); i++) await wait(25);   // the app starts by itself, slower on a busy machine
+for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('Due in your events')); i++) await wait(25);   // the app starts by itself, slower on a busy machine
 await wait(300);
 // each result is named as it comes, so a run that hangs says where
 const out = new Proxy({}, { set(o, k, v) { console.log('AT', k); o[k] = v; return true; } }), J = async u => (await fetch(u)).json();
@@ -259,6 +259,9 @@ out.lessons = {};
   }
   document.documentElement.classList.remove('welcoming');
 }
+
+// how the app starts, Today without the 3x3, the menu and the tour
+await (await import('./start_tour_run.mjs')).run(app, out);
 
 // Data safety: failed saves, cancelled runs, saved files, a profile that did not open, a restore. Last: it leaves the page stale.
 {

@@ -11,12 +11,14 @@ const caseBy = key => caseOf(...key.split(':'));
 /** Draws the picker into `host`; `known` is a Set of keys that it keeps up to date. */
 export function mountPicker(host, presets, known, changed = () => {}) {
   const chip = p => `<button class="preset" data-preset="${p.id}" title="${esc(p.note)}">${esc(p.label)}<small>${p.cases.length}</small></button>`;
+  // a shape is picked by its picture: the first case of the set stands for it
+  const shape = p => { const c = caseBy(p.cases[0]); return `<button class="preset" data-preset="${p.id}" title="${esc(p.note)}">${diagram(p.puzzle, c, c.algs[0], 40, 'top')}<span>${esc(p.label)}</span><small>${p.cases.length}</small></button>`; };
   const block = puzzle => {
     const mine = presets.filter(p => p.puzzle === puzzle), shapes = mine.filter(p => p.kind === 'shape');
     return `<section class="known"><div class="group-head"><h2>${puzzle.toUpperCase()}</h2><span data-count="${puzzle}"></span></div>
       <div class="presets">${mine.filter(p => p.kind === 'level').map(chip).join('')}</div>
-      ${shapes.length ? `<div class="presets shapes"><span class="muted">By shape</span>${shapes.map(chip).join('')}</div>` : ''}
-      <details ${mine.some(p => p.cases.some(k => known.has(k))) ? 'open' : ''}><summary class="muted">Pick single cases</summary>
+      ${shapes.length ? `<p class="muted">By shape</p><div class="shapegrid">${shapes.map(shape).join('')}</div>` : ''}
+      <details><summary class="muted">Pick single cases</summary>
         <div class="picks">${S.data.stages[puzzle].map(c => `<button class="pick" data-key="${puzzle}:${esc(c.id)}" title="${esc(keyName(`${puzzle}:${c.id}`))}">${diagram(puzzle, c, c.algs[0], 46, 'top')}<span>${esc(c.id)}</span></button>`).join('')}</div></details></section>`;
   };
   const draw = () => {

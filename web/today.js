@@ -13,6 +13,8 @@ import { keyName } from './picker.js';
 import { appear } from './motion.js';
 import { fmt } from './timer.js';
 import { homeHtml, wireHome, mineLeft } from './home.js';
+import { renderEventToday } from './today-event.js';
+import { isMine } from './myevents.js';
 import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
@@ -47,6 +49,15 @@ const leftHtml = left => `${left.map((l, i) => `<div class="session-item">${l.ty
 
 export async function renderToday() {
   const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;
+  const goOn = left => $('#view').querySelectorAll('[data-left]').forEach(b => b.onclick = () => {
+    const l = left[+b.dataset.left]; if (l.type === 'fmc') return switchTab('fmc', 'attempts');
+    if (l.type === 'mbld') return switchTab('mbld', 'attempt');
+    S.timerSession = { ...S.timerSession, [l.event]: l.session }; switchTab('timer', l.event);
+  });
+  if (!isMine('333')) {                        // no 3x3 in your events: nothing of it is asked for or shown
+    const left = (await api('/api/suggest')).left.filter(mineLeft); if (gen !== S.gen) return;
+    return renderEventToday(leftHtml(left), () => goOn(left));
+  }
   const [sug, p, review, today, study, events] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/due')]);
   if (gen !== S.gen) return;
   sug.left = sug.left.filter(mineLeft);
@@ -63,7 +74,7 @@ export async function renderToday() {
     box.innerHTML = starting ? start : !r.on ? '' : `${r.choices.length ? `<p class="muted trule">${esc(r.rule)} Pick one, or do something else.</p><div class="tgrid">${r.choices.map(card).join('')}</div>` : `<p>${none}</p>`}${asideHtml(r.aside)}`;
     wire(r);
   };
-  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices"></div>${homeHtml(events.events, leftHtml(sug.left))}
+  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices" data-tour="today"></div>${homeHtml(events.events, leftHtml(sug.left))}
     <h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
     <p class="row"><button id="check">${measured ? 'Run the check-up again' : 'Start check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
@@ -97,11 +108,7 @@ export async function renderToday() {
   draw(sug); wireHome($('#view'), events.events);
   if (!measured) mountCoachNotes($('[data-coachnotes]')).catch(() => {});
   $('#totimer').onclick = () => switchTab('timer', '3x3'); $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
-  $('#view').querySelectorAll('[data-left]').forEach(b => b.onclick = () => {
-    const l = sug.left[+b.dataset.left]; if (l.type === 'fmc') return switchTab('fmc', 'attempts');
-    if (l.type === 'mbld') return switchTab('mbld', 'attempt');
-    S.timerSession = { ...S.timerSession, [l.event]: l.session }; switchTab('timer', l.event);
-  });
+  goOn(sug.left);
   $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
   $('#sugon').onchange = async e => { S.settings = await api('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ suggest: e.target.checked }) }); if (gen === S.gen) renderToday(); };      // not over the page you went to
   $('#train')?.addEventListener('click', async () => { const items = await api('/api/coach/plan'); if (gen === S.gen) items.length ? run(items, 'today') : toast('Nothing to train yet.'); });

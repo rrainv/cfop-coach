@@ -41,15 +41,18 @@ import { section, renderSettings, autoUpdate } from './settings.js';
 import { initProfiles } from './profiles.js';
 import { FIGURE, MARK } from './logo.js';
 import { applyMenu, reveal, isMine } from './myevents.js';
-import { noteVisit } from './home.js';
+import { noteVisit, noteLast, startTarget } from './home.js';
+import { timerOf } from './today-event.js';
+import { startTour, touring } from './tour.js';
 import { applyTextSize } from './textsize.js';
 import './printsheet.js';
 
 // ---------- keyboard help ----------
 function showHelp() {
   box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header><table class="table">${[['/', 'search the cases'], ['Ctrl + K', 'search everything: cases, lessons, pages, settings and words'], ['Ctrl + 1 to 9, 0', 'jump to an open section of the menu'], ['← →', 'previous or next case in an open case'], ['Esc', 'close a panel, or leave practice'], ['Space', 'in a drill: you know the case, then you are done. On the timer: hold, release to start, press to stop. With Steps on, press after each step'], ['1 to 4, or A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open the selected case'], ['2, D', 'on the timer: +2 or DNF for the solve you just did, and again to take it off'], ['Delete', 'on the timer: delete the last solve, with Undo'], ['N, C', 'on the timer: next scramble, or a comment on the last solve'], ['L', 'large timer, and back with L or Esc'], ['?', 'this list']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
-    <p class="muted">Click a case to open it. Its status, flag, copy and drill buttons work without opening it. Rest the pointer on a case or trigger name for a preview.</p>`;
+    <p><button id="helptour">Show me around</button></p><p class="muted">Click a case to open it. Its status, flag, copy and drill buttons work without opening it. Rest the pointer on a case or trigger name for a preview.</p>`;
   showModal();
+  $('#helptour').onclick = () => { closeModal(false); startTour(); };
 }
 
 export function applySimple() { const simple = !!S.settings?.simple_mode; document.querySelector('[data-tab=learn]').hidden = simple; if (simple && S.tab === 'learn') switchTab('oll'); else markTab(S.tab); }
@@ -71,7 +74,16 @@ function foldEvents() {
   const open = openEvents();
   document.querySelectorAll('#tabs .event').forEach(g => { const is = open.includes(g.dataset.event); g.classList.toggle('open', is); g.querySelector('.evhead').setAttribute('aria-expanded', String(is)); });
 }
-const toggleEvent = (id, to) => { const open = openEvents().filter(x => x !== id); store.setItem('navOpen', (to ? [...open, id] : open).join(',')); foldEvents(); markTab(S.tab); };
+// one group at a time is open, unless Settings says several
+const toggleEvent = (id, to) => { const open = openEvents().filter(x => x !== id), kept = to && !store.getItem('menuMany') ? [] : open; store.setItem('navOpen', (to ? [...kept, id] : kept).join(',')); foldEvents(); markTab(S.tab); };
+let followUntil = 0;                                  // until when the menu scrolls along with the mark: just after a page change
+/** Scrolls the menu, and only the menu, so that `on` is between the name at the top and the buttons at the foot. */
+export function keepInView(on) {
+  const nav = $('#tabs'), top = nav.querySelector('.brand')?.offsetHeight || 0, foot = nav.querySelector('.navfoot');
+  const under = foot && !/^large/.test(document.documentElement.dataset.size || '') ? foot.offsetHeight : 0;          // with large text the foot scrolls along
+  const low = on.offsetTop + on.offsetHeight - nav.clientHeight + under + 8, high = on.offsetTop - top - 8;
+  if (nav.scrollTop > high) nav.scrollTop = high; else if (nav.scrollTop < low) nav.scrollTop = low;
+}
 export function markTab(name, sub = S.sub) {
   if (name === 'lookalikes') name = S.lookStage || 'oll';
   let on = null;
@@ -80,7 +92,7 @@ export function markTab(name, sub = S.sub) {
   document.querySelectorAll('#tabs .evhead').forEach(h => h.classList.toggle('on', h.parentElement === group && !group.classList.contains('open')));
   if (group && !group.classList.contains('open')) on = group.querySelector('.evhead');
   const m = $('#nav-mark'), foot = !on || !!on.closest('.navfoot'); m.classList.toggle('off', foot);      // the foot stays in view and marks its own buttons
-  if (!foot) { m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
+  if (!foot) { m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; if (Date.now() < followUntil) keepInView(on); }
 }
 // 4x4 and 5x5 blindfolded have their levels beside their own pages.
 const bigBlind = (event, arg) => arg === 'levels' ? (BB.redraw = null, renderLevels(event)) : renderBigbld(event, arg);
@@ -102,12 +114,14 @@ export function switchTab(tab, arg) {
   const keep = remembered[tab] || {};
   S.q = keep.q || ''; S.group = keep.group || ''; S.status = keep.status || '';
   if (tab === 'lookalikes' && arg) S.lookStage = arg;
+  if (tab === 'timer' && !arg && !S.timerEvent && !isMine('333')) arg = timerOf();
   S.sub = SUBS[tab]?.(arg); const group = document.querySelector(`#tabs .homebtn[data-tab="${tab}"]`) ? null : document.querySelector(`#tabs button[data-tab="${tab}"]`)?.closest('.event');
   reveal(group);
-  if (group && !group.classList.contains('open')) toggleEvent(group.dataset.event, true);
-  markTab(tab); markSeen(tab);
+  followUntil = Date.now() + 700;
+  if (group && (!group.classList.contains('open') || !store.getItem('menuMany') && openEvents().length > 1)) toggleEvent(group.dataset.event, true);
+  markTab(tab); if (!touring()) markSeen(tab);
   const done = (PAGES[tab] || renderBrowse)(arg);
-  noteVisit(tab, arg, done);
+  if (!touring()) { noteVisit(tab, arg, done); noteLast(tab, arg); }        // the tour's visits are not yours
   missed = null; Promise.resolve(done).catch(e => { if (connected()) throw e; missed = [tab, arg]; });
   main.scrollTop = again || PAGES[tab] ? 0 : keep.scroll || 0;
   arrive($('#view'), { tab, arg, place: placeOf(tab, arg) }, done, drilling);
@@ -119,7 +133,7 @@ const following = new ResizeObserver(() => { const m = $('#nav-mark'); m.classLi
 document.querySelectorAll('#tabs .evbody').forEach(b => following.observe(b));
 document.querySelectorAll('[data-logo]').forEach(x => { x.innerHTML = x.dataset.logo === 'mark' ? MARK : FIGURE; });
 $('#tabs').onclick = e => {
-  const fold = e.target.closest('[data-toggle]'); if (fold) { if (e.detail) fold.blur(); return toggleEvent(fold.dataset.toggle, !openEvents().includes(fold.dataset.toggle)); }
+  const fold = e.target.closest('[data-toggle]'); if (fold) { if (e.detail) fold.blur(); followUntil = 0; return toggleEvent(fold.dataset.toggle, !openEvents().includes(fold.dataset.toggle)); }
   const b = e.target.closest('button[data-tab]'); if (!b || !S.data) return; /* still starting */ if (e.detail) b.blur(); if (b.dataset.tab !== S.tab) turnTo(b); else switchTab(b.dataset.tab, b.dataset.sub); };
 $('#findall').onclick = () => openSearch();
 $('#help').onclick = e => { if (e.detail) e.currentTarget.blur(); showHelp(); };
@@ -163,7 +177,7 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);
   window.__S = S; foldEvents(); applySimple(); startGloss(S);
-  if ((await api('/api/welcome')).needed) { startDots(); renderWelcome(); } else switchTab(isMine('333') ? 'oll' : 'session');
+  if ((await api('/api/welcome')).needed) { startDots(); renderWelcome(); } else switchTab(...startTarget(location.hash, Object.values(S.user).some(s => s.reps), t => Object.hasOwn(PAGES, t) || ['oll', 'pll', 'f2l'].includes(t)));
   initWindowChrome(); autoUpdate();
   const said = sessionStorage.getItem('said'); if (said) { sessionStorage.removeItem('said'); toast(said); }      // left there by a restore
 })();

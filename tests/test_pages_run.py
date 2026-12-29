@@ -283,3 +283,46 @@ def test_a_profile_that_did_not_open_is_named_on_the_first_page_as_text(ran):
 def test_more_sets_can_be_flashed(ran):
     """Catches a pack that does not load, a part that shows the whole pack, and a round without answers to choose."""
     assert ran["flashSets"] == [[42, False, 6], [72, True, 6], [27, True, 6]]
+
+
+def test_the_app_opens_on_today_the_first_lesson_or_the_chosen_page(ran):
+    a = ran["startAt"]
+    assert a["plain"] == ["session"] and a["named"] == ["two", "library"] and a["unknown"] == ["session"]
+    assert a["firstLesson"] == ["lessons", "route"] and a["hasStarted"] == ["session"]
+    assert a["library"] == ["oll"] and a["nothingLeft"] == ["session"] and a["last"] == ["timer", None] == a["notSettings"]
+    assert a["offByDefault"] == "timer" and a["otherNew"] == ["two", "lesson:cube"] and a["otherBegun"] == ["session"]
+
+
+def test_today_without_the_3x3_shows_the_first_events_lesson_and_cases_and_nothing_of_the_3x3(ran):
+    days = ran["eventToday"]
+    assert set(days) == {"oh", "two", "bld", "fourbld"}
+    assert all(d["lesson"] and d["plan"] and not d["three"] for d in days.values()), days
+    assert days["oh"]["cases"] and days["two"]["cases"]
+    assert ran["timerOn"] == "2x2" and ran["with333"] and ran["titled"]
+
+
+def test_the_menu_keeps_one_group_open_and_the_marked_entry_in_view(ran):
+    assert ran["oneOpen"] == "two" and ran["manyOpen"] == "two,bld" and ran["closed"] == "two"
+    assert ran["scrolled"] == [1795 + 30 - 800 + 250 + 8, 400 - 90 - 8, 100]
+
+
+def test_the_tour_steps_with_the_arrows_closes_with_escape_and_leaves_no_trace(ran):
+    t = ran["tour"]
+    assert t["dialogs"] == 1 and t["first"] == [1, 8] and len(t["titles"]) == 8
+    assert t["pages"] == ["session", "session", "oll", "lessons", "plan", "timer", "due", "due"], t
+    assert t["stopsAtTheEnd"] and t["back"] == 7 and t["typing"] == 7
+    assert t["closed"] == [False, "settings"] and t["visitsKept"]
+
+
+def test_the_tour_places_its_card_beside_a_target_it_can_see_at_any_text_size(ran):
+    assert ran["placing"]["box"] == [96, 196, 208, 48]
+    assert ran["placing"]["sides"] == ["below", "above", "right", "left", "middle", "corner"]
+    assert ran["target"] == [True, 16]
+
+
+def test_a_double_click_in_the_setup_saves_one_plan(ran):
+    assert ran["plansSaved"] == 1
+
+
+def test_a_button_of_an_exercise_does_not_leave_the_blindfolded_lesson(ran):
+    assert ran["staysInLesson"] == [True, True]
