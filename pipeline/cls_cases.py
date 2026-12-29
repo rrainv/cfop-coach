@@ -25,6 +25,7 @@ from pathlib import Path
 
 from . import clue_words, normal
 from . import coll_cases as coll
+from . import handcost, normal
 from .algs import mirror_alg
 from .more_sets import VLS_GOAL, Set, apply, join, listing, strip, undo
 from .ollcp_cases import _inverse, restored
@@ -268,7 +269,7 @@ def build(say=lambda text: None, searches: tuple = SEARCHES) -> dict:
         out.append({"id": c["id"], "set": "cls", "group": group, "name": f"CLS {short} {c['id'].rsplit('-', 1)[1]}",
                     "clue": "", "odds": c["odds"], "setup": setup, "algs": algs})
     write_clues(out)
-    return {"source": "the app's own algs and search", "cases": out}
+    return handcost.reorder({"source": "the app's own algs and search", "cases": out})
 
 
 if __name__ == "__main__":

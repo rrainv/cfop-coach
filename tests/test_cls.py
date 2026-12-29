@@ -7,7 +7,7 @@ from itertools import product
 from pathlib import Path
 
 from pipeline import coll_cases as coll
-from pipeline import sets
+from pipeline import handcost, sets
 from pipeline.cube import Cube
 from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
@@ -69,8 +69,7 @@ def test_every_alg_does_its_case():
             end = cube(c["setup"], a["turn"], a["alg"], a["last"])
             assert end.f2l_solved() and end.u_layer_solved_below(), (c["id"], a)
             assert a["from"] in ("data", "app")
-        costs = [coll.cost(a["alg"]) for a in c["algs"]]
-        assert costs == sorted(costs), c["id"]
+        assert c["algs"] == handcost.order(c["algs"]), c["id"]
 
 
 def test_every_case_exactly_once():

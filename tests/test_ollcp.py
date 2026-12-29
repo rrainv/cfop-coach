@@ -7,7 +7,7 @@ from functools import lru_cache
 from itertools import permutations, product
 from pathlib import Path
 
-from pipeline import coll_cases as coll, ollcp_cases, sets
+from pipeline import coll_cases as coll, handcost, ollcp_cases, sets
 from pipeline.cube import Cube
 from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
@@ -168,9 +168,9 @@ def test_the_order_in_the_lesson_is_counted():
     ranked = ollcp_cases.worth(data())
     # the ruler is the cheapest alg the app lists for the OLL, counted here from the two data files
     stages = json.loads((ROOT / "data" / "cfop_dataset.json").read_text("utf-8"))["stages"]["oll"]
-    base = {int(c["id"]): min(coll.cost(a["alg"]) for a in c["algs"]) for c in stages}
+    base = {int(c["id"]): min(handcost.cost(a["alg"]) for a in c["algs"]) for c in stages}
     swapped = [(int(c["group"].split()[1]), c["algs"][0]["alg"]) for c in data()["cases"] if not c["id"].endswith("-none")]
-    best = sorted(n for n in {n for n, _ in swapped} if all(coll.cost(a) <= base[n] + 2 for m, a in swapped if m == n))
+    best = sorted(n for n in {n for n, _ in swapped} if all(handcost.cost(a) <= base[n] + 2 for m, a in swapped if m == n))
     assert best == sorted(n for n, near, total in ranked if near == total)
     text = words["order"][0]
     assert [int(x) for x in re.findall(r"\d+", text.split(":", 1)[1])] == best

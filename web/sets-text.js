@@ -56,7 +56,7 @@ export const PACKS = {
       { t: 'Twisted in the slot', p: 'The corner is in its slot the wrong way round. One alg takes it out and puts it back. It keeps the top edges yellow and turns the corners.', setup: "R U' R' U R U2 R' U2 R U2 R'", alg: "R U2 R' U2 R U2 R' U' R U R'", ends: 'yellow' }],
     steps: ['Check that the edge of the last slot is in place and all four top edges are yellow.', 'Find the corner of the slot: on top, or twisted in the slot. From the top, turn it above the slot.',
       'See which way its white sticker points.', 'Read the yellow stickers: in front first, then on the right side, then on top.'],
-    order: ['The 13 cases above the slot, white in front or on the right, whose first alg takes seven moves.', 'The other cases with white in front or on the right.',
+    order: ['The 10 cases above the slot, white in front or on the right, whose first alg takes seven moves.', 'The other cases with white in front or on the right.',
       'Then white on top, whose algs are a little longer on average.', 'The twisted corner last: those algs are the longest on average.'],
   },
   ollcp: {
@@ -75,7 +75,7 @@ export const PACKS = {
       { t: 'Only edges left', p: 'The same alg turns the top yellow and leaves every corner home. Three edges still have to move.', setup: "M2 U M U2 M' U M2 R U2 R' U' R U' R'", alg: "R U R' U R U2 R'", ends: 'corners' }],
     steps: ['Find your OLL case as usual and hold it the way the picture does.', 'Look at the corner stickers on the sides that are not yellow, the front first.',
       'See which of them match, which are opposite colours and which are neighbouring colours.', 'After the alg, turn the top until the corners fit and solve the edges.'],
-    order: ['The 9 OLLs where every case with swapped corners costs little more to turn than the cheapest alg the app lists for that OLL, by our own estimate of how easy an alg is to turn: OLL 4, 18, 25, 29, 30, 38, 42, 55 and 56.',
+    order: ['The 3 OLLs where every case with swapped corners costs little more to turn than the cheapest alg the app lists for that OLL, by our own estimate of how easy an alg is to turn: OLL 14, 18 and 55.',
       'Take one OLL that you meet often and learn its cases together.', 'After a plain OLL the diagonal swap comes one time in 6, whichever the OLL, so choose by how good the alg feels in your hands.'],
   },
   zbll: {

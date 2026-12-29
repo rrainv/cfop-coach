@@ -14,7 +14,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import clue_words, normal
+from . import clue_words, handcost, normal
 from .algs import mirror_alg
 from .cube import Cube, parse_moves
 from .ingest import parse_page
@@ -471,7 +471,7 @@ def build(say_time=lambda text: None, raw: Path = ROOT / "data" / "raw") -> dict
                     "setup": setup, "clue": "", "hold": "",
                     "pic": {"view": real.view27(), "bl": real.back_left()}, "algs": algs})
     write_clues(out)
-    return {"source": "speedcubedb.com/a/3x3/COLL", "cases": out}
+    return handcost.reorder({"source": "speedcubedb.com/a/3x3/COLL", "cases": out})
 
 
 def setup_of(state: bytes, a: dict) -> str | None:

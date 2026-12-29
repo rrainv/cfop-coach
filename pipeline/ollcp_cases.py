@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import clue_words, normal
 from . import coll_cases as coll
+from . import handcost, normal
 from .algs import mirror_alg
 from .cube import parse_moves
 from .ingest import parse_page
@@ -374,14 +375,14 @@ def build(say=lambda text: None, raw: Path = RAW, searches: tuple = SEARCHES) ->
                     "clue": "", "odds": c["odds"], "setup": setup, "algs": algs})
     write_clues(out)
     sources = "the app's own algs and search" + (", speedcubedb.com/a/3x3/OLLCP" if pages else "")
-    return {"source": sources, "cases": out}
+    return handcost.reorder({"source": sources, "cases": out})
 
 
 def worth(data: dict) -> list[tuple[int, int, int]]:
     """For each OLL: (number, cases with swapped corners whose first alg costs at most 2 more than the cheapest
     alg the app lists for that OLL, how many such cases it has), the best paying first and of equals the more common OLL first."""
     stages = json.loads((ROOT / "data" / "cfop_dataset.json").read_text("utf-8"))["stages"]["oll"]
-    base = {int(c["id"]): min(coll.cost(a["alg"]) for a in c["algs"]) for c in stages}
+    base = {int(c["id"]): min(handcost.cost(a["alg"]) for a in c["algs"]) for c in stages}
     weight = {int(c["id"]): c["weight"] for c in stages}
     near: Counter = Counter()
     total: Counter = Counter()
@@ -390,7 +391,7 @@ def worth(data: dict) -> list[tuple[int, int, int]]:
             continue
         n = int(c["group"].split()[1])
         total[n] += 1
-        near[n] += coll.cost(c["algs"][0]["alg"]) <= base[n] + 2
+        near[n] += handcost.cost(c["algs"][0]["alg"]) <= base[n] + 2
     return sorted(((n, near[n], total[n]) for n in total), key=lambda x: (-x[1] / x[2], -weight[x[0]], x[0]))
 
 

@@ -11,7 +11,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import clue_words, two
+from . import clue_words, handcost, two
 from .cube import Cube, parse_moves
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -271,7 +271,7 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
             c["same_top"] = [o["id"] for o in cases if o.get("key") == c["key"] and o is not c]
     for c in cases:
         c.pop("key", None)
-    return {"source": "speedcubedb.com/a/2x2", "cases": cases}
+    return handcost.reorder({"source": "speedcubedb.com/a/2x2", "cases": cases})
 
 
 def _does(c: dict, moves: str) -> bool:

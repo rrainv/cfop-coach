@@ -4,26 +4,37 @@ The choice is saved as a place in the list: the listed algs, then your own. data
 (pipeline/old_lists.py). This moves every saved place to where the same alg is now, once for each database and once for each
 older backup that is restored. An alg that is no longer listed in any spelling is kept as one of your own.
 
-What was added later (1LLL, the one-handed choices) is a step with a marker of its own, so a place is never moved twice. The
-markers are settings rows, so a backup carries them. A new database gets them all at once (mark_done)."""
+What was added later (1LLL, the one-handed choices, the new order of 2x2, COLL, OLLCP and CLS) is a step with a marker of its own,
+so a place is never moved twice. The markers are settings rows, so a backup carries them. A new database gets them all at once
+(mark_done).
+
+The steps run one after another, and each must leave places as the next one reads them: the steps before the new order move a
+place into the list as it was before that order (data/old_order.json), and the last step moves it from there into the list as it
+is now."""
 from __future__ import annotations
 
 import json
 import logging
 from functools import lru_cache
 
-from pipeline import normal, oh_cases, sets
+from pipeline import normal, oh_cases, sets, two_cases
 from pipeline.paths import bundle_root
 
 VERSION = 2                                      # the settings row "alg_lists": 2 once the places are moved
 LLL = "sets:1lll-"
-# (settings row, its value): the 3x3 but 1LLL with the F2L choices, then 1LLL, then the one-handed choices
-MARKERS = (("alg_lists", VERSION), ("alg_lists_1lll", 1), ("alg_lists_oh", 1))
+# (settings row, its value): the 3x3 but 1LLL with the F2L choices, then 1LLL, then the one-handed choices, then the new order
+MARKERS = (("alg_lists", VERSION), ("alg_lists_1lll", 1), ("alg_lists_oh", 1), ("alg_lists_order", 1))
 
 
 @lru_cache(None)
 def old_lists() -> dict:
     return json.loads((bundle_root() / "data" / "old_algs.json").read_text("utf-8"))
+
+
+@lru_cache(None)
+def old_order() -> dict:
+    """The lists of 2x2, COLL, OLLCP and CLS before they were put in order of cost."""
+    return json.loads((bundle_root() / "data" / "old_order.json").read_text("utf-8"))
 
 
 def _find(algs: list, alg: str, hand: str) -> int | None:
@@ -37,8 +48,11 @@ def _find(algs: list, alg: str, hand: str) -> int | None:
 
 def moved(old: list, new: list, active: int, own: list) -> tuple[int, list]:
     """(place, your own algs) after the listed algs changed from ``old`` to ``new``. Place 0 means you follow the app."""
-    if active <= 0:
-        return active, own
+    return (active, own) if active <= 0 else _follow(old, new, active, own)
+
+
+def _follow(old: list, new: list, active: int, own: list) -> tuple[int, list]:
+    """(place, your own algs) that keep the alg at ``active`` in the old list, the first one too."""
     if active >= len(old):                       # one of your own: they come after the listed ones
         return len(new) + active - len(old), own
     alg, hand = old[active]
@@ -55,6 +69,8 @@ def _listed(key: str, cases: dict) -> list | None:
         case = sets.by_id().get(cid)
     elif stage == "oh":
         case = oh_cases.by_id().get(cid)
+    elif stage == "two":
+        case = two_cases.by_id().get(cid)
     else:
         case = cases.get(key)
     return None if case is None else [(a["alg"], a.get("hand", "")) for a in case["algs"]]
@@ -68,11 +84,33 @@ def move_rows(con, cases: dict, keys=None) -> None:
             continue
         try:                                         # a row that cannot be read stays as it is
             new = _listed(key, cases)
+            if new is not None:
+                new = old_order().get(key, new)        # the new order is a later step
             row = new is not None and con.execute("SELECT active_alg,custom_algs FROM case_state WHERE stage=? AND case_id=?", (stage, cid)).fetchone()
             if not row:
                 continue
             own = json.loads(row["custom_algs"])
             active, kept = moved(old, new, row["active_alg"], own)
+            if (active, kept) != (row["active_alg"], own):
+                con.execute("UPDATE case_state SET active_alg=?, custom_algs=? WHERE stage=? AND case_id=?", (active, json.dumps(kept), stage, cid))
+        except Exception:
+            logging.warning("the chosen alg of %s could not be moved", key, exc_info=True)
+
+
+def reorder_rows(con, cases: dict) -> None:
+    """Every saved place in the lists that are now in order of cost. The caller holds the lock.
+
+    Place 0 is what a case has when you never chose, and also when you chose the first alg. So a case you have started on keeps
+    the alg that was first, and one you have not gets the new first alg."""
+    for key, old in old_order().items():
+        stage, cid = key.split(":", 1)
+        try:                                         # a row that cannot be read stays as it is
+            new = _listed(key, cases)
+            row = new is not None and con.execute("SELECT status,active_alg,custom_algs FROM case_state WHERE stage=? AND case_id=?", (stage, cid)).fetchone()
+            if not row or row["active_alg"] <= 0 and row["status"] == "unseen":
+                continue
+            own = json.loads(row["custom_algs"])
+            active, kept = _follow(old, new, max(row["active_alg"], 0), own)
             if (active, kept) != (row["active_alg"], own):
                 con.execute("UPDATE case_state SET active_alg=?, custom_algs=? WHERE stage=? AND case_id=?", (active, json.dumps(kept), stage, cid))
         except Exception:
@@ -128,7 +166,8 @@ def run(con, cases: dict) -> None:
     lll = {k for k in old_lists() if k.startswith(LLL)}
     steps = (lambda: (move_rows(con, cases, set(old_lists()) - lll), _move_prefs(con, cases, "f2lAlg:")),
              lambda: move_rows(con, cases, lll),
-             lambda: _move_prefs(con, cases, "ohAlg:"))
+             lambda: _move_prefs(con, cases, "ohAlg:"),
+             lambda: reorder_rows(con, cases))
     for (name, version), step in zip(MARKERS, steps):
         if not _done(con, name, version):
             with con:

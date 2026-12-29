@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from pipeline import coll_cases as coll
+from pipeline import coll_cases as coll, handcost
 from pipeline.cube import Cube, parse_moves
 
 CASES = coll.load()["cases"]
@@ -41,8 +41,7 @@ def test_every_alg_does_its_case_and_keeps_the_edges_oriented():
 
 def test_cheapest_comes_first_and_both_sources_are_there():
     for c in CASES:
-        costs = [coll.cost(a["alg"]) for a in c["algs"]]
-        assert costs == sorted(costs), c["id"]
+        assert c["algs"] == handcost.order(c["algs"]), c["id"]
     assert {a["from"] for c in CASES for a in c["algs"]} == {"scdb", "app"}
 
 

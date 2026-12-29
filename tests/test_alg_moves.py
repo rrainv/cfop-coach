@@ -53,7 +53,7 @@ def test_an_older_backup_keeps_the_chosen_alg():
             main.con.execute("INSERT OR IGNORE INTO case_state(stage,case_id,status,updated) VALUES(?,?,'learning','2026-01-01')", (stage, cid))
             main.con.execute("UPDATE case_state SET active_alg=?, custom_algs='[]' WHERE stage=? AND case_id=?", (was, stage, cid))
     backup = c.get("/api/export").json()
-    backup["settings"] = [r for r in backup["settings"] if r["key"] != "alg_lists"]          # as an older version wrote it
+    backup["settings"] = [r for r in backup["settings"] if not r["key"].startswith("alg_lists")]  # as an older version wrote it
     for _ in range(2):                                                                       # the second time nothing moves again
         assert c.post("/api/import/backup", json=backup).status_code == 200
         for key, was, now in picks:

@@ -15,7 +15,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import clue_words, two, two_cases as tc
+from . import clue_words, handcost, two, two_cases as tc
 from .f2l_finder import cost as turn_cost
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -231,7 +231,7 @@ def cases_of(sid: str) -> list[dict]:
             net = two.net(setup)
             found.append({"id": f"{sid}-{shape}-{number}", "set": sid, "group": group, "shape": shape, "kind": "both",
                           "name": f"{group} {number}", "setup": setup, "net": net, "odds": counts[key],
-                          "hold": hold_text(held, where), "algs": algs_for(setup)})
+                          "hold": hold_text(held, where), "algs": handcost.order(algs_for(setup))})
     for c in found:
         others = [o for o in found if o["shape"] == c["shape"] and o is not c]
         c["clue"] = clue(c["net"], [n for o in others for n in twins(c["net"], o["net"])])
