@@ -33,7 +33,7 @@ function kinds(el, set) {
     for (const at of ['top', 'bottom']) {
       const host = el.querySelector(`[data-at="${at}"]`), names = [...new Set(mine.map(c => c[at]))];
       host.innerHTML = names.map(n => `<button data-kind="${esc(n)}" class="${d[at] === n ? 'on' : ''}" aria-pressed="${d[at] === n}" ${goes(at, n) ? '' : 'disabled'}>${layerPic(mine.find(c => c[at] === n), at, size)}<span>${esc(n)}</span></button>`).join('');
-      host.onclick = e => { const b = e.target.closest('[data-kind]'); if (!b) return; d[at] = d[at] === b.dataset.kind ? '' : b.dataset.kind; draw(); [...el.querySelectorAll(`[data-at="${at}"] button`)].find(x => x.dataset.kind === b.dataset.kind)?.focus({ preventScroll: true }); };
+      host.onclick = e => { const b = e.target.closest('[data-kind]'); if (!b) return; d[at] = d[at] === b.dataset.kind ? '' : b.dataset.kind; draw(); [...el.querySelectorAll(`[data-at="${at}"] button`)].find(x => x.dataset.kind === b.dataset.kind)?.focus({ preventScroll: true }); if (d.top && d.bottom) out.scrollIntoView({ block: 'nearest' }); };
     }
     const c = mine.find(c => c.top === d.top && c.bottom === d.bottom);
     if (c) show(out, c, set === 'cp' ? 'Turn each layer until its matching side lies where it does in the picture. On your puzzle it can have another colour.' : 'Turn both layers until they look like this.');

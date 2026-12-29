@@ -188,8 +188,8 @@ export function mountRound(root) {
       ${fixed ? '' : `<div class="tbar"><label><input type="checkbox" id="rPlus" ${p.plus2 ? 'checked' : ''}> +2 (not fully turned at the end)</label><label><input type="checkbox" id="rDnf" ${p.dnf ? 'checked' : ''}> DNF (not solved)</label></div>`}
       <div class="row center"><button class="primary" id="rOk">Confirm attempt ${number()}</button></div><p class="bad">${esc(problem)}</p>`);
     if (!fixed) {
-      q('#rPlus').onchange = e => { p.plus2 = e.target.checked; saveRound(round); pending(); };
-      q('#rDnf').onchange = e => { p.dnf = e.target.checked; saveRound(round); pending(); };
+      q('#rPlus').onchange = e => { p.plus2 = e.target.checked; saveRound(round); pending(); q('#rPlus')?.focus(); };
+      q('#rDnf').onchange = e => { p.dnf = e.target.checked; saveRound(round); pending(); q('#rDnf')?.focus(); };
     }
     q('#rOk').onclick = confirm;
   }

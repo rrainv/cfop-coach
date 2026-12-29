@@ -68,7 +68,7 @@ async function plan() {
   planOf({ event: 'mbld', title: 'Multi-blind study plan', key: 'mbldPlan',
     stages: () => STAGES.map(([id, name, about, ns, l]) => ({ id, name, about, lesson: l, cases: GOALS.filter(g => ns.includes(g.n)).map(g => g.id) })),
     state: id => ({ status: known(id) ? 'mastered' : started(id) ? 'learning' : 'unseen' }), due: () => false, known, name: id => goal(id).name,
-    row: id => `<b class="bname small">${esc(goal(id).name)}</b><span class="body muted">${esc(goal(id).about)}</span>`,
+    row: id => `<b class="mgoal">${esc(goal(id).name)}</b><span class="body muted">${esc(goal(id).about)}</span>`,
     open: id => go(id), practise: ids => go(ids[0]), touched: () => !STARTS.mbld || list.length > 0,
     first: { title: 'How it works', count: LESSONS.length, about: 'Words, places, reviewing and the rules.', lesson: LESSONS[0].id } }).render();
 }
@@ -161,7 +161,7 @@ async function results(body) {
   if (gen !== S.gen) return;
   if (!r.results.length) { body.innerHTML = '<div class="panel center"><p>No attempts yet.</p><button class="primary">Start an attempt</button></div>'; body.querySelector('button').onclick = () => switchTab('mbld', 'attempt'); return; }
   const best = r.results.find(x => x.id === r.best);
-  body.innerHTML = `${best ? `<p>Best result: <b>${scoreText(best)}</b>, ${best.points} points.</p>` : ''}<table class="table"><tr><th>Date</th><th>Result</th><th>Points</th><th>Memo</th><th></th></tr>${r.results.map(x => `<tr><td>${esc((x.ts || '').slice(0, 10))}</td><td><b>${scoreText(x)}</b></td><td>${x.points}</td><td class="muted">${clockText(x.cubes.reduce((n, c) => n + (c.memo_ms || 0), 0))}</td><td><button class="ghost sm" data-del="${x.id}">Delete</button></td></tr>`).join('')}</table>`;
+  body.innerHTML = `${best ? `<p>Best result: <b>${scoreText(best)}</b>, ${best.points} points.</p>` : ''}<div class="tablebox"><table class="table mres"><tr><th>Date</th><th>Result</th><th>Points</th><th>Memo</th><th></th></tr>${r.results.map(x => `<tr><td>${esc((x.ts || '').slice(0, 10))}</td><td><b>${scoreText(x)}</b></td><td>${x.points}</td><td class="muted">${clockText(x.cubes.reduce((n, c) => n + (c.memo_ms || 0), 0))}</td><td><button class="ghost sm" data-del="${x.id}">Delete</button></td></tr>`).join('')}</table></div>`;
   body.onclick = async e => {
     const b = e.target.closest('[data-del]'); if (!b) return;
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Click again to delete'; return; }

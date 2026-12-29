@@ -90,13 +90,14 @@ export async function mountAttempt(el) {
   function marking() {
     const marked = a.cubes.every(c => c.ok !== null), t = a.stopped_ms;
     el.innerHTML = `<div class="panel recall"><h3>Mark every cube</h3><p>The clock stopped at ${clockText(t)}${t >= a.limit_ms ? ', the time limit' : ''}. A cube one turn away from solved is +2.</p>
-      <table class="table"><tr><th>Cube</th><th>Memo</th><th>Solving</th><th>Result</th><th></th></tr>${a.cubes.map((c, i) => `<tr><th>${i + 1}</th><td>${clockText(c.memo_ms)}</td><td>${clockText(c.exec_ms)}</td>
+      <table class="table mmark"><tr><th>Cube</th><th>Memo</th><th>Solving</th><th>Result</th><th></th></tr>${a.cubes.map((c, i) => `<tr><th>${i + 1}</th><td data-l="Memo">${clockText(c.memo_ms)}</td><td data-l="Solving">${clockText(c.exec_ms)}</td>
         <td><div class="seg" data-mark="${i}">${[['ok', 'Solved', c.ok === true && !c.plus2], ['two', '+2', c.ok === true && c.plus2], ['no', 'Not solved', c.ok === false]].map(([v, l, on]) => `<button data-v="${v}" class="${on ? 'on' : ''}">${l}</button>`).join('')}</div></td>
         <td>${c.ok === false ? `<button class="ghost sm" data-find="${i}">Find the mistake</button>` : ''}</td></tr>`).join('')}</table>
       <p class="row center"><button class="primary" data-finish ${marked ? '' : 'disabled'}>Save the result</button>${giveUp}</p></div><div data-finder></div>`;
     el.querySelectorAll('[data-mark]').forEach(x => x.onclick = e => {
       const v = e.target.dataset.v; if (!v) return;
-      const c = a.cubes[+x.dataset.mark]; c.ok = v !== 'no'; c.plus2 = v === 'two'; draw(); send();
+      const i = x.dataset.mark, c = a.cubes[+i]; c.ok = v !== 'no'; c.plus2 = v === 'two'; draw(); send();
+      q(`[data-mark="${i}"] [data-v="${v}"]`)?.focus();          // the page was drawn again: the keyboard stays where it was
     });
     el.querySelectorAll('[data-find]').forEach(b => b.onclick = async () => {
       try {

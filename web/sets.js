@@ -11,7 +11,7 @@ const go = (arg = '') => switchTab('sets', arg);
 const BIG = 100;                                          // a larger pack is opened one part at a time
 
 const O = {
-  event: 'sets', title: 'More sets', data: SD, sets: [['', '', '']], pic: picOf, algHtml, player, odds, find: 'Lesson',
+  event: 'sets', title: 'More sets', noPlan: true, data: SD, sets: [['', '', '']], pic: picOf, algHtml, player, odds, find: 'Lesson',
   views: [['flat', 'Picture']], extra: () => '<button class="ghost" data-go="">All sets</button>',
   place: { label: 'Groups', any: 'Any group', options: () => [...new Set(SD.cases.map(c => c.group))].map(g => [g, g]), of: c => c.group },
   setupNote: 'Do this on a solved cube, yellow on top and green in front, to get the case.', example: "Sune or R U R'", ownExample: "R U R' U R U2 R'",
@@ -67,7 +67,7 @@ async function renderOverview() {
   const card = p => {
     const i = infoOf(p.id);
     return `<article class="tcard"><div class="ttext"><h2>${esc(i.name)}</h2><p>${esc(i.about)}</p>
-      <dl class="recog" style="display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:3px 10px;align-items:baseline">${[['Learn first', i.before], ['Cases', String(p.count)], ['How often', i.often], ['What it saves', i.saves], ['Worth it for', i.who], ['You know', `${p.known} of ${p.count}`]].map(([k, v]) => `<dt style="margin:0">${k}</dt><dd style="margin:0">${esc(v)}</dd>`).join('')}</dl>
+      <dl class="recog setfacts">${[['Learn first', i.before], ['Cases', String(p.count)], ['How often', i.often], ['What it saves', i.saves], ['Worth it for', i.who], ['You know', `${p.known} of ${p.count}`]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <div class="row"><button class="primary" data-go="pack:${p.id}">Open the cases</button><button data-go="lesson:${p.id}">Lesson</button></div></div></article>`;
   };
   $('#view').innerHTML = `<div class="page">${head('More sets')}<p class="muted">Extra alg sets for the 3x3. A good CFOP solve needs none of them: learn full OLL and PLL first.</p>
@@ -97,7 +97,7 @@ const MODES = [['alg', 'Do the alg'], ['name', 'Which case']];
 async function renderPractice(want, back = 'library') {
   const mode = MODES.some(m => m[0] === want) ? want : store.getItem('setsMode') || 'alg', gen = S.gen;
   store.setItem('setsMode', mode);
-  $('#view').innerHTML = `<div class="page">${head(esc(`Practice: ${O.title}`), '<button data-go="${back}">The cases</button><button data-go="">All sets</button>')}
+  $('#view').innerHTML = `<div class="page">${head(esc(`Practice: ${O.title}`), `<button data-go="${back}">The cases</button><button data-go="">All sets</button>`)}
     <div class="seg">${MODES.map(([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div class="panel drill ftask" id="tq"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go === 'plan' ? '' : b.dataset.go); };
   await SD.load(); if (gen !== S.gen) return;
