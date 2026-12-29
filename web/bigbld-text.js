@@ -45,7 +45,7 @@ const FOUR = [
     'Trace wings like 3x3 edges. Look at the sticker on the buffer you use for letters. Its colour, together with the colour on the other side of the same wing, says where the piece belongs. Write the letter of that place, then look at the wing sitting there and go on.',
     'Two wings share the same two colours. They are not the same piece. In one of them the lettered sticker shows the first colour, in the other the second. So the colour of the lettered sticker always matters.',
     'When you meet the wing that belongs in the buffer, it gets no letter and the cycle ends. Then break into a new cycle on any unsolved wing. A scramble takes about 24 wing letters, against about 12 edge letters on a 3x3.'],
-    cases: [{ t: 'Two letters, one cycle', p: 'This example is made so that the buffer holds B and J. The memo is BJ, and the alg that solves it moves three wings in a ring.', ...from("U 2R U' R U 2R' U' R'") }],
+    cases: [{ t: 'Two letters, one cycle', p: 'The piece in the buffer belongs at B, and the piece at B belongs at J. The memo is BJ, and the alg that solves it moves three wings in a ring.', ...from("U 2R U' R U 2R' U' R'") }],
     link: ['fourbld/practice:trace', 'Practise tracing wings'] },
   { id: 'r2', level: WINGS, title: 'r2: one slice in place of M2', about: 'A setup, 2R2, the setup undone.', text: [
     'For wings the app uses r2. It is M2 moved to one slice. To shoot a letter you make a short setup that brings the target to the wing at UBr, turn 2R2, and undo the setup. The setup must leave the buffer where it is.',
@@ -75,21 +75,21 @@ const FOUR = [
   { id: 'hold', level: CENTRES, title: 'Choosing the hold', about: 'Save about four letters before you begin.', text: [
     'A 4x4 has no fixed centres, so you may turn the whole cube any of 24 ways before you begin. Whatever way you choose is the finished cube you solve towards: the white side is then on top, green in front and so on.',
     'The better choice is the hold with the fewest unsolved x-centres. Count the pieces that are already on a side of their own colour. On average the best of the 24 holds saves about four centre letters.',
-    'Decide during inspection, before you read the first letter. All letters, wings and corners too, are then traced in that hold. In the practice page you can see the count for each hold.'],
+    'Decide first, before you read the first letter. The clock is already running then, because blindfolded events have no inspection. All letters, wings and corners too, are then traced in that hold. In the practice page you can see the count for each hold.'],
     link: ['fourbld/practice:hold', 'Practise choosing the hold'] },
   { id: 'commutator', level: CENTRES, title: 'Your first centre commutator', about: 'In, turn, out, turn back.', text: [
-    'A commutator is four parts: A, then B, then A undone, then B undone. It is written [A, B]. The trick is that A changes only one piece on the side that B turns. So the sequence moves three pieces and leaves the rest where it was.',
-    'Think of A as bringing one piece into the top side, B as turning the top to another place, A prime as taking a piece out again, and B prime as turning the top back.',
+    'A commutator is four parts: A, then B, then A undone, then B undone. It is written [A, B]. The trick is that one part changes only one piece on a side, and the other part turns that side. Either can come first. So the sequence moves three pieces and leaves the rest where it was.',
+    'Think of it this way: one part brings a piece into the top side, the other turns the top to another place. Undoing the first takes a piece out again, and undoing the second turns the top back.',
     'The alg below is [U, 2R 2U 2R prime]: here the second part, 2R 2U 2R prime, is the one that changes a single piece on the top. It solves the three pieces C, E and B. Its memo is EB. About half of the centre pairs need 8 moves in this shape, and the first alg the app shows for any pair has at most 12.'],
     cases: [
-      { t: 'The part that moves one top piece', p: 'Only one x-centre of the top changes. Other sides change too, and A prime brings them back.', setup: 'z2', alg: "2R 2U 2R'", ends: 'any', show: 'centres' },
+      { t: 'The part that moves one top piece', p: 'Only one x-centre of the top changes. Other sides change too, and undoing it brings them back.', setup: 'z2', alg: "2R 2U 2R'", ends: 'any', show: 'centres' },
       { t: 'The whole commutator', p: 'Watch the top: one piece leaves, one arrives, and everything else is restored.', show: 'centres', ...from("U 2R 2U 2R' U' 2R 2U' 2R'") }],
     link: ['fourbld/library:x', 'Open the centre pairs'] },
   { id: 'centre-setups', level: CENTRES, title: 'Centre pairs with a setup', about: 'Bring the awkward pair into a shape you know.', text: [
     'Not every pair is a plain commutator. Then a short setup move brings the pieces to places where a plain one works. You do the setup, the commutator, and undo the setup. It is written [S: [A, B]].',
     'A setup may move anything it likes, because undoing it puts everything back. What it must not do is move the buffer away from the places the commutator uses.',
     'One setup turn is enough for most of the rest, and a few need two. The library shows the notation for each, so you learn the shape instead of the whole list of moves.'],
-    cases: [{ t: 'A setup of one turn', p: 'U, then the commutator, then U undone. It solves the memo AF.', show: 'centres', ...from("U' 2R' 2U' 2R U2 2R' 2U 2R U'") }],
+    cases: [{ t: 'A setup of one turn', p: 'One turn of U, then the commutator, then that turn undone. The commutator itself begins with U2, so the two melt into one turn, and you play U prime first. It solves the memo AF.', show: 'centres', ...from("U' 2R' 2U' 2R U2 2R' 2U 2R U'") }],
     link: ['fourbld/library:x', 'Open the centre pairs'] },
   { id: 'parity', level: FINISH, title: 'Parity', about: 'Odd wings, odd corners, or both.', text: [
     'Letters come in pairs. If wings or corners give an odd number of letters, one letter is left over, and it needs its own alg. Wings and corners are counted apart, so there are four situations.',
@@ -102,7 +102,7 @@ const FOUR = [
   { id: 'order', level: FINISH, title: 'The order', about: 'Centres first, wings second, corners last.', text: [
     'Solve in this order: all the centre pairs, then the wing letters, then the odd wing alg if there is one, then the corners, and last the corner parity alg if there is one.',
     'Centres come first for a reason. The centre commutators move only centres. But the parity algs move centres about on their own side. If you did them first, the centres you traced would no longer be where you remember them.',
-    'Wings come before corners because the Old Pochmann corner alg also swaps two whole edges. With the wings already home, the pairs cancel that by themselves, and an odd count is fixed by the corner parity alg.',
+    'Wings or corners can come first, because corner pairs and the corner parity alg leave the wings where they were. The app does the wings first. A single Old Pochmann corner alg also swaps two whole edges: a second one swaps them back, and an odd count is fixed by the corner parity alg.',
     'Memorise in whatever order you find easiest. Many people memorise what they solve first at the end, so that it is freshest: corners first, then wings, then centres, and then put on the blindfold and begin with the centres.'],
     link: ['fourbld/practice:full', 'Solve a whole cube'] },
   { id: 'wing-commutators', level: FINISH, title: 'Wing commutators', about: 'Two wing letters at once.', text: [
@@ -119,7 +119,7 @@ const FIVE = [
   { id: 'from-four', level: PIECES, title: 'From the 4x4 to the 5x5', about: 'Most of it you know already.', text: [
     'A 5x5 has 8 corners, 12 middle edges, 24 wings, 24 x-centres and 24 t-centres. Six centre pieces never move: the one in the middle of each side.',
     'Corners, wings and x-centres behave as on the 4x4. Their letters, their buffers and the algs from the 4x4 work unchanged, because an alg of second-layer and outer turns does the same to them on both cubes.',
-    'New are the t-centres and the middle edges. Middle edges need their own rule about M, and the two parities now come in pairs.'],
+    'New are the t-centres and the middle edges. Middle edges need their own rule about M, and odd corners now always come together with odd middle edges. The wings are still odd or even on their own.'],
     cases: [{ t: 'The same alg on a 5x5', p: 'A 4x4 x-centre commutator, unchanged. It moves three x-centres and nothing else.', show: 'centres', n: 5, ...from("U 2R 2U 2R' U' 2R 2U' 2R'") }] },
   { id: 't-letters', level: CENTRES, title: 'T-centres and their letters', about: 'The pieces beside the middle of each side.', text: [
     'Between the middle piece and each edge of a side there is a t-centre. There are four on each side, 24 in all, and they are lettered clockwise from the top: top, right, bottom, left.',
@@ -137,7 +137,7 @@ const FIVE = [
       { t: 'With a setup', p: 'It solves the memo IT.', show: 'centres', n: 5, ...from("U' 2R' U' M' U 2R U' M U2") }],
     link: ['fivebld/library:t', 'Open the t-centre pairs'] },
   { id: 'midges', level: WINGS, title: 'Middle edges on a big cube', about: 'M is the middle layer only.', text: [
-    'Middle edges are the edges of a 3x3, with the same letters and buffer as your 3x3 blindfolded ones. But on a big cube M means only the middle layer. So a 3x3 alg is fine here only if it moves nothing else on the 5x5.',
+    'Middle edges are the edges of a 3x3, with the same letters and buffer as your 3x3 blindfolded ones. But on a big cube M means only the middle layer. So a 3x3 alg is fine here only if it changes nothing else you can see on the 5x5.',
     'The library holds the three-cycles that are clean. Use those for middle edges, two letters at a time.',
     'Your 3x3 habits are not safe here. The T perm that Old Pochmann uses moves whole edges, wings included. And shooting middle edges with M2, two letters at a time, leaves t-centres on the wrong sides for more than half of the pairs. After you have solved the centres that is a failed solve.',
     'Flips are also done from the library, as one alg for two pieces that are turned in place.'],
