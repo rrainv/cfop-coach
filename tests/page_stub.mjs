@@ -8,7 +8,7 @@ export class El {
   get innerHTML(){ return this._h; }
   querySelector(s){ if (this.missing?.(s)) return null; if(!this.kids.has(s)) this.kids.set(s,new El(s)); return this.kids.get(s); }
   querySelectorAll(){ return []; }
-  addEventListener(t,f){ (this.ls[t]||=[]).push(f); } removeEventListener(t,f){ this.ls[t]=(this.ls[t]||[]).filter(x=>x!==f); }
+  addEventListener(t,f,o){ (this.ls[t]||=[]).push(f); o?.signal?.addEventListener('abort',()=>this.removeEventListener(t,f)); } removeEventListener(t,f){ this.ls[t]=(this.ls[t]||[]).filter(x=>x!==f); }
   setAttribute(){} getAttribute(){return null} removeAttribute(){} focus(){} blur(){} append(){} after(){} remove(){} insertAdjacentHTML(p,h){ this._h+=h; } scrollIntoView(){} closest(){return null} matches(){return false} getContext(){return null} showModal(){} close(){} click(){} contains(){return true}
 }
 const doc=new El('document'); doc.documentElement=new El('html'); doc.body=new El('body'); doc.head=new El('head'); doc.createElement=t=>new El(t); doc.getElementById=()=>null; doc.activeElement=null; doc.hidden=false;

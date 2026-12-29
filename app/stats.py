@@ -52,6 +52,38 @@ def rolling(vals: list, n: int) -> list:
     return out
 
 
+def best_window(vals: list, n: int):
+    """Where the best single (n=1), mean of 3 or ``ao`` of n ends, or None. The sum runs along, so long windows stay quick."""
+    if n == 1:
+        solved = [i for i, v in enumerate(vals) if v is not DNF]
+        return min(solved, key=vals.__getitem__) if solved else None           # min keeps the first of equals
+    trim = 0 if n == 3 else max(1, math.ceil(n * 0.05))
+    inf = math.inf
+    key = [inf if v is DNF else v for v in vals]
+    window, total, dnf, best, at = [], 0, 0, inf, None
+    for i, v in enumerate(key):
+        insort(window, v)
+        if v == inf:
+            dnf += 1
+        else:
+            total += v
+        if i >= n:
+            old = key[i - n]
+            del window[bisect_left(window, old)]
+            if old == inf:
+                dnf -= 1
+            else:
+                total -= old
+        if dnf <= trim and i >= n - 1:                          # total leaves the DNFs out, so they come off with the top
+            if trim == 1:
+                kept = total - window[0] - (0 if dnf else window[-1])
+            else:
+                kept = total - sum(window[:trim]) - sum(window[n - trim:n - dnf])
+            if kept < best - 1e-6:                              # the first of equals keeps the record
+                best, at = kept, i
+    return at
+
+
 def summary(solves: list[tuple[float, str]]) -> dict:
     eff = [effective(t, p) for t, p in solves]
     ok = [v for v in eff if v is not DNF]
@@ -62,4 +94,6 @@ def summary(solves: list[tuple[float, str]]) -> dict:
         r = [v for v in rolling(eff, n) if v is not DNF]
         out[f"best_ao{n}"] = min(r) if r else None
     out["mo3"] = mean(eff[-3:]) if len(eff) >= 3 else None
+    for n in (25, 1000):                                   # shown under the clock when chosen
+        out[f"ao{n}"] = ao(eff[-n:]) if len(eff) >= n else None
     return out

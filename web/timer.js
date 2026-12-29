@@ -6,6 +6,7 @@ import { store } from './store.js';
 import { pulse, settle, fade } from './motion.js';
 import { ask, blocked } from './dialog.js';
 import { effective, possible } from './solve-stats.js';
+import { timerKeys } from './timer-keys.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(new Error(typeof e.detail === 'string' ? e.detail : `the request failed (${r.status})`))));
 const send = (m, u, b) => api(u, { method: m, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
@@ -76,7 +77,7 @@ export function mountTimer(root, opts) {
     });
   }
   async function finish() {
-    const total = performance.now() - st.t0; stopLoop(); st.state = 'saving';
+    const total = performance.now() - st.t0; stopLoop(); st.state = 'saving'; st.stopped = st.t0 + total;
     let penalty = '';
     if (st.insp0) { const over = (st.t0 - st.insp0) / 1000 - 15; penalty = over > 2 ? 'DNF' : over > 0 ? '+2' : ''; }
     st.insp0 = 0; clock.textContent = fmt(total); clock.className = 'clock'; settle(clock);
@@ -134,6 +135,7 @@ export function mountTimer(root, opts) {
     st.rows = r.solves; await loadUsual();
     const looked = $('.lookback');                          // the solve being looked at may just have been deleted or given a penalty
     if (looked) { const row = r.solves.find(x => x.id === +looked.dataset.id); if (row) looked.querySelector('[data-time]').textContent = solveStr(row); else looked.remove(); }
+    opts.listed?.(r, times);
   }
 
   // --- input: hold-to-arm like a real timer ---
@@ -208,5 +210,8 @@ export function mountTimer(root, opts) {
   const letGo = e => { if (e.detail) e.target.closest?.('button,input[type=checkbox]')?.blur(); };
   root.addEventListener('click', letGo);
   newScramble(); refreshList();
-  return { destroy() { tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  // what the keys and the additions around the clock work with
+  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, rows: () => st.rows || [], press: down, refresh: refreshList };
+  const noKeys = timerKeys(timer, root, opts);
+  return { timer, destroy() { noKeys(); tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

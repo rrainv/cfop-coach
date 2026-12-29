@@ -72,7 +72,7 @@ export async function renderSolves(arg) {
     if (gen !== S.gen || at !== `${view.event} ${view.session}`) return;
     loadRecords.last = r;
     const found = Object.entries(r).filter(([, x]) => x);
-    $('#srec').innerHTML = found.length ? `<span class="muted">Records</span>${found.map(([k, x]) => `<button class="sm" data-record="${k}" title="Show the solves that made it">${k === 'single' ? 'Single' : k} <b>${fmt(x.value)}</b> <span class="muted">${esc(when(x.ts).slice(0, 10))}</span></button>`).join('')}` : '';
+    $('#srec').innerHTML = found.length ? `<table class="table precords"><tr><th>Personal records</th><th>Best</th><th>Date</th><th></th></tr>${found.map(([k, x]) => `<tr><td>${k === 'single' ? 'Single' : k}</td><td class="alg">${fmt(x.value)}</td><td class="muted">${esc(when(x.ts).slice(0, 10))}</td><td><button class="sm" data-record="${k}" aria-label="Show the solves of the best ${k}">Show ${k === 'single' ? 'the solve' : 'the solves'}</button></td></tr>`).join('')}</table>` : '';
   }
   const reload = () => Promise.all([load(), loadRecords()]);
 
@@ -81,12 +81,12 @@ export async function renderSolves(arg) {
     const r = data, f = view.filters, narrowed = filtered(f);
     $('#sundo').innerHTML = undo && undo.event === view.event ? `<div class="panel row" style="margin-bottom:8px"><span>${solves(undo.rows.length)} deleted.</span><button data-act="undo">Undo</button><div class="grow"></div><button class="ghost sm" data-act="noundo">Close</button></div>` : '';
     const n = view.marked.size;
-    $('#sbar').innerHTML = `<span class="muted">${view.record ? `${view.record === 'single' ? 'Best single' : 'Best ' + view.record}: ${solves(r.matching)}. Times in brackets are left out of the average.` : narrowed ? `${r.matching} of ${solves(r.total)} shown` : ''}</span>
+    $('#sbar').innerHTML = `<span class="muted">${view.record ? `${view.record === 'single' ? 'Best single' : 'Best ' + view.record}: ${solves(r.matching)}. ${['single', 'mo3'].includes(view.record) || r.rows.length < r.matching ? '' : ' Times in brackets are left out of the average.'}` : narrowed ? `${r.matching} of ${solves(r.total)} shown` : ''}</span>
       ${view.record ? '<button class="sm" data-act="all">Show all solves</button>' : ''}<div class="grow"></div>
       ${n ? `<b>${n} marked</b><button class="sm" data-act="move">Move to…</button><button class="sm danger" data-act="delete">Delete</button><button class="sm ghost" data-act="unmark">Unmark</button>` : ''}
       ${r.matching > r.rows.length ? `<button class="sm ghost" data-act="markall">Mark all ${r.matching}</button>` : ''}`;
     if (!r.rows.length) { $('#slist').innerHTML = `<div class="empty">${r.total ? 'No solve matches these filters. Clear them to see all.' : 'No solves in this session. Time one in the Timer and it appears here.'}</div>`; return; }
-    const out = view.record && view.record !== 'single' ? leftOut(r.rows.map(effective)) : new Set();
+    const out = view.record && !['single', 'mo3'].includes(view.record) && r.rows.length === r.matching ? leftOut(r.rows.map(effective)) : new Set();
     const cell = 'style="padding:6px 8px;white-space:nowrap"';
     $('#slist').className = '';
     $('#slist').innerHTML = `<div style="overflow-x:auto"><table class="table"><tr><th ${cell}><input type="checkbox" id="smarkpage" aria-label="Mark this page" ${r.rows.every(x => view.marked.has(x.id)) ? 'checked' : ''}></th><th ${cell}>#</th><th ${cell}>Time</th><th ${cell}>ao5</th><th ${cell}>ao12</th><th ${cell}>Date</th><th ${cell}>Comment</th></tr>

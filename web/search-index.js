@@ -136,7 +136,7 @@ export const SETTINGS = [
   ['#set-target_oll', 'OLL target', 'Times', 'time'], ['#set-target_pll', 'PLL target', 'Times', 'time'], ['#set-target_f2l', 'F2L pair target', 'Times', 'time'],
   ['#set-two_look_oll', 'Two-look OLL time', 'Times', ''], ['#set-two_look_pll', 'Two-look PLL time', 'Times', ''], ['#set-two_look_f2l', 'Unlearned F2L pair time', 'Times', ''],
   ['#set-suggest', 'Suggest what to practise on the Today page', 'Behaviour', 'suggestions'], ['#set-hold_to_start', 'Hold Space briefly before the timer arms', 'Behaviour', 'timer delay'],
-  ['#set-inspection_calls', 'Call 8 and 12 seconds of the inspection', 'Behaviour', 'timer beep sound'], ['#set-hide_running', 'Hide the time while a solve is running', 'Behaviour', 'timer'],
+  ['#set-inspection_calls', 'Call 8 and 12 seconds of the inspection', 'Behaviour', 'timer beep sound'], ['#set-hide_running', 'Hide the time while a solve is running', 'Behaviour', 'timer'], ['#set-any_key_stop', 'Any key stops the timer', 'Behaviour', 'timer keyboard stop'],
   ['#set-simple_mode', 'Simple mode', 'Behaviour', 'hide learn'], ['#triggers', 'Triggers', 'Triggers', 'colours move groups highlight'],
   ['#set-auto_update', 'Install new versions automatically', 'Updates', 'update'], ['#upcheck', 'Check for updates', 'Updates', 'version'],
   ['#export', 'Backup', 'Your data', 'export download save'], ['#import', 'Import a backup', 'Your data', 'restore file'], ['#about', 'About', 'About', 'credits licence'],

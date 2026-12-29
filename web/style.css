@@ -634,3 +634,19 @@ body.sheetpage{overflow:auto;background:#fff}body.sheetpage #sheet{position:stat
   .scases{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .spic svg,.spic img{max-width:72px;max-height:72px}
 }
+/* ---------- timer: goal line, records table, large timer ---------- */
+.tgoal{margin:6px 0}.tgoal:empty{display:none}.tset{margin:6px 0 12px;gap:4px}
+.precords{max-width:520px;margin:0}.precords td,.precords th{padding:4px 10px}
+#tLeave{display:none}
+.timer.big{position:fixed;inset:var(--titlebar,0px) 0 0 0;z-index:35;max-width:none;margin:0;padding:10px 24px 14px;background:var(--bg);display:flex;flex-direction:column;gap:6px;container-type:inline-size}
+.timer.big>*{display:none}
+.timer.big>.scr,.timer.big>#tExtra,.timer.big>.clock,.timer.big>#tHint,.timer.big>#tLeave{display:block}
+.timer.big>.tstats{display:flex;margin:0;font-size:20px;flex:none}
+.timer.big>.tstats:empty,.timer.big>#tExtra:empty{display:none}
+.timer.big>#tLeave{order:-1;align-self:flex-end;flex:none}
+.timer.big>.scr{flex:0 1 auto;min-height:0;max-height:46vh;overflow:auto;margin:0;font-size:clamp(16px,2.2vw,30px);line-height:1.6}
+.timer.big>.scr.scrlines{flex-shrink:0;width:fit-content;align-self:center;font-size:clamp(13px,min(2.4vw,3.6vh),28px);line-height:1.5}
+.timer.big>#tExtra{flex:none}
+.timer.big>.clock{flex:1 0 140px;display:grid;place-items:center;margin:0;padding:0;font-size:clamp(64px,min(17vw,30vh),240px)}
+.timer.big>#tHint{flex:none;min-height:21px;visibility:hidden}
+.timer.big>.clock:is(.arm,.go,.insp,.run)~#tHint{visibility:visible}

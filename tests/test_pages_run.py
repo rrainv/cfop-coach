@@ -115,6 +115,35 @@ def test_the_4x4_blindfolded_levels_show_where_you_are(ran):
     assert ran["levels"] == ["you are at level 3", ", you are here"]
 
 
+def test_timer_keys_act_on_the_last_solve_and_never_while_typing_or_just_after_a_stop(ran):
+    t = ran["timer"]
+    assert t["otherKeyLeftItRunning"] and (t["quietAfterStop"], t["whileTyping"], t["dnf"], t["plus"]) == ("", "", "DNF", "+2")
+    assert (t["deleted"], t["offered"], t["restored"], t["comment"]) == (0, True, 1, "slipped")
+
+
+def test_the_timer_shows_the_goal_and_the_large_timer_leaves_with_escape(ran):
+    t = ran["timer"]
+    assert t["goal"].startswith("1 of 1 solve under 1:00.00 (100%).")
+    assert t["big"] and t["left"]
+
+
+def test_your_own_scrambles_run_in_order_and_one_without_a_time_is_not_skipped(ran):
+    t = ran["timer"]
+    assert t["problem"] and t["first"] == ["R U' B", True] and t["again"] == "R U' B"
+    assert t["next"] == ["R U' B", "L R U"] and t["stopped"]
+
+
+def test_any_key_stops_only_when_chosen_and_escape_still_cancels(ran):
+    assert (ran["timer"]["anyKey"], ran["timer"]["escCancels"]) == (1, 1)
+
+
+def test_the_chosen_averages_and_the_time_needed_for_the_goal(ran):
+    t = ran["timer"]
+    assert "<b>ao25</b> 11.00" in t["bar"] and "<b>mo3</b> DNF" in t["bar"] and "<b>ao50</b>" not in t["bar"]      # 30 solves are too few
+    assert t["needed"][0] == "For an ao5 under the goal, the next solve has to be 14.98 or faster."
+    assert t["needed"][1] == "The next ao5 cannot be under the goal." and t["needed"][2] == ""
+
+
 def test_due_big_blind_cases_follow_the_buffer():
     before = c.get("/api/bigbld/setup").json()
     buffers = {k: v for k, v in before.get("buffers", {}).items()} if isinstance(before.get("buffers"), dict) else {}

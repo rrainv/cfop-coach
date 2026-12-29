@@ -117,4 +117,61 @@ const { sheetHtml } = await import(web + 'printsheet.js');
 out.sheet = sheetHtml('A <b>', [{ name: '<i>', more: '', alg: 'R U', pic: '<svg/>' }]);
 await send('/api/solves', { event: '4bld', session: 'main', scramble: 'R', time_ms: 600000, penalty: '', splits: [], extra: {} }, 'POST');
 await app.switchTab('fourbld', 'levels'); await wait(1500); out.levels = view.innerHTML.match(/you are at level \d|, you are here/g);
+// The Timer page: keys, undo, any key stops, the large timer, the goal and your own scrambles
+{
+  const made = [], create = document.createElement;
+  document.createElement = t => { const el = create(t); if (t === 'dialog') made.push(el); return el; };
+  const until = async f => { for (let i = 0; i < 400 && !await f(); i++) await wait(25); };   // a busy machine is slow, not wrong
+  const answer = i => made.at(-1).onclick({ target: { dataset: { i: String(i) } } });
+  const press = (k, target = {}) => { const e = { key: k, code: k === ' ' ? 'Space' : '', target, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; } };
+    for (const f of document.ls.keydown.slice()) if (!e.stopped) f(e); return e; };
+  const release = () => document.ls.keyup.slice().forEach(f => f({ code: 'Space', key: ' ', target: {}, preventDefault() {} }));
+  const rows = async () => (await J('/api/solve-list?event=skewb&session=main')).rows;
+  const start = async () => { await until(() => S.mounted.timer.state() === 'idle'); press(' '); await wait(30); release(); await wait(120); };
+  const el = s => document.querySelector('#tmount').querySelector(s);
+  const T = out.timer = {};
+  S.settings = { ...S.settings, hold_to_start: false, any_key_stop: false };
+  globalThis.gone = s => s.includes('details.menu');
+  S.timerSession = {}; await app.switchTab('timer', 'skewb'); await wait(700);
+
+  await start(); press('x'); await wait(100); T.otherKeyLeftItRunning = (await rows()).length === 0;
+  press(' '); await until(() => S.mounted.timer.state() === 'idle'); release();
+  press('d'); await wait(250); T.quietAfterStop = (await rows())[0].penalty;
+  await wait(500);
+  press('d', { matches: () => true }); await wait(200); T.whileTyping = (await rows())[0].penalty;
+  press('d'); await until(async () => (await rows())[0].penalty === 'DNF'); await wait(100); T.dnf = (await rows())[0].penalty;
+  press('d'); await until(async () => (await rows())[0].penalty === ''); await wait(100); press('2'); await until(async () => (await rows())[0].penalty === '+2'); T.plus = (await rows())[0].penalty;
+  await wait(100); press('Delete'); await until(() => document.querySelector('#toast').innerHTML.includes('data-undo')); T.deleted = (await rows()).length;
+  const bar = document.querySelector('#toast'); T.offered = bar.innerHTML.includes('data-undo');
+  await bar.querySelector('[data-undo]').onclick(); await until(async () => (await rows()).length); T.restored = (await rows()).length;
+  press('c'); await wait(100); made.at(-1).querySelector('.answer').value = 'slipped'; answer(0); await until(async () => (await rows())[0].note); T.comment = (await rows())[0].note;
+
+  await wait(200);
+  await send('/api/solve-list/info', { event: 'skewb', session: 'main', goal_ms: 60000 });
+  await S.mounted.timer.refresh(); await until(() => el('#tGoal').textContent); T.goal = el('#tGoal').textContent;
+
+  el('#tBig').onclick(); T.big = el('.timer').classList.contains('big');
+  press('Escape'); T.left = !el('.timer').classList.contains('big');
+
+  el('#tOwn').onclick(); await wait(50);
+  document.querySelector('dialog.ask textarea').value = "R U' B\nR Q"; answer(0); await until(() => made.at(-1).innerHTML.includes('Line 2:'));
+  T.problem = made.at(-1).innerHTML.includes('Line 2:');
+  document.querySelector('dialog.ask textarea').value = "1) R U' B\n2) L R U\n3) B' L'"; answer(0); await until(() => el('#tScr').textContent === "R U' B");
+  T.first = [el('#tScr').textContent, el('#tExtra').innerHTML.includes('1 of 3, 2 left')];
+  await app.switchTab('timer', 'skewb'); await until(() => el('#tScr').textContent && el('#tScr').textContent !== '…'); await wait(100); T.again = el('#tScr').textContent;
+  await start(); press(' '); await until(() => el('#tScr').textContent === 'L R U' && S.mounted.timer.state() === 'idle'); release(); T.next = [(await rows())[0].scramble, el('#tScr').textContent];
+  const stopButton = { target: { dataset: { ownStop: '' }, closest: () => null } };
+  el('#tExtra').onclick(stopButton); await until(() => el('#tScr').textContent !== 'L R U'); T.stopped = el('#tScr').textContent !== "L R U";
+
+  S.settings.any_key_stop = true; await app.switchTab('timer', 'skewb'); await wait(700);
+  const before = (await rows()).length;
+  await start(); press('k'); await until(async () => (await rows()).length > before); T.anyKey = (await rows()).length - before;
+  await start(); press('Escape'); await wait(300); T.escCancels = (await rows()).length - before;
+  S.settings.any_key_stop = false; document.createElement = create; globalThis.gone = null;
+
+  const more = await import(web + 'timer-more.js');
+  T.bar = more.barHtml({ count: 30, best: 9000, mo3: null, ao5: 10000, ao25: 11000, ao50: null, mean: 12000 }, ['mo3', 'ao5', 'ao25', 'ao50', 'mean']);
+  T.needed = [more.neededText([14000, 15000, 16000, 15000], 15000), more.neededText([20000, 20000, 20000, 20000], 15000), more.neededText([1, 2, 3], 15000)];
+}
+
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);

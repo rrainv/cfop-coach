@@ -49,7 +49,7 @@ def parse_text(text: str) -> list[dict]:
             ms = _time_to_ms(tok)
         except ValueError:
             continue
-        if pen and ms <= 2000:                                   # the time shown has the 2 seconds in it
+        if ms <= 0 or pen and ms <= 2000:                        # no time at all; with +2 the time shown has the 2 seconds in it
             continue
         out.append({"time_ms": ms - (2000 if pen else 0), "penalty": pen, "scramble": scramble, "note": note, "ts": None})
     return out
@@ -79,7 +79,7 @@ def parse_json(data: dict) -> list[dict]:
                 continue
             if not math.isfinite(t) or t < 0:
                 continue
-            penalty = "DNF" if pen == -1 else "+2" if pen == 2000 else ""
+            penalty = "DNF" if pen == -1 or t == 0 else "+2" if pen == 2000 else ""      # no time is never a best
             solves.append({"time_ms": t, "penalty": penalty, "scramble": scramble if isinstance(scramble, str) and scramble else None,
                            "note": (s[2] if len(s) > 2 and isinstance(s[2], str) else ""),
                            "ts": s[3] if len(s) > 3 else None})

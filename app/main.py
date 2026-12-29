@@ -5,6 +5,7 @@ import csv
 import html
 import io
 import json
+from collections import Counter
 import math
 import os
 import random
@@ -38,7 +39,7 @@ from pipeline import big_cases, big_tasks, nxn, oh_cases
 from pipeline import sq1_solver
 from pipeline import fto as fto_mod
 from pipeline import bigbld as bigbld_mod
-from app import bigbld_api, due_api, fto_api, roux_api, sets_api, solves_api, type_api
+from app import bigbld_api, due_api, fto_api, roux_api, scrambles_api, sets_api, solves_api, type_api
 from app import openings_api
 from app.fto_api import states as fto_states
 from app.mbld_api import make_router as mbld_router
@@ -943,18 +944,34 @@ def import_cstimer(body: dict = Body(...)):
             pass
     groups = (cstimer.parse_json(data) if isinstance(data, dict)
               else [{"name": body.get("session", "imported"), "event": ev or "3x3", "solves": cstimer.parse_text(str(data or ""))}])
-    summary = []
+    summary, skipped = [], 0
     with con:
+        there = {}                                    # event -> the solves it had before this import, counted
         for g in groups:
             event = ev or g["event"]
             name = (body.get("session") or ("cs:" + g["name"])) if isinstance(data, dict) else g["name"]
+            if event not in there:
+                there[event] = Counter()
+                for r in con.execute("SELECT session,scramble,time_ms,penalty,ts FROM solves WHERE event=?", (event,)):
+                    there[event][("dated", r["ts"], r["time_ms"], r["scramble"])] += 1
+                    there[event][("plain", r["session"], r["time_ms"], r["penalty"], r["scramble"])] += 1
+            added = 0
             for sv in g["solves"]:
+                when = _moment(sv["ts"])
+                # with a date of its own a solve is known in any session; without one, only in the session it goes to
+                key = (("dated", when, sv["time_ms"], sv["scramble"]) if isinstance(sv["ts"], (int, float))
+                       else ("plain", name, sv["time_ms"], sv["penalty"], sv["scramble"]))
+                if there[event][key]:
+                    there[event][key] -= 1
+                    skipped += 1
+                    continue
                 con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES(?,?,?,?,?,?,?)",
-                            (event, name, sv["scramble"], sv["time_ms"], sv["penalty"], sv["note"], _moment(sv["ts"])))
-            summary.append({"event": event, "session": name, "count": len(g["solves"])})
-    if not any(x["count"] for x in summary):
+                            (event, name, sv["scramble"], sv["time_ms"], sv["penalty"], sv["note"], when))
+                added += 1
+            summary.append({"event": event, "session": name, "count": added})
+    if not any(g["solves"] for g in groups):
         raise HTTPException(422, "no solves found in that data")
-    return {"imported": summary}
+    return {"imported": summary, "skipped": skipped}
 
 
 @app.delete("/api/sessions/{event}/{name:path}")
@@ -977,9 +994,10 @@ def patch_solve(sid: int, body: dict = Body(...)):
         raise HTTPException(422, f"a note is text of at most {NOTE_MOST} characters")
     if body.get("splits", []) != []:
         raise HTTPException(422, "step times can only be taken off")
-    r = con.execute("SELECT event,session,extra FROM solves WHERE id=?", (sid,)).fetchone()
+    r = con.execute("SELECT event,session,extra,time_ms FROM solves WHERE id=?", (sid,)).fetchone()
     if not r:
         raise HTTPException(404, "no such solve")
+    solves_api.keep_dnf(r["time_ms"], body.get("penalty"))
     with con:
         con.execute("UPDATE solves SET penalty=COALESCE(?,penalty), note=COALESCE(?,note) WHERE id=?", (body.get("penalty"), body.get("note"), sid))
         if "splits" in body:                                  # a press was missed: the time stays, the steps go
@@ -2852,6 +2870,7 @@ app.include_router(due_api.router)
 app.include_router(roux_api.router)
 app.include_router(solves_api.router)
 app.include_router(openings_api.router)
+app.include_router(scrambles_api.router)
 bigbld_router = bigbld_api.make_router(con, _now)
 app.include_router(bigbld_router)
 app.include_router(fto_api.router)

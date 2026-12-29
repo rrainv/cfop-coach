@@ -138,20 +138,23 @@ def matching_ids(event: str, session: str = "main", penalty: str = "all", text: 
     return {"ids": [rows[i]["id"] for i in _filtered(rows, _effective(rows), penalty, text, since, until, under, over, first, last)]}
 
 
+RECORDS = (("single", 1), ("mo3", 3), ("ao5", 5), ("ao12", 12), ("ao25", 25), ("ao50", 50), ("ao100", 100), ("ao1000", 1000))
+
+
 @router.get("/records")
 def records(event: str, session: str = "main"):
-    """The best single, ao5, ao12 and ao100, when each was set and the first and last solve it is made of."""
+    """The best single, mo3 and each average, when each was set and the first and last solve it is made of."""
     rows = _light(event, session)
     eff = _effective(rows)
     out = {}
-    for name, n in (("single", 1), ("ao5", 5), ("ao12", 12), ("ao100", 100)):
-        values = eff if n == 1 else st.rolling(eff, n) if len(eff) >= n else []
-        best = None
-        for i, v in enumerate(values):
-            if v is not None and (best is None or v < values[best]):     # the first of equals keeps the record
-                best = i
-        out[name] = None if best is None else {"value": values[best], "ts": rows[best]["ts"], "number": best + 1,
-                                               "first": rows[best - n + 1]["id"], "last": rows[best]["id"]}
+    for name, n in RECORDS:
+        best = st.best_window(eff, n)
+        if best is None:
+            out[name] = None
+            continue
+        part = eff[best - n + 1:best + 1]
+        out[name] = {"value": st.mean(part) if n <= 3 else st.ao(part), "ts": rows[best]["ts"], "number": best + 1,
+                     "first": rows[best - n + 1]["id"], "last": rows[best]["id"]}
     return out
 
 
@@ -161,6 +164,12 @@ def _ids(body: dict) -> list[int]:
     if not isinstance(ids, list) or not ids or not all(type(i) is int and 0 < i < 2 ** 62 for i in ids):
         raise HTTPException(422, "ids: a list of solves")
     return sorted(set(ids))
+
+
+def keep_dnf(time_ms: float, penalty) -> None:
+    """A DNF that came without a time is stored as 0. Any other penalty would make it the best solve there is."""
+    if time_ms <= 0 and penalty is not None and penalty != "DNF":
+        raise HTTPException(422, "This solve has no time, so it stays a DNF.")
 
 
 @router.patch("/solve/{sid}")
@@ -173,6 +182,9 @@ def edit_solve(sid: int, body: dict = Body(...)):
         raise HTTPException(422, f"a note is text of at most {NOTE_MOST} characters")
     con = _con()
     with con:
+        r = con.execute("SELECT time_ms FROM solves WHERE id=?", (sid,)).fetchone()
+        if r:
+            keep_dnf(r["time_ms"], penalty)
         if not con.execute("UPDATE solves SET penalty=COALESCE(?,penalty), note=COALESCE(?,note) WHERE id=?", (penalty, note, sid)).rowcount:
             raise HTTPException(404, "no such solve")
     return {"ok": True}
@@ -329,6 +341,19 @@ def put_info(body: dict = Body(...)):
 
 
 # ---------------- export ----------------
+def _cell(v):
+    """A spreadsheet must not run text from a solve as a formula."""
+    return "'" + v if isinstance(v, str) and v.startswith(("=", "+", "-", "@", "\t", "\r")) else v
+
+
+def _date(ts: str) -> str:
+    """Your own time of day, in the form a spreadsheet reads as a date."""
+    d = _instant(ts) if ts else None
+    try:
+        return d.astimezone().strftime("%Y-%m-%d %H:%M:%S") if d else ts or ""
+    except (OverflowError, OSError, ValueError):
+        return ts
+
 def _fmt(ms) -> str:
     """As web/timer.js writes a time."""
     if ms is None:
@@ -339,7 +364,7 @@ def _fmt(ms) -> str:
 
 def _shown(time_ms: float, penalty: str) -> str:
     if penalty == "DNF":
-        return f"DNF({_fmt(time_ms)})"
+        return f"DNF({_fmt(time_ms)})" if time_ms > 0 else "DNF"
     return _fmt(st.effective(time_ms, penalty)) + ("+" if penalty == "+2" else "")
 
 
@@ -355,11 +380,8 @@ def export(event: str, session: str = "main", kind: str = "csv"):
         w = csv.writer(out)
         w.writerow(["number", "time", "time_ms", "penalty", "ao5", "ao12", "date", "scramble", "comment"])
         for i, r in enumerate(rows):
-            note = r["note"] or ""
-            if note.startswith(("=", "+", "-", "@")):
-                note = "'" + note                                       # a spreadsheet must not run a comment as a formula
-            w.writerow([i + 1, _shown(r["time_ms"], r["penalty"]), r["time_ms"], r["penalty"],
-                        *["" if i < n - 1 else _fmt(ao[n][i]) for n in (5, 12)], r["ts"] or "", r["scramble"] or "", note])
+            w.writerow([_cell(v) for v in (i + 1, _shown(r["time_ms"], r["penalty"]), r["time_ms"] if r["time_ms"] > 0 else "", r["penalty"],
+                        *["" if i < n - 1 else _fmt(ao[n][i]) for n in (5, 12)], _date(r["ts"]), r["scramble"] or "", r["note"] or "")])
     else:                                                               # the importer reads this form back
         for i, r in enumerate(rows):
             note = " ".join((r["note"] or "").split())

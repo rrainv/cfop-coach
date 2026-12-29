@@ -6,6 +6,8 @@ import { store } from './store.js';
 import { triggers } from './triggers.js';
 import { ask } from './dialog.js';
 import { mountTimer, fmt } from './timer.js';
+import { timerMore } from './timer-more.js';
+import { takeOwn } from './own-scrambles.js';
 import { STEPS, stepsHtml } from './steps.js';
 import { takeScramble, EVENTS as SOLVE_EVENTS } from './solve-list.js';
 import { trendChart } from './charts.js';
@@ -42,7 +44,7 @@ const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pl
 // step times are chosen per session, so solves with extra presses never mix with your normal ones by accident
 const stepPrefs = () => { try { return JSON.parse(store.getItem('timerSteps') || '{}'); } catch { return {}; } };
 const stepsOf = session => STEPS[stepPrefs()[session]] ? { kind: stepPrefs()[session], names: STEPS[stepPrefs()[session]].names } : null;
-const timerPrefs = () => ({ calls: !!S.settings?.inspection_calls, hideRunning: !!S.settings?.hide_running });
+const timerPrefs = () => ({ calls: !!S.settings?.inspection_calls, hideRunning: !!S.settings?.hide_running, anyKey: !!S.settings?.any_key_stop });
 export function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerEvent = ev; cancelTimers();
   S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main', steps = ev === '3x3' ? stepsOf(cur) : ['3bld', '4bld', '5bld'].includes(ev) ? { names: ['Memo', 'Execution'] } : null;
@@ -57,10 +59,12 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   // a failed blindfolded solve can be read back
   const why = ev !== '3bld' ? {} : { after: last => `<div id="twhy"><button class="ghost" data-why="${esc(last.scramble || '')}">Not solved? Find the mistake</button></div>` };
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
-  S.mounted = mountTimer($('#tmount'), { ...why, ...timerPrefs(), hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', ...BIG].includes(ev),
+  const more = timerMore(ev, cur);
+  S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, ...timerPrefs(), hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', ...BIG].includes(ev),
     top: ['3x3', '3x3-oh', '2x2', 'skewb', '4bld', '5bld', ...BIG].includes(ev) ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === 'fto' ? ['pictureF', 'metronome'] : ev === 'square1' ? ['pictureS', 'metronome'] : ev === 'megaminx' ? ['pictureM', 'metronome'] : [...BIG, '4bld', '5bld'].includes(ev) ? ['pictureN', 'metronome'] : ev === '2x2' ? ['picture2', 'short2'] : ev === 'pyra' ? ['pictureP', 'shortP'] : ev === 'skewb' ? ['pictureK', 'shortK'] : ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ['3x3', '3x3-oh'].includes(ev) ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
-    scramble: async () => { const old = takeScramble(S, ev); if (old) return old; const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state || r.random_moves ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
+    scramble: async () => { const old = takeScramble(S, ev) || takeOwn(ev); if (old) return old; const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state || r.random_moves ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
       return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });
+  S.mounted = more.attach($('#tmount'), S.mounted);
 }
 
 // ---------- Cross Lab ----------
@@ -126,7 +130,7 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
   $('#hfile').onchange = async e => {
     try { const f = e.target.files[0], text = await f.text(); let data = text; try { data = JSON.parse(text); } catch { }
       const r = await post('/api/import/cstimer', { data, event: typeof data === 'object' ? undefined : ev, session: typeof data === 'object' ? undefined : f.name.replace(/\.\w+$/, '') });
-      toast('Imported ' + r.imported.map(x => `${x.count} → ${x.event}/${x.session}`).join(', ')); renderHistory(el, r.imported[0].event, r.imported[0].session); }
+      toast('Imported ' + r.imported.map(x => `${x.count} → ${x.event}/${x.session}`).join(', ') + (r.skipped ? `. ${r.skipped} already there, skipped.` : '')); renderHistory(el, r.imported[0].event, r.imported[0].session); }
     catch (err) { toast('Import failed: ' + err.message); }
     e.target.value = '';
   };
