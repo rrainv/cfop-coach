@@ -54,7 +54,7 @@ async function lesson(ctx, l) {
     .replace(/\{e:([A-X])\}/g, (_, x) => `<b>${ctx.scheme.edge['ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(x)]}</b>`)          // a sticker that is the same for everyone, in your letter
     .replace('{parity}', `<span class="alg">${esc(table?.parity || '')}</span>`);
   const text = [...l.text.all, ...(l.text[method] || []), ...(ctx.speffz ? l.text.speffz || [] : [])];
-  body.onclick = e => { const b = e.target.closest('[data-go]'); if (b) switchTab('bld', b.dataset.go); };
+  body.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) switchTab('bld', b.dataset.go); };          // an exercise inside the lesson has its own buttons, without a page
   body.innerHTML = `<div class="rlesson bcourse">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, '<button id="cback">All lessons</button>')}${text.map(t => Array.isArray(t) ? `<ol class="lsteps">${t.map(x => `<li>${fill(x)}</li>`).join('')}</ol>` : `<p>${fill(t)}</p>`).join('')}<div id="cbody"></div>
     ${lessonParts(l)}<p class="row rfoot">${doneBox('bld', l.id)}<span class="grow"></span>${next ? `<button id="cnext">Next: ${LESSONS.indexOf(next) + 1}. ${esc(next.title)}</button>` : '<button id="cnext">All lessons</button>'}</p></div>`;
   $('#cback').onclick = () => bldCourse(ctx); $('#cnext').onclick = () => bldCourse(ctx, next?.id);

@@ -69,13 +69,16 @@ export async function renderWelcome(again = false) {
       x.oninput = show; show();
     });
   }
-  async function choose(id) {
+  let busy = false;
+  /** One save at a time: a second click while it runs would save the plan twice, and lose the one you had before. */
+  const once = work => async (...a) => { if (busy) return; busy = true; try { return await work(...a); } finally { busy = false; } };
+  const choose = once(async id => {
     if (answer.level !== id) { answer.level = id; known.clear(); const marked = again && ['twolook', 'some'].includes(id) ? [...knownNow()] : [];
       (marked.length ? marked : LEVELS.find(l => l[0] === id)[3].flatMap(p => presets.find(x => x.id === p).cases)).forEach(k => known.add(k)); }
     if (id === 'new') return await save({ first: 'pll' }) && leave('lessons', 'route');
     step = path()[1]; draw();
-  }
-  async function finish() {
+  });
+  const finish = once(async () => {
     const other = answer.level === 'other', chosen = Object.keys(STARTS).filter(e => answer.events[e] || answer.averages[e]);
     if (other && !chosen.length) return toast('Choose where you are in at least one event, or type your average');
     if (!other && !await save(answer.level === 'all' ? {} : { ...answer.prefs, first: answer.first })) return;
@@ -84,7 +87,7 @@ export async function renderWelcome(again = false) {
     if (!other) return leave('session');
     if (['oh', 'two', 'four', 'five', 'six', 'seven', 'pyra', 'skewb', 'mega', 'sq', 'fto'].includes(chosen[0]) && answer.events[chosen[0]] === 'new') return leave(chosen[0], 'lessons');
     leave(...HOME[chosen[0]]);
-  }
+  });
   /** Saves what you know and the plan for it. Never drops cases you already marked without asking. */
   async function save(prefs) {
     const lost = [...knownNow()].filter(k => !known.has(k));

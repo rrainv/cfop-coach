@@ -1,6 +1,7 @@
 // A sheet of cases to print: the cases the library shows, each with its picture, name and your alg. Black on white in
 // either theme. The desktop window can print too, and the sheet can also be saved as a page for a browser.
 import { $, esc, toast } from './core.js';
+import { request } from './net.js';
 
 const pictures = {};                                          // rows without a picture get one from their library
 export const setPicture = (kind, draw) => { pictures[kind] = draw; };
@@ -30,7 +31,7 @@ export const sheetHtml = (title, items, note = '') => `<header><h1>${esc(title)}
 async function save(title, sheet) {
   const copy = sheet.cloneNode(true); copy.querySelector('.shbar').remove();
   copy.querySelectorAll('.scase').forEach((x, i) => { if (!sheet.querySelectorAll('.spick input')[i].checked) x.remove(); else x.querySelector('.spick').remove(); });
-  const css = await fetch('style.css').then(r => r.text());
+  const css = await request('style.css').then(r => r.text());
   const page = `<!DOCTYPE html><html lang="en" data-theme="light" style="${esc(document.documentElement.style.cssText.replace(/(^|;)\s*zoom\s*:[^;]*/g, ''))}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body class="sheetpage"><div id="sheet">${copy.innerHTML}</div></body></html>`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([page], { type: 'text/html' }));
