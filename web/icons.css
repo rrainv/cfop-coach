@@ -88,6 +88,7 @@ button.ic::before{width:17px;height:17px;margin:0}
 #tabs [data-tab=pll]{--ic:"";--i:var(--i-swap)}
 #tabs [data-tab=f2l]{--ic:"";--i:var(--i-pair)}
 #tabs [data-tab=sets]{--ic:"";--i:var(--i-book)}
+#tabs [data-tab=roux]{--ic:"";--i:var(--i-book)}
 #tabs [data-tab=cross]{--ic:"";--i:var(--i-plus)}
 #tabs [data-tab=session]{--ic:"";--i:var(--i-sun)}
 #tabs [data-tab=levels],#tabs [data-sub=levels]{--ic:"";--i:var(--i-stairs)}

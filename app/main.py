@@ -38,7 +38,7 @@ from pipeline import big_cases, big_tasks, nxn, oh_cases
 from pipeline import sq1_solver
 from pipeline import fto as fto_mod
 from pipeline import bigbld as bigbld_mod
-from app import bigbld_api, due_api, fto_api, sets_api, solves_api
+from app import bigbld_api, due_api, fto_api, roux_api, sets_api, solves_api
 from app.fto_api import states as fto_states
 from app.mbld_api import make_router as mbld_router
 from pipeline import lessons as lessons_mod
@@ -2841,6 +2841,7 @@ class WebFiles(StaticFiles):
 
 app.include_router(sets_api.router)
 app.include_router(due_api.router)
+app.include_router(roux_api.router)
 app.include_router(solves_api.router)
 app.include_router(bigbld_api.make_router(con, _now))
 app.include_router(fto_api.router)

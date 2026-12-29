@@ -10,6 +10,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Learn:** OLL/PLL/F2L case browser with 2D and 2-sided diagrams, colour-coded triggers, lookalike comparator, 3-part recognition cues,
   recognition quizzes (case, and pre-AUF + case), physical-cube drills, FSRS spaced repetition, confusion tracking, and a staged study plan you can rearrange, build from the cases you already know, or share as a file. Case lists by shape or by number.
 - **More sets for the 3x3:** COLL (42 cases), Winter and Summer Variation (54), all 472 ZBLL cases, VLS (189), ELL (29), and CMLL and EO4a for Roux (53), over 3,100 checked algs in all, each set with a lesson and practice.
+- **Roux:** 15 lessons from the first solve to efficient blocks, exercises for every step that the app checks, and a look-up for the last six edges.
 - **Coach:** a check-up, a skill profile, Today sessions aimed at what costs you most, seven F2L lessons grouped by what you see, and a page of F2L cases where an alg beats solving by hand, with what it saves.
 - **Progress:** a map of all cases, the last seven days in plain numbers, and a goal date compared with your own pace. No streaks, no scores.
 - **Solver:** the shortest cross, and the shortest cross plus a first pair, for your own scramble.

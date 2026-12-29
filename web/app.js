@@ -26,6 +26,7 @@ import { renderOh, ohSub } from './oh.js';
 import { renderSets } from './sets.js';
 import { renderDue } from './due.js';
 import { renderSolves } from './solves.js';
+import { renderRoux } from './roux.js';
 import { openSearch } from './search.js';
 import { renderFlash } from './flash.js';
 import { renderRound } from './round.js';
@@ -72,7 +73,7 @@ export function markTab(name, sub = S.sub) {
   const m = $('#nav-mark'), foot = !on || !!on.closest('.navfoot'); m.classList.toggle('off', foot);      // the foot stays in view and marks its own buttons
   if (!foot) { m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; }
 }
-const PAGES = { solves: arg => renderSolves(arg), fourbld: arg => renderBigbld('fourbld', arg), fivebld: arg => renderBigbld('fivebld', arg), session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), fto: arg => renderFto(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
+const PAGES = { roux: arg => renderRoux(arg), solves: arg => renderSolves(arg), fourbld: arg => renderBigbld('fourbld', arg), fivebld: arg => renderBigbld('fivebld', arg), session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), fto: arg => renderFto(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
 const SUBS = { oh: ohSub, two: twoSub, four: bigSub, five: bigSub, six: bigSub, seven: bigSub, pyra: pyraSub, skewb: skewbSub, mega: megaSub, sq: sqSub, fto: ftoSub, bld: bldSub, mbld: mbldSub, fourbld: bigbldSub, fivebld: bigbldSub, fmc: fmcSub };
 const remembered = {};                                        // filters and scroll position of each case list
 export function switchTab(tab, arg) {

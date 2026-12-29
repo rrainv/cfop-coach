@@ -5,7 +5,7 @@
 The goal is the most complete collection there is, also with sets of thousands of algs. Every alg is still checked by the simulator, and
 the big sources are asked for permission before a wide release.
 
-- 3x3: OLLCP, 1LLL, a full Roux path, an EOLine trainer.
+- 3x3: OLLCP, 1LLL, an EOLine trainer. For Roux a study plan and levels.
 - The niche sets and other methods of the newer events, such as edges and corners up in one alg on the Megaminx.
 - Blindfolded: 3-style with several buffers. Levels for 4x4 and 5x5 blindfolded.
 - FTO: deeper sets for the whole top at once, and step times.
@@ -25,6 +25,7 @@ the big sources are asked for permission before a wide release.
 ## Done
 - **3x3:** case library, study plans, reviews, drills, lookalikes and quizzes, F2L finder and lessons, look-ahead drills, a beginner route.
 - **More 3x3 sets:** COLL, Winter and Summer Variation, ZBLL, VLS, ELL, CMLL and EO4a.
+- **Roux:** lessons, exercises and a look-up for the last six edges.
 - **Multi-blind:** attempts, lessons, plan and practice.
 - **Reviews** over all events, a recognition trainer, search over everything, and competition rounds.
 - **Cross:** shortest cross, cross plus one pair (XCross), a trainer by number of moves.

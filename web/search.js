@@ -51,6 +51,7 @@ const SOURCES_LESSONS = {
   sets: async () => Object.entries((await import('./sets-text.js')).PACKS).map(([id, p]) =>
     entry('lesson', `lesson:sets:${id}`, `${p.name} lesson`, '3x3, More sets', () => switchTab('sets', `lesson:${id}`), { names: [p.name], words: words('3x3', 'more sets', p.short, p.about, 'lesson guide') })),
   bigbld: async () => Object.entries((await import('./bigbld-text.js')).LESSONS).flatMap(([e, list]) => list.map(l => lessonOf(e === 'fourbld' ? '4x4 blindfolded' : '5x5 blindfolded', l, () => switchTab(e, `lesson:${l.id}`)))),
+  roux: async () => (await import('./roux-text.js')).LESSONS.map(l => lessonOf('Roux', l, () => switchTab('roux', `lesson:${l.id}`))),
   mbld: async () => (await import('./mbld-text.js')).LESSONS.map(l => lessonOf('Multi-blind', l, () => switchTab('mbld', `lesson:${l.id}`))),
   big: async () => Object.entries((await import('./big-text.js')).LESSONS).flatMap(([e, list]) => list.map(l => lessonOf(EVENT[e], l, () => switchTab(e, `lesson:${l.id}`)))),
 };
