@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from bisect import bisect_left, insort
 
 DNF = None
 
@@ -34,7 +35,21 @@ def ao(vals: list):
 
 
 def rolling(vals: list, n: int) -> list:
-    return [ao(vals[i - n + 1:i + 1]) if i >= n - 1 else DNF for i in range(len(vals))]
+    """``ao`` of every window of n. The window is kept sorted as it moves, not sorted again for each solve."""
+    if n < 3:
+        return [DNF] * len(vals)
+    trim = max(1, math.ceil(n * 0.05))
+    key = [math.inf if v is DNF else v for v in vals]
+    window, out = [], []
+    for i, v in enumerate(key):
+        insort(window, v)
+        if i >= n:
+            del window[bisect_left(window, key[i - n])]
+        if i < n - 1 or n - bisect_left(window, math.inf) > trim:
+            out.append(DNF)
+        else:
+            out.append(sum(window[trim:n - trim]) / (n - 2 * trim))
+    return out
 
 
 def summary(solves: list[tuple[float, str]]) -> dict:

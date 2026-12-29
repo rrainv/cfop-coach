@@ -62,7 +62,7 @@ class LockedConnection:
     """One SQLite connection shared by FastAPI's worker threads: every statement (and every ``with con:``
     transaction) runs under one re-entrant lock."""
     def __init__(self, con: sqlite3.Connection):
-        self._con, self._lock = con, threading.RLock()
+        self._con, self._lock, self._depth = con, threading.RLock(), 0
 
     def execute(self, sql, params=()):
         with self._lock:
@@ -78,12 +78,19 @@ class LockedConnection:
 
     def __enter__(self):
         self._lock.acquire()
-        self._con.__enter__()
+        if not self._depth:                  # another thread's write that is waiting for its commit is not ours to undo
+            self._con.commit()
+        self._depth += 1
         return self
 
-    def __exit__(self, *exc):
+    def __exit__(self, exc_type, exc, tb):
         try:
-            return self._con.__exit__(*exc)
+            self._depth -= 1
+            if not self._depth:              # one inside another is part of the outer one
+                if exc_type is None:
+                    self._con.commit()
+                else:
+                    self._con.rollback()
         finally:
             self._lock.release()
 

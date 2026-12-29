@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 
-SCR_EVENT = {"333": "3x3", "333ni": "3bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7"}
+SCR_EVENT = {"333": "3x3", "333ni": "3bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "sqrs": "square1", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7"}
 
 
 def _time_to_ms(tok: str) -> float:
@@ -21,11 +22,14 @@ def parse_text(text: str) -> list[dict]:
         line = line.strip()
         if not line:
             continue
+        note, comment = "", re.match(r"^(?:\d+[.)]\s+)?[^\s\[]+\[(.*?)\]", line)        # csTimer: 12.34[comment]
+        if comment:
+            note, line = comment.group(1), line[:comment.start(1) - 1] + " " + line[comment.end():]
         tok = re.sub(r"^\d+[.)]\s+", "", line).split()[0] if re.match(r"^\d+[.)]\s+\S", line) else line.split()[0]
         pen = ""
         if tok.upper().startswith("DNF"):
             m = re.search(r"\(([\d:.]+)\)", line)
-            out.append({"time_ms": _time_to_ms(m.group(1)) if m else 0.0, "penalty": "DNF", "scramble": None, "note": "", "ts": None})
+            out.append({"time_ms": _time_to_ms(m.group(1)) if m else 0.0, "penalty": "DNF", "scramble": None, "note": note, "ts": None})
             continue
         if tok.endswith("+"):
             tok, pen = tok[:-1], "+2"
@@ -33,7 +37,7 @@ def parse_text(text: str) -> list[dict]:
             ms = _time_to_ms(tok)
         except ValueError:
             continue
-        out.append({"time_ms": ms - (2000 if pen else 0), "penalty": pen, "scramble": None, "note": "", "ts": None})
+        out.append({"time_ms": ms - (2000 if pen else 0), "penalty": pen, "scramble": None, "note": note, "ts": None})
     return out
 
 
@@ -44,19 +48,25 @@ def parse_json(data: dict) -> list[dict]:
         props = json.loads(data.get("properties", {}).get("sessionData", "{}")) if isinstance(data.get("properties"), dict) else {}
     except (TypeError, ValueError):
         props = {}
+    if not isinstance(props, dict):
+        props = {}
     sessions = []
     for key in sorted((k for k in data if re.fullmatch(r"session\d+", k)), key=lambda k: int(k[7:])):
         n = key[7:]
-        meta = props.get(n, {})
-        scr = (meta.get("opt") or {}).get("scrType", "333")
+        meta = props.get(n) if isinstance(props.get(n), dict) else {}
+        opt = meta.get("opt") if isinstance(meta.get("opt"), dict) else {}
+        scr = str(opt.get("scrType", "333"))
         solves = []
-        for s in data[key]:
+        for s in data[key] if isinstance(data[key], list) else []:
             try:
                 (pen, t), scramble = s[0][:2], s[1] if len(s) > 1 else None
-            except (TypeError, ValueError, IndexError):
+                t = float(t)
+            except (TypeError, ValueError, IndexError, KeyError, OverflowError):
+                continue
+            if not math.isfinite(t) or t < 0:
                 continue
             penalty = "DNF" if pen == -1 else "+2" if pen == 2000 else ""
-            solves.append({"time_ms": float(t), "penalty": penalty, "scramble": scramble or None,
+            solves.append({"time_ms": t, "penalty": penalty, "scramble": scramble if isinstance(scramble, str) and scramble else None,
                            "note": (s[2] if len(s) > 2 and isinstance(s[2], str) else ""),
                            "ts": s[3] if len(s) > 3 else None})
         sessions.append({"name": str(meta.get("name", n)), "event": SCR_EVENT.get(scr, "free"), "solves": solves})

@@ -7,6 +7,7 @@ current file is moved aside, the new one takes its name, and the leftover is rem
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import shutil
@@ -52,8 +53,13 @@ def _run_gh(*args: str, timeout: int) -> str:
     gh = _gh()
     if not gh:
         raise UpdateError("Updates for this private app need the GitHub CLI (gh) installed and signed in.")
-    r = subprocess.run([gh, *args], capture_output=True, text=True, timeout=timeout, creationflags=_NO_WINDOW,
-                       stdin=subprocess.DEVNULL)
+    try:
+        r = subprocess.run([gh, *args], capture_output=True, text=True, timeout=timeout, creationflags=_NO_WINDOW,
+                           stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        raise UpdateError("GitHub took too long to answer. Try again.")
+    except OSError as e:
+        raise UpdateError(f"Could not start the GitHub CLI ({e.__class__.__name__}).")
     if r.returncode:
         raise UpdateError("GitHub said: " + (r.stderr.strip().splitlines() or ["unknown error"])[-1])
     return r.stdout
@@ -67,7 +73,7 @@ def _latest_release() -> dict:
             return {**json.load(r), "_public": True}
     except urllib.error.HTTPError:
         return json.loads(_run_gh("api", f"repos/{REPO}/releases/latest", timeout=20))
-    except OSError as e:
+    except (OSError, http.client.HTTPException, ValueError) as e:
         raise UpdateError(f"Could not reach GitHub ({e.__class__.__name__}). Check your connection.")
 
 
@@ -136,8 +142,11 @@ def install() -> dict:
         if not Path(sys.executable).exists():
             raise UpdateError(MOVED)
         with tempfile.TemporaryDirectory() as tmp:
-            new = _download(rel, asset, Path(tmp))
-            verify(new, asset)
+            try:
+                new = _download(rel, asset, Path(tmp))
+                verify(new, asset)
+            except (OSError, http.client.HTTPException) as e:
+                raise UpdateError(f"The download did not finish ({e.__class__.__name__}), so nothing was installed.")
             try:
                 swap(new, Path(sys.executable))
             except OSError:
