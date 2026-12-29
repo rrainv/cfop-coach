@@ -35,7 +35,7 @@ const table = memo((n, token) => {
   });
   return out;
 });
-export const parse = alg => [...String(alg).replace(/[()[\],]/g, ' ').matchAll(TOKEN)].map(([, num = '', side, wide = '', small, mid, whole, k = '']) =>
+export const parse = alg => [...String(alg).replace(/[\u2018\u2019`]/g, "'").replace(/[()[\],]/g, ' ').matchAll(TOKEN)].map(([, num = '', side, wide = '', small, mid, whole, k = '']) =>
   (small ? `${small.toUpperCase()}w` : side ? num + side + wide : mid || whole) + (k === "2'" ? '2' : k === '3' ? "'" : k));
 export const solved = n => [...SIDES].map(s => COLOUR[s].repeat(n * n)).join('');
 export const turn = (state, token, n) => table(n, token).map(i => state[i]).join('');

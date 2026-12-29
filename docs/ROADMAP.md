@@ -29,7 +29,7 @@ the big sources are asked for permission before a wide release.
 - **Cross:** shortest cross, cross plus one pair (XCross), a trainer by number of moves.
 - **Blindfolded:** memo trainer with your own buffers and letters, move lists, commutator finder and library, letter pairs, a full 3-style course for the buffers UR, UF, LUB and UFR, algs against the clock, 24 lessons.
 - **4x4 and 5x5 blindfolded:** library, study plan, lessons, finder and practice.
-- **4x4 to 7x7:** library, study plan, lessons, practice and a case finder. Most depth on the 4x4, then the 5x5. On the 4x4 also the best side for the parity alg.
+- **4x4 to 7x7:** library, study plan, lessons, practice and a case finder. Most depth on the 4x4, then the 5x5. On the 4x4 also the best side for the parity alg, and on the 5x5 to 7x7 an exercise for the last four edges.
 - **One-handed:** library with algs for either hand, study plan, lessons, practice, case finder and times.
 - **Fewest moves, 2x2, Pyraminx, Skewb, Megaminx, Square-1 and FTO:** library, study plan, lessons, practice and a solver or finder. The Megaminx has a star trainer, and fewest moves looks back at every step of an attempt.
 - **Timer:** inspection, sessions, a list of all solves with export, trend graph, histogram, PB history, csTimer import, times typed by hand, step times, scramble picture, metronome.

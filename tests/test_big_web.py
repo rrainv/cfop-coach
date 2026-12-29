@@ -125,7 +125,7 @@ def test_what_the_yau_example_says_about_itself(lessons):
 
 def test_every_lesson_is_complete_and_leads_somewhere(lessons):
     menu = set(re.findall(r'data-tab="(\w+)" data-sub="(\w+)"', (WEB / "index.html").read_text("utf-8")))
-    tasks = {"four": ("first", "two", "edge", "parity"), "five": ("first", "two", "edge"), "six": ("first", "edge", "parity"), "seven": ("first", "edge")}
+    tasks = {"four": ("first", "two", "edge", "parity"), "five": ("first", "two", "edge", "last"), "six": ("first", "edge", "last", "parity"), "seven": ("first", "edge", "last")}
     assert len(lessons["four"]) >= 18 and len(lessons["five"]) >= 12
     for event, ls in lessons.items():
         ids = [l["id"] for l in ls]

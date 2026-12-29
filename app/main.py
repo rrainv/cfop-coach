@@ -2372,8 +2372,8 @@ def big_states(event: str) -> dict:
     return {r["case_id"]: _with_slots(row_to_state(r)) for r in rows if r["case_id"] in big_cases.by_id(event)}
 
 
-def _big_moves(text, n: int, needed: bool = True) -> str:
-    if len(str(text or "")) > 2000:
+def _big_moves(text, n: int, needed: bool = True, most: int = 250) -> str:
+    if len(str(text or "")) > 8 * most:
         raise HTTPException(422, "That is too long.")
     try:
         moves = " ".join(nxn.parse(str(text or ""), n))
@@ -2381,7 +2381,7 @@ def _big_moves(text, n: int, needed: bool = True) -> str:
         raise HTTPException(422, f"{e}. Write moves like R, Rw (two layers), 3Rw (three layers) or 2R (only the second layer).")
     if needed and not moves:
         raise HTTPException(422, "Type some moves first.")
-    if len(moves.split()) > 250:
+    if len(moves.split()) > most:
         raise HTTPException(422, "That is too long.")
     return moves
 
@@ -2398,7 +2398,13 @@ def _big_task_check(event: str, body: dict) -> dict:
     n, kind = big_cases.EVENTS[event], body.get("kind")
     if kind not in big_tasks.TYPED or kind not in big_tasks.KINDS[event]:
         raise HTTPException(422, "unknown exercise")
-    return big_tasks.check(event, kind, _big_moves(body.get("setup"), n), _big_moves(body.get("text"), n, False))
+    setup, text = _big_moves(body.get("setup"), n, most=1500), _big_moves(body.get("text"), n, False)      # the setup grows when you go on from your own position
+    if body.get("finish") and kind == "last":
+        try:
+            return big_tasks.finish(event, setup, text)
+        except nxn.Problem as e:
+            raise HTTPException(422, f"{e}.")
+    return big_tasks.check(event, kind, setup, text)
 
 
 def _big_find(event: str, body: dict) -> dict:

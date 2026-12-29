@@ -29,6 +29,8 @@ def test_an_exercise_is_what_it_says(event, kind):
                 assert (t["up"] % 2 == 1) == (t["answer"] == "yes")
         elif kind == "edge":
             assert nxn.centres_done(s, n) and nxn.edges_done(s, n) < 12
+        elif kind == "last":
+            assert nxn.centres_done(s, n) and nxn.edges_done(s, n) == 8 and len(t["setup"].split()) <= 110
         else:
             assert not nxn.centres_done(s, n)
 
@@ -41,7 +43,7 @@ def test_short_ways_pass_the_check_and_nothing_is_no_answer(event, kind):
     for b in best:
         r = bt.check(event, kind, t["setup"], b["alg"])
         assert r["ok"] and r["moves"] == b["moves"], b
-    assert kind == "edge" or bool(best) == (n == 4)
+    assert best if kind == "last" else kind == "edge" or bool(best) == (n == 4)
     assert not bt.check(event, kind, t["setup"], "U U'")["ok"]
 
 

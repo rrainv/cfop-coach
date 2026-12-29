@@ -12,8 +12,9 @@ from . import big_cases as bc
 from . import nxn
 from .nxn import COLOUR, SIDES, WORD, play
 
-KINDS = {"four": ("first", "two", "edge", "parity"), "five": ("first", "two", "edge"), "six": ("first", "edge", "parity"), "seven": ("first", "edge")}
-TYPED = ("first", "two", "edge")
+KINDS = {"four": ("first", "two", "edge", "parity"), "five": ("first", "two", "edge", "last"),
+         "six": ("first", "edge", "last", "parity"), "seven": ("first", "edge", "last")}
+TYPED = ("first", "two", "edge", "last")
 OUTER = tuple(f"{s}{k}" for s in SIDES for k in ("", "2", "'"))
 FACE_OF = {c: s for s, c in COLOUR.items()}
 ACROSS = {"U": "D", "D": "U", "R": "L", "L": "R", "F": "B", "B": "F"}
@@ -418,6 +419,10 @@ def make(event: str, kind: str, rng: random.Random) -> dict:
     n = bc.EVENTS[event]
     if kind == "parity":
         return {"kind": kind, **_parity(n, rng)}
+    if kind == "last":
+        from . import big_last
+        moves = big_last.make(n, rng)
+        return {"kind": kind, "setup": moves, "scramble": moves}
     scramble = nxn.scramble(n, rng) if kind != "edge" else _mixed_edges(n, rng)
     start = "z2 " if kind != "edge" else ""
     return {"kind": kind, "setup": start + scramble, "scramble": scramble}
@@ -429,6 +434,9 @@ def ways(event: str, kind: str, setup: str) -> list[dict]:
     state = play(setup, n)
     if kind == "edge":
         return joins(state, n)
+    if kind == "last":
+        from . import big_last
+        return big_last.ways(state, n)
     if n != 4:
         return []
     one = first_centres(state)
@@ -441,6 +449,20 @@ def ways(event: str, kind: str, setup: str) -> list[dict]:
         alg = f"{w['alg']} {more}".strip()
         out.append({"alg": alg, "moves": len(alg.split()), "colour": w["colour"]})
     return sorted(out, key=lambda w: w["moves"])
+
+
+def finish(event: str, setup: str, text: str) -> dict:
+    """The algs that finish the last two edges after these moves, each with the moves that lead to it."""
+    from . import big_last
+    n = bc.EVENTS[event]
+    state = play(f"{setup} {text}", n)
+    if not nxn.centres_done(state, n) or nxn.edges_done(state, n) < 10:
+        raise nxn.Problem("At least ten edges have to be whole first")
+    done, steps = f"{setup} {text}", []
+    for s in big_last.finish(state, n):
+        steps.append({**s, "setup": done})
+        done = f"{done} {s['turn']} {s['alg']}"
+    return {"steps": steps}
 
 
 WHY = {"first": "No centre is finished yet. All of its pieces have to show one colour.",
@@ -459,6 +481,11 @@ def check(event: str, kind: str, setup: str, text: str) -> dict:
         why = "" if more > 0 and nxn.centres_done(after, n) else "The centres are not finished any more. The wide turn has to go back at the end." if not nxn.centres_done(after, n) else \
             "No more pieces are joined than before." if more == 0 else "Fewer pieces are joined than before."
         return {"ok": not why, "moves": moves, "why": why, "more": more, "best": ways(event, kind, setup) if not why else None}
+    if kind == "last":
+        whole, centred = nxn.edges_done(after, n), nxn.centres_done(after, n)
+        why = "The centres are not finished any more. The slide has to go back at the end." if not centred else \
+            f"{whole} of the 12 edges are whole now. At least ten have to be." if whole < 10 else ""
+        return {"ok": not why, "moves": moves, "why": why, "whole": whole, "go": centred and whole < 10, "text": text, "best": None}
     good = centres(after, n) if kind == "first" else opposite(after, n)
     if not good:
         return {"ok": False, "moves": moves, "why": WHY[kind], "best": None}

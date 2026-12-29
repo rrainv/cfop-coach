@@ -21,6 +21,12 @@ const round5 = after(12, ROUNDS), bar = after(2, BAR);
 // Two rounds on a 6x6 and a 7x7: the inner layer on its own, then the outer ones. The position is made for the lesson.
 export const SIX_ROUNDS = ["3U L' U' L 3U'", "Uw L' U' L Uw'"];
 
+// From four open edges to none, on a 6x6 and a 7x7. Made for the lessons; the last step is a case of the library.
+export const LAST_SIX = ["Uw' R U R' Uw", "Uw F U' F' Uw'", "F 3L' U2 3L' U2 F2 3L' F2 3R U2 3R' U2 3L2"], LAST_SEVEN = ["Uw' R U R' Uw", "3Uw F U' F' 3Uw'", "F' 3Lw U' R' U R' F R F' 3Lw'"];
+// The last two edges when one alg is not enough: the inner pieces, then the outer ones.
+export const TWO_SIX = ["3Uw' R F' U R' F 3Uw", "R U' F Rw' U' R' U R' F R F' Rw"], TWO_SEVEN = ["3Rw' U' R' U R' F R F' 3Rw", "Lw U' R' U R' F R F' Lw'"];
+const chainOf = (steps, i) => ({ setup: [undo(steps.join(' ')), ...steps.slice(0, i)].join(' '), alg: steps[i] });
+
 const START = 'Your first solve', YAU_ = 'Faster with Yau', DEEP = 'Further in', FAST = 'Getting faster';
 // `cases`: moves on a cube, with `ends`: what is true afterwards, `show`: which colours to show. `list`: the cases of the app shown below the text.
 const FOUR = [
@@ -279,7 +285,7 @@ const FIVE = [
       { t: 'The last two', p: 'Two turns bring them to the top, in front and at the back. The rest is one of the cases of the next lesson. Then the cube is a 3x3.', ...red(15), ends: 'reduced', show: 'edges' }],
     link: ['four/lesson:edges', '4x4: joining edges'],
     slips: ['A finished edge came apart: it stood in an upright place when you slid. Keep finished edges on top and at the bottom.'],
-    doit: [['practice:edge', 'Practise joining edges', 'Before each slide, name the edge you will swap in.']] },
+    doit: [['practice:edge', 'Practise joining edges', 'Before each slide, name the edge you will swap in.'], ['practice:last', 'Practise the last four edges', 'Bring four open edges down to two.']] },
   { id: 'last-edges', level: START, title: 'The last two edges', about: 'Hold them on top, in front and at the back.', text: [
     'When ten edges are done there is nothing left to swap in. Bring the two open ones to the top, one in front and one at the back. Look at the four outer pieces, and compare each with the middle piece beside it.',
     'Two cases share the same seven moves in the middle, and only the wide turns around them differ. Learn those first. They are below, together with the shortest one.',
@@ -374,10 +380,29 @@ const SIX = [
     list: c => c.set === 'edges', link: ['four/lesson:edges', '4x4: joining edges'],
     slips: ['The centres are broken after a round: the slide back used another layer. 3U goes back with 3U\', Uw with Uw\'.'],
     doit: [['practice:edge', 'Practise joining edges', 'Join at least one more piece and keep the centres whole.']] },
+  { id: 'last-four', level: START, title: 'The last four edges', about: 'From four open edges to two, then one alg.', text: [
+    'With eight edges finished, stop collecting piece by piece. Only four edges are open, so you can look at all of them before you turn.',
+    ['Bring the open edges where you see them: two upright in front, left and right, and two on top.',
+      'Take the upright edge that lacks the fewest pieces, and find what it lacks.',
+      'The missing piece is in the other upright edge, at the same height as the gap: slide it over. The edge is whole, and an open edge from the top goes in for it before you slide back.',
+      "The missing piece is at another height: turn the front right edge over with R F' U R' F. Its gap is now at the other end.",
+      "The missing piece is in an edge on top: slide first, swap that edge in, and the slide back brings the piece. R U R' and F' U' F put an edge in opposite ways up, so choose the one that brings the piece to the right height.",
+      'Do this until two edges are open. Two or three rounds are usually enough.'],
+    'The last two take one alg or two. Look at the two inner pieces of each edge first. If they do not agree, hold the edges in front, left and right, and use the 4x4 algs for the last two edges with 3Uw in place of Uw. Now read the inner pair as one middle piece. The edge looks like one of a 5x5, and the 5x5 algs finish it: hold the edges on top, in front and at the back. Two layers stay two, and three layers become four.',
+    'If only one edge is left, some of its pieces are flipped, and the lesson before this one has the algs.'],
+    cases: [
+      { t: 'Round 1: the piece is beside it', p: "Four edges are open, and you see all of them. The green and orange edge at the front right lacks its top piece. That piece is at the top of the front left, so Uw' takes it across. The whole edge goes up, and the edge with three green and white pieces comes down for it. Nine edges are whole.", ...chainOf(LAST_SIX, 0), ends: 'edges9', show: 'edges' },
+      { t: 'Round 2: the piece is on top', p: "The green and white edge at the front right lacks its top piece. That piece is in the edge at the top front. So Uw slides first, F U' F' puts that edge in on the left, and Uw' brings the piece across. Ten edges are whole.", ...chainOf(LAST_SIX, 1), ends: 'edges10', show: 'edges' },
+      { t: 'The last two', p: 'F turns the front one up. Now one edge is in front and one at the back, and each has one piece of the other. The library has this one: the case One piece each. Most endings take the two steps below.', ...chainOf(LAST_SIX, 2), ends: 'solved', show: 'edges' },
+      { t: 'Another ending: the inner pieces', p: "Only the front left and the front right edge are open here. This is the 4x4 case At the same height, with three layers for two. After it the two inner pieces of each edge agree, but the outer ones do not yet.", ...chainOf(TWO_SIX, 0), ends: 'any', show: 'edges' },
+      { t: 'Then the outer pieces', p: "R U' F brings both edges to the top, in front and at the back. With the inner pair as the middle piece, this is Edges 1 of the 5x5, and its alg stays as it is.", ...chainOf(TWO_SIX, 1), ends: 'solved', show: 'edges' }],
+    list: c => c.id === 'edges-one-piece-each', link: ['five/lesson:last-edges', '5x5: the last two edges'],
+    slips: ['A finished edge came apart: it stood upright when you slid, and the slide back did not undo the slide. Finished edges may stand upright at the back, as long as you swap only in front and slide back with the same layers.'],
+    doit: [['practice:last', 'Practise the last four edges', 'Bring four open edges down to two.']] },
   { id: 'parity', level: START, title: 'The parities at the end', about: 'The 4x4 algs with one layer more.', text: [
     'The 3x3 part can end with the same two surprises as on a 4x4. One flipped edge is the OLL parity. Two edges that changed places are the PLL parity.',
     'The algs are the same ones, with three layers wherever the 4x4 has two. Rw becomes 3Rw. Where the 4x4 turns a single inner layer, two inner layers turn here. That is written with two moves: 3Rw2 R2 turns three layers and then takes the outer one back.',
-    'If only the outer or only the inner pieces of an edge are flipped, you are still in the edges, and the last lesson has the alg.'],
+    'If only the outer or only the inner pieces of an edge are flipped, you are still in the edges, and the lesson about four pieces for an edge has the alg.'],
     list: c => c.id === 'oll-front' || c.id === 'pll-opposite-edges', link: ['four/lesson:oll-parity', '4x4: one edge flipped'],
     slips: ['The centres are broken after a parity alg: a turn moved two layers where the 6x6 wants three. Build them again, then redo the alg slowly.'],
     doit: [['practice:parity', 'Practise: parity or not', 'Say for each position whether a 3x3 could show it.']] },
@@ -425,6 +450,25 @@ const SEVEN = [
     list: c => /wings/.test(c.id), link: ['five/lesson:freeslice', '5x5: sliding without going back'],
     slips: ['An edge is whole except one layer: only one layer is flipped. Use the alg for that layer.'],
     doit: [['practice:edge', 'Practise joining edges', 'Join at least one more piece and keep the centres whole.']] },
+  { id: 'last-four', level: START, title: 'The last four edges', about: 'From four open edges to two, then one alg.', text: [
+    'With eight edges finished, stop collecting piece by piece. Only four edges are open, so you can look at all of them before you turn.',
+    ['Bring the open edges where you see them: two upright in front, left and right, and two on top.',
+      'Take the upright edge that lacks the fewest pieces, and find what it lacks.',
+      'The missing piece is in the other upright edge, at the same height as the gap: slide it over. The edge is whole, and an open edge from the top goes in for it before you slide back.',
+      "The missing piece is at another height: turn the front right edge over with R F' U R' F. Its gap is now at the other end.",
+      "The missing piece is in an edge on top: slide first, swap that edge in, and the slide back brings the piece. R U R' and F' U' F put an edge in opposite ways up, so choose the one that brings the piece to the right height.",
+      'Do this until two edges are open. Two or three rounds are usually enough.'],
+    'The last two take one alg or two. Hold them on top, one in front and one at the back, and look only at the three middle pieces of each edge. If they do not agree, they are a case of the 5x5: use its alg with three layers for two. Then the three middle pieces count as one, and the outer pieces are a 5x5 case again, now with two layers. Where the 5x5 alg turns three layers, turn five.',
+    'If only one edge is left, some of its pieces are flipped, and the lesson before this one has an alg for each layer.'],
+    cases: [
+      { t: 'Round 1: the piece is beside it', p: "Four edges are open, and you see all of them. The red and green edge at the front right lacks its top piece. That piece is at the top of the front left, so Uw' takes it across. The whole edge goes up, and the open edge on the right of the top comes down for it. Nine edges are whole.", ...chainOf(LAST_SEVEN, 0), ends: 'edges9', show: 'edges' },
+      { t: 'Round 2: two pieces at once', p: "Now the front left has two green and white pieces, its upper two. The other three are together at the top front. 3Uw slides both layers away, F U' F' puts the edge with the three in, and 3Uw' brings the two back. Ten edges are whole.", ...chainOf(LAST_SEVEN, 1), ends: 'edges10', show: 'edges' },
+      { t: 'The last two', p: "F' turns the front one up. One edge is in front and one at the back. Inner and outer pieces agree on each side, so one alg is enough: the case Edges 2.", ...chainOf(LAST_SEVEN, 2), ends: 'solved', show: 'edges' },
+      { t: 'Another ending: the middle three', p: 'Here one alg is not enough. The three middle pieces of the two edges are the case Edges 1 of the 5x5, done with three layers. After it they agree, and only outer pieces are wrong.', ...chainOf(TWO_SEVEN, 0), ends: 'any', show: 'edges' },
+      { t: 'Then the outer pieces', p: 'With the middle three as one piece, this is Edges 2 of the 5x5, with two layers.', ...chainOf(TWO_SEVEN, 1), ends: 'solved', show: 'edges' }],
+    list: c => c.id === 'edges-2', link: ['five/lesson:last-edges', '5x5: the last two edges'],
+    slips: ['A finished edge came apart: it stood upright when you slid, and the slide back did not undo the slide. Finished edges may stand upright at the back, as long as you swap only in front and slide back with the same layers.'],
+    doit: [['practice:last', 'Practise the last four edges', 'Bring four open edges down to two.']] },
   { id: 'look', level: FAST, title: 'Keep it steady', about: 'A solve of several minutes needs a rhythm.', text: [
     'The centres are by far the longest part. Divide them in your head: two centres, four centres, all six. Compare these times from week to week. They tell you more than the time of the whole solve.',
     'A 7x7 is heavy, and a hurried turn locks up. Turn at the speed at which you can still look ahead.',
