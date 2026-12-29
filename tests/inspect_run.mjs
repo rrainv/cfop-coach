@@ -1,4 +1,4 @@
-// The inspection trainers on the page: every grade of both events. Called by page_run.mjs.
+// The inspection trainers on the page: every grade of both events. Called by page_run_practice.mjs.
 import { El, wait, web, btn } from './page_stub.mjs';
 
 export async function run(app, store) {

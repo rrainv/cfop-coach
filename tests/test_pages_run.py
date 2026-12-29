@@ -1,59 +1,51 @@
 """The real pages, run in Node with a stub page (page_stub.mjs) against this server on a temporary database.
 These are the things that only go wrong when a page is used: the end of a drill, a lost request, an answer that comes too late."""
-import json, os, shutil, socket, subprocess, tempfile, threading, time
+import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 os.environ.setdefault("CFOP_DB", os.path.join(tempfile.mkdtemp(), "t.db"))
 
 import pytest
-import uvicorn
 from fastapi.testclient import TestClient
 
 from app import cstimer, main
 
 ROOT = Path(__file__).resolve().parent.parent
 c = TestClient(main.app)
-FIRST = {"oh": "oh", "two": "two", "four": "four", "five": "five", "six": "six", "seven": "seven", "pyra": "pyra", "skewb": "skewb", "mega": "mega", "sq": "sq", "fto": "fto"}
-
-
-def first_case(event):
-    url = "/api/sets/cases?pack=coll" if event == "sets" else f"/api/{event}/cases"
-    return c.get(url).json()["cases"][0]["id"]
+PARTS = ("drills", "lessons", "start", "practice")
+FIRST = ("oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "sq", "fto")
 
 
 @pytest.fixture(scope="module")
-
-
 def ran():
+    """Four parts at the same time, each with its own server and database (page_part.py), so none waits for another."""
     if not shutil.which("node"):
         pytest.skip("needs node")
-    with main.con:
-        main.con.execute("DELETE FROM solves")
-        for event, session, n in (("3x3", "main", 6), ("3x3", "other", 4), ("fto", "main", 3)):
-            for i in range(n):
-                main.con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES(?,?,'R U',?,'','','2026-01-01T00:00:00+00:00')", (event, session, 9000 + i))
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(main.app, host="127.0.0.1", port=port, log_level="error"))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    until = time.monotonic() + 60
-    while not server.started and time.monotonic() < until:
-        time.sleep(.05)
-    drills = {e: first_case(e) for e in [*FIRST, "sets"]}
-    main.app.state.profiles.unopened = {"name": "<b>Gone</b>", "main": "Main"}           # as after a start that could not open it
-    env = {**os.environ, "BASE": f"http://127.0.0.1:{port}", "WEB": (ROOT / "web").as_uri(), "DRILLS": json.dumps(drills)}
-    try:
-        r = subprocess.run([shutil.which("node"), str(ROOT / "tests" / "page_run.mjs")], env=env, capture_output=True, text=True, encoding="utf-8",
-                           timeout=int(os.environ.get("PAGE_RUN_SECONDS", 240)))
-    except subprocess.TimeoutExpired as e:
-        pytest.fail(f"page_run.mjs hangs after: {(e.stdout or b'')[-600:]!r}")
-    server.should_exit = True
-    thread.join(20)
-    line = next((x for x in r.stdout.splitlines() if x.startswith("RESULT")), None)
-    assert line, r.stdout[-2000:] + r.stderr[-2000:]
-    return json.loads(line[6:])
+    seconds, runs = int(os.environ.get("PAGE_RUN_SECONDS", 240)), {}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        for part in PARTS:
+            env = {**os.environ, "CFOP_DB": os.path.join(folder, part + ".db"), "PAGE_RUN_SECONDS": str(seconds), "PYTHONIOENCODING": "utf-8"}
+            log = open(os.path.join(folder, part + ".txt"), "w+", encoding="utf-8")
+            runs[part] = subprocess.Popen([sys.executable, "-m", "tests.page_part", part], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT), log
+        out, wrong = {}, []
+        for part, (run, log) in runs.items():
+            try:
+                run.wait(seconds + 60)
+            except subprocess.TimeoutExpired:
+                run.kill()
+                run.wait()
+            log.seek(0)
+            text = log.read()
+            log.close()
+            line = next((x for x in text.splitlines() if x.startswith("RESULT")), None)
+            if not line:
+                wrong.append(f"{part}: {text[-1500:]}")
+                continue
+            got = json.loads(line[6:])
+            assert not set(got) & set(out), f"two parts use the same name: {set(got) & set(out)}"
+            out |= got
+    assert not wrong, "\n".join(wrong)
+    return out
 
 
 def test_every_alg_drill_ends_with_the_done_page(ran):

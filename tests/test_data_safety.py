@@ -1,5 +1,5 @@
 """No solve is lost or changed without the user knowing: imports, restores, profiles. What the pages do about the same
-things is in tests/page_run.mjs (its last block) and tests/test_pages_run.py."""
+things is in tests/page_run_practice.mjs (its last block) and tests/test_pages_run.py."""
 import json
 import random
 import threading

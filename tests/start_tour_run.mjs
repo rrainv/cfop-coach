@@ -1,4 +1,4 @@
-// How the app starts and how you find your way, run on the real pages. Called by page_run.mjs; see test_pages_run.py.
+// How the app starts and how you find your way, run on the real pages. Called by page_run_start.mjs; see test_pages_run.py.
 import { El, wait, web } from './page_stub.mjs';
 
 export async function run(app, out) {
@@ -8,7 +8,7 @@ export async function run(app, out) {
   const names = { two: '2x2', bld: 'Blindfolded' }, tabs = document.querySelector('#tabs'), own = document.querySelectorAll;
   const menu = ids.map(id => Object.assign(new El(), { dataset: { event: id } }));
   menu.forEach(g => { g.querySelector('.evhead').textContent = names[g.dataset.event] || g.dataset.event; });
-  // the list of events is read once from the menu, and page_run.mjs has read a shorter one: these are enough of it
+  // the list of events is read once from the menu, and page_run_start.mjs has read a shorter one: these are enough of it
   const known = my.mine();
   const had = ['startPage', 'lastPage', 'menuMany', 'level', 'routeDone', 'twoOpened', 'myEvents', 'navOpen'].map(k => [k, store.getItem(k)]);
   ['startPage', 'lastPage', 'level', 'routeDone', 'twoOpened', 'myEvents'].forEach(k => store.removeItem(k));
@@ -47,7 +47,7 @@ export async function run(app, out) {
   store.removeItem('menuMany'); store.setItem('navOpen', '333'); fold('two'); out.oneOpen = store.getItem('navOpen');
   store.setItem('menuMany', '1'); fold('bld'); out.manyOpen = store.getItem('navOpen'); fold('bld'); out.closed = store.getItem('navOpen');
   // the menu scrolls until the marked entry is between its name and its foot
-  const bits = { '.brand': { offsetHeight: 90 }, '.navfoot': { offsetHeight: 250 } }, none = tabs.querySelector;       // page_run.mjs left the menu without parts
+  const bits = { '.brand': { offsetHeight: 90 }, '.navfoot': { offsetHeight: 250 } }, none = tabs.querySelector;       // page_run_start.mjs left the menu without parts
   tabs.querySelector = s => bits[s] || null;
   const scroll = (top, entry) => { Object.assign(tabs, { clientHeight: 800, scrollTop: top }); app.keepInView({ offsetTop: entry, offsetHeight: 30 }); return tabs.scrollTop; };
   out.scrolled = [scroll(0, 1795), scroll(1500, 400), scroll(100, 300)];

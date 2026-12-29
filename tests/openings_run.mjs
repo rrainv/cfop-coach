@@ -1,4 +1,4 @@
-// The trainers beside the Cross page, used as a person would (see page_run.mjs and test_pages_run.py).
+// The trainers beside the Cross page, used as a person would (see page_run_drills.mjs and test_pages_run.py).
 import { El, wait, web } from './page_stub.mjs';
 
 export async function run(app, store) {
