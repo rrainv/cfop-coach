@@ -5,8 +5,6 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
 
-import pytest
-
 from pipeline.cube import Cube, parse_moves
 
 PATH = Path(__file__).resolve().parent.parent / "data" / "zbll_cases.json"
@@ -62,23 +60,6 @@ def test_clues_differ_in_a_group_and_have_no_dashes():
     assert len(groups) == 40
     for key, clues in groups.items():
         assert len(set(clues)) == len(clues), key
-
-
-@pytest.mark.parametrize("side,first,second", [("In front", "left", "right"), ("At the back", "left", "right"),
-                                              ("On the right side", "front", "back"), ("On the left side", "front", "back")])
-def test_bars_and_blocks_named_in_a_clue_are_in_the_picture(side, first, second):
-    face = {"In front": "F", "At the back": "B", "On the right side": "R", "On the left side": "L"}[side]
-    for c in CASES:
-        row = pictured(c["setup"]).held().net()[face][:3]
-        if face == "B":                                       # read from behind, so the cube's right comes first
-            row = row[::-1]
-        a, edge, b = row                                      # R is read front to back, L back to front
-        if face == "L":
-            a, b = b, a
-        said = re.search(side + r", a (full bar|block (?:on|toward) the (\w+))", c["clue"])
-        want = "bar" if a == edge == b else first if a == edge else second if b == edge else None
-        got = None if not said else "bar" if said.group(1) == "full bar" else said.group(2)
-        assert got == want, (c["id"], side)
 
 
 def test_the_file_stays_small():

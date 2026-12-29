@@ -15,9 +15,9 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import normal
+from . import clue_words, normal
 from .algs import mirror_alg
-from .coll_cases import CORNERS, PIECES, SEEN, TURNS, _back, cost, perm_of, read, state_of, then, tidy, turned
+from .coll_cases import CORNERS, MORE_WAYS, PIECES, SEEN, TURNS, _back, cost, perm_of, read, state_of, then, tidy, turned
 from .cube import Cube, parse_moves
 from .ingest import parse_page
 
@@ -176,7 +176,7 @@ def listed(raw: Path) -> tuple[list, list]:
     return pages, dropped
 
 
-# ---------------- the clue ----------------
+# ---------------- how a case looks ----------------
 # every side as its two corner stickers and the edge between: (side, sticker of one corner, of the edge, of the other)
 _NORMAL = {"front": (0, 0, 1), "right": (1, 0, 0), "back": (0, 0, -1), "left": (-1, 0, 0)}
 _ENDS = {"front": ("left", "right"), "right": ("front", "back"), "back": ("left", "right"), "left": ("front", "back")}
@@ -192,13 +192,6 @@ def _side(side: str) -> tuple:
 
 
 LINES = {side: _side(side) for side in _NORMAL}
-# every side sticker of the top: (where it is in the state, its name, side, is an edge)
-STICKERS = [x for side, (a, e, b) in LINES.items() for x in (
-    (a, f"the {_ENDS[side][0]} corner sticker {WHERE[side]}", side, False), (e, f"the edge sticker {WHERE[side]}", side, True),
-    (b, f"the {_ENDS[side][1]} corner sticker {WHERE[side]}", side, False))]
-_OPPOSITE = {frozenset(map(ord, p)) for p in ("GB", "OR")}
-
-
 def blocks(s: bytes) -> tuple:
     """For front, right, back and left: "bar", the end that has a block, or nothing."""
     out = []
@@ -208,57 +201,19 @@ def blocks(s: bytes) -> tuple:
     return tuple(out)
 
 
-def say_blocks(found: tuple) -> str:
-    out = []
-    for side, what in zip(LINES, found):
-        if not what:
-            continue
-        where = WHERE[side][0].upper() + WHERE[side][1:]
-        if what == "bar":
-            out.append(f"{where}, a full bar.")
-        else:
-            out.append(f"{where}, a block " + (f"toward the {what}." if side in ("right", "left") else f"on the {what}."))
-    return " ".join(out) or "No side has a block or a bar."
-
-
-def facts(s: bytes) -> set:
-    """What an edge sticker has to do with the other side stickers: the same colour or the opposite one."""
-    out = set()
-    for i, j in combinations(range(len(STICKERS)), 2):
-        a, b = STICKERS[i], STICKERS[j]
-        x, y = s[a[0]], s[b[0]]
-        if not (a[3] or b[3]) or ord("Y") in (x, y):
-            continue
-        if x == y:
-            out.add((i, j, "same"))
-        elif frozenset((x, y)) in _OPPOSITE:
-            out.add((i, j, "opposite"))
-    return out
-
-
-def _weight(f: tuple) -> tuple:
-    a, b = STICKERS[f[0]], STICKERS[f[1]]
-    return (_WEIGHT[a[2]] + _WEIGHT[b[2]] + (a[2] != b[2]) + 2 * (f[2] == "opposite"), f[0], f[1])
-
-
-def extra(s: bytes, others: list[bytes]) -> str:
-    """The least to add to the blocks so that no other case of the group, held any way, reads the same."""
-    rest = [facts(o) for o in others if blocks(o) == blocks(s)]
-    if not rest:
-        return ""
-    mine = sorted(facts(s), key=_weight)
-    for n in (1, 2, 3, 4, 5):
-        found = next((c for c in combinations(mine, n) if not any(set(c) <= r for r in rest)), None)
-        if found:
-            out = []
-            for i, j, kind in found:
-                a, b = STICKERS[i], STICKERS[j]
-                if b[3] and not a[3]:
-                    a, b = b, a
-                text = f"{a[1]} {'matches' if kind == 'same' else 'is the opposite colour of'} {b[1]}."
-                out.append(text[0].upper() + text[1:])
-            return " ".join(out)
-    raise ValueError("no clue tells this case apart")
+def write_clues(cases: list[dict]) -> None:
+    """The clue of every case, told apart from the other cases with the same corners (its group)."""
+    yellow = lambda cube: {at for at, c in cube.items() if c == "Y" and at[0][1] == 1}
+    seen = {}
+    for c in cases:
+        ways = [clue_words.look(f"{c['setup']} {t}") for t in TURNS]
+        seen[c["id"]] = ways[0], [w for w in ways if yellow(w) == yellow(ways[0])]
+    for c in cases:
+        shown, ways = seen[c["id"]]
+        others = [w for o in cases if (o["set"], o["group"]) == (c["set"], c["group"]) and o is not c for w in seen[o["id"]][1]]
+        c["clue"], always = clue_words.colour_clue(ways, shown, others, edges=True, spare=0)
+        if not always and MORE_WAYS not in c["hold"]:            # the hold is where the turn of the top is said
+            c["hold"] += MORE_WAYS
 
 
 # ---------------- all of it ----------------
@@ -269,7 +224,7 @@ def _coll() -> list[dict]:
     for c in data:
         cp, co = read(then(SOLVED, perm_of(c["setup"])))
         if any(co):
-            out.append({"shape": c["shape"], "name": c["name"], "cp": cp, "co": co, "hold": c["hold"], "clue": c["clue"]})
+            out.append({"shape": c["shape"], "name": c["name"], "cp": cp, "co": co, "hold": c["hold"]})
     return sorted(out, key=lambda c: (c["shape"], int(c["name"].split()[-1])))
 
 
@@ -362,12 +317,11 @@ def build(say=lambda text: None, raw: Path = ROOT / "data" / "raw") -> dict:
                 setup = next((x for a in algs if (x := setup_of(s, a))), None)
                 if not setup:
                     raise ValueError(f"no setup for {letter} {c['number']}")
-                others = [o for k, pics in here.items() if k != key for o in pics]
-                clue = " ".join(x for x in (coll["clue"], say_blocks(blocks(s)), extra(s, others)) if x)
                 out.append({"id": f"{sid}-{c['number']}", "set": sid, "group": f"COLL {coll['name']}", "name": f"{letter} {c['number']}",
-                            "odds": [counts[key], TOTAL], "setup": setup, "clue": clue, "hold": coll["hold"], "algs": algs})
+                            "odds": [counts[key], TOTAL], "setup": setup, "clue": "", "hold": coll["hold"], "algs": algs})
     if len(out) != 472 or used != set(counts):
         raise ValueError(f"{len(out)} cases written, {len(used)} different ones")
+    write_clues(out)
     return {"source": "speedcubedb.com/a/3x3/ZBLL", "cases": out}
 
 
@@ -382,7 +336,18 @@ def by_id() -> dict[str, dict]:
     return {c["id"]: c for c in load()["cases"]}
 
 
+def write_words(cases: list[dict]) -> None:
+    """The holds, as data/coll_cases.json has them now, and the clues."""
+    holds = {c["name"]: c["hold"] for c in _coll()}
+    for c in cases:
+        c["hold"] = holds[c["group"].removeprefix("COLL ")]
+    write_clues(cases)
+
+
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_words)
+        sys.exit()
     data = build(lambda text: print(text, file=sys.stderr, flush=True))
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(len(data["cases"]), "cases,", sum(len(c["algs"]) for c in data["cases"]), "algs,", OUT.stat().st_size // 1024, "KB", file=sys.stderr)

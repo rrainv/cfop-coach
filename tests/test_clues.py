@@ -88,3 +88,10 @@ def test_ollcp():
     """The shape is the one the app teaches for this OLL."""
     cases = data("ollcp_cases")
     check_colours(cases, lambda c: c["group"], head=lambda c: wording.shape_of_case(c["group"].split()[1])["name"] + ".")
+
+
+def test_zbll():
+    """Cases are shown by COLL group inside their set."""
+    cases = data("zbll_cases")
+    check_colours(cases, lambda c: (c["set"], c["group"]))
+    check_hold(cases)

@@ -61,8 +61,9 @@ def true(line: str, c: dict) -> bool:
         kind = {"Matching": "matches", "Opposite": "opposite", "Neighbouring": "neighbouring"}[m[1]]
         out = []
         for pair in re.split(r", and |, ", m[2]):
-            a, b = (x + " sticker" if x.endswith(" top") else x for x in pair.split(" with "))
-            out.append(_colour(at(a), at(b), kind))
+            full = lambda x: x + " sticker" if x.endswith(" top") else x
+            one, others = pair.split(" with ")
+            out += [_colour(at(full(one)), at(full(b)), kind) for b in others.split(" and ")]
         return all(out)
     if line == "Only one of front and right has two neighbouring corner colours.":
         sides = [(at(SIDES[s][0]), at(SIDES[s][2])) for s in SIDES]

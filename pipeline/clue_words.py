@@ -137,8 +137,12 @@ def _paired(texts: list[str]) -> list[str]:
         found = [(t, m) for t in texts if (m := re.fullmatch(pattern, t)) and not t.startswith(("In front", "On the right"))]
         if len(found) < 2:
             continue
-        pairs = [f"{m[1][0].lower()}{m[1][1:]} with {m[2]}".replace(" top sticker", " top") for _, m in found]
-        texts[texts.index(found[0][0])] = f"{head}: {', '.join(pairs[:-1])}, and {pairs[-1]}."
+        partners: dict = {}
+        for _, m in found:
+            partners.setdefault(m[1][0].lower() + m[1][1:], []).append(m[2])
+        pairs = [f"{one} with {' and '.join(more)}".replace(" top sticker", " top") for one, more in partners.items()]
+        said = pairs[0] if len(pairs) == 1 else f"{', '.join(pairs[:-1])}, and {pairs[-1]}"
+        texts[texts.index(found[0][0])] = f"{head}: {said}."
         for t, _ in found[1:]:
             texts.remove(t)
     return texts
@@ -172,7 +176,7 @@ def _side_facts(cube: dict, edges: bool, yellow: str) -> list[Fact]:
     return out
 
 
-def _pair_facts(cube: dict, spots: tuple, yellow: str, same_side: bool) -> list[Fact]:
+def _pair_facts(cube: dict, spots: tuple, yellow: str) -> list[Fact]:
     """What two stickers, wherever they are, have to do with each other."""
     out = []
     weight = {"F": 0.0, "R": 0.6, "U": 1.6}
@@ -180,9 +184,10 @@ def _pair_facts(cube: dict, spots: tuple, yellow: str, same_side: bool) -> list[
         x, y = at(cube, a), at(cube, b)
         if yellow in (x, y) or SPOT[a][0] == SPOT[b][0]:
             continue
-        if a[0] == b[0] != "U" and not same_side:
-            continue                                        # two stickers of one side are headlights, bars and blocks
         kind = relation(x, y)
+        one_side = a[0] == b[0] != "U"
+        if one_side and (kind == "same" or {a, b} <= set(CORNER_SPOTS)):
+            continue                                        # said as headlights, blocks or the two corners
         na, nb = NAME[a], NAME[b]
         if kind == "same":
             text = f"{na} matches {nb}"
@@ -208,10 +213,11 @@ def _one_side(cube: dict, yellow: str) -> list[Fact]:
 
 def colour_facts(cube: dict, edges: bool = False, yellow: str = "Y") -> list[Fact]:
     spots = ("Fl", "Fm", "Fr", "Rn", "Rm", "Rf", "Ufl", "Ufr", "Ubl", "Ubr") if edges else CORNER_SPOTS
-    return _side_facts(cube, edges, yellow) + _one_side(cube, yellow) + _pair_facts(cube, spots, yellow, False)
+    return _side_facts(cube, edges, yellow) + _one_side(cube, yellow) + _pair_facts(cube, spots, yellow)
 
 
-def colour_clue(ways: list[dict], shown: dict, others: list[dict], edges: bool = False, head: str = "") -> tuple[str, bool]:
+def colour_clue(ways: list[dict], shown: dict, others: list[dict], edges: bool = False, head: str = "",
+                spare: int = 6) -> tuple[str, bool]:
     """(clue, holds always): ``ways`` are the cubes this case can be with its yellow stickers where they are, ``shown`` the
     one in the picture. When nothing true of every way tells it apart, the facts are those of the picture."""
     render = lambda chosen: f"{head} {say(chosen)}".strip()
@@ -220,7 +226,7 @@ def colour_clue(ways: list[dict], shown: dict, others: list[dict], edges: bool =
     got = fewest(every, others, render)
     if got:
         return render(got), True
-    got = fewest(mine, others, render, MOST - 6)          # leaves room to say "turn the top"
+    got = fewest(mine, others, render, MOST - spare)      # leaves room to say "turn the top"
     if not got:
         raise ValueError(f"no clue tells this case apart: {head}")
     return render(got), False
