@@ -73,11 +73,13 @@ def main() -> None:
     updater.cleanup_old()
 
     def smoke_test():
+        win.events.loaded.wait(90)                  # evaluate_js gives up after 20 seconds, too soon on a busy machine
         for _ in range(60):                         # a first launch after an update can be slow
             time.sleep(0.5)
-            if win.evaluate_js("document.querySelectorAll('.case-card').length"):
+            if win.evaluate_js("document.querySelectorAll('.case-card, #view h1, dialog[open]').length"):       # a new user starts with the welcome
                 break
         out = f"title={win.evaluate_js('document.title')} cards={win.evaluate_js(chr(100)+'ocument.querySelectorAll(\'.case-card\').length')}"
+        out += f" shows={win.evaluate_js(chr(40)+'document.querySelector("dialog[open]") || document.getElementById("view")).innerText.slice(0, 60)')!r}"
         titlebar = win.evaluate_js("!document.getElementById('titlebar').hidden")
         out += f" titlebar={titlebar} chrome={bool(chrome._old)} version={updater.VERSION}"
         if os.environ.get("CFOP_SMOKE_UPDATE"):          # exercises a real check + install, without restarting
