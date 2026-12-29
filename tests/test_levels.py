@@ -7,9 +7,18 @@ from pathlib import Path
 
 import pytest
 
+from pipeline import big_cases as bc
+from pipeline import big_tasks as bt
+
 WEB = Path(__file__).parent.parent / "web"
 read = lambda name: (WEB / name).read_text("utf-8")
 node = shutil.which("node")
+
+
+def big_lessons():
+    """The lessons of the 4x4 to 7x7 are in one file, one list after the other."""
+    parts = re.split(r"const (?:FIVE|SIX|SEVEN) = ", read("big-text.js"))
+    return {e: set(re.findall(r"\{ id: '([\w-]+)'", p)) for e, p in zip(bc.EVENTS, parts)}
 
 
 @pytest.fixture(scope="module")
@@ -25,7 +34,7 @@ def ladder():
 
 
 def test_every_event_has_the_same_five_levels(ladder):
-    assert len(ladder["names"]) == 5 and set(ladder["L"]) == {"333", "two", "pyra", "skewb", "bld", "fmc"}
+    assert len(ladder["names"]) == 5 and set(ladder["L"]) == {"333", "two", "four", "five", "six", "seven", "pyra", "skewb", "bld", "fmc"}
     for e, l in ladder["L"].items():
         assert len(l["levels"]) == 5 and l["limits"] == sorted(l["limits"], reverse=True) and len(l["limits"]) == 3
         assert ladder["at"][e] == [-1, -1, 1, 1, 2, 2, 2, 3, 3, 3, 4]
@@ -35,14 +44,16 @@ def test_every_event_has_the_same_five_levels(ladder):
 def test_ranges_are_readable(ladder):
     assert ladder["ranges"]["333"] == ["Not solved alone yet", "Slower than 30 seconds", "16 to 30 seconds", "9 to 16 seconds", "Under 9 seconds"]
     assert ladder["ranges"]["bld"][1:] == ["Slower than 2:30", "1:20 to 2:30", "25 seconds to 1:20", "Under 25 seconds"]
+    assert ladder["ranges"]["four"][1:] == ["Slower than 1:02", "49 seconds to 1:02", "33 to 49 seconds", "Under 33 seconds"]
     assert ladder["ranges"]["fmc"][1:3] == ["More than 42 moves", "35 to 42 moves"]
 
 
 def test_every_link_leads_to_a_page_that_exists(ladder):
     ids = lambda name: set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
-    lessons = {"two": ids("two-text.js"), "pyra": ids("pyra-text.js"), "skewb": ids("skewb-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js")}
+    lessons = {"two": ids("two-text.js"), "pyra": ids("pyra-text.js"), "skewb": ids("skewb-text.js"), "bld": ids("bld-text.js"), "fmc": ids("fmc-text.js"), **big_lessons()}
     menu = {(t, s) for t, s in re.findall(r'data-tab="(\w+)"(?: data-sub="(\w+)")?', read("index.html"))}
     more = {("fmc", "practice:block"), ("fmc", "practice:count"), ("bld", "algs:letters"), ("bld", "algs:corner"), ("bld", "library:edge"), ("bld", "train"), ("two", "practice:bars"), ("two", "practice:name"), ("two", "practice:side")} | {("pyra", f"practice:{k}") for k in ("alg", "layer", "v", "next", "turn")} | {("skewb", f"practice:{k}") for k in ("alg", "layer", "name", "next")}
+    more |= {(e, f"practice:{k}") for e, ks in bt.KINDS.items() for k in (*ks, "alg", "name")} | {("four", "library:centres")}
     for l in ladder["L"].values():
         for what, why, button, tab, *arg in (w for x in l["levels"] for w in x["work"]):
             arg = arg[0] if arg else ""
@@ -57,6 +68,12 @@ def test_every_link_leads_to_a_page_that_exists(ladder):
 
 def test_every_start_leads_to_a_lesson():
     text = read("events.js")
+    for event, ids in big_lessons().items():
+        by_level = re.search(rf"BY_LEVEL = .*?{event}: \[(.*?)\]", text).group(1)
+        starts = re.search(rf"^  {event}: \{{ name.*?\]\] \}},$", text, re.M | re.S).group(0)
+        assert set(re.findall(r"'([\w-]+)'", by_level)) <= ids
+        assert set(re.findall(r"', '([\w-]+)', \[", starts)) <= ids
+        assert set(re.findall(r"'([\w-]+)'", " ".join(re.findall(r", \[('.*?)\]\]", starts)))) <= set(bc.by_id(event))
     for event, name in (("two", "two-text.js"), ("pyra", "pyra-text.js"), ("skewb", "skewb-text.js"), ("bld", "bld-text.js"), ("fmc", "fmc-text.js")):
         ids = set(re.findall(r"\{ id: '([\w-]+)'", read(name)))
         by_level = re.search(rf"BY_LEVEL = .*?{event}: \[(.*?)\]", text).group(1)

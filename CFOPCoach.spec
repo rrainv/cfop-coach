@@ -10,7 +10,7 @@ a = Analysis(
     ['desktop.py'],
     pathex=[],
     binaries=[],
-    datas=[('data/cfop_dataset.json', 'data'), ('data/bld_moves.json', 'data'), ('data/f2l_finder.json', 'data'), ('data/f2l_pairs.json', 'data'), ('data/two_cases.json', 'data'), ('data/pyra_cases.json', 'data'), ('data/skewb_cases.json', 'data'), ('data/bld_library.json', 'data'), ('data/fmc_library.json', 'data'), ('web', 'web')],
+    datas=[('data/cfop_dataset.json', 'data'), ('data/bld_moves.json', 'data'), ('data/f2l_finder.json', 'data'), ('data/f2l_pairs.json', 'data'), ('data/two_cases.json', 'data'), ('data/pyra_cases.json', 'data'), ('data/skewb_cases.json', 'data'), ('data/big_cases.json', 'data'), ('data/bld_library.json', 'data'), ('data/fmc_library.json', 'data'), ('web', 'web')],
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},

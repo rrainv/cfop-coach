@@ -1,6 +1,7 @@
 import { twoNet } from './two-cube.js';
 import { pyraNet } from './pyra3d.js';
 import { skewbNet } from './skewb3d.js';
+import { apply, netOf, netPic, solved } from './big3d.js';
 import { showMemo } from './bld-suggest.js';
 import { request } from './net.js';
 import { store } from './store.js';
@@ -49,6 +50,8 @@ export const TOOLS = {
   shortK: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
     el.firstChild.onclick = async () => { const r = await skewb(cur); el.innerHTML = `<p class="muted">${r.moves} moves in the letters of the algs. White top, green front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(s)}</div>`).join('')}</div>`; }; } },
+  // the name of the event says how big the cube is
+  pictureN: { label: 'Picture', async render(el, cur) { const n = +cur.event[0]; el.innerHTML = `${netPic(netOf(apply(solved(n), `z2 ${cur.scramble}`, n)))}<div class="muted">White top, green front</div>`; } },
   picture2: { label: 'Picture', async render(el, cur) { el.innerHTML = `${twoNet((await two(cur)).net)}<div class="muted">White top, green front</div>`; } },
   short2: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
@@ -100,5 +103,5 @@ export function mountTools(root, event, ids) {
   }
   root.querySelector('.seg').onclick = e => { if (e.target.dataset.tool === undefined) return; if (open === 'metronome') stopMetronome(); open = e.target.dataset.tool; store.setItem(key, open); draw(true); };
   draw();
-  return { update(scramble, top) { cur = { scramble, top }; draw(); }, destroy() { stopMetronome(); } };
+  return { update(scramble, top) { cur = { scramble, top, event }; draw(); }, destroy() { stopMetronome(); } };
 }

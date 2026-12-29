@@ -1,4 +1,4 @@
-// The cases of one event and what you know of them, for the events that keep to the common shape (2x2, Pyraminx, Skewb).
+// The cases of one event and what you know of them, for the events that keep to the common shape (2x2, 4x4 to 7x7, Pyraminx, Skewb).
 import { api, put } from './core.js';
 
 export const KNOWN = ['comfortable', 'mastered'];

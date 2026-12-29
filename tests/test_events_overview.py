@@ -19,9 +19,9 @@ def _of(event):
 def test_what_waits_in_the_other_events(monkeypatch):
     fmc = c.get("/api/fmc/library").json()["cases"][0]["id"]
     bld = c.get("/api/bld/library").json()["cases"][0]["id"]
-    before = {e: _of(e) for e in ("two", "pyra", "skewb", "bld", "fmc")}
+    before = {e: _of(e) for e in ("two", "four", "five", "six", "seven", "pyra", "skewb", "bld", "fmc")}
     pace = c.get("/api/progress").json()["pace"]
-    ids = {"two": ("two", "cll-sune-2"), "pyra": ("pyra", "l4e-sledge"), "skewb": ("skewb", "centres-u-perm"), "bld": ("bldalg", bld), "fmc": ("fmcalg", fmc)}
+    ids = {"two": ("two", "cll-sune-2"), "four": ("four", "pll-pj"), "five": ("five", "edges-6"), "six": ("six", "oll-front"), "seven": ("seven", "centres-3"), "pyra": ("pyra", "l4e-sledge"), "skewb": ("skewb", "centres-u-perm"), "bld": ("bldalg", bld), "fmc": ("fmcalg", fmc)}
     for event, (stage, i) in ids.items():
         r = c.post("/api/review", json={"stage": stage, "case_id": i, "rating": 3})
         assert r.status_code == 200, r.text

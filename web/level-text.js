@@ -1,5 +1,5 @@
 // The ladder: the same five levels for every event. The limits are rounded from public WCA results: the best averages (for
-// Blindfolded the best single) at 74 to 90 competitions between June and November 2026. The third level begins at the slowest
+// Blindfolded the best single) at 74 to 90 competitions between June and November 2026. The big cubes come from 40 competitions of their own. The third level begins at the slowest
 // quarter, the fourth at the middle, the fifth at the fastest tenth. tests/test_levels.py checks every link.
 export const LEVELS = ['First solve', 'Basics', 'Improving', 'Advanced', 'Expert'];
 // limits: slower than the first is level 2, and so on. work: [what, why now, button, where it leads].
@@ -40,6 +40,68 @@ export const LADDER = {
     { goal: 'Any first side will do, and you know the case before you start.', work: [
       ['EG-1, then EG-2', 'They let you take the shortest side, whatever is below it. EG-1 comes up more often.', 'Open the lesson', 'two', 'lesson:eg'],
       ['The whole solve in one look', 'There is no time left to think during the solve.', 'Open the lesson', 'two', 'lesson:onelook']] }] },
+  four: { name: '4x4', unit: 'seconds', ask: 'Your usual average', shown: 'or a number of seconds', limits: [62, 49, 33], timer: '4x4', levels: [
+    { goal: 'You solve the 4x4 with at most two algs looked up.', work: [['Your first solve', 'Centres, edges, and a 3x3 at the end.', 'Open the lessons', 'four', 'lesson:pieces']] },
+    { goal: 'Every step works without help, the parities too.', work: [
+      ['The two parity algs', 'You need at least one of them in three solves out of four.', 'Practise them', 'four', 'practice:alg'],
+      ['The first two centres', 'Ten moves are enough, and you can plan part of them before you start.', 'Practise two centres', 'four', 'practice:two'],
+      ['Joining edges in rounds', 'Slide, swap, slide back. The fewer stops, the better.', 'Practise joining', 'four', 'practice:edge']] },
+    { goal: 'You solve with Yau, and three edges come out of one slide now and then.', work: [
+      ['Yau', 'The cross is done before the edges, so a whole search is gone.', 'Open the lesson', 'four', 'lesson:yau'],
+      ['Three, two, three', 'Eight edges in three slides.', 'Open the lesson', 'four', 'lesson:yau-edges'],
+      ['The last two centres', 'Seven cases, and each is a few moves long.', 'Open the library', 'four', 'library:centres']] },
+    { goal: 'You stop only once or twice in a solve.', work: [
+      ['PLL parity in one alg', 'It comes up in half of all solves.', 'Open your plan', 'four', 'plan'],
+      ['Looking while you turn', 'Most of what is left is in the pauses.', 'Open the lesson', 'four', 'lesson:look'],
+      ['Parity at a glance', 'The sooner you see it, the shorter the pause before the alg.', 'Practise it', 'four', 'practice:parity']] },
+    { goal: 'You plan the first centres and an edge before you start.', work: [
+      ['Planning two centres', 'Compare your way with the short ones.', 'Practise two centres', 'four', 'practice:two'],
+      ['Every parity case by name', 'Two sides have to be enough.', 'Practise naming them', 'four', 'practice:name'],
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'four', 'library']] }] },
+  five: { name: '5x5', unit: 'seconds', ask: 'Your usual average', shown: 'or a number of seconds', limits: [105, 85, 57], timer: '5x5', levels: [
+    { goal: 'You solve the 5x5 on your own.', work: [['Your first solve', 'Centres in bars, edges in rounds, then a 3x3.', 'Open the lessons', 'five', 'lesson:pieces']] },
+    { goal: 'Centres and edges work without help.', work: [
+      ['Centres in whole bars', 'Single pieces cost the most time.', 'Open the lesson', 'five', 'lesson:centres'],
+      ['The parity', 'It comes up in half of all solves.', 'Open the lesson', 'five', 'lesson:parity'],
+      ['Joining edges', 'Keep to one pattern until it runs by itself.', 'Practise joining', 'five', 'practice:edge']] },
+    { goal: 'You solve with Yau, or have a fixed order for the edges.', work: [
+      ['Yau on a 5x5', 'The cross comes early, and fewer places are left to search.', 'Open the lesson', 'five', 'lesson:yau'],
+      ['The last two edges', '13 cases, a few at a time.', 'Open your plan', 'five', 'plan'],
+      ['The last two centres', 'The three short cases first.', 'Open the lesson', 'five', 'lesson:last-centres']] },
+    { goal: 'You slide freely and stop rarely.', work: [
+      ['Free slicing', 'The wide turns back fall away for the first half of the edges.', 'Open the lesson', 'five', 'lesson:freeslice'],
+      ['All cases of the last two edges', 'One look instead of two or three.', 'Practise naming them', 'five', 'practice:name']] },
+    { goal: 'You plan the first centre before you start.', work: [
+      ['The first centre in inspection', 'The line and the first bar, then all of it.', 'Practise it', 'five', 'practice:first'],
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'five', 'library']] }] },
+  six: { name: '6x6', unit: 'seconds', ask: 'Your usual average', shown: 'or a number of seconds', limits: [185, 140, 100], timer: '6x6', levels: [
+    { goal: 'You solve the 6x6 on your own.', work: [['Your first solve', 'What is new after the 4x4 and the 5x5.', 'Open the lessons', 'six', 'lesson:pieces']] },
+    { goal: 'You build centres bar by bar.', work: [
+      ['Four bars for a centre', 'The middle ones first.', 'Open the lesson', 'six', 'lesson:centres'],
+      ['Both parities', 'The algs of the 4x4 with three layers.', 'Open the lesson', 'six', 'lesson:parity']] },
+    { goal: 'The last two centres and edges no longer stop you.', work: [
+      ['The last two centres', 'Start with the cases where one piece is left.', 'Open your plan', 'six', 'plan'],
+      ['The first centre', 'It trains your eye for bars, and all six centres need that.', 'Practise it', 'six', 'practice:first']] },
+    { goal: 'You turn steadily, and your eyes are one bar ahead.', work: [
+      ['Where the time goes', 'Centres on their own, again and again.', 'Open the lesson', 'six', 'lesson:look'],
+      ['Joining edges', 'Two and three pieces at a time.', 'Practise joining', 'six', 'practice:edge']] },
+    { goal: 'The whole solve runs without a stop.', work: [
+      ['Every case of the last two centres', '32 cases, for one look instead of three.', 'Practise naming them', 'six', 'practice:name'],
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'six', 'library']] }] },
+  seven: { name: '7x7', unit: 'seconds', ask: 'Your usual average', shown: 'or a number of seconds', limits: [270, 210, 150], timer: '7x7', levels: [
+    { goal: 'You solve the 7x7 on your own.', work: [['Your first solve', 'What is new after the 5x5 and the 6x6.', 'Open the lessons', 'seven', 'lesson:pieces']] },
+    { goal: 'You build centres bar by bar.', work: [
+      ['Five bars for a centre', 'From the middle to the outside.', 'Open the lesson', 'seven', 'lesson:centres'],
+      ['The first centre', 'Every bar you see at once saves a search.', 'Practise it', 'seven', 'practice:first']] },
+    { goal: 'The last two centres and edges no longer stop you.', work: [
+      ['The last two centres', 'The cases of the 5x5 with blocks.', 'Open the lesson', 'seven', 'lesson:last-centres'],
+      ['The last two edges', 'One flipped layer first, then the 13 cases.', 'Open your plan', 'seven', 'plan']] },
+    { goal: 'You keep one speed from the first turn to the last.', work: [
+      ['A steady rhythm', 'Compare the time for your centres from week to week.', 'Open the lesson', 'seven', 'lesson:look'],
+      ['Joining edges', 'Two pieces on one side together.', 'Practise joining', 'seven', 'practice:edge']] },
+    { goal: 'The whole solve runs without a stop.', work: [
+      ['Every case by name', 'So that no picture at the end is new.', 'Practise naming them', 'seven', 'practice:name'],
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'seven', 'library']] }] },
   pyra: { name: 'Pyraminx', unit: 'seconds', ask: 'Your usual average', limits: [14, 9.5, 4], timer: 'pyra', levels: [
     { goal: 'You solve the Pyraminx without looking anything up.', work: [['Your first solve', 'One side without algs, and one alg for the rest.', 'Open the lessons', 'pyra', 'lesson:pieces']] },
     { goal: 'You finish with one alg after the first layer.', work: [
@@ -116,9 +178,10 @@ export function levelFor(event, value) {
   const v = +value; if (!value || !(v > 0)) return -1;
   return 1 + LADDER[event].limits.filter(x => v < x).length;
 }
-const say = (event, x) => event === 'bld' && x >= 60 ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : `${x}`;
+const LONG = ['bld', 'four', 'five', 'six', 'seven'];
+const say = (event, x) => LONG.includes(event) && x >= 60 ? `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` : `${x}`;
 /** The range of a level in words. */
 export function rangeOf(event, i) {
-  const l = LADDER[event].limits, u = LADDER[event].unit, long = event === 'bld', t = x => say(event, x) + (long && x >= 60 ? '' : ` ${u}`);
-  return i === 0 ? 'Not solved alone yet' : i === 1 ? `${u === 'moves' ? 'More than' : 'Slower than'} ${t(l[0])}` : i === 4 ? `Under ${t(l[2])}` : `${long && l[i - 1] < 60 ? t(l[i - 1]) : say(event, l[i - 1])} to ${t(l[i - 2])}`;
+  const l = LADDER[event].limits, u = LADDER[event].unit, long = LONG.includes(event), t = x => say(event, x) + (long && x >= 60 ? '' : ` ${u}`);
+  return i === 0 ? 'Not solved alone yet' : i === 1 ? `${u === 'moves' ? 'More than' : 'Slower than'} ${t(l[0])}` : i === 4 ? `Under ${t(l[2])}` : `${long && l[i - 1] < 60 && l[i - 2] >= 60 ? t(l[i - 1]) : say(event, l[i - 1])} to ${t(l[i - 2])}`;
 }

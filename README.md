@@ -2,7 +2,7 @@
 
 (Called CFOP Coach before. The program file, the data folder and this repository keep the old name, so that installed copies go on updating.)
 
-An offline desktop trainer for **3x3** (cross, F2L, OLL, PLL), **blindfolded, fewest moves, 2x2, Pyraminx** and **Skewb**, built around one rule: *every algorithm is
+An offline desktop trainer for **3x3** (cross, F2L, OLL, PLL), **blindfolded, fewest moves, 2x2, 4x4 to 7x7, Pyraminx** and **Skewb**, built around one rule: *every algorithm is
 checked by an exact simulator before it reaches the dataset* (938 algs for OLL, PLL and F2L, 0 unverified, no OLL or PLL alg that starts with a `y` rotation).
 
 - **Start:** a short setup asks how far you are, what you know (presets such as 2-look OLL, all cross cases or one shape; single pictures;
@@ -15,6 +15,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Blindfolded:** a library for your own buffers and letters: every single letter, all 378 corner pairs and 440 edge pairs with commutators, and all 122 pairs of flips and twists, to search by letters, places or moves. A study plan, 22 lessons from tracing and memorising to full solves, M2 and commutators; a finder that names the letter where a failed solve went wrong; memo and recall practice, flips and twists, Old Pochmann and M2 move lists with your own setups, a letter-pair word grid and a commutator finder.
 - **Fewest moves:** a library with every way three corners or three edges can be left, every set of bad edges, the short domino and half-turn cases and the last pieces, all checked on the simulator. Tap what is on your own cube and see the shortest ways. A study plan, 17 lessons from the rules to whole solutions, practice for every step that the app checks and compares with the shortest way, attempts with or without the hour, a draft it follows line by line on the normal and the inverse scramble, and a finder for starts, insertions and a whole solution on any scramble.
 - **2x2:** a library of all 132 cases of Ortega, CLL, EG-1 and EG-2 with 573 checked algs, the shortest one for every case, and what tells each case apart. Every CLL and EG case has a clue from all four sides. A study plan, eighteen lessons from the first solve to EG, and exercises the app checks: a short first side, a first layer, the top that follows, reading both steps, the last turn, and cancelling into the alg. A solver knows the shortest solution of all 3,674,160 positions and names the case on your cube.
+- **4x4 to 7x7:** the last centres, the last edges and every parity, 135 cases in all, each solved by the simulator. The 4x4 has twenty lessons, from the first solve through reduction to Yau with one whole example solve; the 5x5 has fourteen, the 6x6 and 7x7 cover what is new. Exercises the app checks: a first centre, two centres, joining edges, and telling whether there is a parity. A case finder names the case from the pieces you tap.
 - **Pyraminx:** a library of 53 cases with 247 checked algs: the last edge of a layer, the last three edges, the last four edges (L4E), and the cases for beginning with the top. A study plan, 15 lessons from the first solve to planning the whole solve, exercises the app checks, and a solver that takes a scramble or the colours of your own Pyraminx.
 - **Skewb:** a library of 136 cases with 478 checked algs: the corners, the centres, and both in one alg, with names from SpeedCubeDB and the shortest alg for every case. A study plan, 16 lessons from the first solve with one trigger to planning the whole solve, exercises the app checks, and a solver that takes a scramble or the colours of your own Skewb.
 - **Every event has its own group in the menu** that folds open and shut, and the same five levels: type your average, see where you are and what to work on next, with the reason. The limits come from public WCA results.
@@ -25,7 +26,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 ## Run
 ```
 python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m pipeline.fetch_raw      # once: fetch the PLL, F2L, 2x2, Pyraminx and Skewb source pages (personal use)
+.venv\Scripts\python -m pipeline.fetch_raw      # once: fetch the PLL, F2L, 2x2, 4x4 to 7x7, Pyraminx and Skewb source pages (personal use)
 .venv\Scripts\python -m pipeline                # rebuild data/cfop_dataset.json (aborts on any unverified alg)
 .venv\Scripts\python desktop.py                 # native window   |   run_dev.py -> http://localhost:8765
 .venv\Scripts\python -m pytest                  # 1600+ tests
@@ -37,7 +38,7 @@ low-priority process (30+ min); until then scrambles are random-move and labelle
 ## Licence and data
 GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3). 
 **Credit:** the PLL and F2L algorithms and their order come from [SpeedCubeDB](https://speedcubedb.com), and every case links to its page there.
-Most 2x2, Pyraminx and Skewb algs come from there too.
+Most 2x2, 4x4 to 7x7, Pyraminx and Skewb algs come from there too.
 The F2L case finder also uses algs from [Expert F2L](http://algs.expertcuber.by/) by Viktor Danilov and the ZZ sheet by Brant Holbein.
 Thank you to the people who run it and submit algs. This project is not affiliated with SpeedCubeDB. The pages were fetched for personal
 use (robots.txt: `ai-train=no, use=reference`); the raw pages are not included in this repository.

@@ -4,7 +4,7 @@ import { esc, post, toast } from './core.js';
 import { store } from './store.js';
 import { levelFor } from './level-text.js';
 
-// [id, what you say, what follows, the lesson that comes next, sets marked as known]
+// [id, what you say, what follows, the lesson that comes next, sets or cases marked as known]
 export const STARTS = {
   two: { name: '2x2', q: 'How far are you with the 2x2?', levels: [
     ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'cube', []],
@@ -12,6 +12,21 @@ export const STARTS = {
     ['ortega', 'I use Ortega', 'Its 12 cases are marked as known, and CLL comes next.', 'cll', ['ortega']],
     ['cll', 'I know CLL', 'Ortega and CLL are marked as known, and EG-1 comes next.', 'eg', ['ortega', 'cll']],
     ['eg1', 'I know CLL and EG-1', 'All of them are marked as known, and EG-2 comes next.', 'eg', ['ortega', 'cll', 'eg1']]] },
+  four: { name: '4x4', q: 'How far are you with the 4x4?', levels: [
+    ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'pieces', []],
+    ['reduce', 'I solve it with centres, edges and a 3x3 at the end', 'You go on with Yau, step by step.', 'yau', []],
+    ['parity', 'I know an alg for both parities', 'The first of each is marked as known, and you go on with Yau.', 'yau', ['oll-front', 'pll-opposite-edges']],
+    ['yau', 'I use Yau or a method like it', 'The first parities are marked as known, and you go on with the deeper lessons.', 'why', ['oll-front', 'pll-opposite-edges']]] },
+  five: { name: '5x5', q: 'How far are you with the 5x5?', levels: [
+    ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'pieces', []],
+    ['reduce', 'I solve it with centres, edges and a 3x3 at the end', 'You go on with Yau and sliding.', 'yau', []],
+    ['edges', 'I also know some algs for the last two edges', 'The parity and the two easy cases are marked as known.', 'freeslice', ['edges-1', 'edges-2', 'edges-6']]] },
+  six: { name: '6x6', q: 'How far are you with the 6x6?', levels: [
+    ['new', 'I cannot solve it on my own yet', 'You start with the first lesson. It helps to know the 4x4 and the 5x5.', 'pieces', []],
+    ['reduce', 'I can solve it', 'You go on with the last two centres.', 'last-centres', []]] },
+  seven: { name: '7x7', q: 'How far are you with the 7x7?', levels: [
+    ['new', 'I cannot solve it on my own yet', 'You start with the first lesson. It helps to know the 5x5 and the 6x6.', 'pieces', []],
+    ['reduce', 'I can solve it', 'You go on with the last two centres.', 'last-centres', []]] },
   pyra: { name: 'Pyraminx', q: 'How far are you with the Pyraminx?', levels: [
     ['new', 'I cannot solve it on my own yet', 'You start with the first lesson.', 'pieces', []],
     ['layers', 'I solve it with a layer first, and one alg for the rest', 'You go on with the five cases of the last three edges.', 'five', ['insert']],
@@ -36,7 +51,7 @@ export const STARTS = {
 export const startOf = event => store.getItem(`start:${event}`) || '';
 export const averageOf = event => store.getItem(`avg:${event}`) || '';
 // the lesson that fits each level of the ladder, for people who only gave an average
-const BY_LEVEL = { two: ['cube', 'face', 'look', 'cll', 'eg'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
+const BY_LEVEL = { two: ['cube', 'face', 'look', 'cll', 'eg'], four: ['pieces', 'last-centres', 'yau', 'yau-edges', 'full-parity'], five: ['pieces', 'last-centres', 'yau', 'freeslice', 'look'], six: ['pieces', 'last-centres', 'edges', 'look', 'look'], seven: ['pieces', 'last-centres', 'edges', 'look', 'look'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], bld: ['swap', 'words', 'm2', 'comm-idea', 'places'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
 const levelOf = event => STARTS[event].levels.find(l => l[0] === startOf(event));
 /** The lesson to go on with: the first one you have not opened, counted from where you said you are. */
 export function nextLesson(event, lessons, opened) {
@@ -49,8 +64,8 @@ export async function setStart(event, id) {
     const { bldData, SB } = await import('./bld-data.js'); await bldData(true);
     SB.states = await post('/api/bld/known', { ids: SB.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
   } else if (l[4].length) {
-    const D = event === 'pyra' ? (await import('./pyra-data.js')).SP : event === 'skewb' ? (await import('./skewb-data.js')).SK : (await import('./two-data.js')).S2; await D.load();
-    D.states = await post(`/api/${event}/known`, { ids: D.cases.filter(c => l[4].includes(c.set)).map(c => c.id) });
+    const D = event === 'pyra' ? (await import('./pyra-data.js')).SP : event === 'skewb' ? (await import('./skewb-data.js')).SK : ['four', 'five', 'six', 'seven'].includes(event) ? (await import('./big-data.js')).BIG[event].D : (await import('./two-data.js')).S2; await D.load();
+    D.states = await post(`/api/${event}/known`, { ids: D.cases.filter(c => l[4].includes(c.set) || l[4].includes(c.id)).map(c => c.id) });
   }
   store.setItem(`start:${event}`, id);
 }

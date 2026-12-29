@@ -25,7 +25,7 @@ export function libraryOf(p) {
   const card = c => {
     const st = D.state(c.id), a = D.active(c);
     return `<article class="case-card" role="button" tabindex="0" data-id="${c.id}"><div class="fig">${p.pic(c, 112, view())}</div>
-      <div class="hd"><b>${esc(full(c))}</b><span class="nm">${movesWord(a.moves)}</span></div>
+      <div class="hd wraps"><b>${esc(full(c))}</b><span class="nm">${movesWord(a.moves)}</span></div>
       <div class="body">${p.algHtml(a)}<button class="setupline alg" data-act="setup" title="${esc(p.setupNote)} Click to copy.">Setup ${esc(c.setup)}</button></div>
       <div class="ctl"><span class="dot st-${st.status}"></span><select data-act="status" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
         <span class="acts"><button class="ghost ic" data-act="copy" title="Copy the alg">Copy</button><button class="ghost ic" data-act="drill" title="Drill this case">Drill</button></span></div></article>`;
