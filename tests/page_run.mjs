@@ -14,7 +14,7 @@ for (const [event, id] of Object.entries(JSON.parse(process.env.DRILLS))) {
   S[v.ids] = [id]; await app.switchTab(v.tab, v.page);
   const el = document.querySelector('#tq'), skip = () => el.querySelector('[data-skip]');
   for (let i = 0; i < 100 && !skip().onclick; i++) await wait(50);
-  try { await skip().onclick(); await wait(50); out.drills[event] = [/<h3>Done/.test(el.innerHTML), /data-go="plan"/.test(el.innerHTML)]; }
+  try { await skip().onclick(); for (let i = 0; i < 100 && !/<h3>Done/.test(el.innerHTML); i++) await wait(50); out.drills[event] = [/<h3>Done/.test(el.innerHTML), /data-go="plan"/.test(el.innerHTML)]; }
   catch (e) { out.drills[event] = e.message; }
 }
 
@@ -72,4 +72,6 @@ out.profiles = [view.innerHTML.includes('&lt;b&gt;Kid&lt;/b&gt;'), view.innerHTM
 const { api } = await import(web + 'core.js'), own = p => fetch(`/api/profiles/${p}/open`, { method: 'POST', headers: { 'x-cfop': '1' } });
 await own(kid); out.stale = [await api('/api/prefs').then(() => 'answered', e => e.message), document.body.innerHTML.includes('id="stale"')];
 await own('main'); await fetch(`/api/profiles/${kid}`, { method: 'DELETE' });
+// the trainers beside the Cross page
+out.openings = await (await import('./openings_run.mjs')).run(app, (await import(web + 'store.js')).store);
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);

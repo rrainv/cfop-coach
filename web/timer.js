@@ -36,7 +36,7 @@ export function mountTimer(root, opts) {
   const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
   const history = [];
   // `keep` leaves the last result on the clock while the next scramble is already up
-  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); tools?.update(cur.scramble, opts.top || 'W'); };
+  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); tools?.update(cur.scramble, opts.top || 'W', cur.extra); };
   const setHint = () => hint.textContent = ({
     idle: `Hold Space until green, release to start. ${names.length ? `Press Space after each step${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection. Hold Space and release to start',

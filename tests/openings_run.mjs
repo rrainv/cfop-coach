@@ -1,0 +1,44 @@
+// The trainers beside the Cross page, used as a person would (see page_run.mjs and test_pages_run.py).
+import { El, wait, web } from './page_stub.mjs';
+
+export async function run(app, store) {
+  const $ = s => document.querySelector(s), out = {}, event = { preventDefault() {}, target: {} };
+  El.prototype.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#000' });
+
+  store.setItem('crossPage', 'eo'); await app.switchTab('cross'); await wait(500);
+  out.plain = !$('#eotask').innerHTML.includes('nring');
+  $('#eomark').onchange({ target: { checked: true } });
+  out.marks = $('#eonet').innerHTML.includes('nring');
+  $('#eon').value = '13'; $('#eocount').onsubmit(event);
+  out.count = $('#eosay').innerHTML;
+  $('#eoin').value = 'M'; await $('#eomoves').onsubmit(event); await wait(100);
+  out.refused = $('#eodone').innerHTML;
+  await $('#eoshow').onclick({ target: {} }); await wait(100);
+  out.shortest = $('#eosols').innerHTML;
+  $('#eoin').value = "R R'"; await $('#eomoves').onsubmit(event); await wait(100);
+  out.moves = $('#eodone').innerHTML;
+
+  store.setItem('crossPage', 'inspect'); store.setItem('planClock', '0'); await app.switchTab('cross'); await wait(100);
+  await $('#plnew').onclick(); await wait(200);
+  $('#plcover').onclick();
+  out.covered = $('#plnet').innerHTML;
+  out.asked = $('#pltask').innerHTML.includes('corner ends');
+  $('#plc').value = 'nowhere'; $('#ple').value = 'nowhere'; $('#plform').onsubmit(event);
+  out.answer = $('#plres').innerHTML;
+
+  store.setItem('crossPage', 'lesson'); await app.switchTab('cross'); await wait(300);
+  out.lesson = $('#opbody').innerHTML;
+
+  // the Pairs tool of the Cross page
+  const { TOOLS } = await import(web + 'tools.js'), host = new El('tool');
+  let shown; host.replaceChildren = b => { shown = b; };
+  await TOOLS.deep.render(host, { scramble: "R U F' L2 D B", top: 'Y', extra: { face: 'U' } });
+  const button = new El('b');
+  shown.querySelector('[data-secs]').value = '10';
+  await shown.querySelector('[data-two]').onclick({ target: button }); out.two = shown.querySelector('.found').innerHTML;
+  await shown.querySelector('[data-one]').onclick({ target: button }); out.one = shown.querySelector('.found').innerHTML;
+  store.setItem('crossPage', ''); await app.switchTab('cross'); await wait(200);
+  out.cross = $('#view').innerHTML.includes('id="opmode"') && $('#view').innerHTML.includes('Optimal moves');
+  return out;
+}

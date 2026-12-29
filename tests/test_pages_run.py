@@ -131,3 +131,14 @@ def test_an_icon_style_applies_at_once_and_is_saved(ran):
 def test_profiles_show_names_as_text_and_tell_a_page_that_was_left_behind(ran):
     assert ran["profiles"] == [True, False, "Profile: Main"]
     assert "Reload" in ran["stale"][0] and ran["stale"][1] is True
+
+
+def test_the_trainers_for_the_start_of_a_solve_work_on_the_page(ran):
+    o = ran["openings"]
+    assert o["plain"] and o["marks"]                                      # the bad edges are not marked until asked
+    assert "Wrong. There are" in o["count"] and "bad edges" in o["count"]
+    assert "not moves" in o["refused"] and "is the shortest" in o["shortest"] and "after 2 moves" in o["moves"]
+    assert "Covered" in o["covered"] and o["asked"] and o["answer"].count("wrong. It ends") == 2
+    assert "7. Fixing them" in o["lesson"]
+    assert "(FR)" in o["two"] or "(FL)" in o["two"] or "(BL)" in o["two"]
+    assert "Cheapest first" in o["one"] and o["one"].count("pairrow") == 4 and o["cross"]

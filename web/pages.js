@@ -1,5 +1,7 @@
 // Statistics, timer, cross trainer and solve history.
 import { pairsUrl, pairRows } from './tools.js';
+import { renderOpening, modeSeg, wireModes } from './openings.js';
+import './pair-search.js';
 import { store } from './store.js';
 import { triggers } from './triggers.js';
 import { ask } from './dialog.js';
@@ -64,17 +66,20 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
 // ---------- Cross Lab ----------
 export function renderCross() {
   cancelTimers();
+  const mode = store.getItem('crossPage');
+  if (mode) return renderOpening(mode, renderCross);
   const cfg = JSON.parse(store.getItem('crossCfg') || '{"n":4,"face":"D","plus1":false}');
-  $('#view').innerHTML = `${head('Cross', `
+  $('#view').innerHTML = `${head('Cross', `${modeSeg('')}
     <label>Optimal moves <select id="cn">${[3, 4, 5, 6, 7, 8].map(n => `<option ${n === cfg.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Cross <select id="cf"><option value="D" ${cfg.face === 'D' ? 'selected' : ''}>White (D)</option><option value="U" ${cfg.face === 'U' ? 'selected' : ''}>Yellow (U)</option><option value="dual" ${cfg.face === 'dual' ? 'selected' : ''}>Dual (random)</option></select></label>
     <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (add a pair)</label>`)}<div id="tmount"></div>`;
   const save = () => store.setItem('crossCfg', JSON.stringify({ n: +$('#cn').value, face: $('#cf').value, plus1: $('#cp').checked }));
+  wireModes(renderCross);
   ['cn', 'cf', 'cp'].forEach(i => $('#' + i).onchange = () => { save(); renderCross(); });
   // pair colours as held: white cross is solved yellow side up (orange on the right), yellow cross white side up (red there)
   const SLOTS = { D: [['FR', 'green-orange'], ['FL', 'green-red'], ['BR', 'blue-orange'], ['BL', 'blue-red']],
                   U: [['FR', 'green-red'], ['FL', 'green-orange'], ['BR', 'blue-red'], ['BL', 'blue-orange']] };
-  S.mounted = mountTimer($('#tmount'), { ...timerPrefs(), hold: S.settings?.hold_to_start ? 300 : 0, event: 'cross', inspection: true, top: 'Y', tools: ['picture', 'metronome'],
+  S.mounted = mountTimer($('#tmount'), { ...timerPrefs(), hold: S.settings?.hold_to_start ? 300 : 0, event: 'cross', inspection: true, top: 'Y', tools: ['picture', 'deep', 'metronome'],
     scramble: async () => {
       const face = cfg.face === 'dual' ? ['D', 'U'][Math.floor(Math.random() * 2)] : cfg.face;
       const [r] = await api(`/api/cross/scramble?n=${cfg.n}&face=${face}`);

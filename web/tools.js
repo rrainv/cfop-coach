@@ -109,5 +109,5 @@ export function mountTools(root, event, ids) {
   }
   root.querySelector('.seg').onclick = e => { if (e.target.dataset.tool === undefined) return; if (open === 'metronome') stopMetronome(); open = e.target.dataset.tool; store.setItem(key, open); draw(true); };
   draw();
-  return { update(scramble, top) { cur = { scramble, top, event }; draw(); }, destroy() { stopMetronome(); } };
+  return { update(scramble, top, extra) { cur = { scramble, top, event, extra }; draw(); }, destroy() { stopMetronome(); } };
 }
