@@ -1,12 +1,16 @@
 """The blindfolded database: every three-cycle for every buffer, every flipped or twisted pair, and your own algs."""
+import json
 import os
 import random
+import shutil
+import subprocess
 import tempfile
+from pathlib import Path
 
 import pytest
 
-from pipeline import bld_library as lib, bld_moves, commutator
-from pipeline.bld import CORNER_LOC, EDGE_LOC, LOCS
+from pipeline import bld_library as lib, bld_moves, commutator, three_style as ts
+from pipeline.bld import CORNER_LOC, EDGE_LOC, LOCS, piece_names
 from pipeline.cube import Cube
 
 HELD = Cube.solved().apply("z2")
@@ -28,7 +32,7 @@ def test_the_algs_do_what_the_letters_say():
     for kind, r in rows:
         for a in r["algs"]:
             assert commutator.verify(kind, [r["buffer"], r["first"], r["second"]], a["alg"])
-            assert " ".join(commutator.cancel(commutator.expand(a["notation"]))) == a["alg"]
+            assert ts.cancel(commutator.expand(a["notation"])) == ts.cancel(a["alg"].split())     # turns on one axis in either order
             assert a["length"] == len(a["alg"].split())
 
 
@@ -38,7 +42,7 @@ def test_the_file_is_what_the_finder_finds():
 
 
 def test_the_first_alg_is_the_easiest_and_a_shortest_one_is_kept():
-    for kind, b in (("corner", "E"), ("edge", "U")):
+    for kind, b in (("corner", "C"), ("edge", "U")):                  # buffers without 3-style algs
         for r in lib.cycles(kind, b):
             efforts = [lib.effort(a["alg"]) for a in r["algs"]]
             assert efforts[0] == min(efforts)
@@ -84,6 +88,71 @@ def test_the_swapping_turn_of_a_commutator():
             q = lib.question(kind, "E" if kind == "corner" else "U", random.Random(seed))
             assert len(q["options"]) == 4 and len([o for o in q["options"] if o in q["right"]]) == 1
             assert q["right"] and set(q["right"]) & set(q["options"])
+
+
+# ---- the 3-style algs of the UR and LUB buffers
+@pytest.mark.parametrize("kind", ["corner", "edge"])
+def test_the_3_style_algs_join_the_stored_ones(kind):
+    buffer = ts.BUFFERS[kind]
+    rows = lib.cycles(kind, buffer)
+    for r in rows:
+        stored, case = lib.case(r["id"]), ts.load()[kind][r["first"] + r["second"]]
+        listed = [" ".join(ts.cancel(a["alg"].split())) for a in r["algs"]]
+        old = [" ".join(ts.cancel(a["alg"].split())) for a in stored["algs"]]
+        assert set(listed) == set(old) | {a["m"] for a in case["algs"]}
+        assert len(listed) == len(old) + len({a["m"] for a in case["algs"]} - set(old))          # the joined ones add no doubles
+        assert stored["also"] == [a["m"] for a in case["algs"]]
+        assert [lib._rank(a) for a in r["algs"]] == sorted(lib._rank(a) for a in r["algs"])
+        # the key of a stored alg is the place it was saved by, so a choice made earlier still means the same alg
+        for a, moves in zip(r["algs"], listed):
+            if a["key"] < lib.EXTRA:
+                assert moves == old[0 if a["key"] == lib.STORED_FIRST else a["key"]]
+            else:
+                assert moves == case["algs"][a["key"] - lib.EXTRA]["m"]
+        assert sorted(a["key"] for a in r["algs"] if a["key"] < lib.EXTRA) == sorted([*range(1, len(old)), lib.STORED_FIRST])
+        for a in r["algs"]:
+            if "k" in a:
+                assert {a["ins"], a["int"]} == {a["a"], a["b"]}
+    # where each case is learned: every one once, in the order of the file
+    learn = sorted((r["algs"][0]["learn"][:2], r["first"] + r["second"]) for r in rows)
+    assert [c for _, c in learn] == [c for lesson in ts.load()["lessons"][kind] for c in lesson["cases"]]
+
+
+def test_another_buffer_gets_no_3_style_algs():
+    for kind, b in (("corner", "C"), ("edge", "U")):
+        for r in lib.cycles(kind, b):
+            assert not any({"key", "k", "learn"} & set(a) for a in r["algs"])
+            assert lib.case(r["id"])["also"] == []
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+def test_the_examples_of_the_commutator_lessons_work(tmp_path):
+    web = Path(__file__).parent.parent / "web"
+    shutil.copy(web / "bld-text.js", tmp_path / "text.mjs")
+    (tmp_path / "out.mjs").write_text("import { LESSONS } from './text.mjs';\nconsole.log(JSON.stringify(LESSONS.filter(l => l.examples)));", "utf-8")
+    lessons = json.loads(subprocess.run(["node", "out.mjs"], cwd=tmp_path, capture_output=True, encoding="utf-8", check=True).stdout)
+    assert [l["id"] for l in lessons] == ["three-find", "three-setup"]
+    names = piece_names()
+    for lesson in lessons:
+        text = " ".join(lesson["text"]["all"])
+        assert "\u2013" not in text and "\u2014" not in text
+        for x in lesson["examples"]:
+            kind = x["kind"]
+            letter = {}
+            for k, name in names[kind].items():
+                place, side = name.replace("(", "").split(" ")[:2]
+                letter[side + place.replace(side, "")] = k
+            cycle = [letter[s] for s in x["stickers"]]
+            assert cycle[0] == ts.BUFFERS[kind] and commutator.verify(kind, cycle, x["alg"]), x
+            assert x["alg"] in text and all(s in text for s in x["stickers"])
+            if "moves" in x:
+                assert ts.cancel(commutator.expand(x["alg"])) == ts.cancel(commutator.expand(x["moves"])) and x["moves"] in text
+    # what the text says about single steps
+    held = lambda moves: ts._run(moves.split())
+    at = lambda kind, sticker: ts._LOC_NUM[kind][next(k for k, n in names[kind].items() if (lambda p, s: s + p.replace(s, ""))(*n.replace("(", "").split(" ")[:2]) == sticker)]
+    for kind, moves, start, end in (("corner", "U", "LUB", "BUR"), ("corner", "R D R'", "BDR", "BUR"), ("edge", "R", "FR", "UR"), ("edge", "U M U'", "LU", "UR"),
+                                    ("corner", "U'", "UFR", "UBR"), ("corner", "R", "UFR", "BUR"), ("corner", "R", "UBR", "BDR"), ("corner", "R", "LUB", "LUB")):
+        assert held(moves)[at(kind, start)] == at(kind, end), (moves, start, end)
 
 
 # ---- through the app

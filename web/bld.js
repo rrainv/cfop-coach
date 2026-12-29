@@ -151,7 +151,7 @@ async function bldMemo() {
   };
 }
 const MOVE_NOTES = {
-  m2: 'M2 edges: set the target up to UB, do M2, undo the setup. The four middle-slice targets have their own sequences. When a UF or DB sticker is the second letter of a pair, use the other one of those two (they have just traded places).',
+  m2: 'M2 edges: set the target up to UB, do M2, undo the setup. UB itself is just M2. The other five stickers in the middle slice (BU, UF, FU, DB, BD) have their own sequences. When a UF or DB sticker is the second letter of a pair, use the other one of those two (they have just traded places).',
   op: 'Old Pochmann: set the target up to the swap spot, do the T permutation (edges, target D) or the Y permutation without its first and last F move (corners, target V), then undo the setup.' };
 async function bldMoves(method = store.getItem('bldMoves') || 'm2') {
   const body = $('#bldbody'), gen = S.gen;

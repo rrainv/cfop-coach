@@ -18,8 +18,16 @@ export const bldState = id => SB.states[id] || { status: 'unseen', active_alg: 0
 export const known = id => KNOWN.includes(bldState(id).status);
 export async function saveBld(id, patch) { return SB.states[id] = await put(`/api/state/bldalg/${id}`, patch); }
 export const isDue = id => { const s = bldState(id); return !!s.due && s.status !== 'suspended' && s.status !== 'unseen' && new Date(s.due) <= new Date(); };
-export const algsFor = c => { const st = bldState(c.id); return [...c.algs, ...st.custom_algs.map((text, i) => { const alg = st.custom_info?.[i]?.alg || text; return { notation: text === alg ? '' : text, text, alg, setup: '', custom: true, length: alg.split(' ').length }; })]; };
-export const activeFor = c => { const a = algsFor(c); return a[Math.min(bldState(c.id).active_alg, a.length - 1)]; };
+/** Algs from data/three_style.json have keys from here up (pipeline/bld_library.py). */
+export const EXTRA = 1000;
+/** Every alg of a case, your own last. `key` is what is saved when you choose one; your own are counted after the stored ones. */
+export const algsFor = c => {
+  const st = bldState(c.id), stored = c.algs.filter(a => !(a.key >= EXTRA)).length;
+  return [...c.algs.map((a, i) => ({ ...a, key: a.key ?? i })), ...st.custom_algs.map((text, i) => { const alg = st.custom_info?.[i]?.alg || text; return { notation: text === alg ? '' : text, text, alg, setup: '', custom: true, length: alg.split(' ').length, key: stored + i }; })];
+};
+/** Which of them you use. Nothing chosen (0) is the first. */
+export const activeIndex = (c, algs = algsFor(c)) => { const v = bldState(c.id).active_alg; return v ? Math.max(0, algs.findIndex(a => a.key === v)) : 0; };
+export const activeFor = c => { const a = algsFor(c); return a[activeIndex(c, a)]; };
 const thing = c => c.kind === 'edge' ? 'edge' : 'corner';
 export const fullName = c => c.set === 'letters' ? `${c.name}, ${thing(c)}` : c.set === 'turned' ? `${c.turn === 'flip' ? 'Flip' : 'Twist'} ${c.name}` : `${c.name}, ${thing(c)}s`;
 /** Where the pieces are, in words. */

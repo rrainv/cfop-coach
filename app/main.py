@@ -392,7 +392,7 @@ def remove_custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     own = [a for a in st["custom_algs"] if a != body["alg"]]
     case = CASES.get(key) or (sets_api.sets.by_id()[case_id] if stage == "sets" else bld_library.case(case_id) if stage == "bldalg" else fmc_library.case(case_id) if stage == "fmcalg" else pyra_cases.by_id()[case_id] if stage == "pyra" else skewb_cases.by_id()[case_id] if stage == "skewb" else sq1_cases.by_id()[case_id] if stage == "sq" else mega_cases.by_id()[case_id] if stage == "mega" else oh_cases.by_id()[case_id] if stage == "oh" else big_cases.by_id(stage)[case_id] if stage in big_cases.EVENTS else two_cases.by_id()[case_id])
     gone, active = len(case["algs"]) + st["custom_algs"].index(body["alg"]), st["active_alg"]
-    active = 0 if active == gone else active - (active > gone)
+    active = 0 if active == gone else active - (gone < active < bld_library.STORED_FIRST)       # 3-style algs keep their number
     con.execute("UPDATE case_state SET custom_algs=?, active_alg=? WHERE stage=? AND case_id=?", (json.dumps(own), active, stage, case_id))
     return _state_of(stage, case_id)
 
@@ -1747,7 +1747,8 @@ def _own_checked(stage: str, library, case_id: str, alg: str) -> dict:
         raise HTTPException(422, str(e))
     _ensure(f"{stage}:{case_id}")
     cur = _state_of(stage, case_id)["custom_algs"]
-    if moves in [a["alg"] for a in library.case(case_id)["algs"]] + [library.own(case_id, x) for x in cur]:
+    known = library.case(case_id)
+    if moves in [a["alg"] for a in known["algs"]] + known.get("also", []) + [library.own(case_id, x) for x in cur]:
         raise HTTPException(409, "This one is already in the list.")
     cur.append(text)
     con.execute("UPDATE case_state SET custom_algs=? WHERE stage=? AND case_id=?", (json.dumps(cur), stage, case_id))

@@ -7,7 +7,7 @@ import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
 import { showMemo } from './bld-suggest.js';
-import { SB, SETS, setName, bldData, bldState, saveBld, algsFor, activeFor, fullName, where, written, invert, only, movesWord } from './bld-data.js';
+import { SB, SETS, setName, bldData, bldState, saveBld, algsFor, activeIndex, activeFor, fullName, where, written, invert, only, movesWord, spot } from './bld-data.js';
 
 const F = { q: '', status: '', kind: '' }, MOST = 200;
 const setNow = () => { const s = store.getItem('bldSet'); return SETS.some(x => x[0] === s) && (s !== 'letters' || SB.method) ? s : SB.method ? 'letters' : 'corner'; };
@@ -83,7 +83,7 @@ export async function openBld(id, ctx = CTX) { CTX = ctx; await bldData(); if (m
 let net = null;
 async function panel(id) {
   net ||= await api('/api/tools/draw?scramble=&top=BLD');
-  const ctx = CTX, c = SB.by[id], st = bldState(id), algs = algsFor(c), use = Math.min(st.active_alg, algs.length - 1), a = algs[use], pair = ['corner', 'edge'].includes(c.set);
+  const ctx = CTX, c = SB.by[id], st = bldState(id), algs = algsFor(c), use = activeIndex(c, algs), a = algs[use], why = a.k ? a : algs.find(x => x.k), pair = ['corner', 'edge'].includes(c.set);
   const seen = [...document.querySelectorAll('#blist .brow')].map(x => x.dataset.id), ids = seen.includes(id) ? seen : SB.cases.filter(x => x.set === c.set).map(x => x.id), at = ids.indexOf(id);
   const back = pair && SB.cases.find(x => x.set === c.set && x.name === c.letters[1] + c.letters[0]), redo = async () => { await panel(id); SB.redraw?.(); };
   const buffer = SB.buffers[c.kind], marks = Object.fromEntries([...(c.set === 'turned' ? [] : [[buffer, 'on']]), ...c.letters.map(l => [l, 'to'])].map(([l, ring]) => [ctx.cell(c.kind, l), { ring, text: l }]));
@@ -98,10 +98,11 @@ async function panel(id) {
     <div data-under="${use}"></div>
     <h3>What it does</h3><p>${esc(does)}</p>${pair ? '<h3>Your picture for it</h3><div id="bword"></div>' : ''}
     ${a.a ? `<h3>Its parts</h3>${partsHtml(a)}` : ''}
+    ${why ? explainHtml(why, why === a, c, ctx) : ''}
     ${c.set === 'letters' ? '' : `<h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${written(x)}<div class="muted same">${esc(x.notation ? `${x.alg}, ` : '')}${movesWord(x.length)}${x.custom ? ', yours' : ''}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}`}
     ${c.set !== 'letters' ? `<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example [R U R', D2] or the plain moves" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`
       : id.startsWith('m2-') ? '' : `<details class="ownalg"><summary class="muted">Use your own setup</summary><div class="row"><input id="town" value="${esc(a.setup)}" placeholder="For example D' L2" aria-label="Your own setup"><button id="tset">Check and use</button>${c.mine ? '<button class="ghost" id="tdef">Back to the default</button>' : ''}</div><div class="bad" id="tmsg" role="alert"></div></details>`}
-    ${back ? `<h3>The other way round</h3><div class="twins"><button class="twin" data-to="${back.id}"><span><b>${esc(back.name)}</b><span class="muted">The same moves backwards do this one: <span class="alg">${esc(invert(a.alg))}</span></span></span></button></div>` : ''}
+    ${back ? `<h3>The other way round</h3><div class="twins"><button class="twin" data-to="${back.id}"><span><b>${esc(back.name)}</b><span class="muted">The same moves backwards do this one: <span class="alg">${esc(invert(a.alg))}</span></span></span></button></div>${a.a ? `<p class="muted">${a.setup ? 'It is the same alg backwards because undoing [S: [A, B]] gives [S: [B, A]]: the same setup and the same two parts, the other part first.' : 'It is the same alg backwards because undoing [A, B] gives [B, A]: the same two parts, the other one first.'}</p>` : ''}` : ''}
     <p class="muted credit">Found by the app's own search and checked on the simulator. White on top, green in front.</p>`;
   if (pair) showMemo($('#bword'), c.name).then(some => {
     if (some || !$('#bword') || S.modalKey[1] !== id) return;
@@ -115,7 +116,7 @@ async function panel(id) {
   box.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => goTo(ids[(at + +b.dataset.step + ids.length) % ids.length]); });
   box.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => goTo(b.dataset.to); });
   box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(algs[+b.dataset.copy].alg, b); });
-  box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await saveBld(id, { active_alg: +b.dataset.use }); redo(); }; });
+  box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await saveBld(id, { active_alg: algs[+b.dataset.use].key }); redo(); }; });
   box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { await api(`/api/custom_alg/bldalg/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].text }) }); SB.states = await api('/api/bld/states'); redo(); toast('Alg removed'); }; });
   box.querySelectorAll('[data-watch]').forEach(b => { b.onclick = () => {
     const host = box.querySelector(`[data-under="${b.dataset.watch}"]`), again = !!host.innerHTML, x = algs[+b.dataset.watch];
@@ -126,5 +127,23 @@ async function panel(id) {
   const setup = async value => { await api('/api/bld/setup', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: c.kind, letter: c.letters[0], setup: value }) }); await bldData(true); await redo(); toast(value === null ? 'Back to the default setup' : 'Checked and in use'); };
   if ($('#tset')) $('#tset').onclick = safe(() => setup($('#town').value)); if ($('#tdef')) $('#tdef').onclick = safe(() => setup(null));
 }
+const KIND_SAYS = {
+  pure: 'A pure commutator: no setup, the two parts work as the cube stands.',
+  shift: 'A cyclic shift: the setup cancels into the commutator, so it costs no extra moves.',
+  setup1: 'One setup move, then the commutator, then the setup undone.',
+  setup2: 'Two setup moves, then the commutator, then the setup undone.',
+  setup3: 'Three setup moves, then the commutator, then the setup undone.' };
+/** Why a 3-style alg works, in words and in your letters. `mine`: it is the alg you use. */
+function explainHtml(a, mine, c, ctx) {
+  const letter = x => ctx.scheme[c.kind]['ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(x)];
+  const sticker = u => `${u} (${spot(ctx.names(c.kind, u))}${u === SB.buffers[c.kind] ? ', your buffer' : ''})`;
+  let link = '';
+  if (a.link) {
+    const [p, q] = [...a.link].map(letter), third = [SB.buffers[c.kind], ...c.letters].find(x => x !== p && x !== q);
+    link = `${a.setup ? 'After the setup, one' : 'One'} turn, ${a.int}, takes sticker ${sticker(p)} to the place ${a.setup ? 'where' : 'of'} sticker ${sticker(q)}${a.setup ? ' then is' : ''}. The third one, ${sticker(third)}, is left to the insert.`;
+  }
+  return `<h3>How it works</h3>${mine ? '' : `<p class="muted">About another alg of this case: <span class="alg">${esc(a.notation)}</span></p>`}<p>${esc(KIND_SAYS[a.k])}</p><p>Insert: <span class="alg">${esc(a.ins)}</span>. Interchange: <span class="alg">${esc(a.int)}</span>. The ${a.a === a.ins ? 'insert' : 'interchange'} comes first.</p>${link ? `<p>${esc(link)}</p>` : ''}`;
+}
 /** A commutator taken apart, in the order your hands do it. */
-export const partsHtml = a => `<ol class="cparts">${[[a.setup, 'Setup: brings the pieces to where the rest works.'], [a.a, 'First part.'], [a.b, 'Second part.'], [invert(a.a), 'First part undone.'], [invert(a.b), 'Second part undone. Now only the pieces you want have moved.'], [a.setup && invert(a.setup), 'Setup undone.']].filter(x => x[0]).map(([m, t]) => `<li><span class="alg">${esc(m)}</span><span class="muted">${t}</span></li>`).join('')}</ol>`;
+const part = (a, moves, n) => `${n} part${a.ins === moves ? ', the insert' : a.int === moves ? ', the interchange' : ''}.`;
+export const partsHtml = a => `<ol class="cparts">${[[a.setup, 'Setup: brings the pieces to where the rest works.'], [a.a, part(a, a.a, 'First')], [a.b, part(a, a.b, 'Second')], [invert(a.a), 'First part undone.'], [invert(a.b), 'Second part undone. Now only the pieces you want have moved.'], [a.setup && invert(a.setup), 'Setup undone.']].filter(x => x[0]).map(([m, t]) => `<li><span class="alg">${esc(m)}</span><span class="muted">${t}</span></li>`).join('')}</ol>`;

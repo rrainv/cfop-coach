@@ -2,14 +2,21 @@
 twisted corners. Built once by this file into data/bld_library.json, from searches on the simulator; nothing is typed in.
 
 A case id is ``corner-EBD`` (buffer, first and second target as Speffz stickers), ``flip-AB`` or ``twist-AB`` (one letter
-of each piece; the first corner turns clockwise, the second the other way), or ``op-corner-B`` for a single letter."""
+of each piece; the first corner turns clockwise, the second the other way), or ``op-corner-B`` for a single letter.
+
+For the buffers of data/three_style.json (UR and LUB) the listing also holds its full 3-style algs, see ``_merged``.
+Which alg somebody uses is saved as a number, the ``key`` of the alg: the stored ones keep their place (the first of
+them is ``STORED_FIRST`` once the list is sorted anew), your own follow them, the 3-style ones start at ``EXTRA``, and 0
+means none was chosen, which is the first of the list."""
 from __future__ import annotations
 
 import json
 import random
+import re
 from functools import lru_cache
 
 from . import commutator as cm
+from . import three_style as ts
 from .bld import LOCS, piece_names
 from .bld_moves import _moved as effect, invert, tables
 from .cross import _move_loc
@@ -18,6 +25,8 @@ from .paths import bundle_root
 FILE = bundle_root() / "data" / "bld_library.json"
 ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWX"
 KEEP = 4                                                        # algs kept for each case
+STORED_FIRST, EXTRA = 999, 1000                                 # keys of algs in a merged list, see above
+_NOTATION = re.compile(r"^(?:\[(.*?): )?\[(.*?), (.*?)\]\]?$")
 # what a turn costs the hands, on top of being a move: turns at the back and the two rarer slices are awkward
 HARD = {"B": .7, "S": .7, "E": .5, "F": .2, "L": .1, "D": .1}
 _PLACE = {kind: {x: loc[0] for x, loc in locs.items()} for kind, locs in LOCS.items()}
@@ -58,16 +67,59 @@ def _algs(group: str, key: str) -> tuple[dict, ...]:
     return tuple(_entry(*x) for x in _data()[group][key])
 
 
-def _cycle(kind: str, cycle: str) -> dict:
-    algs = [dict(a) for a in _algs(kind, _key(cycle))]
+def _cycle(kind: str, cycle: str, algs: list[dict] | None = None) -> dict:
+    algs = [dict(a) for a in _algs(kind, _key(cycle))] if algs is None else algs
     return {"id": f"{kind}-{cycle}", "kind": kind, "buffer": cycle[0], "first": cycle[1], "second": cycle[2], "algs": algs, "direct": any(not a["setup"] for a in algs)}
+
+
+@lru_cache(maxsize=None)
+def _learning(kind: str) -> dict[str, list]:
+    """{case: [lesson, place in it, title of the lesson]} in the learning order of the 3-style file."""
+    return {case: [n, i, lesson["title"]] for n, lesson in enumerate(ts.load()["lessons"][kind]) for i, case in enumerate(lesson["cases"])}
+
+
+def _extras(kind: str, cycle: str) -> list[dict]:
+    """The 3-style algs of this case, in the shape of the library's own. None for another buffer."""
+    if cycle[0] != ts.BUFFERS[kind]:
+        return []
+    out = []
+    for x in ts.load()[kind][cycle[1:]]["algs"]:
+        setup, a, b = _NOTATION.match(x["n"]).groups()
+        out.append({"notation": x["n"], "setup": setup or "", "a": a, "b": b, "alg": x["m"], "length": x["l"],
+                    **{k: x[k] for k in ("k", "ins", "int", "link") if k in x}})
+    return out
+
+
+def _rank(a: dict) -> tuple:
+    """Easiest to turn first, ranked as the 3-style file ranks: a setup turn counts a little extra."""
+    return ts.effort(a["alg"].split()) + .3 * len(a["setup"].split()), a["length"], a["alg"]
+
+
+def _merged(kind: str, cycle: str) -> dict:
+    """The case with the 3-style algs added where the buffer has them: no alg twice, easiest first. An alg both have takes
+    the 3-style wording, so that it can be explained, and keeps its key. The first one says where the case is learned."""
+    extras = _extras(kind, cycle)
+    if not extras:
+        return _cycle(kind, cycle)
+    out = [{**a, "key": i or STORED_FIRST} for i, a in enumerate(_algs(kind, _key(cycle)))]
+    at: dict[str, int] = {}
+    for i, a in enumerate(out):
+        at.setdefault(" ".join(ts.cancel(a["alg"].split())), i)        # turns on one axis in either order are one alg
+    for e, x in enumerate(extras):
+        if x["alg"] in at:
+            out[at[x["alg"]]] = {**x, "key": out[at[x["alg"]]]["key"]}
+        else:
+            out.append({**x, "key": EXTRA + e})
+    out.sort(key=_rank)
+    out[0]["learn"] = _learning(kind)[cycle[1:]]
+    return _cycle(kind, cycle, out)
 
 
 @lru_cache(maxsize=8)
 def cycles(kind: str, buffer: str) -> list[dict]:
     """All cases for one buffer, by first and then second target."""
     at = _PLACE[kind]
-    return [_cycle(kind, buffer + x + y) for x in ALPHA for y in ALPHA if len({at[buffer], at[x], at[y]}) == 3]
+    return [_merged(kind, buffer + x + y) for x in ALPHA for y in ALPHA if len({at[buffer], at[x], at[y]}) == 3]
 
 
 def _turned(kind: str, pair: str) -> dict:
@@ -90,9 +142,11 @@ def exists(case_id: str) -> bool:
 
 
 def case(case_id: str) -> dict:
+    """One case. Of a three-cycle, ``algs`` are the stored ones only, which your own algs are counted after; the moves of
+    the 3-style ones are in ``also``."""
     head, _, tail = case_id.rpartition("-")
     if head in LOCS:
-        return _cycle(head, tail)
+        return {**_cycle(head, tail), "also": [a["alg"] for a in _extras(head, tail)]}
     if head in ("flip", "twist"):
         return _turned(head, tail)
     method, _, kind = head.partition("-")
