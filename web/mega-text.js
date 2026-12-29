@@ -1,14 +1,15 @@
 // Megaminx: what each lesson says and shows. No page code here: tests/test_mega_lessons.py runs every example on the simulator.
 import { undo } from './mega3d.js';
+import { dressed } from './schemes.js';
 
 const back = (alg, rest) => ({ setup: undo(alg), alg, ...rest });
 // `cases`: a setup and moves, with `ends`: what is true afterwards. `held`: which colour is on top and which in front, when it is not grey and
 // light green. `see`: the pieces that keep their colours, besides those between white and the strong colours. `list`: cases of the library shown below the text.
 const WHITE = ['D', 'DB'], SLOT = ['F', 'DL'];               // white and green; the white side low between front and right
-export const LESSONS = [
+export const LESSONS = dressed('mega', [
   { id: 'parts', level: 'Your first solve', title: 'What is on a Megaminx', about: 'Twelve sides, and the same kinds of pieces as a 3x3.', text: [
     'A Megaminx has twelve sides with five corners each. Every side has a centre that stays where it is, five edges and five corners. That makes 12 centres, 30 edges with two colours and 20 corners with three.',
-    'Most of them have six strong colours and six light ones, and each strong colour lies across from its light one: green and light green, blue and light blue, red and orange, purple and pink, yellow and cream. White lies across from grey. If yours has other colours, only the names in this app are different.',
+    'Most of them have six strong colours and six light ones, and each strong colour lies across from its light one: green and light green, blue and light blue, red and orange, purple and pink, yellow and cream. White lies across from grey. If that side of yours has another colour, look in Settings, under Appearance. For any other scheme only the names in this app are different.',
     'If you can solve a 3x3, you know most of what you need. Corners and edges go in with the same moves, there are just more of them. Only the last layer has algs of its own.'],
     cases: [{ t: 'One turn', p: 'A turn is a fifth of the way round. After five of them the side is back.', setup: '', alg: 'R R R R R', ends: 'solved' }],
     slips: ['A colour does not match the names here: yours is another colour scheme. Read the names by where the colours are, strong around white and light around grey.'] },
@@ -182,4 +183,4 @@ export const LESSONS = [
     'After that, go through the pairs with a piece in the slot. They are the ones where the way you find by thinking is often much longer.',
     'Some cubers go on and turn edges and corners up in one alg, or bring them home in one. Those sets are far larger, and they are not in the app yet.'],
     doit: [['plan', 'Open your plan', 'Choose what to learn next.']] },
-];
+]);

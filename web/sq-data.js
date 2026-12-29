@@ -1,13 +1,14 @@
 // The Square-1 cases, what you know of them, and how the app draws them.
 import { dataOf } from './event-data.js';
+import { dressed } from './schemes.js';
 import { esc } from './html.js';
 import { SIDE, apply, mountSq, solved, sqLayers, sqPic } from './sq3d.js';
 
 export const SQ = dataOf('sq');
-export const SETS = [
+export const SETS = dressed('sq', [
   ['cs', 'Shape', 'Both layers become square again.'], ['co', 'Corners up', 'Bring the yellow corners to the top and the white ones to the bottom.'],
   ['eo', 'Edges up', 'Bring the yellow edges to the top and the white ones to the bottom.'], ['cp', 'Corner places', 'Bring the corners of each layer to their places.'],
-  ['ep', 'Edge places', 'Bring the edges to their places. That ends the solve when there is no parity.'], ['par', 'Parity', 'An odd number of trades is left. These algs change that.']];
+  ['ep', 'Edge places', 'Bring the edges to their places. That ends the solve when there is no parity.'], ['par', 'Parity', 'An odd number of trades is left. These algs change that.']]);
 /** Grey for what a step does not look at yet. The first one is about the shape only. */
 export const paint = set => state => {
   const show = layer => layer.map(u => {

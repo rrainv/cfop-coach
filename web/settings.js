@@ -10,7 +10,8 @@ import { applySimple, switchTab } from './app.js';
 import { renderWelcome } from './welcome.js';
 import { PLATE } from './logo.js';
 import { enter } from './motion.js';
-import { PALETTES, FACE_NAMES, coloursNow, setColours } from './colours.js';
+import { PALETTES, FACE_NAMES, coloursNow, setColours, setScheme } from './colours.js';
+import { SCHEMES, schemeOf } from './schemes.js';
 import { iconPicker, wireIconPicker } from './icon-style.js';
 import { listProfiles, openName, profilesHtml, wireProfiles } from './profiles.js';
 import { mountMyEvents } from './myevents.js';
@@ -36,7 +37,9 @@ const TABS = {
       ${['oll', 'pll', 'f2l'].map(st => `<div class="field">${st.toUpperCase()} diagrams<div class="seg" data-seg="${st}">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.views[st] ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')}
       ${iconPicker()}
       <div class="field"><span>Cube colours<small>Colour-blind friendly keeps all six apart for the common kinds of colour blindness</small></span><div class="seg" data-seg="palette">${Object.entries(PALETTES).map(([k, p]) => `<button data-v="${k}">${p.name}</button>`).join('')}</div></div>
-      <div class="field"><span>Or match your own stickers</span><span class="row" id="stickers">${FACE_NAMES.map(([k, n]) => `<button type="button" class="swatch" data-face="${k}" aria-label="${n}" title="${n}"></button>`).join('')}</span></div>`; }, wireLook],
+      <div class="field"><span>Or match your own stickers</span><span class="row" id="stickers">${FACE_NAMES.map(([k, n]) => `<button type="button" class="swatch" data-face="${k}" aria-label="${n}" title="${n}"></button>`).join('')}</span></div>
+      <h3>Other puzzles</h3><p class="muted">Some are sold with another colour on one side. The pictures, the clues and the lessons follow what you choose.</p>
+      ${Object.entries(SCHEMES).map(([ev, s]) => `<div class="field">${s.label}<div class="seg" data-seg="${ev}-scheme">${Object.keys(s.of).map(c => `<button data-v="${c}" class="${c === schemeOf(ev) ? 'on' : ''}">${label(c)}</button>`).join('')}</div></div>`).join('')}`; }, wireLook],
   events: ['My events', 'Which events the menu shows, and in what order. The others wait under More events and stay in Search.', () => '<div id="myevents"></div>', () => mountMyEvents($('#myevents'))],
   practice: ['Practice', 'What the daily queue asks of you.', () => `${fieldsHtml(PRACTICE)}<h3>Times</h3><p class="muted">In seconds. Used to rank which case saves you the most time.</p>${fieldsHtml(TIMES)}`],
   timer: ['Timer', 'How the timer starts, stops and counts.', () => fieldsHtml(TIMER)],
@@ -113,6 +116,7 @@ function wireLook() {
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     if (seg.dataset.seg === 'motion') { const m = v === 'off' ? v : ''; document.documentElement.dataset.motion = m; store.setItem('motion', m); }
     else if (seg.dataset.seg === 'textsize') setTextSize(v);
+    else if (seg.dataset.seg.endsWith('-scheme')) setScheme(seg.dataset.seg.split('-')[0], v);
     else if (seg.dataset.seg === 'palette') { setColours(PALETTES[v].colours); paintColours(); } else if (seg.dataset.seg === 'theme') { document.documentElement.dataset.theme = v; store.setItem('theme', v); } else setView(seg.dataset.seg, v);
   });
   wireIconPicker($('#iconstyles'));

@@ -1,12 +1,13 @@
 // The Megaminx cases, what you know of them, and how the app draws them.
 import { dataOf } from './event-data.js';
+import { dressed } from './schemes.js';
 import { esc } from './html.js';
 import { PIECES, SIDES, apply, heldAs, mountMega, megaPic, solved } from './mega3d.js';
 
 export const MG = dataOf('mega');
-export const SETS = [
+export const SETS = dressed('mega', [
   ['pair', 'Pairs', 'A corner and an edge go into the last slot, below the front and the right side.'], ['eo', 'Edges up', 'Turn the edges of the last layer grey side up.'],
-  ['co', 'Corners up', 'Turn the corners grey side up.'], ['ep', 'Edges home', 'Bring the edges to their sides.'], ['cp', 'Corners home', 'Bring the corners to their places. That ends the solve.']];
+  ['co', 'Corners up', 'Turn the corners grey side up.'], ['ep', 'Edges home', 'Bring the edges to their sides.'], ['cp', 'Corners home', 'Bring the corners to their places. That ends the solve.']]);
 /** Every sticker with the piece it is on, as a word. */
 const PIECE = SIDES.flatMap(f => PIECES[f].map(p => [...p].sort().join()));
 const AT = {}; PIECE.forEach((p, i) => { (AT[p] ||= []).push(i); });

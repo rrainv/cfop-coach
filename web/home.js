@@ -2,6 +2,7 @@
 // its drills, so there is no second queue.
 import { $, esc, S } from './core.js';
 import { store } from './store.js';
+import { sayNow } from './schemes.js';
 import { switchTab } from './app.js';
 import { repeat, nameOf } from './due.js';
 import { on5only, only4 } from './progress.js';
@@ -65,7 +66,7 @@ export function homeHtml(events, sessions) {
   const due = events.map(dueOf).filter(e => e.due.length && isMine(groupOf(e.event))).sort((a, b) => at(a.event) - at(b.event));
   const rows = due.map(e => `<div class="session-item"><b>${esc(nameOf(e.event))}</b><span class="muted">${e.due.length} ${e.event === 'pairs' ? (e.due.length === 1 ? 'pair' : 'pairs') : e.due.length === 1 ? 'case' : 'cases'} due</span><div class="grow"></div>
     <button class="sm" data-repeat="${esc(e.event)}">${e.due.length > AT_ONCE ? `Repeat ${AT_ONCE} of them` : e.due.length === 1 ? 'Repeat it' : 'Repeat them'}</button></div>`).join('');
-  const last = ['Lesson', 'Library'].map(kind => [kind, lastOf(kind)]).filter(x => x[1]).map(([kind, x]) => `<div class="session-item"><b>${kind === 'Lesson' ? 'Last lesson' : 'Last library page'}</b><span class="muted">${esc(titled(eventName(x.g), x.title))}</span><div class="grow"></div><button class="sm" data-resume="${kind}">Open</button></div>`).join('');
+  const last = ['Lesson', 'Library'].map(kind => [kind, lastOf(kind)]).filter(x => x[1]).map(([kind, x]) => `<div class="session-item"><b>${kind === 'Lesson' ? 'Last lesson' : 'Last library page'}</b><span class="muted">${esc(titled(eventName(x.g), sayNow(x.g, x.title)))}</span><div class="grow"></div><button class="sm" data-resume="${kind}">Open</button></div>`).join('');
   return `<section class="home"><h3>Due in your events</h3>${rows || '<p class="muted">Nothing is due. Cases you learn in a study plan come back here when it is time to repeat them.</p>'}
     ${last || sessions ? `<h3>Where you left off</h3>${last}${sessions}` : ''}</section>`;
 }

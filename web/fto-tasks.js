@@ -1,14 +1,15 @@
 // The FTO exercises that the app can check: build a block, any way you like.
 import { esc, api, post, S } from './core.js';
+import { dressed, say } from './schemes.js';
 import { player } from './fto-data.js';
 import { only } from './fto-rules.js';
 import { movesWord } from './event-data.js';
 
 // name, what to do, what is wrong otherwise, the blocks that keep their colours, the lesson
-export const TASKS = {
+export const TASKS = dressed('fto', {
   centre: ['First centre', 'Build the orange centre: three edges and three triangles, each edge the right way round.', 'After that the orange centre is not whole.', ['cBL'], 'first-centre'],
   triple: ['One triple', 'The orange centre is done. Build the bottom left triple so that it agrees with the centre.', 'After that the orange centre and the triple are not both in place beside each other.', ['cBL', 't1'], 'first-triples'],
-  finish: ['Finish a centre', 'The orange centre and two bottom triples are done. Finish the grey centre and keep the rest.', 'After that the two centres and the two triples are not all whole together.', ['cBL', 't1', 't2', 'cBR'], 'centres'] };
+  finish: ['Finish a centre', 'The orange centre and two bottom triples are done. Finish the grey centre and keep the rest.', 'After that the two centres and the two triples are not all whole together.', ['cBL', 't1', 't2', 'cBR'], 'centres'] });
 export function renderTask(host, kind) {
   const gen = S.gen; let n = 0;
   const next = async () => {
@@ -20,7 +21,7 @@ export function renderTask(host, kind) {
 }
 function task(el, kind, t, next) {
   const gen = S.gen, [, todo, not, blocks, lesson] = TASKS[kind], dim = only(blocks), view = kind === 'finish' ? 'right' : true;
-  el.innerHTML = `<div class="fsplit"><div data-cube></div><div><p>${todo}</p><p class="muted">The ${view === 'right' ? 'grey face is at the back on the right' : 'orange face is at the back on the left'}. Pieces that do not count are dimmed. Drag the puzzle to look around it.</p>
+  el.innerHTML = `<div class="fsplit"><div data-cube></div><div><p>${todo}</p><p class="muted">The ${view === 'right' ? say('fto', 'grey face is at the back on the right') : 'orange face is at the back on the left'}. Pieces that do not count are dimmed. Drag the puzzle to look around it.</p>
     <form class="row"><input class="alg grow" aria-label="Your moves" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your moves, such as R U R'"><button class="primary">Check</button></form>
     <p class="row"><button data-show>Show a short way</button><button data-go="lesson:${lesson}">Lesson</button><button data-next>Next</button></p></div></div><div data-out aria-live="polite"></div>`;
   const out = el.querySelector('[data-out]'), input = el.querySelector('input'), best = Math.min(...t.ways.map(w => w.moves));

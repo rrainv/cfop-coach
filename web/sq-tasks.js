@@ -1,12 +1,13 @@
 // The Square-1 exercises that the app can check: do a step of the solve any way you like.
 import { esc, api, post, S } from './core.js';
+import { dressed } from './schemes.js';
 import { openSq } from './sq-lib.js';
 import { SQ, player, slicesWord } from './sq-data.js';
 
 const KIND = { shape: 'cs', corners: 'co', edges: 'eo' };
-export const TASKS = { shape: ['Solve a shape', 'Make both layers square.', 'Then the layers are not both square.'],
+export const TASKS = dressed('sq', { shape: ['Solve a shape', 'Make both layers square.', 'Then the layers are not both square.'],
   corners: ['Corners up', 'Bring the yellow corners to the top and the white ones to the bottom.', 'Then the corners are not all in their layer, or a layer is not square.'],
-  edges: ['Edges up', 'The corners are done. Bring the yellow edges to the top and the white ones to the bottom.', 'Then the pieces are not all in their layer, or a layer is not square.'] };
+  edges: ['Edges up', 'The corners are done. Bring the yellow edges to the top and the white ones to the bottom.', 'Then the pieces are not all in their layer, or a layer is not square.'] });
 export function renderTask(host, mode) {
   const gen = S.gen; let n = 0;
   const next = async () => {

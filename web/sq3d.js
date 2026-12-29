@@ -3,6 +3,7 @@
 // A state is { t: [12 units], b: [12 units], m: 0 or 1 }. Place i is counted from the cut at the front over the right to the
 // back and round the left. `look`, if a state has one, says what each unit shows: { top, side } by unit number.
 import { mountPlayer } from './cube3d.js';
+import { schemeOf, tinted } from './schemes.js';
 
 const twelve = [...Array(12).keys()], mod = i => ((i % 12) + 12) % 12;
 const isCorner = u => u % 3 > 0;
@@ -63,7 +64,7 @@ export function shape(layer) {
 
 // ---------- colours ----------
 /** The colour of each side, and X for what does not matter. */
-export const COLOURS = { U: '#f2c31a', D: '#eeeef0', F: '#d32f3c', R: '#1f8a45', B: '#ee7b1c', L: '#2c5cc0', X: 'var(--sq-X, var(--c-X))' };      // a lighter grey than a cube's: here the shape is all there is to see
+export const COLOURS = tinted('sq', { U: '#f2c31a', D: '#eeeef0', F: '#d32f3c', R: '#1f8a45', B: '#ee7b1c', L: '#2c5cc0', X: 'var(--sq-X, var(--c-X))' });      // a lighter grey than a cube's: here the shape is all there is to see
 const BODY = '#111113';
 const DEFAULT = [...Array(24).keys()].map(u => ({ top: u < 12 ? 'U' : 'D', side: SIDE[u % 12] }));
 /** The state with its `look` as `paint` wants it. `paint` gets { t, b, m } and gives { t, b } of { top, side } by place. */
@@ -226,7 +227,8 @@ function flatLayer(state, key, cx, front) {
   // the cut, a little longer than the layer reaches in that direction
   const end = (angle, place) => at(polar(angle, (across(layer, place) ? Math.SQRT2 : SIDEWAYS) * STRIP + .14));
   const [x1, y1] = end(-STEP / 2, 0), [x2, y2] = end(11 * STEP / 2, 6);
-  return `${parts.join('')}<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--fg)" stroke-width=".9" stroke-linecap="round"/>`;
+  const line = (colour, width) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${colour}" stroke-width="${width}" stroke-linecap="round"/>`;
+  return `${parts.join('')}${schemeOf('sq') === 'black' ? line('#eeeef0', 2.4) : ''}${line('var(--fg)', '.9')}`;                // a dark line on black needs a light edge
 }
 /** The two layers flat, side by side: the top from above with the front at the bottom, and the bottom from below as when you
  *  tip the top away from you, so the front is at the top and right stays right. `which`: 'top' or 'bottom' draws one only.

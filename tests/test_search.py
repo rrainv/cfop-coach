@@ -113,6 +113,9 @@ def test_every_setting_of_the_page_can_be_found():
             assert f"'{key}'" in page, key
         else:
             marker = w[1:] if w.startswith("#") else w[len("[data-seg="):-1]
+            if marker.endswith("-scheme"):                                                             # made from the list of the schemes
+                assert re.search(rf"^  {marker[:-7]}: ", (ROOT / "web" / "schemes.js").read_text("utf-8"), re.M)
+                continue
             assert marker in page, w
     tabs = re.findall(r"^  \w+: \['([^']+)', '", page, re.M)
     assert len(tabs) == 10 and {t for t, in node("console.log(JSON.stringify(s.SETTINGS.map(x => [x[2]])))")} <= set(tabs)      # each opens its tab

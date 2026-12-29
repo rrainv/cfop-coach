@@ -3,6 +3,8 @@
 // quarter, the fourth at the middle, the fifth at the fastest tenth. tests/test_levels.py checks every link.
 // Roux has the limits of the 3x3, because the results do not say which method a solve used. 4x4 and 5x5 blindfolded have
 // no limits: theirs have not been taken from results, so their levels go by what you can do. `note` says so on the page.
+import { dressed } from './schemes.js';
+
 export const LEVELS = ['First solve', 'Basics', 'Improving', 'Advanced', 'Expert'];
 // limits: slower than the first is level 2, and so on. work: [what, why now, button, where it leads].
 const NO_TIMES = 'There are no time limits yet: the limits of most other events were taken from public WCA results, and that has not been done for this event.';
@@ -305,6 +307,7 @@ export const LADDER = {
       ['Domino triggers', 'The shorter the ending you recognise, the sooner you can stop looking.', 'Open the library', 'fmc', 'library'],
       ['Planning your hour', 'You know enough ways now. What decides is which ones you try.', 'Open the lesson', 'fmc', 'lesson:hour']] }] },
 };
+dressed('mega', LADDER.mega);
 /** Which level an average belongs to. Nothing typed: none. */
 export function levelFor(event, value) {
   const v = +value; if (!value || !(v > 0) || !LADDER[event].limits.length) return -1;

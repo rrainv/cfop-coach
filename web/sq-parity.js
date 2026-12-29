@@ -2,6 +2,7 @@
 // The count itself is in sq-parity-count.js, the ways and the marks in data/sq_parity.json (pipeline/sq1_parity.py).
 import { $, api, esc, head, S } from './core.js';
 import { store } from './store.js';
+import { say } from './schemes.js';
 import { switchTab } from './app.js';
 import { SIDE, apply, solved, sqLayers } from './sq3d.js';
 import { player, slicesWord } from './sq-data.js';
@@ -41,9 +42,9 @@ function stepsOf(state) {
   const c = countOf(state), out = [];
   for (const [kind, k] of [['corners', c.corners], ['edges', c.edges]]) {
     const yellow = k.list.filter(p => p.yellow), white = k.list.filter(p => !p.yellow), odd = yellow.filter(p => p.place % 2);
-    out.push({ title: `Yellow ${kind} at the 1st, 3rd, 5th and 7th place: ${k.odd}`, n: k.odd, show: k.list,
-      text: `Go round all the ${kind} and number them. Yellow ones stand at ${yellow.map(p => p.place).join(', ') || 'no place'}; of these ${odd.map(p => p.place).join(', ') || 'none'} ${odd.length === 1 ? 'is' : 'are'} odd.` });
-    out.push({ title: `Yellow ${kind}, swaps: ${k.yellowSwaps.length}`, n: k.yellowSwaps.length, show: yellow, text: swapText(k.yellow, k.yellowSwaps) });
+    out.push({ title: say('sq', `Yellow ${kind} at the 1st, 3rd, 5th and 7th place: ${k.odd}`), n: k.odd, show: k.list,
+      text: say('sq', `Go round all the ${kind} and number them. Yellow ones stand at ${yellow.map(p => p.place).join(', ') || 'no place'}; of these ${odd.map(p => p.place).join(', ') || 'none'} ${odd.length === 1 ? 'is' : 'are'} odd.`) });
+    out.push({ title: say('sq', `Yellow ${kind}, swaps: ${k.yellowSwaps.length}`), n: k.yellowSwaps.length, show: yellow, text: swapText(k.yellow, k.yellowSwaps) });
     out.push({ title: `White ${kind}, swaps: ${k.whiteSwaps.length}`, n: k.whiteSwaps.length, show: white, text: swapText(k.white, k.whiteSwaps) });
   }
   return { count: c, steps: out };
@@ -79,7 +80,7 @@ function learn(el) {
     <ol class="lsteps">
       <li>Turn the layers so you can make the first slice of your shape alg. Count here and nowhere else.<div class="sqp-pic">${plain(state)}</div></li>
       <li>Read each layer clockwise as you look at it, starting at the front end of the cut line. Do the top first (seen from above), then the bottom (tip the top away from you).</li>
-      <li>Count corners and edges apart. Home is yellow before white, and in each colour red, green, orange, blue. An edge is named by its side colour. A corner is named by the side colour that comes first in that round, so a blue and red corner is blue.</li>
+      <li>Count corners and edges apart. Home is ${say('sq', 'yellow')} before white, and in each colour red, green, orange, blue. An edge is named by its side colour. A corner is named by the side colour that comes first in that round, so a blue and red corner is blue.</li>
       ${steps.map(li).join('')}
       <li><b>Add the six numbers: ${esc(sum(steps))}, so ${word(count.total)}.</b><br>Only odd or even matters, so you can keep it as one bit. ${esc(`${s.name} has no mark, so the listed way ${count.total % 2 ? 'ends in parity: take the other way' : 'ends without parity: take it'}.`)}</li>
     </ol>

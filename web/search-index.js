@@ -131,6 +131,7 @@ export const SETTINGS = [
   ['[data-seg=theme]', 'Theme', 'Appearance', 'dark light mode colour'], ['[data-seg=oll]', 'OLL, PLL and F2L diagrams', 'Appearance', 'top down 3d pictures'],
   ['[data-seg=icons]', 'Icon style', 'Appearance', 'menu pictures solid puzzle words'],
   ['[data-seg=motion]', 'Motion', 'Appearance', 'animation reduced movement'], ['[data-seg=textsize]', 'Text size', 'Appearance', 'bigger smaller font zoom'], ['#myevents', 'My events', 'My events', 'menu hide show order more'],
+  ['[data-seg=sq-scheme]', 'Square-1 colours', 'Appearance', 'sq1 black yellow scheme'], ['[data-seg=mega-scheme]', 'Megaminx colours', 'Appearance', 'black grey gray scheme'], ['[data-seg=fto-scheme]', 'FTO colours', 'Appearance', 'brown grey gray scheme'],
   ['[data-seg=palette]', 'Cube colours', 'Appearance', 'colour blind stickers palette'], ['#setupagain', 'Set up again', 'Help', 'welcome questions plan reset'],
   ['#set-new_per_day', 'New cases learned at once', 'Practice', 'per day'], ['#set-daily_goal', 'Daily review goal', 'Practice', ''],
   ['#set-target_oll', 'OLL target', 'Practice', 'time'], ['#set-target_pll', 'PLL target', 'Practice', 'time'], ['#set-target_f2l', 'F2L pair target', 'Practice', 'time'],

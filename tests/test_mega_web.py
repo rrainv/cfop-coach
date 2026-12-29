@@ -78,7 +78,7 @@ def test_the_last_layer_picture():
         for i, fill in shown.items():
             size = len(mega.KEYS[i][0])
             grey = (only == "edges" and size == 3) or (only == "corners" and size == 2) or (only == "yellow" and state[i] != "U")
-            assert (fill == "var(--c-X2)") == grey, (only, i)
+            assert (fill == "var(--mega-X, var(--c-X2))") == grey, (only, i)
         low = max(root, key=lambda p: max(float(q.split(",")[1]) for q in p.get("points").split()))
         assert mega.KEYS[int(low.get("data-at"))][1] == "F"                       # the front is at the bottom
 

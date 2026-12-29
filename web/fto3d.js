@@ -3,6 +3,7 @@
 // The state is a list of 72 stickers in the order of fto.py KEYS, each the name of a face, or 'X' for grey.
 // Inside, the six corners lie on the axes p (top right), q (top left) and z (front), as in fto.py.
 import { mountPlayer } from './cube3d.js';
+import { dressed, tinted } from './schemes.js';
 
 export const SIDES = ['U', 'F', 'R', 'L', 'B', 'D', 'BR', 'BL'];
 const SIGNS = { U: [1, 1, 1], F: [-1, -1, 1], R: [1, -1, 1], L: [-1, 1, 1], B: [1, 1, -1], D: [-1, -1, -1], BR: [1, -1, -1], BL: [-1, 1, -1] };
@@ -48,8 +49,8 @@ export const isSolved = state => HELD.has(state.join());
 
 // ---------- colours ----------
 /** The usual colours, with white on U and green on F, and X for what does not matter. */
-export const COLOURS = { U: '#eeeef0', F: '#2fa857', R: '#d6444a', L: '#8a4fc7', B: '#3672c4', D: '#f2c31a', BR: '#969ca6', BL: '#ea8424', X: 'var(--c-X2)' };
-export const NAMES = { U: 'white', F: 'green', R: 'red', L: 'purple', B: 'blue', D: 'yellow', BR: 'grey', BL: 'orange' };
+export const COLOURS = tinted('fto', { U: '#eeeef0', F: '#2fa857', R: '#d6444a', L: '#8a4fc7', B: '#3672c4', D: '#f2c31a', BR: '#969ca6', BL: '#ea8424', X: 'var(--c-X2)' });
+export const NAMES = dressed('fto', { U: 'white', F: 'green', R: 'red', L: 'purple', B: 'blue', D: 'yellow', BR: 'grey', BL: 'orange' });
 const BODY = '#111113';
 const colourOf = c => c === '.' ? 'var(--raised)' : COLOURS[c];
 

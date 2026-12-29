@@ -1,6 +1,7 @@
 // FTO: what each lesson says and shows. The method is Bencisco, by Ben Streeter; the words are this app's own.
 // No page code here: tests/test_fto_lessons.py runs every example on the simulator.
 import { undo } from './fto3d.js';
+import { dressed } from './schemes.js';
 
 const back = (alg, rest) => ({ setup: undo(alg), alg, ...rest });
 // `cases`: a setup and moves, with `ends`: what is true afterwards.
@@ -14,7 +15,7 @@ const back = (alg, rest) => ({ setup: undo(alg), alg, ...rest });
 // `see`: the blocks whose pieces keep their colours. `back`: the picture starts behind, where the orange face is, or with 'right' where the grey one is.
 // Block names are those of fto-rules.js. `set`: the cases of the library shown below the text.
 const BOTTOM = ['cBL', 'cBR', 'cU', 'cF', 't1', 't2'];
-export const LESSONS = [
+export const LESSONS = dressed('fto', [
   { id: 'parts', level: 'Your first solve', title: 'What is on an FTO', about: 'You can name the three kinds of pieces.', text: [
     'The FTO has eight triangle faces. Each face shows nine stickers: three corner tips, three in the middle of the sides, and three small triangles.',
     'There are 6 corners with four colours each, 12 edges with two, and 24 small triangles with one. The triangles come in two groups that never mix. One group belongs to the faces U, F, BR and BL, the other to R, L, B and D.',
@@ -24,7 +25,7 @@ export const LESSONS = [
     doit: [['library:insert', 'Look at the library', 'Find the faces and the three kinds of pieces in the pictures.']] },
   { id: 'moves', level: 'Your first solve', title: 'Holding it and reading moves', about: 'You can hold the puzzle and read a move.', text: [
     'Hold it with one corner pointing straight at you. The four faces around that corner are U on top, R on the right, F at the bottom and L on the left. Behind them are B (behind U), BR (behind R), D (behind F) and BL (behind L).',
-    'The colours in this app: U white, R red, F green, L purple, B blue, BR grey, D yellow, BL orange. Your puzzle may differ. Then go by where a face is, not by its colour.',
+    'The colours in this app: U white, R red, F green, L purple, B blue, BR grey, D yellow, BL orange. If yours has another colour at BR, look in Settings, under Appearance. Other puzzles may differ. Then go by where a face is, not by its colour.',
     "A letter means: turn that face a third of the way round, clockwise as you look straight at it. A prime, as in R', goes the other way. There are no double turns, because two turns one way are one turn the other way.",
     'There are no letters here for turning the whole puzzle. When you need another view, the lessons say so in words.'],
     cases: [{ t: 'A turn and its undo', p: 'R and then R prime. One R alone moves 27 stickers, on seven faces.', setup: '', alg: "R R'", ends: 'solved' }],
@@ -180,4 +181,4 @@ export const LESSONS = [
     'Learn them after the triple cases. The larger set has two, four, five or six wrong triangles. A few of its algs are as short as these, most are longer, so it can wait until the rest is quick.'],
     cases: [back("F R F' U L F' L' F U' R'", { t: 'Three triangles', p: 'Every corner stays. Three triangles change places.', ends: 'solved' })], set: 'tri3',
     doit: [['library:tri3', 'See all the cases', 'Find the case with your three wrong triangles.']] },
-];
+]);

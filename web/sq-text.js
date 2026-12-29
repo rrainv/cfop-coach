@@ -1,15 +1,16 @@
 // Square-1: what each lesson says and shows. No page code here: tests/test_sq_lessons.py runs every example on the simulator.
 import { undo } from './sq3d.js';
+import { dressed } from './schemes.js';
 
 const back = (alg, rest) => ({ setup: undo(alg), alg, ...rest });
 // `cases`: a setup and moves, with `ends`: what is true afterwards, a step that is done or 'solved'. `step`: what the picture leaves grey.
 // `list`: cases of the library shown below the text.
-export const LESSONS = [
+export const LESSONS = dressed('sq', [
   { id: 'pieces', level: 'Your first solve', title: 'What is on a Square-1', about: 'Wide corners, narrow edges, and a middle in two parts.', text: [
     'A Square-1 has a top layer, a bottom layer and a thin middle. Each of the two layers has four corners and four edges when it is solved. The middle is only two parts.',
     'Seen from above, a corner is twice as wide as an edge. A layer is a full circle of twelve small steps: an edge takes one of them and a corner two. That is why the pieces can change places in ways a cube does not know, and why the puzzle loses its shape.',
     'A layer can hold as few as two corners, with eight edges, or as many as six, with no edge at all. Twelve steps are always full.',
-    'In this app yellow is on top, white below, and red in front. Hold it so that, in front, the narrow part of the middle is on the left. If yours has other colours, only the names here are different.'],
+    'In this app yellow is on top, white below, and red in front. Hold it so that, in front, the narrow part of the middle is on the left. If the top of yours has another colour, look in Settings, under Appearance. For any other scheme only the names here are different.'],
     cases: [{ t: 'One slice', p: 'The right half turns over once. The layers are no longer square. A second slice brings everything back.', setup: '', alg: '/ /', ends: 'solved' }],
     slips: ['The narrow part of the middle is on the right: check that red is in front. If it is, the middle is turned over, and the lesson on the middle puts it back.'] },
   { id: 'moves', level: 'Your first solve', title: 'How moves are written', about: 'Two numbers for the layers, and a stroke for the slice.', text: [
@@ -150,4 +151,4 @@ export const LESSONS = [
     'First all the short steps in one alg each, then the edge places. The shapes can grow beside them, a few at a time.',
     'The fastest cubers see during the inspection whether there will be parity, and choose the way to the square so that none is left. That needs a second alg for every shape and a way to count trades, and it is not in the app yet.'],
     doit: [['plan', 'Open your plan', 'Choose what to learn next.']] },
-];
+]);

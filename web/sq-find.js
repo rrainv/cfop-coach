@@ -1,14 +1,15 @@
 // The Square-1 case finder: choose what each layer looks like, or give the colours of the edges.
 import { esc, S } from './core.js';
 import { store } from './store.js';
+import { dressed } from './schemes.js';
 import { COLOURS, solved, sqLayers } from './sq3d.js';
 import { AROUND, edgeFits } from './sq-rules.js';
 import { SQ, SETS, algHtml, layerPic, picOf } from './sq-data.js';
 import { openSq } from './sq-lib.js';
 
 const STEPS = SETS.filter(s => s[0] !== 'par'), drafts = {}, NAMES = { F: 'red', R: 'green', B: 'orange', L: 'blue' };          // drafts are kept while the app is open
-const ASK = { cs: 'Choose the shape of each layer. Turned another way it is still the same shape, but a mirror image is another one.', co: 'How do the corners lie that belong in the other layer? In the picture of the top they are white, in the picture of the bottom yellow.',
-  eo: 'The corners are done. How do the edges lie that belong in the other layer?', cp: 'Look at the sides of each layer. Do the two corners at the ends of a side match? With Adj this is so on one side, with Opp on none.' };
+const ASK = dressed('sq', { cs: 'Choose the shape of each layer. Turned another way it is still the same shape, but a mirror image is another one.', co: 'How do the corners lie that belong in the other layer? In the picture of the top they are white, in the picture of the bottom yellow.',
+  eo: 'The corners are done. How do the edges lie that belong in the other layer?', cp: 'Look at the sides of each layer. Do the two corners at the ends of a side match? With Adj this is so on one side, with Opp on none.' });
 export async function renderFinder(el) {
   const gen = S.gen, want = store.getItem('sqFind'), set = STEPS.some(s => s[0] === want) ? want : 'cs';
   await SQ.load(); if (gen !== S.gen) return;

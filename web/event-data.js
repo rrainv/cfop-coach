@@ -1,5 +1,6 @@
 // The cases of one event and what you know of them, for the events that keep to the common shape (one-handed, 2x2, 4x4 to 7x7, Pyraminx, Skewb, Megaminx, Square-1).
 import { api, put } from './core.js';
+import { dressed } from './schemes.js';
 
 export const KNOWN = ['comfortable', 'mastered'];
 const FRESH = { status: 'unseen', comfort: 3, active_alg: 0, custom_algs: [], reps: 0 };
@@ -10,6 +11,7 @@ export function dataOf(stage) {
     async load() {
       if (!D.cases) {
         const [lib, states] = await Promise.all([api(`/api/${stage}/cases`), api(`/api/${stage}/states`)]);
+        lib.cases.forEach(c => dressed(stage, c, ['clue']));
         Object.assign(D, { cases: lib.cases, by: Object.fromEntries(lib.cases.map(c => [c.id, c])), states });
       }
       return D;
