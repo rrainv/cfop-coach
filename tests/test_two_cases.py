@@ -1,5 +1,6 @@
 """The 2x2 database: every case and every alg in it is worked out again here."""
 import os
+import re
 import tempfile
 from collections import Counter
 
@@ -79,9 +80,28 @@ def test_the_shortest_alg_is_marked_and_nothing_is_shorter():
 
 
 def test_the_bar_of_the_bottom_layer_is_where_the_words_say():
+    """Catches a hold that names the bar at the back or on the left, where it cannot be seen, or points at the wrong side."""
     for c in BIG:
-        if c["set"] == "eg1":
-            assert c["hold"].endswith(f"The bar of the bottom layer is {t.WORDS[two.bars(c['net'], 1)[0]]}.")
+        if c["set"] != "eg1":
+            continue
+        front, right = c["net"]["F"][2:], c["net"]["R"][2:]
+        said = c["hold"].split(". ")[-1].rstrip(".")
+        if front[0] == front[1]:
+            assert said == "The bar of the bottom layer is in front", c["id"]
+        elif right[0] == right[1]:
+            assert said == "The bar of the bottom layer is on the right", c["id"]
+        else:                                                     # out of sight: the side across from it shows opposites
+            across = [name for name, row in (("in front", front), ("on the right", right)) if two.OPPOSITE[row[0]] == row[1]]
+            assert [said] == [f"The bottom layer shows two opposite colours {w}" for w in across], c["id"]
+
+
+def test_every_clue_is_short_and_no_hold_names_a_hidden_sticker():
+    """Catches a clue of more than 30 words and a hold or clue about the back or the left of the cube."""
+    for c in t.load()["cases"]:
+        for text in [c["clue"]] + [a["clue"] for a in c.get("angles", [])]:
+            assert len(text.split()) <= 30, (c["id"], text)
+        for text in (c["clue"], c["hold"]):
+            assert not re.search(r"at the back(?! (left|right))|on the left|left side|opposite sides", text), (c["id"], text)
 
 
 # ---------------- through the app ----------------

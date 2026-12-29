@@ -15,7 +15,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import two, two_cases as tc
+from . import clue_words, two, two_cases as tc
 from .f2l_finder import cost as turn_cost
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,9 +85,23 @@ def shape_of(twist: tuple) -> tuple[str, str, tuple]:
 
 
 def hold_text(twist: tuple, where: str) -> str:
-    seen = ", ".join(f"{FACING[i][t]} at the {SPOT[i]}" for i, t in enumerate(twist))
+    """Only the yellow stickers you see: on top, in front and on the right."""
+    said = []
+    for face in ("in front", "on the right", "on top"):
+        spots = [f"the {SPOT[i]}" for i, t in enumerate(twist) if FACING[i][t] == face]
+        if spots:
+            said.append(f"{face} at {' and '.join(spots) if len(spots) < 3 else ', '.join(spots[:-1]) + ' and ' + spots[-1]}")
     return (f"Keep the twisted corner at the bottom, front right, with its white on the {where}. "
-            f"Turn the top until the yellow stickers are: {seen}.")
+            f"Turn the top until yellow shows {', '.join(said)}.")
+
+
+def write_clues(cases: list[dict]) -> None:
+    """The holds, clues and other angles again, from the nets."""
+    for c in cases:
+        others = [o for o in cases if (o["set"], o["shape"]) == (c["set"], c["shape"]) and o is not c]
+        c["clue"] = clue(c["net"], [n for o in others for n in twins(c["net"], o["net"])])
+        c["angles"] = angles(c, others)
+        c["hold"] = hold_text(twists_of(c["net"]), SETS[c["set"]][2])
 
 
 # ---------------- the clue ----------------
@@ -124,10 +138,10 @@ def say(rel) -> str:
     (fa, _, na), (fb, _, nb), kind = tc.SEEN[a], tc.SEEN[b], rel[1]
     if fa == fb != "U":
         word = {"same": "equal", "opposite": "opposite", "next": "neighbouring"}[kind]
-        return f"{'In front' if fa == 'F' else 'On the right side'}, two {word} colours."
-    first = f"On top, the {na} sticker" if fa == fb else f"The {na} sticker {PLACE[fa]}"
-    second = f"the {nb} one" if fa == fb else f"the {nb} one {PLACE[fb]}"
-    return {"same": f"{first} matches {second}.", "opposite": f"{first} is the opposite colour of {second}.",
+        return f"{'In front' if fa == 'F' else 'On the right'}, two {word} colours."
+    first = f"On top, the {na} sticker" if fa == fb else f"The {na} top sticker" if fa == "U" else f"The {na} sticker {PLACE[fa]}"
+    second = f"the {nb} one" if fa == fb else f"the {nb} top one" if fb == "U" else f"the {nb} one {PLACE[fb]}"
+    return {"same": f"{first} matches {second}.", "opposite": f"{first} is the opposite of {second}.",
             "next": f"{first} is a neighbouring colour of {second}."}[kind]
 
 
@@ -267,6 +281,9 @@ def which(faces: dict) -> str | None:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_clues)
+        sys.exit()
     data = build()
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(len(data["cases"]), "cases,", sum(len(c["algs"]) for c in data["cases"]), "algs,", OUT.stat().st_size // 1024, "KB", file=sys.stderr)

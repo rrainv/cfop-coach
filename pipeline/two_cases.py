@@ -11,7 +11,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import two
+from . import clue_words, two
 from .cube import Cube, parse_moves
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -99,7 +99,7 @@ def shortest(start: str) -> tuple[int, list[str]]:
 # what you see of the top layer when you hold the cube: the top itself, the front and the right side
 SEEN = [("U", 0, "back left"), ("U", 1, "back right"), ("U", 2, "front left"), ("U", 3, "front right"),
         ("F", 0, "left"), ("F", 1, "right"), ("R", 0, "front"), ("R", 1, "back")]
-PLACE = {"U": "on top", "F": "in front", "R": "on the right side"}
+PLACE = {"U": "on top", "F": "in front", "R": "on the right"}
 
 
 def relations(net: dict) -> dict:
@@ -125,10 +125,10 @@ def _say(rel) -> str:
     (a, b), kind = rel
     (fa, _, na), (fb, _, nb) = SEEN[a], SEEN[b]
     if fa == fb != "U":
-        return f"{'In front' if fa == 'F' else 'On the right side'}, two {'equal' if kind == 'same' else 'opposite'} colours."
-    first = f"On top, the {na} sticker" if fa == fb else f"The {na} sticker {PLACE[fa]}"
-    second = f"the {nb} one" if fa == fb else f"the {nb} one {PLACE[fb]}"
-    return f"{first} matches {second}." if kind == "same" else f"{first} is the opposite colour of {second}."
+        return f"{'In front' if fa == 'F' else 'On the right'}, two {'equal' if kind == 'same' else 'opposite'} colours."
+    first = f"On top, the {na} sticker" if fa == fb else f"The {na} top sticker" if fa == "U" else f"The {na} sticker {PLACE[fa]}"
+    second = f"the {nb} one" if fa == fb else f"the {nb} top one" if fb == "U" else f"the {nb} one {PLACE[fb]}"
+    return f"{first} matches {second}." if kind == "same" else f"{first} is the opposite of {second}."
 
 
 def clue(net: dict, others: list[dict]) -> str:
@@ -159,6 +159,28 @@ def angles(c: dict, others: list[dict]) -> list[dict]:
 
 
 # ---------------- all of it ----------------
+def bar_text(net: dict) -> str:
+    """Where the bar of the bottom layer of an EG-1 case is. A bar at the back or on the left is out of sight, and shows
+    as two opposite colours on the side across from it."""
+    at = two.bars(net, 1)[0]
+    if at in "FR":
+        return f"The bar of the bottom layer is {WORDS[at]}."
+    return f"The bottom layer shows two opposite colours {'in front' if at == 'B' else 'on the right'}."
+
+
+def write_clues(cases: list[dict]) -> None:
+    """The clues and holds of CLL, EG-1 and EG-2, and those of Ortega as two.py words them now."""
+    words = {c["id"]: c for c in two.cases()}
+    for c in cases:
+        if c["set"] == "ortega":
+            c["clue"], c["hold"] = words[c["id"]]["clue"], words[c["id"]]["hold"]
+            continue
+        others = [o for o in cases if (o["set"], o["shape"]) == (c["set"], c["shape"]) and o is not c]
+        c["clue"] = clue(c["net"], [n for o in others for n in _twins(c["net"], o["net"])])
+        c["angles"] = angles(c, others)
+        c["hold"] = words[c["shape"]]["hold"] + (f" {bar_text(c['net'])}" if c["set"] == "eg1" else "")
+
+
 WORDS = {"F": "in front", "B": "at the back", "L": "on the left", "R": "on the right"}
 
 
@@ -242,7 +264,7 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
             c["angles"] = angles(c, [o for o in found if o["shape"] == c["shape"] and o is not c])
             c["hold"] = holds[c["shape"]]
             if sid == "eg1":
-                c["hold"] += f" The bar of the bottom layer is {WORDS[two.bars(c['net'], 1)[0]]}."
+                c["hold"] += f" {bar_text(c['net'])}"
         cases += found
     for c in cases:
         if "key" in c:
@@ -349,6 +371,9 @@ def drill(cid: str, rng) -> dict:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_clues)
+        sys.exit()
     data = build()
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(len(data["cases"]), "cases,", sum(len(c["algs"]) for c in data["cases"]), "algs,", OUT.stat().st_size // 1024, "KB", file=sys.stderr)
