@@ -27,7 +27,7 @@ const FOUR = [
   { id: 'pieces', level: START, title: 'Corners, edges and centres', about: 'What a 4x4 is made of, and why no centre stays put.', text: [
     'A 4x4 has 56 pieces that you can see: 8 corners, 24 edge pieces and 24 centre pieces. The corners are those of a 3x3. The rest is new.',
     'An edge is made of two pieces with the same two colours. In a scramble they lie apart, and you have to bring them together again. The two are not the same piece twice: each has its own half of the edge, and it never fits into the other half.',
-    'A centre is made of four pieces with one colour each. None of them is fixed, so a centre does not tell you which colour its side will have. You have to know where the colours belong: white is across from yellow, green from blue, red from orange. With white on top and green in front, red is on the right.',
+    'A centre is made of four pieces with one colour each. None of them is fixed, so a centre does not tell you which colour its side will have. You have to know where the colours belong: white is across from yellow, green from blue, red from orange. With white on top and green in front, red is on the right. The pictures here have yellow on top and green in front, so orange is on the right.',
     'There are more than 7 followed by 45 zeros positions. You will only ever need a handful of ideas, and most of them come from the 3x3.'],
     cases: [{ t: 'An inner layer', p: 'Two layers turn together, four times. Watch the centres on the way: half of each one travels along.', setup: '', alg: 'Rw Rw Rw Rw', ends: 'solved' }],
     slips: ['Your cube has other colours across from each other: some cubes use another colour scheme. Go by your own cube, and keep that order in mind.'] },
@@ -80,7 +80,7 @@ const FOUR = [
     'With two edges left, hold them in front, one on the left and one on the right. If their matching pieces are at the same height, slide, flip the right edge, and slide back. That is one alg of seven moves.',
     'If the matching pieces are at different heights, flip the right edge first. Then it is the case from before.'],
     list: c => c.set === 'edges',
-    slips: ['The pieces are still apart after the alg: they sat at different heights. Flip the right edge first, then do a normal round.'],
+    slips: ["The pieces are still apart after the alg: they sat at different heights. Flip the right edge with R F' U R' F, then do the same alg again."],
     doit: [['practice:alg', 'Practise the cases', 'Do the two cases until the flip is automatic.']] },
   { id: 'three', level: START, title: 'Now it is a 3x3', about: 'Outer turns only, and one look at the last layer.', text: [
     'Every centre is one colour and every edge is whole. From now on use only outer turns, and solve it as you solve a 3x3. Wide moves in your 3x3 algs would take the edges apart. An Rw of a 3x3 is 3Rw here, and an M is both inner layers together.',
@@ -90,8 +90,8 @@ const FOUR = [
     slips: ['An edge came apart in the 3x3 part: a wide turn or a single inner layer moved only half of it. Join it again with a round, then go on with outer turns.'],
     doit: [['practice:parity', 'Practise: parity or not', 'Say for each position whether a 3x3 could show it.']] },
   { id: 'oll-parity', level: START, title: 'One edge is flipped', about: 'The first parity, called OLL parity.', text: [
-    'Count the edges on top that show yellow. On a 3x3 there are none, two or four of them. If you see one or three, a single edge is flipped, and no OLL can fix that.',
-    'One alg is enough. Hold the flipped edge in front, whatever the corners do. The alg below turns it over and leaves the first two layers as they are. Then the top looks like a normal OLL, and you go on.',
+    'Count the edges on top that show yellow. On a 3x3 there are none, two or four of them. If you see three, one edge is flipped. If you see one, three are. No OLL can fix either.',
+    'One alg is enough. Hold a flipped edge in front, any one of them, whatever the corners do. The alg below turns it over and leaves the first two layers as they are. Then the top looks like a normal OLL, and you go on.',
     'It is long, but nearly all of it is wide turns of the right side and half turns of the top. Only one x and one wide turn on the left are different. Learn it in groups of four moves and say the directions to yourself.'],
     list: c => c.id === 'oll-front',
     tail: ['Many people know another version that ends differently for the corners. If you already have one, keep it. Your own algs can be added in the library, and the app checks them.'],
@@ -175,7 +175,7 @@ const FOUR = [
     'On a 4x4 a lot of the time is spent looking. So the biggest step forward is to find pieces while your hands are busy.',
     'In the centres, decide on the next bar before you close the last one. In the edges, follow the piece that goes to the back: when you swap an edge in, you have just seen both sides of the one that leaves.',
     'Use your inspection for the first two centres and, if you can, for the first white edge. In the example two centres took ten moves, and you can learn to plan them the way you plan a cross.',
-    'Turn wide layers with the whole hand and outer layers with the fingers. If the cube catches, a slower and more exact turn is faster in the end.'],
+    'If the cube catches, a slower and more exact turn is faster in the end.'],
     link: ['timer/4x4', 'Open the timer'] },
   { id: 'others', level: DEEP, title: 'Other ways', about: 'Reduction, Yau, Hoya and what they share.', text: [
     'Yau is not the only fast method. Hoya begins with four centres, then does the cross with the last two centres still open, and finishes those afterwards. The cross is easier to see there, since it lies at the bottom from the start. The last two centres are a little less free.',
@@ -351,7 +351,7 @@ const SIX = [
     slips: ['No case matches: swap the full bars first, then look again or use the case finder.'],
     doit: [['solver', 'Open the case finder', 'Tap in your two centres.']] },
   { id: 'edges', level: START, title: 'Four pieces for an edge', about: 'Two slides, one for the outer pieces and one for the inner ones.', text: [
-    'The first two pictures are one position made for this lesson. Each round is chosen the same way: see what the front left lacks and slide that layer alone. The slide takes a piece away from the front left, so swap in the edge it belongs to: the slide back gives it back.',
+    'The first two pictures are one position made for this lesson. Each round is chosen the same way: see what the front left lacks and slide it over, with 3U for an inner piece and with Uw for an outer one. The slide takes a piece away from the front left, so swap in the edge it belongs to: the slide back gives it back.',
     'Join the inner two first, or an inner with an outer one, and collect the rest in later rounds. The round is the one you know: slide, swap, slide back. Now you can slide with Uw for the outer pieces, or with 3Uw for both at once.',
     'On the way, treat an edge with three matching pieces as nearly done, and look for the fourth.',
     'With two edges left, hold them in front and at the back of the top. If outer or inner pieces of one edge are flipped, the cases below join it.',
@@ -403,7 +403,7 @@ const SEVEN = [
     slips: ['A 5x5 case breaks your blocks: the blocks were not whole. Use smaller trips for the pieces that are loose.'],
     doit: [['solver', 'Open the case finder', 'Tap in your two centres.']] },
   { id: 'edges', level: START, title: 'Five pieces for an edge', about: 'The middle piece leads.', text: [
-    'The first two pictures are one position made for this lesson. Each round is chosen the same way: see what the front left lacks and slide that layer alone. The slide takes a wing away from the front left, so swap in the edge it belongs to: the slide back gives it back.',
+    'The first two pictures are one position made for this lesson. Each round is chosen the same way: see what the front left lacks and slide it over, with 3U for an inner piece and with Uw for an outer one. The slide takes a wing away from the front left, so swap in the edge it belongs to: the slide back gives it back.',
     'The middle piece tells you the edge, and four more belong to it: an inner and an outer one on each side. Slide with 3Uw when both on one side are together, with Uw when only the outer one is missing.',
     'It pays to collect the two on one side first, then add them with a single slide. For the first half of the edges it is fine to leave the centres open, as in the 5x5 lesson about sliding.',
     'The last two edges have the 13 cases of the 5x5 with three layers for two. If only one layer is flipped, there is an alg for each layer. They are below.'],

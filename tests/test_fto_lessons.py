@@ -346,3 +346,88 @@ def test_first_solve_lessons_say_what_went_wrong_and_link_real_pages():
         assert "link" not in x, x["id"]
         if x["level"] == "Your first solve":
             assert x.get("slips") and x.get("doit"), x["id"]
+
+
+def test_the_grey_centre_by_the_lesson():
+    """The method of the lesson followed word for word from many positions, with any grey triangle that the words allow.
+    A run that breaks a finished block, or a step that is missing for some position, fails here."""
+    text = str(next(x for x in lessons() if x["id"] == "centres")["text"])
+    f_run, br_run = "BL F BL'", "BL' BR BL"
+    assert all(run in text for run in (f_run, "BL F' BL'", br_run))
+    names = ["U", "U'", "R", "R'", f_run, br_run, "BL' BR' BL"]
+    turn = {a: itemgetter(*perm(a)) for a in names}
+    kept = stickers("cBL", "t1", "t2")
+    whole = tuple(range(72))
+    assert all([turn[a](whole)[i] for i in kept] == kept for a in names)
+    corner = {"front": fto._corner(2, 1), "back right": fto._corner(0, 1), "bottom right": fto._corner(1, -1)}
+    side = {(k[1], g): i for i, k in enumerate(fto.KEYS) if k[0][0] == "edge" for g in k[0][1] if g != k[1]}
+    end = {(k[1], n): i for i, k in enumerate(fto.KEYS) if k[0][0] == "centre" for n, c in corner.items() if k[0][2] == c}
+    back = next(i for i in stickers("cBR") if fto.KEYS[i][0][0] == "centre" and i not in end.values())          # the triangle that is in already
+    yellow, blue, red = (side["BR", g] for g in ("D", "B", "R"))
+    rng = random.Random(4)
+
+    def follow(s):
+        n = 0
+
+        def do(a):
+            nonlocal s, n
+            s, n = turn[a](s), n + 1
+            assert n < 60, "the steps go round in a circle"
+
+        def edge_up(e, beside):
+            if fto.SOLVED[s.index(e)] == "F":
+                while s.index(e) != side["F", "R"]:
+                    do(f_run)
+                do("R")
+            elif fto.SOLVED[s.index(e)] == "BR":
+                runs = 0
+                while s.index(e) != side["BR", "R"]:
+                    do(br_run)
+                    runs += 1
+                do("R'")
+                for _ in range(runs):
+                    do("BL' BR' BL")
+            while s.index(e) != side["U", beside]:
+                do("U")
+
+        def triangle(at, other_end):
+            """One grey triangle to a corner of the top. The one at the other end of the edge stays where it is."""
+            grey = lambda i: fto.KEYS[s[i]][0][0] == "centre" and fto.SOLVED[s[i]] == "BR"
+            if grey(end["U", at]):
+                return
+            taken = {back, *(i for i, k in enumerate(fto.KEYS) if k[1] == "U" and k[0][0] == "centre" and (i not in end.values()) == (other_end == "back left")
+                             and (other_end == "back left" or i == end["U", other_end]))}
+            t = s[rng.choice([i for i in range(72) if grey(i) and i not in taken])]
+            from_f, from_br = ("bottom right", "back right") if at == "front" else ("front", "bottom right")
+            if fto.SOLVED[s.index(t)] == "BR":
+                if s.index(t) == end["BR", from_br]:
+                    return do("R'")
+                do("R")
+            elif fto.SOLVED[s.index(t)] == "U":
+                do("R'")
+            assert fto.SOLVED[s.index(t)] == "F"
+            while s.index(t) != end["F", from_f]:
+                do(f_run)
+            do("R")
+
+        edge_up(yellow, "R")
+        do("R"), do(br_run)
+        edge_up(blue, "B")
+        triangle("back right", "back left")
+        do("U"), do("R"), do(br_run)
+        edge_up(red, "L")
+        triangle("front", "back left")
+        do("U")
+        triangle("back right", "back left")
+        do("U"), do("R")
+        return s, n
+
+    worst = 0
+    for _ in range(3000):
+        s = whole
+        for _ in range(40):
+            s = turn[rng.choice(names)](s)
+        s, n = follow(s)
+        assert all(fto.SOLVED[s[i]] == fto.SOLVED[i] for i in stickers("cBR", "cBL", "t1", "t2"))
+        worst = max(worst, n)
+    assert worst <= 40

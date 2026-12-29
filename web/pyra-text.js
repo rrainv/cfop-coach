@@ -47,7 +47,7 @@ export const LESSONS = [
     cases: [
       { t: 'Bars in front and on the right', p: 'In both of them the edge is to the left of the corner. This is the good case: one time is enough.', ...from(ONE, { ends: 'solved' }) },
       { t: 'No bar at all', p: 'From here this alg is needed twice.', setup: "R' U R U R' U R", alg: ONE, ends: 'bars' }],
-    slips: ["After four times it is still not solved. The layer is not finished, or the top was held wrong. Check the yellow side, then count the bars again.", "All edges are right but the top corner is not. Turn U once."],
+    slips: ["After four times it is still not solved. The layer is not finished, or the top was held wrong. Check the yellow side, then count the bars again.", "Every side has a bar, but the top does not match the yellow side. Turn U until it does."],
     doit: [["practice:alg", "Practise with a scramble", "Count the bars, hold it, do the alg and look again."]] },
   { id: 'five', level: 'Fewer moves', title: 'Five algs for the last three edges', about: 'One alg for each case, so one look is enough.', text: [
     'After a finished layer there are 12 possible ends: solved, or one of these five cases. Three of them come up three times as often as the other two.',

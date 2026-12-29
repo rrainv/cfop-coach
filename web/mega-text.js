@@ -103,7 +103,7 @@ export const LESSONS = [
       "Two flipped, with one edge between them: turn the top until they are in front and at the back right. Do F R U R' U' F'.",
       "Four flipped: turn the top until the one grey edge is at the back right. Do F U R U' R' F'. Two are left, so do the step above that fits."],
     'The two algs are each other in reverse, so they feel alike. If you know the OLL algs for an L and a line on the 3x3, these are the ones. The alg for all four at once can wait.'], list: ['eo-1', 'eo-2', 'eo-3'],
-    slips: ['You see an odd number of grey edges: a middle part is wrong, or a piece is twisted in place. Check the pairs under grey.'],
+    slips: ['You see an even number of grey edges, none, two or four: a middle part is wrong, or an edge was put in flipped. Check the pairs under grey.'],
     doit: [['library:eo', 'See the three cases', 'Open the library and look at the three.'], ['solver', 'Open the case finder', 'Tap what is grey when you are unsure.']] },
   { id: 'corners-up', level: 'The last layer', title: 'Corners up', about: 'Sixteen cases, sorted by how many corners are twisted.', text: [
     'Count the corners that are grey on top. Then look at the front: is there grey at one of its ends, or at both? With the clue in the library that tells the cases apart.',

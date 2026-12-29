@@ -49,7 +49,7 @@ export const LESSONS = [
       { t: 'No yellow corner', p: 'The same look at the back right corner. One round leaves two yellow corners. This is the longest start, with four rounds in all.', setup: "R2 U2 R' U2 R2 U", alg: ANTI, ends: 'two' }],
     tail: 'With one yellow corner it takes one or two rounds, with two of them three, and with none four. The bottom looks broken in the middle of the alg. It comes back with the last move.',
     slips: ["After four rounds the top is not all yellow. The first layer is not finished, or the cube was held another way. Check the back right corner and count again."],
-    doit: [["practice:top", "Name the top", "Name each top, then think which alg it needs."]] },
+    doit: [["practice:layer", "Practise first layers", "Build a white layer, then do the Anti-Sune until the top is yellow."]] },
   { id: 'last', level: 'Your first solve', title: 'The last corners', about: 'Look for two equal colours next to each other. One alg.', text: [
     'Both big sides are done. Look at the upper row of the four sides. Two equal colours next to each other are called a bar.',
     'If every side has a bar, turn the top until everything matches, and the cube is solved. If one side has a bar, hold it in front. If there is none, hold the cube any way you like.'],

@@ -33,7 +33,7 @@ export const LESSONS = [
     doit: [["solver", "Open the solver", "Give it your scrambled Skewb and compare the hold."]] },
   { id: 'layer', level: 'Your first solve', title: 'The first layer', about: 'You can build the white side with its four corners.', text: [
     'We build the white side: its centre and four corners, with matching colours all around. Hold the white centre at the bottom. The same steps work for the first, second, third and fourth corner.',
-    ['Choose an open place beside a corner that is in, and turn the puzzle with y until it is at the front right.', 'Find the corner that belongs there: it has white and, next to the corner that is in, the same colour along the edge. The first corner can be any white one.', 'Find it in the top layer and look which way its white sticker looks.', 'Do the picture below that matches. None of them moves the other three places.'],
+    ['Choose an open place beside a corner that is in, and turn the puzzle with y until it is at the front right.', 'Find the corner that belongs there: it has white and, next to the corner that is in, the same colour along the edge. The first corner can be any white one: turn the puzzle with y until that corner is at the front left or the back right of the top.', 'Find it in the top layer and look which way its white sticker looks.', 'Do the picture below that matches. None of them moves the other three places.'],
     'If no picture matches:',
     ["White looks up, or the corner is in its place the wrong way round: turn F or F' once. One of the two gives a picture with three moves.", "The corner is in another open place of the layer: turn the puzzle so that place is at the front right, turn F, and turn back. It comes to the top."],
     'The three moves are this turn with one before and one after it: open the layer, bring the corner in, close it again. Any colour works for the layer, not only white.'],
@@ -72,7 +72,7 @@ export const LESSONS = [
       { t: 'One round', p: 'The front centre belongs on top, the top one at the bottom.', setup: `${TIP} H z2 H`, alg: BOTH, ends: 'solved' },
       { t: 'Three that touch each other', p: 'The top is right and the bottom one belongs in front. After the first round the puzzle is turned, and the rule fits.', setup: `${TIP} H z2 H y H z2 H`, alg: `${BOTH} y' ${BOTH}`, ends: 'solved' }],
     slips: ["After four rounds it is still wrong. The corners were not all right before you began. Go back to the corners.", "You do not see which centre belongs where. A centre belongs to the side whose four corners have its colour."],
-    doit: [["practice:alg", "Practise with a scramble", "Solve whole scrambles up to the centres."], ["lesson:whole", "See a whole solve", "One scramble, every step."]] },
+    doit: [["practice:alg", "Practise with a scramble", "Solve whole scrambles, the centres too."], ["lesson:whole", "See a whole solve", "One scramble, every step."]] },
   { id: 'whole', level: 'Your first solve', title: 'A whole solve', about: 'Every step on one scramble.', text: [
     'Scramble with white on top and green in front, then turn the puzzle over with z2: white is at the bottom and green still in front. Follow each step on your own Skewb.',
     'When you have done this with a few scrambles of your own, you can solve the Skewb.'],
