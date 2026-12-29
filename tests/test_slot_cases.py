@@ -76,7 +76,7 @@ def test_shortest_is_marked_alike_and_is_the_fewest():
 def test_clues_tell_cases_apart():
     for kind in INSERT:
         assert len({c["clue"] for c in CASES if c["set"] == kind}) == 27
-    assert all(c["clue"].startswith("Yellow ") and c["clue"].endswith(".") for c in CASES)
+    assert all(c["clue"].endswith(".") for c in CASES)
 
 
 def test_the_search_positions_are_the_counted_ones():

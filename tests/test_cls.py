@@ -90,32 +90,14 @@ def test_every_case_exactly_once():
     assert len(data()) == 97 == len({c["id"] for c in data()}) == len({c["name"] for c in data()})
 
 
-def test_groups_and_clues_say_what_is_there():
-    said = set()
+def test_groups_say_where_the_white_is():
     words = {"top": "on top", "front": "in front", "right": "on the right"}
     for c in data():
         own, faces = where(stickers(cube(c["setup"])))
-        white = faces[own]
         above = own != "slot"
         if above:
             assert own == "front right", c["id"]
-        assert c["group"] == f"{'Above' if above else 'In'} the slot, white {words[white]}"
-        first, rest = c["clue"].split(". In front: ")
-        assert first == f"The slot's corner is {'above' if above else 'in'} the slot with white {words[white]}"
-        front, rest = rest.split(". On the right: ")
-        right, top = rest.removesuffix(" Turn the top until this fits.").removesuffix(".").split(". On top: ")
-        assert c["clue"].endswith(" Turn the top until this fits.") != above
-        others = {name: side for name, side in faces.items() if name != own}
-        spoken = {"front": {"front left": "at the left of the top layer", "front right": "at the right of the top layer", "slot": "on the slot corner"},
-                  "right": {"slot": "on the slot corner", "front right": "at the front of the top layer", "back right": "at the back of the top layer"}}
-        for side, text in (("front", front), ("right", right)):
-            here = [w for name, w in spoken[side].items() if others.get(name) == side]
-            assert text == ("yellow " + " and ".join(here) if here else "no yellow"), (c["id"], text)
-        here = [n for n in ("front left", "front right", "back left", "back right") if others.get(n) == "top"]
-        listed = ", ".join(here[:-1]) + " and " + here[-1] if len(here) > 1 else "".join(here)
-        assert top == (f"yellow at the {listed}" if here else "no yellow corner"), (c["id"], top)
-        assert (c["group"], c["clue"]) not in said, c["id"]
-        said.add((c["group"], c["clue"]))
+        assert c["group"] == f"{'Above' if above else 'In'} the slot, white {words[faces[own]]}"
 
 
 def test_within_a_group_the_most_yellow_comes_first():

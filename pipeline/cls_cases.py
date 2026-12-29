@@ -23,8 +23,8 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import product, repeat
 from pathlib import Path
 
+from . import clue_words, normal
 from . import coll_cases as coll
-from . import normal
 from .algs import mirror_alg
 from .more_sets import VLS_GOAL, Set, apply, join, listing, strip, undo
 from .ollcp_cases import _inverse, restored
@@ -120,17 +120,19 @@ SEEN = {"front": (("front left", "at the left of the top layer"), ("front right"
 ON_TOP = ("front left", "front right", "back left", "back right")
 
 
-def clue_of(case: dict) -> str:
-    """Where the slot's corner is, then every yellow you can see: the front, the right side, the top."""
-    p, f = case["place"], faces(case["place"], case["twists"])
-    white = {"top": "on top", "front": "in front", "right": "on the right"}[f[p]]
-    text = f"The slot's corner is {'above' if p else 'in'} the slot with white {white}. "
-    for side, head in (("front", "In front"), ("right", "On the right")):
-        here = [words for name, words in SEEN[side] if PLACES.index(name) != p and f[PLACES.index(name)] == side]
-        text += f"{head}: {'yellow ' + listing(here) if here else 'no yellow'}. "
-    here = [name for name in ON_TOP if PLACES.index(name) != p and f[PLACES.index(name)] == "top"]
-    text += f"On top: {'yellow at the ' + listing(here) if here else 'no yellow corner'}."
-    return text if p else text + " Turn the top until this fits."
+def write_clues(cases: list[dict]) -> None:
+    """What the corners you see show, told apart from the others of the group, which says where the slot's corner is."""
+    seen = {}
+    for c in cases:
+        above = c["group"].startswith("Above")
+        turns = ("",) if above else TURNS                    # with the corner in its slot the top can be turned
+        ways = [clue_words.of_state(apply(VLS_GOAL, join(c["setup"], t))) for t in turns]
+        seen[c["id"]] = above, ways
+    for c in cases:
+        above, ways = seen[c["id"]]
+        others = [w for o in cases if o["group"] == c["group"] and o is not c for w in seen[o["id"]][1]]
+        turn = "" if above else " Turn the top to fit."
+        c["clue"] = clue_words.yellow_clue(ways[0], others, clue_words.last_layer_corners(ways[0]), spare=len(turn.split())) + turn
 
 
 # ---------------- what we know already ----------------
@@ -264,11 +266,15 @@ def build(say=lambda text: None, searches: tuple = SEARCHES) -> dict:
         setup = " ".join(undo(join(algs[0]["turn"], algs[0]["alg"])).split())
         group, short = names[c["key"]]
         out.append({"id": c["id"], "set": "cls", "group": group, "name": f"CLS {short} {c['id'].rsplit('-', 1)[1]}",
-                    "clue": clue_of(c), "odds": c["odds"], "setup": setup, "algs": algs})
+                    "clue": "", "odds": c["odds"], "setup": setup, "algs": algs})
+    write_clues(out)
     return {"source": "the app's own algs and search", "cases": out}
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_clues)
+        sys.exit()
     data = build(lambda text: print(text, file=sys.stderr, flush=True))
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     firsts = [c["algs"][0] for c in data["cases"]]

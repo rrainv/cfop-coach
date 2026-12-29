@@ -17,6 +17,7 @@ Run: python -m pipeline.more_sets"""
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from itertools import combinations, permutations, product
@@ -262,27 +263,17 @@ def _loose(state: bytes) -> list[tuple]:
     return out
 
 
-def vls_clue(state: bytes) -> str:
-    """Where yellow shows on each loose piece: the slot first, then the top."""
-    slot, edges, corners = {}, [], []
-    for p, ii in _loose(state):
-        i = next(i for i in ii if state[i] == ord("Y"))
-        side = _spot(i)
-        if p[1] < 1:
-            slot[len(ii)] = {"front": "in front", "right": "on the right", "under": "underneath"}[side]
-        elif len(ii) == 2:
-            if side == "top":
-                edges.append(_name_of(p))
-        else:
-            where = {"top": "on top", "front": "in front", "right": "on the right", "left": "on the left", "back": "at the back"}[side]
-            corners.append((p[2] != 1, p[0] != 1, f"{_name_of(p)} corner {where}"))
-    text = f"Slot corner yellow {slot[3]}, slot edge yellow {slot[2]}. Yellow on the corners: "
-    text += listing([c[2] for c in sorted(corners)]) + ". "
-    order = {"front": 0, "right": 1, "left": 2, "back": 3}
-    edges.sort(key=order.get)
-    if not edges:
-        return text + "All three top edges show a side colour on top."
-    return text + f"Top edge{'s' if len(edges) > 1 else ''} with yellow up: {listing(edges)}."
+def vls_clues(cases: list[dict]) -> None:
+    """The top edges that show yellow, then the corners, told apart from the other cases of the group."""
+    seen = {c["id"]: clue_words.of_state(apply(VLS_GOAL, c["setup"])) for c in cases}
+    for c in cases:
+        shown = seen[c["id"]]
+        up = [clue_words.SPOT[s] for s in ("Uf", "Ur", "Ul", "Ub")]
+        edges = [name for name, spot in zip(("front", "right", "left", "back"), up) if shown[spot] == "Y"]
+        head = (f"Yellow top edge{'s' if len(edges) > 1 else ''}: {listing(edges)}." if edges
+                else "All three top edges show side colours.")
+        others = [seen[o["id"]] for o in cases if (o["set"], o["group"]) == (c["set"], c["group"]) and o is not c]
+        c["clue"] = clue_words.yellow_clue(shown, others, clue_words.last_layer_corners(shown), head)
 
 
 def vls(say) -> tuple[dict, list]:
@@ -326,10 +317,11 @@ def vls(say) -> tuple[dict, list]:
             mine.append((("front", "right", "under").index(slot), first.get((co, eo), 99), co, slot, st))
         for n, (_, _, co, slot, st) in enumerate(sorted(mine), 1):
             meta.append({"id": (co, eo), "cid": f"vls-{key}-{n}", "set": f"vls-{key}", "group": group[slot],
-                         "name": f"VLS {key.upper() if key != 'ne' else 'NE'} {n}", "clue": vls_clue(st), "odds": [1, 216]})
+                         "name": f"VLS {key.upper() if key != 'ne' else 'NE'} {n}", "clue": "", "odds": [1, 216]})
     out = finish(s, meta, found)
     for c in out:
         c["id"] = c.pop("cid")
+    vls_clues(out)
     return {"source": "speedcubedb.com/a/3x3/VLS", "cases": out}, dropped
 
 
@@ -352,25 +344,58 @@ def spun(perm: tuple, eo: tuple, a: int) -> tuple:
     return p, tuple(eo[(i - a) % 4] for i in range(4))
 
 
-def ell_facts(state: bytes) -> list[str]:
-    """What each side shows, front first. The corners give every side its colour."""
+# the colour of each side, named from the two you see
+ELL_COLOUR = ("the front's colour", "the opposite of the right side's colour", "the opposite of the front's colour",
+              "the right side's colour")                                        # front, left, back, right, as SIDE has them
+
+
+def ell_facts(state: bytes) -> list:
+    """What the stickers you see of the four edges show: all four on top, and the sides in front and on the right."""
     colour = {SOLVED[EDGE_SIDE[k]]: k for k in range(4)}
-    where = {"front": "In front", "right": "On the right", "left": "On the left", "back": "At the back"}
     out = []
-    for name in ("front", "right", "left", "back"):
-        i = SIDE.index(name)
-        side, top = state[EDGE_SIDE[i]], state[EDGE_TOP[i]]
-        shown = side if side != ord("Y") else top
+    for cost, i, on_top in ((1, 0, False), (2, 3, False), (3, 0, True), (3.2, 3, True), (3.6, 2, True), (3.8, 1, True)):
+        spot = (EDGE_TOP if on_top else EDGE_SIDE)[i]
+        shown = state[spot]
+        if shown == ord("Y"):
+            continue
         k = colour[shown]
-        if k != i:
-            text = f"the colour of the {SIDE[k]} side"
-        else:
-            text = "the colour of its own corners"
-        if side == ord("Y"):
-            out.append(f"{where[name]} the edge shows yellow, with {text} on top of it.")
-        else:
-            out.append(f"{where[name]} the edge shows {text}.")
+        where = f"on top, the {SIDE[i]} edge" if on_top else f"the {SIDE[i]} edge"
+        said = ELL_COLOUR[k]
+        if not on_top:
+            where = "in front, the edge" if i == 0 else "on the right, the edge"
+        out.append(clue_words.Fact(cost, (2 if on_top else 0 if i == 0 else 1), clue_words.sentence(f"{where} shows {said}"),
+                                   lambda s, p=spot, v=shown: s[p] == v))
     return out
+
+
+def ell_say(facts: list) -> str:
+    """Two edges read on top are said in one sentence."""
+    text = clue_words.say(facts)
+    top = re.findall(r"On top, the (\w+) edge shows (.+?)\.", text)
+    if len(top) < 2:
+        return text
+    (a, x), (b, y) = top[:2]
+    joined = f"On top, the {a} edge shows {x}, and the {b} edge {y}."
+    text = text.replace(f"On top, the {a} edge shows {x}.", joined, 1)
+    return text.replace(f" On top, the {b} edge shows {y}.", "", 1)
+
+
+def ell_clues(cases: list[dict]) -> None:
+    """Which edges are flipped, then what tells the case from the others of its group."""
+    seen = {c["id"]: apply(SOLVED, c["setup"]) for c in cases}
+    for c in cases:
+        state = seen[c["id"]]
+        flipped = [SIDE[i] for i in (0, 3, 1, 2) if state[EDGE_TOP[i]] != ord("Y")]
+        if len(flipped) == 2:
+            head = f"The {listing(flipped)} edges are flipped."
+        else:
+            head = "All four edges show a side colour on top." if flipped else "All four edges are yellow on top."
+        render = lambda chosen, h=head: f"{h} {ell_say(chosen)}"
+        others = [seen[o["id"]] for o in cases if o["group"] == c["group"] and o is not c]
+        got = clue_words.fewest(ell_facts(state), others, render)
+        if not got:
+            raise ValueError(f"no clue tells {c['id']} apart")
+        c["clue"] = render(got)
 
 
 def ell(say) -> tuple[dict, list]:
@@ -400,16 +425,8 @@ def ell(say) -> tuple[dict, list]:
         number[k] = number.get(k, 0) + 1
         cid = f"ell-{k}-{number[k]}"
         states[cid] = ell_state(*best)
-        others = [ell_facts(ell_state(*m)) for kk, _, ms in picked if kk == k and ms is not members for m in ms if m[1] == canon[k]]
-        mine = ell_facts(states[cid])
-        use = next(c for n in range(1, 5) for c in combinations(range(4), n) if not any(all(o[i] == mine[i] for i in c) for o in others))
-        if k in ("adj", "opp"):
-            flipped = sorted(_flipped(best[1]), key=(0, 3, 1, 2).index)
-            hold = f"Flipped edges: {listing([SIDE[i] for i in flipped])}. "
-        else:
-            hold = "Every edge is yellow on top. " if k == "0" else "No edge is yellow on top. "
         meta.append({"id": cid, "set": "ell", "group": dict(groups)[k], "name": f"ELL {k.upper()} {number[k]}",
-                     "clue": hold + " ".join(mine[i] for i in use), "odds": [len(members), 96]})
+                     "clue": "", "odds": [len(members), 96]})
     s = Set(SOLVED, states)
     found: dict = {c: {} for c in states}
     dropped: list = []
@@ -419,11 +436,9 @@ def ell(say) -> tuple[dict, list]:
     for faces, deep, near in (("MU", 10, 10), ("MUr", 7, 7), ("MURr", 6, 6), ("MURrF", 5, 5)):
         search(s, found, faces, deep, near)
         say(f"ell <{faces}>: {sum(different(found[c]) < LEAST for c in states)} cases short")
-    return {"source": "speedcubedb.com/a/3x3/ELL", "cases": finish(s, meta, found)}, dropped
-
-
-def _flipped(e: tuple) -> set:
-    return {i for i in range(4) if e[i]}
+    out = finish(s, meta, found)
+    ell_clues(out)
+    return {"source": "speedcubedb.com/a/3x3/ELL", "cases": out}, dropped
 
 
 def _app_algs() -> list[tuple[str, str]]:
@@ -485,7 +500,10 @@ def cmll_clues(cases: list[dict]) -> None:
 
 def write_clues(cases: list[dict]) -> None:
     """The clues of the cases of one of the three files."""
-    cmll_clues([c for c in cases if c["set"] == "cmll"])
+    for prefix, write in (("vls-", vls_clues), ("ell", ell_clues), ("cmll", cmll_clues), ("eo4a", eo_clues)):
+        mine = [c for c in cases if c["set"].startswith(prefix)]
+        if mine:
+            write(mine)
 
 
 # ---------------- EO4A ----------------
@@ -502,12 +520,23 @@ def eo_state(bad: tuple) -> bytes:
 
 
 def eo_clue(bad: tuple) -> str:
-    order = (0, 3, 1, 2)
-    top = [LSE_NAMES[i] for i in order if bad[i]]
-    low = [LSE_NAMES[i] for i in (4, 5) if bad[i]]
-    up = "All four top edges are bad" if len(top) == 4 else (f"Bad on top: {listing(top)}" if top else "The four top edges are good")
-    down = "both bottom edges are bad" if len(low) == 2 else (f"underneath the {low[0]} edge is bad" if low else "both bottom edges are good")
-    return f"{up}; {down}."
+    """The four top edges, then the front edge underneath, whose side in front you see. The edge at the back underneath
+    follows from these, as the bad edges always come to an even number."""
+    top = [LSE_NAMES[i] for i in (0, 3, 1, 2) if bad[i]]
+    if len(top) == 4:
+        up = "All four top edges are bad."
+    elif top:
+        up = f"Bad on top: {listing(top)}."
+    else:
+        up = "All four top edges are good."
+    colour = "white or yellow" if bad[4] else "a side colour"
+    return f"{up} The edge at the bottom front shows {colour} in front."
+
+
+def eo_clues(cases: list[dict]) -> None:
+    for c in cases:
+        state = apply(EO_GOAL, c["setup"])
+        c["clue"] = eo_clue(tuple(int(state[a] != EO_GOAL[a]) for a, _ in LSE))
 
 
 def eo4a(say) -> tuple[list, list]:
@@ -528,7 +557,7 @@ def eo4a(say) -> tuple[list, list]:
         states[cid] = eo_state(best)
         meta.append({"id": cid, "set": "eo4a", "group": groups[low], "name": f"{high} top, {low} bottom" + (
             "" if (low, high) not in ((0, 2), (2, 2)) else (", across" if best[0] == best[2] else ", side by side")) + (
-            "" if low != 1 else (", front" if best[4] else ", back")), "clue": eo_clue(best), "odds": [len(members), 32]})
+            "" if low != 1 else (", front" if best[4] else ", back")), "clue": "", "odds": [len(members), 32]})
     s = Set(EO_GOAL, states)
     found: dict = {c: {} for c in states}
     dropped: list = []
@@ -536,7 +565,9 @@ def eo4a(say) -> tuple[list, list]:
     say(f"eo4a: {len(states)} cases, {sum(different(found[c]) < LEAST for c in states)} short")
     for faces, deep, near in (("MU", 9, 9),):
         search(s, found, faces, deep, near)
-    return finish(s, meta, found), dropped
+    out = finish(s, meta, found)
+    eo_clues(out)
+    return out, dropped
 
 
 def build(say=lambda text: None) -> tuple[dict, dict]:

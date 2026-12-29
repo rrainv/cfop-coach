@@ -233,13 +233,125 @@ def colour_clue(ways: list[dict], shown: dict, others: list[dict], edges: bool =
 
 
 # ---------------- facts about where yellow shows ----------------
-YELLOW_AT = {"Fl": "yellow in front, at the left end", "Fr": "yellow in front, at the right end",
-             "Rn": "yellow on the right side, at the near end", "Rf": "yellow on the right side, at the far end"}
 PLACE = {"Ufl": "front left", "Ufr": "front right", "Ubl": "back left", "Ubr": "back right"}
+# the stickers you see of each corner of the last layer, and the one down in the slot
+CORNER = {"front left": ("Ufl", "Fl"), "front right": ("Ufr", "Fr", "Rn"), "back right": ("Ubr", "Rf"), "back left": ("Ubl",),
+          "slot": ("SF", "SR")}
+END = {"Fl": "left", "Fr": "right", "Rn": "near", "Rf": "far"}
 
 
 def listing(items: list[str]) -> str:
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def _part(spot: str, shows: bool) -> tuple[float, int, tuple]:
+    """(cost, side, (what kind of sentence, which place)) for one sticker of the last layer or of the slot."""
+    face = spot[0]
+    cost = {"F": 1.0, "R": 2.0, "S": 2.5, "U": 3.0}[face] + (0 if shows else 5)
+    side = {"F": 0, "R": 1, "U": 2, "S": 3}[face]
+    where = "in front" if spot in ("Fl", "Fr", "SF") else "on the right" if spot in ("Rn", "Rf", "SR") else "on top"
+    if face == "S":
+        return cost, side, ("slot" if shows else "slot plain", where)
+    if not shows:
+        corner = next(name for name, spots in CORNER.items() if spot in spots)
+        return cost, side, (f"plain {where}", corner)
+    return cost, side, ({"F": "front", "R": "right", "U": "top"}[face], END.get(spot) or PLACE[spot])
+
+
+def _sentence(kind: str, places: list[str]) -> str:
+    if kind in ("front", "right"):
+        head = "yellow in front" if kind == "front" else "yellow on the right"
+        return sentence(f"{head}, at both ends" if len(places) == 2 else f"{head}, at the {places[0]} end")
+    if kind == "top":
+        return sentence(f"yellow on top at the {listing(places)}")
+    if kind == "slot":
+        return sentence(f"down in the slot, yellow shows {' and '.join(places)}")
+    if kind == "slot plain":
+        colours = "side colours show" if len(places) > 1 else "a side colour shows"
+        return sentence(f"down in the slot, {colours} {' and '.join(places)}")
+    where = kind.removeprefix("plain ")
+    if len(places) == 1:
+        colours = "side colours" if " and " in where else "a side colour"
+        return sentence(f"the {places[0]} corner shows {colours} {where}")
+    return sentence(f"the {listing(places)} corners show side colours {where}")
+
+
+@dataclass(frozen=True)
+class Part(Fact):
+    part: tuple = ("", "")
+
+
+def yellow_facts(cube: dict, corners: tuple) -> list[Fact]:
+    """What the stickers you see of these corners show: yellow, or a colour of a side."""
+    out = []
+    for corner in corners:
+        for spot in CORNER[corner]:
+            shows = at(cube, spot) == "Y"
+            cost, side, part = _part(spot, shows)
+            out.append(Part(cost, side, _sentence(part[0], [part[1]]), lambda c, s=spot, y=shows: (at(c, s) == "Y") == y, part))
+    return out
+
+
+def say_yellow(facts: list[Fact]) -> str:
+    """The sentences, the front first, with places that are said the same way put together."""
+    order = ("front", "right", "top", "slot", "slot plain")
+    faces = ("in front", "on top", "on the right")
+    rank = ["left", "right", "near", "far", "front left", "front right", "back left", "back right", "in front", "on the right"]
+    kinds: dict = {}
+    plain: dict = {}                                        # corner -> the faces of it that show a side colour
+    for f in sorted(facts, key=lambda f: (f.cost, f.text)):
+        kind, place = f.part
+        if kind.startswith("plain "):
+            plain.setdefault(place, []).append(kind.removeprefix("plain "))
+        else:
+            kinds.setdefault(kind, []).append(place)
+    out = [(order.index(k), _sentence(k, sorted(p, key=rank.index))) for k, p in kinds.items()]
+    same: dict = {}
+    for corner in sorted(plain, key=rank.index):
+        same.setdefault(" and ".join(sorted(plain[corner], key=faces.index)), []).append(corner)
+    out += [(2.5, _sentence(f"plain {where}", corners)) for where, corners in same.items()]      # before the slot
+    return " ".join(text for _, text in sorted(out, key=lambda x: x[0]))
+
+
+def only_yellow(shown: dict, corners: tuple) -> tuple[str, object]:
+    """(sentence, test): every yellow sticker you see, for a case whose yellow is mostly out of sight, where naming the
+    side colours one by one would take too long."""
+    spots = [s for corner in corners for s in CORNER[corner]]
+    mine = [s for s in spots if at(shown, s) == "Y"]
+    parts = []
+    for head, group in (("in front at the", ("Fl", "Fr")), ("on the right at the", ("Rn", "Rf")),
+                        ("on top at the", ("Ufl", "Ufr", "Ubl", "Ubr")), ("down in the slot", ("SF", "SR"))):
+        here = [s for s in group if s in mine]
+        if not here:
+            continue
+        if group == ("SF", "SR"):
+            parts.append(f"{head} {' and '.join('in front' if s == 'SF' else 'on the right' for s in here)}")
+        elif group == ("Fl", "Fr"):
+            parts.append(f"{head} {listing([END[s] for s in here])} end{'s' if len(here) > 1 else ''}")
+        elif group == ("Rn", "Rf"):
+            parts.append(f"{head} {listing([END[s] for s in here])} end{'s' if len(here) > 1 else ''}")
+        else:
+            parts.append(f"{head} {listing([PLACE[s] for s in here])}")
+    text = sentence(f"the only yellow is {', '.join(parts)}") if parts else "Every corner sticker you see is a side colour."
+    return text, lambda c: [s for s in spots if at(c, s) == "Y"] == mine
+
+
+def yellow_clue(shown: dict, others: list[dict], corners: tuple, head: str = "", spare: int = 0) -> str:
+    render = lambda chosen: f"{head} {say_yellow(chosen)}".strip()
+    got = fewest(yellow_facts(shown, corners), others, render, MOST - spare)
+    if got:
+        return render(got)
+    text, test = only_yellow(shown, corners)
+    text = f"{head} {text}".strip()
+    if any(test(o) for o in others) or words(text) > MOST - spare:
+        raise ValueError(f"no clue tells this case apart: {text}")
+    return text
+
+
+def last_layer_corners(cube: dict) -> tuple:
+    """The places that hold a corner of the last layer: the four on top and the one down in the slot."""
+    spots = {name: (1, -1, 1) if name == "slot" else SPOT[s[0]][0] for name, s in CORNER.items()}
+    return tuple(name for name, pos in spots.items() if any(c == "Y" for (p, _), c in cube.items() if p == pos))
 
 
 # ---------------- writing them into a data file ----------------

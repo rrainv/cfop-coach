@@ -9,7 +9,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from pipeline import wording
+from pipeline import more_sets, wording
+from pipeline.cube import Cube
 from tests import clue_reader as read
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -95,3 +96,65 @@ def test_zbll():
     cases = data("zbll_cases")
     check_colours(cases, lambda c: (c["set"], c["group"]))
     check_hold(cases)
+
+
+def check_sentences(cases: list[dict], group_of, true, look, turns=lambda c: ("",)) -> None:
+    """Sets whose pair sits still: a case is looked at as pictured, or with the top turned where ``turns`` allows it."""
+    groups: dict = {}
+    for c in cases:
+        groups.setdefault(group_of(c), []).append(c)
+    for c in cases:
+        clue, shown = c["clue"], look(c, "")
+        assert len(clue.split()) <= 30, (c["id"], clue)
+        said = read.sentences(clue.removesuffix(" Turn the top to fit."))
+        assert clue.endswith(" Turn the top to fit.") == (len(turns(c)) > 1), (c["id"], clue)
+        for s in said:
+            assert true(s, shown), (c["id"], s, clue)
+        for o in groups[group_of(c)]:
+            if o is not c:
+                for t in turns(o):
+                    assert not all(true(s, look(o, t)) for s in said), (c["id"], o["id"], clue)
+
+
+def plain(goal: bytes):
+    """The cube of a case on a set's own goal, sticker by sticker: ``x`` is any colour that is not yellow."""
+    places = [(p, n) for p, n, _ in Cube.solved().stickers]
+    return lambda c, turn: dict(zip(places, map(chr, more_sets.apply(goal, f"{c['setup']} {turn}".strip()))))
+
+
+def test_winter_and_summer_variation():
+    check_sentences(data("slot_cases"), lambda c: (c["set"], c["group"]), read.yellow_true, lambda c, t: cube(c["setup"]))
+
+
+def test_vls():
+    check_sentences(data("vls_cases"), lambda c: (c["set"], c["group"]), read.yellow_true, plain(more_sets.VLS_GOAL))
+
+
+def test_cls():
+    """With the slot's corner in the slot the top can be turned, so the others are told apart from every side."""
+    check_sentences(data("cls_cases"), lambda c: c["group"], read.yellow_true, plain(more_sets.VLS_GOAL),
+                    lambda c: TURNS if c["group"].startswith("In") else ("",))
+
+
+def test_ell():
+    cases = [c for c in data("ell_cases")]
+    check_sentences(cases, lambda c: c["group"], read.edge_true, plain(more_sets.SOLVED))
+
+
+def test_eo4a():
+    """The edge at the back underneath cannot be seen, and no clue names it."""
+    seen = set()
+    for c in data("roux_cases"):
+        if c["set"] != "eo4a":
+            continue
+        now = plain(more_sets.EO_GOAL)(c, "")
+        top, low = read.sentences(c["clue"])
+        assert len(c["clue"].split()) <= 30 and "back underneath" not in c["clue"]
+        bad = [n for n, at in read.TOP_EDGES.items() if now[at, read.U] == "s"]
+        want = ("All four top edges are bad." if len(bad) == 4 else
+                f"Bad on top: {', '.join(bad[:-1]) + ' and ' + bad[-1] if len(bad) > 1 else bad[0]}." if bad else "All four top edges are good.")
+        assert sorted(read.names(top[:-1])) == sorted(read.names(want[:-1])), (c["id"], top, want)
+        colour = "white or yellow" if now[(0, -1, 1), read.F] == "o" else "a side colour"
+        assert low == f"The edge at the bottom front shows {colour} in front.", c["id"]
+        seen.add(c["clue"])
+    assert len(seen) == 11

@@ -57,12 +57,6 @@ def test_every_alg_does_its_case():
             assert a["from"] in ("scdb", "app")
 
 
-def test_vls_clues_are_read_from_the_picture():
-    for c in cases():
-        if c["set"].startswith("vls"):
-            assert c["clue"] == m.vls_clue(state(c)), c["id"]
-
-
 def test_clues():
     seen = set()
     for c in cases():
@@ -72,18 +66,13 @@ def test_clues():
         seen.add(key)
 
 
-def test_roux_and_ell_clues_are_read_from_the_picture():
+def test_cmll_cases_are_seen_from_the_side_of_their_coll_case():
     """The setup must leave the case seen from the same side as the words describe it."""
     base = {f"cmll-{c['shape']}": [] for c in m.coll._cases()}
     for c in m.coll._cases():
         base[f"cmll-{c['shape']}"].append(c["state"])
     for c in cases():
         s = state(c)
-        if c["set"] == "ell":
-            said = [x + "." for x in c["clue"].split(". ", 1)[1].rstrip(".").split(". ")]
-            assert set(said) <= set(m.ell_facts(s)), c["id"]
-        elif c["set"] == "eo4a":
-            assert c["clue"] == m.eo_clue(tuple(int(s[a] != m.EO_GOAL[a]) for a, _ in m.LSE)), c["id"]
-        elif c["set"] == "cmll":
+        if c["set"] == "cmll":
             shape, n = c["id"].split("-")[1:]
             assert s == m.cmll_state(base[f"cmll-{shape}"][int(n) - 1]), c["id"]

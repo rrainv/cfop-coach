@@ -18,7 +18,7 @@ from functools import lru_cache
 from itertools import product
 from pathlib import Path
 
-from . import normal
+from . import clue_words, normal
 from .cube import Cube, parse_moves
 from .ingest import parse_page
 
@@ -258,23 +258,13 @@ def least(start: bytes) -> int | None:
 
 
 # ---------------- words ----------------
-def clue(s: bytes) -> str:
-    """Where the yellow sticker of each of the three corners is, the front first."""
-    where = seen(s)
-    said = []
-    for face, lead in (("front", "in front"), ("right", "on the right side"), ("back", "at the back"), ("left", "on the left side")):
-        for corner, got in where.items():
-            if got == face:
-                end = " and ".join(w for w in corner.split() if w != face)
-                said.append(f"{lead} at the {end}{'' if end in ('front', 'back') else ' end'}")
-    top = [f"the {c}" for c, got in where.items() if got == "top"]
-    if top:
-        said.append(f"on top at {_list(top)}")
-    return f"Yellow {_list(said)}."
-
-
-def _list(words: list[str]) -> str:
-    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+def write_clues(cases: list[dict]) -> None:
+    """Where yellow shows on the corners you see, told apart from the other cases of the group."""
+    seen = {c["id"]: clue_words.look(c["setup"]) for c in cases}
+    for c in cases:
+        shown = seen[c["id"]]
+        others = [seen[o["id"]] for o in cases if (o["set"], o["group"]) == (c["set"], c["group"]) and o is not c]
+        c["clue"] = clue_words.yellow_clue(shown, others, clue_words.last_layer_corners(shown))
 
 
 GROUPS = ("All three corners yellow on top", "Two corners yellow on top", "One corner yellow on top", "No yellow corner on top")
@@ -391,16 +381,17 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
             slices = any(m[0] in "MES" for m in alg.split())             # a slice is two turns to the second search
             assert slices or moves >= least_here, (kind, alg)
             rows.append({"alg": alg, "turn": turn, "last": "", "moves": moves, "shortest": not slices and moves == least_here, "from": source})
-        cases.append({"set": kind, "group": group(s), "setup": setups[n], "clue": clue(s), "odds": [1, 27],
+        cases.append({"set": kind, "group": group(s), "setup": setups[n], "clue": "", "odds": [1, 27],
                       "net": cubes[n].net(), "view": cubes[n].view27(), "algs": rows})
 
-    cases.sort(key=lambda c: (list(SETS).index(c["set"]), GROUPS.index(c["group"]), cost(c["algs"][0]["alg"]), c["clue"]))
+    cases.sort(key=lambda c: (list(SETS).index(c["set"]), GROUPS.index(c["group"]), cost(c["algs"][0]["alg"]), c["setup"]))
     number = dict.fromkeys(SETS, 0)
     out = []
     for c in cases:
         number[c["set"]] += 1
         kind, k = c["set"], number[c["set"]]
         out.append({"id": f"{kind}-{k}", "name": f"{SETS[kind][0].split()[0]} {k}", **c})
+    write_clues(out)
     return {"source": "speedcubedb.com, and our own search", "cases": out}
 
 
@@ -411,6 +402,9 @@ def load() -> dict:
 
 
 if __name__ == "__main__":
+    if "--clues" in sys.argv:                                                # only the words, from the file as it is
+        clue_words.rewrite(OUT, write_clues)
+        sys.exit()
     data = build()
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(len(data["cases"]), "cases,", sum(len(c["algs"]) for c in data["cases"]), "algs,", OUT.stat().st_size // 1024, "KB", file=sys.stderr)

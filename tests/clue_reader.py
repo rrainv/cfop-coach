@@ -103,3 +103,87 @@ def held_yellow(hold: str) -> set:
             assert part in PLACES, (hold, part)
             out.add((PLACES[part], U))
     return out
+
+
+# ---------------- sets where only yellow counts ----------------
+SLOT = {"in front": ((1, -1, 1), F), "on the right": ((1, -1, 1), R)}
+ENDS = {("in front", "left"): ((-1, 1, 1), F), ("in front", "right"): ((1, 1, 1), F),
+        ("on the right", "near"): ((1, 1, 1), R), ("on the right", "far"): ((1, 1, -1), R)}
+# what you see of each corner of the last layer, by face
+CORNERS = {"front left": {"on top": ((-1, 1, 1), U), "in front": ((-1, 1, 1), F)},
+           "front right": {"on top": ((1, 1, 1), U), "in front": ((1, 1, 1), F), "on the right": ((1, 1, 1), R)},
+           "back right": {"on top": ((1, 1, -1), U), "on the right": ((1, 1, -1), R)},
+           "back left": {"on top": ((-1, 1, -1), U)}}
+SEEN_OF_CORNERS = [at for spots in CORNERS.values() for at in spots.values()] + list(SLOT.values())
+TOP_EDGES = {"front": (0, 1, 1), "right": (1, 1, 0), "left": (-1, 1, 0), "back": (0, 1, -1)}
+SIDE_COLOUR = {"the front's colour": "G", "the right side's colour": "O",
+               "the opposite of the front's colour": "B", "the opposite of the right side's colour": "R"}
+LIST = r"[a-z ]+?(?:, [a-z ]+?)*(?: and [a-z ]+?)?"
+
+
+def names(text: str) -> list[str]:
+    return re.split(r", | and ", text)
+
+
+def faces(text: str) -> list[str]:
+    return re.findall("in front|on top|on the right", text)
+
+
+def _listed(text: str) -> set:
+    """The stickers named after "The only yellow is"."""
+    out: set = set()
+    for head, rest in re.findall(r"(in front at the|on the right at the|on top at the|down in the slot) (.+?)(?=, (?:in front at|on the right at|on top at|down in)|$)", text):
+        if head == "down in the slot":
+            out |= {SLOT[f] for f in faces(rest)}
+        elif head == "on top at the":
+            out |= {CORNERS[n]["on top"] for n in names(rest)}
+        else:
+            face = head.removesuffix(" at the")
+            out |= {ENDS[face, end] for end in names(rest.removesuffix(" ends").removesuffix(" end"))}
+    assert out, text
+    return out
+
+
+def yellow_true(line: str, c: dict) -> bool:
+    """Whether one sentence about where yellow shows is true of the cube."""
+    yellow = lambda at: c[at] == "Y"
+    if m := re.fullmatch(r"Yellow (in front|on the right), at (both ends|the (\w+) end)\.", line):
+        ends = [e for f, e in ENDS if f == m[1]] if m[2] == "both ends" else [m[3]]
+        return all(yellow(ENDS[m[1], e]) for e in ends)
+    if m := re.fullmatch(rf"Yellow on top at the ({LIST})\.", line):
+        return all(yellow(CORNERS[n]["on top"]) for n in names(m[1]))
+    if m := re.fullmatch(r"Down in the slot, yellow shows ([a-z ]+)\.", line):
+        return all(yellow(SLOT[f]) for f in faces(m[1]))
+    if m := re.fullmatch(r"Down in the slot, (?:a side colour shows|side colours show) ([a-z ]+)\.", line):
+        return not any(yellow(SLOT[f]) for f in faces(m[1]))
+    if m := re.fullmatch(rf"The ({LIST}) corners? shows? (?:a side colour|side colours) ([a-z ]+)\.", line):
+        return not any(yellow(CORNERS[n][f]) for n in names(m[1]) for f in faces(m[2]))
+    if line == "Every corner sticker you see is a side colour.":
+        return not any(map(yellow, SEEN_OF_CORNERS))
+    if m := re.fullmatch(r"The only yellow is (.+)\.", line):
+        return {at for at in SEEN_OF_CORNERS if yellow(at)} == _listed(m[1])
+    if m := re.fullmatch(rf"Yellow top edges?: ({LIST})\.", line):
+        return {n for n, at in TOP_EDGES.items() if c[at, U] == "Y"} == set(names(m[1]))
+    if line == "All three top edges show side colours.":
+        return not any(c[at, U] == "Y" for at in TOP_EDGES.values())
+    raise AssertionError(f"cannot read: {line}")
+
+
+# ---------------- ELL and EO4A ----------------
+def edge_true(line: str, c: dict) -> bool:
+    """Whether one sentence about the last layer's edges is true. Only the sides in front and on the right are looked at."""
+    top = lambda n: c[TOP_EDGES[n], U]
+    side = {"front": (TOP_EDGES["front"], F), "right": (TOP_EDGES["right"], R)}
+    if m := re.fullmatch(r"The (\w+) and (\w+) edges are flipped\.", line):
+        return {n for n in TOP_EDGES if top(n) != "Y"} == {m[1], m[2]}
+    if line == "All four edges show a side colour on top.":
+        return all(top(n) != "Y" for n in TOP_EDGES)
+    if line == "All four edges are yellow on top.":
+        return all(top(n) == "Y" for n in TOP_EDGES)
+    if m := re.fullmatch(r"In front, the edge shows (.+)\.", line):
+        return c[side["front"]] == SIDE_COLOUR[m[1]]
+    if m := re.fullmatch(r"On the right, the edge shows (.+)\.", line):
+        return c[side["right"]] == SIDE_COLOUR[m[1]]
+    if m := re.fullmatch(r"On top, the (\w+) edge shows (.+?)(?:, and the (\w+) edge (.+))?\.", line):
+        return top(m[1]) == SIDE_COLOUR[m[2]] and (not m[3] or top(m[3]) == SIDE_COLOUR[m[4]])
+    raise AssertionError(f"cannot read: {line}")
