@@ -85,6 +85,16 @@ def test_the_slowest_angle_is_named_only_with_three_right_answers_from_each():
     assert c.post("/api/review", json={"stage": "pll", "case_id": "Ja", "angle": 7}).status_code == 422
 
 
+def test_angles_that_look_the_same_are_counted_together():
+    from app.type_api import by_angle
+    rows = [(0, 1000), (2, 1000), (2, 1100), (1, 2000), (3, 2100), (3, 2200)]
+    got = by_angle(rows, "0101")
+    assert (got["angles"], got["counts"], got["slowest"]) == ([0, 1], [3, 3], 1)
+    assert by_angle(rows, "0000")["slowest"] is None                 # one picture has no slowest side
+    assert c.get("/api/angles/pll/Ja?same=01").status_code == 422
+    assert c.get("/api/angles/pll/Ja?same=0129").status_code == 422
+
+
 def test_an_older_database_gets_the_angle_column(tmp_path):
     import sqlite3
     from app.db import connect

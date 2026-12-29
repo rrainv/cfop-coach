@@ -44,14 +44,16 @@ export function openSheet() {
   document.getElementById('sheet')?.remove();
   const sheet = document.createElement('div'), before = document.activeElement; sheet.id = 'sheet';
   sheet.innerHTML = `<div class="shbar" role="toolbar" aria-label="Print"><button class="primary" data-sheet="print">Print</button><button data-sheet="save">Save as a page</button><span>Untick a case to leave it out.${more ? ' Only the cases the list shows are here; narrow it down for the rest.' : ''}</span><button data-sheet="close">Close</button></div>${sheetHtml(title, cards.map(read))}`;
+  // the page underneath must not hear any key, also when nothing on the sheet has the focus
+  const keys = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } else if ((e.ctrlKey || e.metaKey) && /^[0-9k]$/i.test(e.key)) e.preventDefault(); };
   document.body.append(sheet); document.documentElement.classList.add('sheeting');
-  const close = () => { sheet.remove(); document.documentElement.classList.remove('sheeting'); before?.focus?.(); };
+  const close = () => { document.removeEventListener('keydown', keys, true); sheet.remove(); document.documentElement.classList.remove('sheeting'); before?.focus?.(); };
   sheet.onclick = e => {
     const what = e.target.closest('[data-sheet]')?.dataset.sheet;
     if (what === 'print') window.print(); else if (what === 'save') save(title, sheet).catch(err => toast(`That did not work: ${err.message}`)); else if (what === 'close') close();
   };
   sheet.onchange = e => { const box = e.target.closest('.scase'); if (box) box.classList.toggle('off', !e.target.checked); };
-  sheet.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', keys, true);
   sheet.querySelector('[data-sheet=print]').focus();
 }
 document.addEventListener('click', e => { if (e.target.closest?.('[data-printsheet]')) openSheet(); });

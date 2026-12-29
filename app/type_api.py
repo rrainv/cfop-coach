@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from statistics import median
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, HTTPException, Query
 
 from pipeline import big_cases, fto_cases, mega_cases, oh_cases, pyra_cases, sets, skewb_cases, sq1_cases, two_cases
 from pipeline.cube import _TOKEN, parse_moves
@@ -146,19 +146,22 @@ def type_check(body: dict = Body(...)):
 
 
 # ---------------- the angle that takes longest ----------------
-def by_angle(rows: list[tuple[int, float]]) -> dict:
-    """``rows`` = (angle, recognising time in ms). Nothing is said until every angle has PER_ANGLE answers."""
-    seen = [[ms for a, ms in rows if a == k] for k in range(4)]
-    out = {"need": PER_ANGLE, "counts": [len(s) for s in seen], "times": [median(s) if s else None for s in seen], "slowest": None}
-    if all(n >= PER_ANGLE for n in out["counts"]):
-        out["slowest"] = max(range(4), key=lambda k: out["times"][k])
+def by_angle(rows: list[tuple[int, float]], same: str = "0123") -> dict:
+    """``rows`` = (angle, recognising time in ms). Nothing is said until every angle has PER_ANGLE answers.
+    ``same`` names for each angle the first one that looks like it; those count together."""
+    firsts = sorted(set(same))
+    seen = [[ms for a, ms in rows if same[a] == k] for k in firsts]
+    out = {"need": PER_ANGLE, "counts": [len(s) for s in seen], "times": [median(s) if s else None for s in seen], "slowest": None,
+           "angles": [int(k) for k in firsts]}
+    if len(firsts) > 1 and all(n >= PER_ANGLE for n in out["counts"]):
+        out["slowest"] = max(range(len(firsts)), key=lambda k: out["times"][k])
     return out
 
 
 @router.get("/api/angles/{stage}/{case_id}")
-def angles(stage: str, case_id: str):
+def angles(stage: str, case_id: str, same: str = Query("0123", pattern="^[0-3]{4}$")):
     """Right answers only: a wrong name says nothing about how long seeing the case takes."""
     from app import main
     rows = main.con.execute("SELECT angle,recog_ms FROM review_log WHERE stage=? AND case_id=? AND angle IS NOT NULL "
                             "AND recog_ms>0 AND rating>1 ORDER BY id DESC LIMIT 200", (stage, case_id)).fetchall()
-    return by_angle([(r["angle"], r["recog_ms"]) for r in rows])
+    return by_angle([(r["angle"], r["recog_ms"]) for r in rows], same)

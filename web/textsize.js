@@ -7,6 +7,7 @@ export function applyTextSize() {
   const [id, , zoom] = sizeNow(), root = document.documentElement;
   root.style.zoom = zoom === 1 ? '' : String(zoom);
   root.dataset.size = id;
+  root.style.setProperty?.('--vh', `${1 / zoom}vh`); root.style.setProperty?.('--vw', `${1 / zoom}vw`);   // the browser zooms these units too
 }
 export function setTextSize(id) { id === 'normal' ? store.removeItem('textSize') : store.setItem('textSize', id); applyTextSize(); }
 /** Screen positions come zoomed; styles are written unzoomed. Divide the first by this. */

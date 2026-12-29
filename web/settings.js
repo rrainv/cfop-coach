@@ -9,6 +9,7 @@ import { label } from './browse.js';
 import { applySimple, switchTab } from './app.js';
 import { renderWelcome } from './welcome.js';
 import { PLATE } from './logo.js';
+import { still } from './motion.js';
 import { PALETTES, FACE_NAMES, coloursNow, setColours } from './colours.js';
 import { iconPicker, wireIconPicker } from './icon-style.js';
 import { listProfiles, openName, profilesHtml, wireProfiles } from './profiles.js';
@@ -97,7 +98,7 @@ export async function renderSettings(jump) {
   $('#export').onclick = exportBackup;
   $('#import').onclick = () => $('#importFile').click();
   $('#importFile').onchange = importBackup;
-  if (jump) $('#' + jump)?.scrollIntoView({ behavior: 'smooth' });
+  if (jump) $('#' + jump)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' });
 }
 async function exportBackup() {
   const b = new Blob([JSON.stringify(await api('/api/export'))], { type: 'application/json' }), a = document.createElement('a');

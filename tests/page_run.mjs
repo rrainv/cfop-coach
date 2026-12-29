@@ -1,8 +1,11 @@
 // Runs the real pages against a test server and prints what happened as JSON. See tests/test_pages_run.py.
 import { El, log, hooks, wait, web, btn } from './page_stub.mjs';
 document.documentElement.style.removeProperty = () => {};
-const { S } = await import(web + 'core.js'), app = await import(web + 'app.js'); await wait(1500);
-const view = document.querySelector('#view'), out = {}, J = async u => (await fetch(u)).json();
+const { S } = await import(web + 'core.js'), app = await import(web + 'app.js');
+const view = document.querySelector('#view');
+for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('id="grid"')); i++) await wait(25);   // the app starts by itself, slower on a busy machine
+await wait(300);
+const out = {}, J = async u => (await fetch(u)).json();
 const send = (u, b, method = 'PUT') => fetch(u, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 const total = async (e, s) => (await J(`/api/solve-list?event=${e}&session=${s}`)).total;
 
@@ -127,7 +130,7 @@ await app.switchTab('fourbld', 'levels'); await wait(1500); out.levels = view.in
     for (const f of document.ls.keydown.slice()) if (!e.stopped) f(e); return e; };
   const release = () => document.ls.keyup.slice().forEach(f => f({ code: 'Space', key: ' ', target: {}, preventDefault() {} }));
   const rows = async () => (await J('/api/solve-list?event=skewb&session=main')).rows;
-  const start = async () => { await until(() => S.mounted.timer.state() === 'idle'); press(' '); await wait(30); release(); await wait(120); };
+  const start = async () => { await until(() => S.mounted?.timer?.state() === 'idle' && el('#tScr').textContent.length > 5); press(' '); await wait(30); release(); await until(() => S.mounted.timer.state() === 'running'); await wait(100); };
   const el = s => document.querySelector('#tmount').querySelector(s);
   const T = out.timer = {};
   S.settings = { ...S.settings, hold_to_start: false, any_key_stop: false };
@@ -172,6 +175,17 @@ await app.switchTab('fourbld', 'levels'); await wait(1500); out.levels = view.in
   const more = await import(web + 'timer-more.js');
   T.bar = more.barHtml({ count: 30, best: 9000, mo3: null, ao5: 10000, ao25: 11000, ao50: null, mean: 12000 }, ['mo3', 'ao5', 'ao25', 'ao50', 'mean']);
   T.needed = [more.neededText([14000, 15000, 16000, 15000], 15000), more.neededText([20000, 20000, 20000, 20000], 15000), more.neededText([1, 2, 3], 15000)];
+}
+
+// angles that look the same are one angle
+const { sameAngles } = await import(web + 'angles.js'); out.same = {};
+for (const st of ['oll', 'pll']) for (const c of S.data.stages[st]) { const s = sameAngles(st, c); if (s !== '0123') out.same[c.id] = s; }
+// only 4x4 blindfolded is picked: its cases are repeated there
+{
+  const kv = (await import(web + 'store.js')).store, had = kv.getItem('myEvents');
+  out.at4 = [placeOf('bigbld', ['wing-KAB']).tab]; my.setMine(['fourbld']);
+  out.at4.push(placeOf('bigbld', ['wing-KAB']).tab, placeOf('bigbld', ['wing-KAB', 't-CAB']).tab);
+  had === null ? kv.removeItem('myEvents') : kv.setItem('myEvents', had);
 }
 
 console.log('RESULT' + JSON.stringify(out)); process.exit(0);

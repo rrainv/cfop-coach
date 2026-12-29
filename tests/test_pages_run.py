@@ -208,3 +208,12 @@ def test_the_trainers_for_the_start_of_a_solve_work_on_the_page(ran):
     assert "7. Fixing them" in o["lesson"]
     assert "(FR)" in o["two"] or "(FL)" in o["two"] or "(BL)" in o["two"]
     assert "Cheapest first" in o["one"] and o["one"].count("pairrow") == 4 and o["cross"]
+
+
+def test_angles_that_look_the_same_are_one_angle(ran):
+    one, two = {"20", "H", "Na", "Nb"}, {"1", "21", "55", "56", "57", "E", "Z"}
+    assert ran["same"] == {**{c: "0000" for c in one}, **{c: "0101" for c in two}}
+
+
+def test_with_only_the_4x4_picked_its_blindfolded_cases_open_there(ran):
+    assert ran["at4"] == ["fivebld", "fourbld", "fivebld"]

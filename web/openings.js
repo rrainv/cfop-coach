@@ -91,8 +91,11 @@ async function planner(el, redraw, gen) {
   let tick = 0;
   $('#plnew').onclick = async () => {
     clearInterval(tick);
-    const box = $('#pltask'), t = await api(`/api/inspect/task?color=${colourOf(face)}&n=${n}`);
+    const box = $('#pltask'), more = $('#plnew'); let t;
+    more.disabled = true;                                 // a second click while it loads would start a second clock
+    try { t = await api(`/api/inspect/task?color=${colourOf(face)}&n=${n}`); } finally { more.disabled = false; }
     if (gen !== S.gen) return;
+    clearInterval(tick);
     const options = list => `<option value="">Choose a place</option>${list.map(p => `<option>${p}</option>`).join('')}`;
     box.innerHTML = `<div class="panel"><div class="alg opscr">${esc(t.scramble)}</div><p class="muted">${esc(t.hold)}</p>
         <p>Cross: <b class="alg">${esc(t.solution)}</b></p>

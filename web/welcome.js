@@ -28,7 +28,7 @@ export async function renderWelcome(again = false) {
   const { presets } = await api('/api/welcome'); if (gen !== S.gen) return;
   document.documentElement.classList.add('welcoming');
   // the menu is hidden here, so its shortcuts must not switch pages behind it
-  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && /^[0-9]$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, signal: S.scope.signal });
+  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && /^[0-9k]$/i.test(e.key)) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, signal: S.scope.signal });
   const known = new Set(), answer = { level: null, prefs: null, first: 'pll', pace: 2, averages: Object.fromEntries(Object.keys(LADDER).map(e => [e, averageOf(e)])), events: Object.fromEntries(Object.keys(STARTS).map(e => [e, startOf(e)])) };
   let step = 0, program = null;
   const leave = async (tab, arg, skipped = false) => {

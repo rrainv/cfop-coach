@@ -130,7 +130,7 @@ export const ALIASES = { '3x3': ['333', '3x3x3', 'cfop'], 'One-handed': ['oh', '
 export const SETTINGS = [
   ['[data-seg=theme]', 'Theme', 'Appearance', 'dark light mode colour'], ['[data-seg=oll]', 'OLL, PLL and F2L diagrams', 'Appearance', 'top down 3d pictures'],
   ['[data-seg=icons]', 'Icon style', 'Appearance', 'menu pictures solid puzzle words'],
-  ['[data-seg=textsize]', 'Text size', 'Appearance', 'bigger smaller font zoom'], ['#myevents', 'My events', 'My events', 'menu hide show order more'],
+  ['[data-seg=motion]', 'Motion', 'Appearance', 'animation reduced movement'], ['[data-seg=textsize]', 'Text size', 'Appearance', 'bigger smaller font zoom'], ['#myevents', 'My events', 'My events', 'menu hide show order more'],
   ['[data-seg=palette]', 'Cube colours', 'Appearance', 'colour blind stickers palette'], ['#setupagain', 'Set up again', 'Getting started', 'welcome questions plan reset'],
   ['#set-new_per_day', 'New cases learned at once', 'Practice', 'per day'], ['#set-daily_goal', 'Daily review goal', 'Practice', ''],
   ['#set-target_oll', 'OLL target', 'Times', 'time'], ['#set-target_pll', 'PLL target', 'Times', 'time'], ['#set-target_f2l', 'F2L pair target', 'Times', 'time'],

@@ -85,7 +85,7 @@ function renderModal() {
   if (was) $('#' + was)?.focus({ preventScroll: true });
   if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; slide(body(), -1); });
-  $('#mtype').onclick = () => { closeModal(); switchTab('type', `333:${stage}:${id}`); };
+  $('#mtype').onclick = () => { closeModal(false); switchTab('type', `333:${stage}:${id}`); };
   if (stage !== 'f2l') mountAngles($('#mangles'), stage, c);
   $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
   $('#mprev').onclick = () => stepCase(-1); $('#mnext').onclick = () => stepCase(1);
@@ -187,7 +187,8 @@ function returnFocus() {
 export function closeModal(back) {      // back === false: you are going somewhere else, so the picture does not return
   const home = back !== false && !modal.hidden && S.modalKey && panelPicture() ? cardPicture(...S.modalKey) : null;
   if (home && fly(panelPicture(), home, DUR.fast)) modal.classList.add('grow');   // and the picture goes back into it
+  const gen = S.gen;                                        // on another page by then: its own field has the focus
   S.stack = []; pop.hidden = true; modal.classList.add('closing'); $('#app').inert = false;
-  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); Promise.resolve($('#grid') && refresh()).then(returnFocus); }, DUR.fast);   // the list redraws first
+  showModal.t = setTimeout(() => { modal.hidden = true; modal.classList.remove('closing'); Promise.resolve($('#grid') && refresh()).then(() => { if (gen === S.gen) returnFocus(); }); }, DUR.fast);   // the list redraws first
 }
 modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });

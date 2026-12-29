@@ -22,4 +22,4 @@ globalThis.fetch=async(u,o)=>{ log.push(`${o?.method||'GET'} ${u}${o?.body?' '+S
 export const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export const web=process.env.WEB+'/';
 export const btn=(data={},id='')=>{ const t={dataset:data,id,closest:s=>s==='button'?t:null,blur(){},focus(){}}; return t; };
-process.on('unhandledRejection',e=>console.log('  UNHANDLED:',e?.message));
+process.on('unhandledRejection',e=>console.log('  UNHANDLED:',e?.stack?.split('\n').slice(0,6).join(' | ')||e));
