@@ -1,0 +1,37 @@
+// The Square-1 cases, what you know of them, and how the app draws them.
+import { dataOf } from './event-data.js';
+import { esc } from './html.js';
+import { SIDE, apply, mountSq, solved, sqLayers, sqPic } from './sq3d.js';
+
+export const SQ = dataOf('sq');
+export const SETS = [
+  ['cs', 'Shape', 'Both layers become square again.'], ['co', 'Corners up', 'Bring the yellow corners to the top and the white ones to the bottom.'],
+  ['eo', 'Edges up', 'Bring the yellow edges to the top and the white ones to the bottom.'], ['cp', 'Corner places', 'Bring the corners of each layer to their places.'],
+  ['ep', 'Edge places', 'Bring the edges to their places. That ends the solve when there is no parity.'], ['par', 'Parity', 'An odd number of trades is left. These algs change that.']];
+/** Grey for what a step does not look at yet. The first one is about the shape only. */
+export const paint = set => state => {
+  const show = layer => layer.map(u => {
+    const corner = u % 3 > 0, sides = ['ep', 'par'].includes(set) || set === 'cp' && corner;
+    return { top: set === 'cs' || set === 'co' && !corner ? 'X' : u < 12 ? 'U' : 'D', side: sides ? SIDE[u % 12] : 'X' };
+  });
+  return { t: show(state.t), b: show(state.b) };
+};
+/** One alg or two for each step. With these every position can be solved: tests/test_sq_lessons.py goes through all of them. */
+export const FIRST = ['co-1', 'co-2', 'eo-1', 'eo-2', 'cp-2', 'ep-9', 'ep-10', 'par-3'];
+const seen = {};
+export const stateOf = c => seen[c.id] ||= apply(solved(), c.setup);
+/** The top from above and the bottom from below, or the puzzle from the front. */
+export const picOf = (c, size, view = 'flat') => view === '3d' ? sqPic(stateOf(c), size, '3d', paint(c.set)) : `<span class="sqtwo">${sqLayers(stateOf(c), { size: Math.round(size * .72), paint: paint(c.set) })}</span>`;
+/** One layer of a case, for a button. */
+export const layerPic = (c, which, size) => sqLayers(stateOf(c), { size, which, paint: paint(c.set) });
+export const algHtml = a => `${a.turn ? `<span class="pre" title="Turn the layers like this first">${esc(a.turn)}</span> ` : ''}<span class="alg">${esc(a.alg)}</span>`;
+export const slicesWord = n => `${n} slice${n === 1 ? '' : 's'}`;
+/** In the quiz both layers count at the same time, so it shows them flat. */
+export const player = (host, o) => {
+  if (o.bare && o.case) { host.innerHTML = `<span class="sqtwo">${sqLayers(apply(solved(), o.setup), { size: 150, paint: paint(o.case.set) })}</span>`; return {}; }
+  return mountSq(host, { ...o, paint: o.paint || (o.step || o.case) && paint(o.step || o.case?.set) });
+};
+export const odds = c => {
+  const [n, of] = c.odds;
+  return c.set === 'cs' || c.set === 'par' ? '' : `Comes up ${n === 1 ? 'once' : `${n} times`} in ${of} when you get to this step.`;
+};
