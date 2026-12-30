@@ -71,7 +71,7 @@ def test_words_and_settings_are_found_in_the_language_of_the_app():
     assert got == [[False, False, True], [True, True, True]]
 
 
-def test_every_clue_of_the_3x3_the_2x2_and_the_pyraminx_is_there_in_spanish():
+def test_every_clue_of_the_events_that_are_done_is_there_in_spanish():
     """The clues are built from few sentences. A rebuilt data file with new words needs them in the list as well."""
     data = LANG.parent.parent / "data"
     clues = set()
@@ -85,7 +85,7 @@ def test_every_clue_of_the_3x3_the_2x2_and_the_pyraminx_is_there_in_spanish():
                 walk(v, inside)
         elif inside and isinstance(x, str) and re.search(r"[a-z]{3}", x):
             clues.update(s for s in re.split(r"\n|(?<=[.?]) (?=[A-Z])", x) if s)
-    for f in ("cfop_dataset", "two_cases", "pyra_cases"):
+    for f in ("cfop_dataset", "two_cases", "pyra_cases", "skewb_cases"):
         walk(json.loads((data / f"{f}.json").read_text("utf-8")))
     # a case or a trigger in a sentence is a part of its own on the page: {0}
     plain = lambda t: re.sub(r"\d+(?:[.:,]\d+)*", "#", re.sub(r"\{\d\}|OLL \d+|Anti-Sune|Sune", "@", t))
@@ -108,3 +108,10 @@ def test_what_atlas_says_is_there_in_spanish(name):
     found = [s for t in said for part in re.split(r"\$\{[^}]*\}", t) for s in split(part.strip()) if re.search(r"[a-z]{2}", s) and s[-1] in ".?" or s and part == t]
     missing = [s for s in found if plain(s) not in have]
     assert len(found) >= 10 and not missing, missing[:10]
+
+
+def test_a_name_may_stand_in_one_sentence_of_a_longer_text():
+    got = node("""
+        const L = await import(web + '/lang.js'); L.useWords({ 'This is the {} before.': 'Este es el {} antes.', 'It moves.': 'Se mueve.', 'Hold 2 of {}.': 'Toma 2 de {}.' });
+        console.log(JSON.stringify([L.t('This is the Skewb before. It moves.'), L.t('It moves. Hold 3 of OLL 45.'), L.t('It moves. Nobody knows this one.'), L.t('Next: 4. This is the T perm before.')])); process.exit(0)""", None)
+    assert got == ["Este es el Skewb antes. Se mueve.", "Se mueve. Toma 3 de OLL 45.", "It moves. Nobody knows this one.", "Next: 4. Este es el T perm antes."]

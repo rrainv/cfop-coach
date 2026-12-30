@@ -6,7 +6,7 @@
 import { request } from './net.js';
 import { store } from './store.js';
 
-export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, ajustes, glosario, las guías de Atlas, y las lecciones y pistas del 3x3, del 2x2 y del Pyraminx. Lo demás sigue en inglés.']];
+export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, ajustes, glosario, las guías de Atlas, y las lecciones y pistas del 3x3, del 2x2, del Pyraminx y del Skewb. Lo demás sigue en inglés.']];
 export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? store.getItem('lang') : 'en';
 const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
 const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
@@ -24,6 +24,22 @@ export function useWords(list) {
   open = [...(words || [])].filter(([k]) => k.includes('{}')).map(([k, v]) => [new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\}/g, '(.+?)')}$`), v]);
 }
 const fill = (text, sign, values) => { let i = 0; return text.replaceAll(sign, () => values[i++] ?? ''); };
+/** A sentence of the list in which {} stands for a name, or null. */
+function named(core) {
+  const nums = core.match(NUM) || [], key = core.replace(NUM, '#');
+  for (const [re, v] of open) {
+    if (!re.test(key)) continue;
+    // the numbers inside the open words come back first, then those of the sentence itself
+    let n = 0; const own = [];
+    const at = core.match(new RegExp(re.source.replace(/#/g, '(?:\\d+(?:[.:,]\\d+)*)')));
+    if (!at) continue;
+    const parts = at.slice(1); if (!parts.every(p => NAME.test(p))) continue;
+    const inside = parts.flatMap(p => p.match(NUM) || []);
+    for (const x of nums) if (x === inside[n]) n++; else own.push(x);
+    return fill(fill(v, '#', own), '{}', parts.map(p => t(p)));
+  }
+  return null;
+}
 /** One text in the language that is on. Unknown texts come back as they are. */
 export function t(text) {
   if (!words || !WORD.test(text)) return text;
@@ -32,25 +48,16 @@ export function t(text) {
   let to = words.has(key) ? fill(words.get(key), '#', nums) : null;
   // a lesson with its number: "4. The last corners", "Next: 5. The seven tops"
   const h = to === null && core.match(/^(Next: )?(\d+\. )(\S[^]*)$/);
-  if (h && words.has(h[3].replace(NUM, '#'))) to = `${h[1] ? `${t('Next:')} ` : ''}${h[2]}${t(h[3])}`;
+  if (h && (words.has(h[3].replace(NUM, '#')) || named(h[3]) !== null)) to = `${h[1] ? `${t('Next:')} ` : ''}${h[2]}${t(h[3])}`;
   // a button of the cube you turn: the move, then the move in words
   const b = to === null && core.match(/^((?:\d?[A-Z]{1,2}w?|[a-z]|[-\d,]+|\/)[2']{0,2}\. )(\S[^]*)$/);
   if (b && words.has(b[2].replace(NUM, '#'))) to = b[1] + t(b[2]);
-  for (const [re, v] of to === null ? open : []) {
-    const m = key.match(re); if (!m) continue;
-    // the numbers inside the open words come back first, then those of the sentence itself
-    let n = 0; const parts = [], own = [];
-    const at = core.match(new RegExp(re.source.replace(/#/g, '(?:\\d+(?:[.:,]\\d+)*)')));
-    if (!at) continue;
-    parts.push(...at.slice(1)); if (!parts.every(p => NAME.test(p))) continue;
-    const inside = parts.flatMap(p => p.match(NUM) || []);
-    for (const x of nums) if (x === inside[n]) n++; else own.push(x);
-    to = fill(fill(v, '#', own), '{}', parts.map(p => t(p))); break;
-  }
+  to ??= named(core);
   // a clue is put together from sentences: it is translated when every one of them is known, never by half
   if (to === null) {
     const parts = core.split(/(?<=[.?]|Then:) (?=[A-Z])/);
-    if (parts.length > 1 && parts.every(p => words.has(p.replace(NUM, '#')))) to = parts.map(p => t(p)).join(' ');
+    const each = parts.length > 1 ? parts.map(p => words.has(p.replace(NUM, '#')) ? t(p) : named(p)) : [null];
+    if (each.every(p => p !== null)) to = each.join(' ');
   }
   if (to === null) { if (!made.has(text)) missing.add(key); } else made.add(to);
   const out = to === null ? text : text.replace(/^(\s*)[\s\S]*?(\s*)$/, (_, a, b) => a + to + b);
