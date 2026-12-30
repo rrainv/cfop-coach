@@ -44,7 +44,7 @@ export async function renderLessons(open) {
       <span class="p"><span class="progress"><i style="width:${Math.round(100 * l.done / l.total)}%"></i></span><span class="muted">${l.done} of ${l.total}${l.id === next ? ', up next' : ''}</span></span></button>`).join('')}
     <h2>Choosing pairs, and example solves</h2>${guideRows(F2L_GUIDES.map(g => g.id))}
     <h2>The last layer</h2>${guideRows(['two-look', 'reading', 'reading-pll', 'learn-alg', 'on-the-way'])}
-    <h2>Putting it together</h2>${guideRows(['whole-solve', 'look-ahead'])}
+    <h2>Putting it together</h2>${guideRows(['whole-solve', 'look-ahead', 'stuck'])}
     <h2>Away from home</h2>${guideRows(['competition'])}</div>`;
   $('#view').onclick = e => { if (e.target.closest('[data-atlas]')) return startFirstCase({ afresh: leftAt('first-case') === 'done' }); if (e.target.closest('[data-guides]')) return switchTab('lessons', 'atlas'); if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
 }

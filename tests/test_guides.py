@@ -59,3 +59,26 @@ def test_both_ways_to_do_the_l_make_the_cross_from_the_side_they_name():
 
 def test_the_claims_in_the_first_guide():
     assert Cube.solved().apply("R U R' U' " * 6).is_solved() and not Cube.solved().apply("R U R' U' " * 3).is_solved()
+
+
+def test_the_numbers_in_the_lesson_on_standing_still(text):
+    import random
+    import statistics
+    from app.stats import ao
+    page = next(g for g in text["GUIDES"] if g["id"] == "stuck")
+    said = {int(n): float(t.split()[0]) for n, t in page["steps"][0]["p"][2]["table"][1:]}
+    rnd = random.Random(5)
+    for n, seconds in said.items():
+        moves = statistics.pstdev(ao([rnd.gauss(20, 2) for _ in range(n)]) for _ in range(3000))
+        assert abs(moves - seconds) < .1, (n, moves)
+    assert set(said) == {5, 12, 100}
+    turning = 60 / 5
+    assert turning == 12 and 25 - turning == 13 and round(turning - turning / 1.1) == 1 and 4 < 13 / 3 < 5
+
+
+def test_a_table_between_steps_is_drawn_as_a_table():
+    html = node("""globalThis.document = { addEventListener() {}, querySelector: () => null };
+      const m = await import(web + '/lesson-parts.js'), t = { table: [['A'], ['1']] };
+      console.log(JSON.stringify([m.textHtml([['one', t, 'two']]), m.mapText([['one', t]], x => x + '!'), m.partsHtml({ slips: ['x'], slipsName: 'Own name' })]))""", None)
+    assert html[0].count("<li>") == 2 and "<td>1</td>" in html[0] and "[object" not in html[0]
+    assert html[1] == [["one!", {"table": [["A!"], ["1!"]]}]] and "Own name" in html[2]

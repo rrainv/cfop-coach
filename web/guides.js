@@ -38,7 +38,7 @@ export function renderGuide(id) {
   if (g.id === 'reading') return renderReading(g, back, done);
   if (g.id === 'reading-pll') return renderPllReading(g, back, done);
   const next = list[list.indexOf(g) + 1];
-  $('#view').innerHTML = `<div class="page">${head(esc(g.title), back)}${introHtml({ text: [g.about], cases: g.steps, slips: g.slips, doit: g.doit })}
+  $('#view').innerHTML = `<div class="page">${head(esc(g.title), back)}${introHtml({ text: [g.about], cases: g.steps, slips: g.slips, slipsName: g.slipsName, doit: g.doit })}
     ${g.scramble ? `<div class="panel gscr"><b>Follow along on your own cube</b><p>Hold yellow on top and green in front, and scramble it:</p><div>${chunksHtml({ alg: g.scramble })}</div></div>` : ''}
     ${g.steps.map((s, i) => `<section class="gstep"><h2>${esc(s.t)}</h2>${textHtml([s.p])}${s.open ? openHtml(s) : ''}${s.alg ? `<div data-step="${i}"></div>` : ''}${s.drill ? `<p><button data-ahead="${s.drill}">Start that drill</button></p>` : ''}</section>`).join('')}
     ${partsHtml(g)}

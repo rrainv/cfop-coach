@@ -2,19 +2,21 @@
 // the lesson, "It does not look like the picture?", and the tick "I can do this". The words are in the *-text.js files:
 //   text:  each entry is a paragraph, or a list of strings, which becomes numbered steps, or { table: [[head...], [row...]] }
 //   doit:  [[page, words on the button, one sentence on what to do], ...]; the page is what go() of that event takes
-//   slips: what usually went wrong, a sentence or two each, the way back first
+//   slips: what usually went wrong, a sentence or two each, the way back first; slipsName: another heading for them
+// A table inside a list of strings belongs to the step before it.
 import { esc } from './core.js';
 import { store } from './store.js';
 import { english } from './lang.js';
 
 const cells = (row, tag) => `<tr>${row.map(x => `<${tag}>${esc(x)}</${tag}>`).join('')}</tr>`;
-const entry = p => Array.isArray(p) ? `<ol class="lsteps">${p.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`
-  : p.table ? `<div class="tablebox"><table class="table">${cells(p.table[0], 'th')}${p.table.slice(1).map(r => cells(r, 'td')).join('')}</table></div>` : `<p>${esc(p)}</p>`;
+const tableHtml = t => `<div class="tablebox"><table class="table">${cells(t[0], 'th')}${t.slice(1).map(r => cells(r, 'td')).join('')}</table></div>`;
+const entry = p => Array.isArray(p) ? `<ol class="lsteps">${p.map((s, i) => s.table ? '' : `<li>${esc(s)}${p[i + 1]?.table ? tableHtml(p[i + 1].table) : ''}</li>`).join('')}</ol>`
+  : p.table ? tableHtml(p.table) : `<p>${esc(p)}</p>`;
 export const textHtml = text => text.map(entry).join('');
 const SLIPS = 'It does not look like the picture?', DOIT = 'Now do it';
 /** The top of a lesson: its text, and next to it what the page holds, to jump to. */
 export function introHtml(l) {
-  const parts = [...(l.cases || []).map(c => c.t), ...(l.slips ? [SLIPS] : []), ...(l.doit ? [DOIT] : [])];
+  const parts = [...(l.cases || []).map(c => c.t), ...(l.slips ? [l.slipsName || SLIPS] : []), ...(l.doit ? [DOIT] : [])];
   return `<div class="ltop${parts.length > 1 ? '' : ' alone'}"><div class="ltext">${textHtml(l.text)}</div>${parts.length > 1 ? `<nav class="lnav" aria-label="On this page"><b>On this page</b>${parts.map(t => `<button class="ghost" data-jump="${esc(t)}">${esc(t)}</button>`).join('')}</nav>` : ''}</div>`;
 }
 document.addEventListener('click', e => {
@@ -23,9 +25,9 @@ document.addEventListener('click', e => {
   h.tabIndex = -1; h.focus({ preventScroll: true }); h.closest('.gstep').scrollIntoView({ block: 'start' });
 });
 /** The words of a lesson as one list of strings, for tests and for changes that go over every sentence. */
-export const mapText = (text, f) => text.map(p => Array.isArray(p) ? p.map(f) : p.table ? { table: p.table.map(r => r.map(f)) } : f(p));
+export const mapText = (text, f) => text.map(p => Array.isArray(p) ? mapText(p, f) : p.table ? { table: p.table.map(r => r.map(f)) } : f(p));
 
-export const partsHtml = l => `${l.slips ? `<section class="gstep slips"><h2>${SLIPS}</h2>${l.slips.map(s => `<p>${esc(s)}</p>`).join('')}</section>` : ''}
+export const partsHtml = l => `${l.slips ? `<section class="gstep slips"><h2>${esc(l.slipsName || SLIPS)}</h2>${l.slips.map(s => `<p>${esc(s)}</p>`).join('')}</section>` : ''}
   ${l.doit ? `<section class="gstep todo"><h2>${DOIT}</h2><div class="doits">${l.doit.map(([to, words, what]) => `<button class="doit" data-go="${esc(to)}"><b>${esc(words)}</b><span>${esc(what)}</span></button>`).join('')}</div></section>` : ''}`;
 
 const read = event => (store.getItem(`${event}LessonsDone`) || '').split(',').filter(Boolean);
