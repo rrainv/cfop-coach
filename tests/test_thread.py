@@ -39,3 +39,41 @@ def test_every_alg_gives_a_fair_question():
             assert not any(m[0] in "xyz" for m in q["options"])
             assert q["view"] == view(Cube.solved().apply(" ".join([setup, *q["moves"][:q["at"]]]).strip())), alg
     assert asked > 900
+
+
+FILES = {"two": ("two_cases", "two_packs"), "pyra": ("pyra_cases", "pyra_packs"), "skewb": ("skewb_cases", "skewb_packs"), "mega": ("mega_cases",), "fto": ("fto_cases",), "sq": ("sq_cases",), "four": ("big_cases",)}
+
+
+def algs_in(x):
+    if isinstance(x, dict) and "algs" in x and "setup" in x:
+        yield from (a["alg"] for a in x["algs"] if isinstance(a, dict))
+    elif isinstance(x, (dict, list)):
+        for v in (x.values() if isinstance(x, dict) else x):
+            yield from algs_in(v)
+
+
+def test_every_other_event_gets_fair_questions():
+    """No option is the right turn in another spelling, and every option is a turn of that puzzle."""
+    rows = [[e, a] for e, files in FILES.items() for f in files for a in algs_in(json.loads((ROOT / "data" / f"{f}.json").read_text("utf-8")))]
+    got = node("const m = await import(web + '/thread-rules.js'); console.log(JSON.stringify(data.map(([e, a]) => [0, .5, .999].map(r => m.askIn(e, a, () => r)))))", rows)
+    asked = {e: 0 for e in FILES}
+    order = {"mega": 5, "pyra": 3, "skewb": 3, "fto": 3}
+
+    def does(event, m):
+        if "," in m:
+            return tuple(int(x) % 12 for x in m.split(","))
+        base = m.rstrip("'").rstrip("2")
+        return base, ((2 if "2" in m[len(base):] else 1) * (-1 if m.endswith("'") else 1)) % order.get(event, 4)
+    for (event, alg), three in zip(rows, got):
+        for q in filter(None, three):
+            asked[event] += 1
+            assert q["moves"] == alg.split() and q["moves"][q["at"]] == q["next"] and q["next"] in q["options"]
+            assert 2 <= len(q["options"]) <= 4 and len({does(event, m) for m in q["options"]}) == len(q["options"]), (event, alg, q)
+            assert not any(m == "/" or m[0] in "xyz" or m == "0,0" for m in q["options"]), (event, alg, q)
+    assert min(asked.values()) > 200, asked
+
+
+def test_spellings_of_one_turn():
+    got = node("const m = await import(web + '/thread-rules.js'); console.log(JSON.stringify(data.map(([e, a, b]) => m.meaning(a, e) === m.meaning(b, e))))",
+               [["four", "R2", "R2'"], ["mega", "R2", "R2'"], ["pyra", "R2", "R'"], ["sq", "6,0", "-6,0"], ["four", "Rw", "R"], ["five", "3Rw2", "3Rw2'"]])
+    assert got == [True, False, True, True, False, True]

@@ -1,0 +1,29 @@
+// "Pick up the thread" for the other events: the puzzle in the middle of an alg you use. Which move comes next?
+import { esc, S } from './core.js';
+import { choose } from './event-drill.js';
+import { askIn, stopsIn } from './thread-rules.js';
+import { applyFocus } from './cases.js';
+
+const KNOWN = ['learning', 'shaky', 'comfortable', 'mastered'];
+/** `p`: as in event-lib.js; `p.midway`: what its player needs besides for a puzzle that stands still. */
+export function threadDrill(el, p) {
+  const D = p.data, gen = S.gen, all = D.cases.filter(c => stopsIn(D.active(c).alg).length), known = all.filter(c => KNOWN.includes(D.state(c.id).status)), pool = known.length ? known : all;
+  let last = null;
+  const next = () => {
+    if (gen !== S.gen) return;
+    const others = pool.filter(c => c !== last), c = last = (others.length ? others : pool)[Math.floor(Math.random() * (others.length || pool.length))], a = D.active(c), q = askIn(p.event, a.alg), setup = `${c.setup} ${a.turn || ''}`.trim();
+    if (!q) return next();
+    el.innerHTML = `<p>The puzzle is in the middle of an alg you use. Which move comes next?</p><p class="muted">${known.length ? `${known.length} ${known.length === 1 ? 'case' : 'cases'} you know or are learning` : 'You have not started any of these cases, so all of them are asked'}</p>
+      <h3>${esc(p.full?.(c) || c.name)}</h3><div class="thpic" data-pic></div><p class="thmoves alg" data-moves hidden></p><div class="rate quiz still" data-ans></div><div data-out aria-live="polite"></div>`;
+    p.player(el.querySelector('[data-pic]'), { setup: `${setup} ${q.moves.slice(0, q.at).join(' ')}`, alg: '', size: 230, bare: true, step: c.set, ...p.midway?.(c) });
+    choose(el.querySelector('[data-ans]'), q.options.map(m => [m, m]), q.next, ok => {
+      const line = el.querySelector('[data-moves]'), out = el.querySelector('[data-out]');
+      line.hidden = false; line.innerHTML = q.moves.map((t, i) => `<b class="${i < q.at ? 'was' : i === q.at ? 'now' : ''}">${esc(t)}</b>`).join(' ');
+      out.innerHTML = `<p>${ok ? `Yes, ${esc(q.next)}.` : `${esc(q.next)} comes next.`}</p><div data-rest></div><p class="row center"><button class="primary" data-next>Another one</button><button data-play>Watch the rest</button><button class="ghost" data-open>Open the case</button></p>`;
+      out.querySelector('[data-next]').onclick = next; out.querySelector('[data-open]').onclick = () => p.open(c.id);
+      out.querySelector('[data-play]').onclick = e => { e.currentTarget.disabled = true; const host = out.querySelector('[data-rest]'); p.player(host, { setup: `${setup} ${q.moves.slice(0, q.at).join(' ')}`, alg: `${q.moves.slice(q.at).join(' ')} ${a.last || ''}`.trim(), step: c.set, size: 200 }); host.querySelector('[data-do=play]')?.click(); };
+      applyFocus(out);
+    }, next, m => `<span class="alg">${esc(m)}</span>`);
+  };
+  if (pool.length) next(); else el.innerHTML = '<p>The algs here are too short to stop in the middle.</p>';
+}

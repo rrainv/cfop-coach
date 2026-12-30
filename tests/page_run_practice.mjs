@@ -118,7 +118,7 @@ fakeMenu();
   // the same in the event drill
   const five = (await J('/api/two/cases')).cases.slice(4, 9).map(c => c.id); sent.length = 0;
   S.twoIds = [...five]; let was = 0; await app.switchTab('two', 'practice:alg'); const box = $('#tq'), seen = [];
-  for (const r of ['1', '3', '3', '3', '3', '3']) {
+  for (const r of ['1', '4', '4', '4', '3', '4']) {              // easy, since a new case that only went well comes back too
     await until(() => (box.sets || 0) > was && /data-try|data-show/.test(box.innerHTML)); was = box.sets;
     if (box.innerHTML.includes('data-try')) { box.querySelector('[data-try]').onclick(); was = box.sets; }
     seen.push(/(\d+ of \d+)/.exec(box.innerHTML)?.[1]);

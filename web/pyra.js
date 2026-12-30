@@ -8,6 +8,7 @@ import { P, renderLibrary, openPyra } from './pyra-lib.js';
 import { renderPyraPlan } from './pyra-plan.js';
 import { TASKS, renderTask } from './pyra-tasks.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
+import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
@@ -56,7 +57,7 @@ async function renderLesson(l) {
 }
 
 // ---- practice
-const MODES = [['alg', 'Do the alg'], ['name', 'Which case']];
+const MODES = [['alg', 'Do the alg'], ['name', 'Which case'], ['thread', 'Pick up the thread']];
 P.quiz = {
   ask: 'Which case is this? The colours can be others, and the top can be turned. Drag the puzzle to look around it.',
   groups: () => [['l3e', 'Last three edges', SP.cases.filter(c => c.set === 'l3e')], ...[...new Set(SP.cases.filter(c => c.set === 'l4e').map(c => c.group))].map(g => [g, `Last four: ${g.toLowerCase()}`, SP.cases.filter(c => c.set === 'l4e' && c.group === g)]),
@@ -68,7 +69,7 @@ async function renderPractice(el, want) {
   store.setItem('pyraMode', mode);
   const tab = ([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`;
   el.innerHTML = `<div class="twokinds"><div><span class="muted">Cases</span><div class="seg wrapseg">${MODES.map(tab).join('')}</div></div><div><span class="muted">The whole solve</span><div class="seg wrapseg">${Object.entries(TASKS).map(([k, t]) => tab([k, t[0]])).join('')}</div></div></div><div class="panel drill ftask" id="tq"></div>`;
-  return TASKS[mode] ? renderTask($('#tq'), mode) : mode === 'name' ? nameDrill($('#tq'), P) : algDrill($('#tq'), P);
+  return TASKS[mode] ? renderTask($('#tq'), mode) : mode === 'name' ? nameDrill($('#tq'), P) : mode === 'thread' ? threadDrill($('#tq'), P) : algDrill($('#tq'), P);
 }
 
 // ---- solver

@@ -1774,5 +1774,10 @@
 "Answered after": "Respondido en",
 "Do the alg until it goes three times without looking.": "Haz el algoritmo hasta que te salga tres veces sin mirar.",
 "Watch the alg, then do it on your cube until it goes three times without looking. Start when you want to be timed.": "Mira el algoritmo y hazlo en tu cubo hasta que te salga tres veces sin mirar. Empieza cuando quieras que se cronometre.",
-"new today": "nuevo hoy"
+"new today": "nuevo hoy",
+"The puzzle is in the middle of an alg you use. Which move comes next?": "El puzle está en medio de un algoritmo que usas. ¿Qué movimiento viene ahora?",
+"The algs here are too short to stop in the middle.": "Los algoritmos de aquí son demasiado cortos para pararlos en medio.",
+"You have not started any of these cases, so all of them are asked": "Aún no has empezado ninguno de estos casos, así que se preguntan todos",
+"1 case you know or are learning": "1 caso que conoces o estás aprendiendo",
+"2 cases you know or are learning": "2 casos que conoces o estás aprendiendo"
 }

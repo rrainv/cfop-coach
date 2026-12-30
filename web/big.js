@@ -10,6 +10,7 @@ import { renderBigPlan } from './big-plan.js';
 import { renderTask, tasksOf } from './big-tasks.js';
 import { renderFinder } from './big-find.js';
 import { algDrill, nameDrill } from './event-drill.js';
+import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
@@ -58,10 +59,10 @@ async function renderLesson(event, l, go) {
 }
 
 async function renderPractice(el, event, want) {
-  const b = BIG[event], cases = [['alg', 'Do the alg'], ['name', 'Which case']], tasks = tasksOf(event), all = [...cases, ...tasks].map(m => m[0]), saved = store.getItem(`${event}Mode`), gen = S.gen;
+  const b = BIG[event], cases = [['alg', 'Do the alg'], ['name', 'Which case'], ['thread', 'Pick up the thread']], tasks = tasksOf(event), all = [...cases, ...tasks].map(m => m[0]), saved = store.getItem(`${event}Mode`), gen = S.gen;
   const mode = all.includes(want) ? want : all.includes(saved) ? saved : 'alg'; await b.D.load(); if (gen !== S.gen) return;
   store.setItem(`${event}Mode`, mode);
   const tab = ([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`;
   el.innerHTML = `<div class="twokinds"><div><span class="muted">Cases</span><div class="seg wrapseg">${cases.map(tab).join('')}</div></div><div><span class="muted">The whole solve</span><div class="seg wrapseg">${tasks.map(tab).join('')}</div></div></div><div class="panel drill ftask" id="tq"></div>`;
-  return mode === 'name' ? nameDrill($('#tq'), LIB[event]) : mode === 'alg' ? algDrill($('#tq'), LIB[event]) : renderTask($('#tq'), event, mode);
+  return mode === 'name' ? nameDrill($('#tq'), LIB[event]) : mode === 'thread' ? threadDrill($('#tq'), LIB[event]) : mode === 'alg' ? algDrill($('#tq'), LIB[event]) : renderTask($('#tq'), event, mode);
 }

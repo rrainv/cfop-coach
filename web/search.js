@@ -34,6 +34,7 @@ function pages() {
   out.push(entry('page', 'page:round', 'Competition round', 'Timer', () => switchTab('round'), { words: ['timer', 'average', 'cutoff', 'wca', 'simulation'] }));
   out.push(entry('page', 'page:mysolve', 'My solve', '3x3', () => { store.setItem('crossPage', 'solve'); switchTab('cross'); }, { names: ['solve step by step'], words: words('3x3', 'reconstruction', 'turns', 'cross') }));
   out.push(entry('page', 'page:thread', 'Pick up the thread', 'Practice', () => switchTab('thread'), { words: ['next move', 'middle', 'lost', 'stuck', 'alg'] }));
+  for (const ev of ['two', 'four', 'five', 'six', 'seven', 'pyra', 'skewb', 'mega', 'sq', 'fto']) out.push(entry('page', `page:thread:${ev}`, `${EVENT[ev]}: pick up the thread`, 'Practice', () => switchTab(ev, 'practice:thread'), { names: [`${EVENT[ev]} next move`], words: words(EVENT[ev], 'middle', 'lost', 'stuck', 'alg') }));
   out.push(entry('page', 'page:type', 'Type the alg', 'Practice', () => switchTab('type'), { words: ['recall', 'check', 'alg'] }));
   out.push(entry('page', 'page:guides', 'Guides with Atlas', '3x3', () => switchTab('lessons', 'atlas'), { words: ['teacher', 'walkthrough', 'help', 'tutorial', 'tour'] }));
   [...LEARNING, ...EVENTS].forEach(([id, name, , , more]) => out.push(entry('lesson', `guide:${id}`, `${name}, with Atlas`, EVENT[EVENT_NAMES[id.replace('event-', '')]?.tab] || '3x3', () => startLearning(id), { words: ['guide', ...more.split(' ')] })));

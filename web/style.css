@@ -393,7 +393,7 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .drill .go{justify-content:center;margin-top:12px}.drill .why::first-letter{text-transform:uppercase}.drill .why{display:inline-block}
 .quiz{display:grid !important;grid-template-columns:1fr 1fr}.quiz button{text-align:left}
 .drill #qres{text-align:left;display:grid;gap:10px;justify-items:start}.drill #qres .recog{margin:0}
-.quiz button.yes,.quiz button.no{opacity:1;border-color:var(--ok)}.quiz button.no{border-color:var(--bad)}
+.quiz button.yes,.quiz button.no,.quiz button.isit,.quiz button.isnot{opacity:1;border-color:var(--ok)}.quiz button.no,.quiz button.isnot{border-color:var(--bad)}
 
 /* ---------- better F2L ---------- */
 .ways{display:grid;grid-template-columns:92px minmax(0,1fr) 170px;gap:6px 14px;align-items:baseline}.wt{grid-column:1/-1}

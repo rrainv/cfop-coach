@@ -9,6 +9,7 @@ import { TOP_3D, lessonView, onView, viewSwitch } from './lesson-cases.js';
 import { mountTwoCube, twoNet } from './two-cube.js';
 import { T, renderLibrary, openTwo } from './two-lib.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
+import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { renderPlan2 } from './two-plan.js';
 import { nextLesson, mountStart } from './events.js';
@@ -99,7 +100,7 @@ function mountCases(el, list) {
   applyFocus(el);
 }
 // ---- practice
-const MODES = [['alg', 'Do the alg'], ['name', 'Which kind'], ['top', 'Name the top'], ['bars', 'Read the bars']];
+const MODES = [['alg', 'Do the alg'], ['name', 'Which kind'], ['top', 'Name the top'], ['bars', 'Read the bars'], ['thread', 'Pick up the thread']];
 const ortega = kind => () => [[kind, '', S2.cases.filter(c => c.set === 'ortega' && c.kind === kind)]], Y = ['', 'y', 'y2', "y'"], U = ['', 'U', 'U2', "U'"];
 const QUIZ = {
   name: { ask: 'Which one is this? It can be turned, and it can have other colours.', turned: () => ({ before: pick(Y), after: pick(U) }),
@@ -113,7 +114,7 @@ async function renderPractice(el, want) {
   store.setItem('twoMode', mode);
   const tab = ([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`;
   el.innerHTML = `<div class="twokinds"><div><span class="muted">Cases</span><div class="seg wrapseg">${MODES.map(tab).join('')}</div></div><div><span class="muted">The whole solve</span><div class="seg wrapseg">${Object.entries(TASKS).map(([k, t]) => tab([k, t[0]])).join('')}</div></div></div><div class="panel drill ftask" id="tq"></div>`;
-  return TASKS[mode] ? renderTask($('#tq'), mode) : QUIZ[mode] ? nameDrill($('#tq'), { ...T, quiz: QUIZ[mode] }) : algDrill($('#tq'), { ...T, view: () => '3d' });            // from above you would not see the lower layer
+  return TASKS[mode] ? renderTask($('#tq'), mode) : QUIZ[mode] ? nameDrill($('#tq'), { ...T, quiz: QUIZ[mode] }) : mode === 'thread' ? threadDrill($('#tq'), T) : algDrill($('#tq'), { ...T, view: () => '3d' });            // from above you would not see the lower layer
 }
 
 // ---- solver
