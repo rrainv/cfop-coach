@@ -2859,12 +2859,13 @@ def draw(scramble: str, top: str = "W"):
 @app.get("/api/tools/net")
 def tool_net(event: str, scramble: str):
     """The colours of a scrambled 2x2, Pyraminx or Skewb, for the picture under the timer. Nothing is solved here."""
+    some = scramble.strip()                                                  # without moves it is the solved puzzle
     if event == "2x2":
-        return two_mod.net(f"z2 {_two_moves(scramble)}")
+        return two_mod.net(f"z2 {_two_moves(scramble) if some else ''}")
     if event == "pyra":
-        return pyra_mod.net(_pyra_moves(scramble))
+        return pyra_mod.net(_pyra_moves(scramble) if some else "")
     if event == "skewb":
-        return skewb_mod.net(_skewb_moves(scramble, "wca"))
+        return skewb_mod.net(_skewb_moves(scramble, "wca") if some else "")
     raise HTTPException(404, "no picture for this event")
 
 

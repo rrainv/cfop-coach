@@ -1,5 +1,6 @@
 // 2x2: lessons, cases, practice and a solver. An event of its own, with its own cube.
 import { $, esc, api, post, S, cancelTimers, head } from './core.js';
+import { preview } from './solver-preview.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { applyFocus } from './cases.js';
@@ -138,7 +139,8 @@ function renderSolver(el) {
   const solve = async body => { await cases(); const r = await post('/api/two/solve', body); if (r.moves > 0 || body.scramble) r.start = body.scramble ? `z2 ${body.scramble}` : turnBack(r.solutions[0]); return r; };
   if (own) { mountTwoCube($('#tin'), async faces => { try { show(await solve({ faces })); return null; } catch (e) { $('#tout').innerHTML = ''; return e.message; } }); return; }
   $('#tin').innerHTML = `<form class="row"><input id="tscr" class="alg grow" aria-label="Scramble" autocomplete="off" spellcheck="false" placeholder="R U' F2 R U2 F' R2 U F U2 R'"><button class="primary">Solve it</button><button type="button" id="trnd">New scramble</button></form><p class="muted">White on top and green in front, as in a competition.</p><p class="bad" id="tbad" role="alert"></p>`;
-  const run = async () => { $('#tbad').textContent = ''; try { show(await solve({ scramble: $('#tscr').value.trim() })); } catch (e) { if (gen === S.gen) { $('#tbad').textContent = e.message; $('#tout').innerHTML = ''; } } };
+  const still = preview($('#tscr'), $('#tout'), '2x2', twoNet, 'the 2x2');
+  const run = async () => { still(); $('#tbad').textContent = ''; try { show(await solve({ scramble: $('#tscr').value.trim() })); } catch (e) { if (gen === S.gen) { $('#tbad').textContent = e.message; } } };
   $('#tin form').onsubmit = e => { e.preventDefault(); run(); };
   $('#trnd').onclick = async () => { const r = await api('/api/scramble?event=2x2'); if (gen !== S.gen) return; $('#tscr').value = r.scramble; run(); };
 }

@@ -1,5 +1,6 @@
 // Pyraminx: library, study plan, lessons, practice and a solver. An event of its own, with its own puzzle.
 import { $, esc, api, post, S, cancelTimers, head } from './core.js';
+import { preview } from './solver-preview.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { LESSONS } from './pyra-text.js';
@@ -95,7 +96,8 @@ function renderSolver(el) {
   const solve = async body => { await SP.load(); return post('/api/pyra/solve', body); };
   if (own) { mountPyraNet($('#tin'), async faces => { try { show(await solve({ faces })); $('#tout').scrollIntoView({ block: 'nearest' }); return null; } catch (e) { $('#tout').innerHTML = ''; return e.message; } }); return; }
   $('#tin').innerHTML = `<form class="row"><input id="tscr" class="alg grow" aria-label="Scramble" autocomplete="off" spellcheck="false" placeholder="L' U' B R L' B U' B U R' U l b'"><button class="primary">Solve it</button><button type="button" id="trnd">New scramble</button></form><p class="muted">Yellow at the bottom and green in front.</p><p class="bad" id="tbad" role="alert"></p>`;
-  const run = async () => { $('#tbad').textContent = ''; try { show(await solve({ scramble: $('#tscr').value.trim() })); } catch (e) { if (gen === S.gen) { $('#tbad').textContent = e.message; $('#tout').innerHTML = ''; } } };
+  const still = preview($('#tscr'), $('#tout'), 'pyra', pyraNet, 'the Pyraminx');
+  const run = async () => { still(); $('#tbad').textContent = ''; try { show(await solve({ scramble: $('#tscr').value.trim() })); } catch (e) { if (gen === S.gen) { $('#tbad').textContent = e.message; } } };
   $('#tin form').onsubmit = e => { e.preventDefault(); run(); };
   $('#trnd').onclick = async () => { const r = await api('/api/scramble?event=pyra'); if (gen !== S.gen) return; $('#tscr').value = r.scramble; run(); };
 }

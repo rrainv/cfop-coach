@@ -3950,5 +3950,10 @@
 "I use M2, or already some commutators": "Uso M2, o ya algunos conmutadores",
 "I have solved two or more cubes in one attempt": "He resuelto dos o más cubos en un intento",
 "I have done a few attempts": "He hecho unos cuantos intentos",
-"I use insertions": "Uso inserciones"
+"I use insertions": "Uso inserciones",
+"This is how it looks after these moves.": "Así queda después de estos movimientos.",
+"Compare it with your own before you solve it.": "Compáralo con el tuyo antes de resolverlo.",
+"This is the 2x2 before the first move.": "Este es el 2x2 antes del primer movimiento.",
+"This is the {} before the first move.": "Este es el {} antes del primer movimiento.",
+"The picture follows while you type.": "El dibujo cambia mientras escribes."
 }

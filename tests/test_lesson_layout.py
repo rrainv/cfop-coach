@@ -56,6 +56,8 @@ def test_the_picture_comes_without_solving_and_shows_what_the_solver_was_given(e
         assert slow.status_code == 200 and slow.json()["net"] == quick.json()
         assert c.get("/api/tools/net", params={"event": event, "scramble": "nonsense"}).status_code in (400, 422)
         assert c.get("/api/tools/net", params={"event": "3x3", "scramble": "R"}).status_code == 404
+        start = c.get("/api/tools/net", params={"event": event, "scramble": " "})             # before the first move: one colour a side
+        assert start.status_code == 200 and all(len(set(v)) == 1 for v in start.json().values())
 
 
 def test_only_what_is_under_the_title_moves_when_a_page_comes_in():
