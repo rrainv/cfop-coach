@@ -1,5 +1,6 @@
 // The case and compare panels.
 import { storyHtml } from './alg-story.js';
+import { mountKin } from './kin-view.js';
 import { store } from './store.js';
 import { appear, fly, slide, DUR } from './motion.js';
 import { mountPainter } from './painter.js';
@@ -86,12 +87,13 @@ function renderModal() {
       <button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
     <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
       <div id="algprev"></div><div class="bad" id="algmsg"></div></details>
+    ${stage === 'f2l' ? '' : '<div id="mkin"></div>'}
     <p class="muted credit">${stage === 'oll' ? 'More algs, videos and votes for this case on' : 'Algs and their order from'} <a href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB</a>. Every alg here is checked by this app's own cube simulator.</p>`;
   if (was) $('#' + was)?.focus({ preventScroll: true });
   if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; slide(body(), -1); });
   $('#mtype').onclick = () => { closeModal(false); switchTab('type', `333:${stage}:${id}`); };
-  if (stage !== 'f2l') mountAngles($('#mangles'), stage, c);
+  if (stage !== 'f2l') { mountAngles($('#mangles'), stage, c); mountKin($('#mkin'), stage, c, act, { open: to => openCase(stage, to, true), changed: () => { renderModal(); refresh(); } }); }
   $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
   $('#mprev').onclick = () => stepCase(-1); $('#mnext').onclick = () => stepCase(1);
   $('#mst').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status: e.target.value }); renderModal(); refresh(); };

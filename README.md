@@ -32,6 +32,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Times for every alg:** in the practice of every puzzle you can time an alg, see how it compares with your usual time, and practise the ones that take you longest for each move.
 - **Recognition trainer:** a case shows for a moment and you name it. The time adapts to you, case by case, and the cases you name slowly come more often.
 - **What your alg does:** for every 3x3 alg, your own ones included, the app works out which finished pieces it takes out and when they come back. "Pick up the thread" stops the cube in the middle of an alg you know and asks for the next move, for the 3x3 and in the practice of the other puzzles.
+- **What else your alg solves:** the mirror image of an OLL or PLL alg, the same moves backwards, and both together often solve other cases. The case page works them out from the alg you use, shows how to hold the cube, and adds one to that case with a click.
 - **Your data:** a backup every day, a second copy in a folder you choose, and one click to add what your other computer has. Several profiles on one computer. Nothing leaves it unless you say so.
 - **Look and language:** seven themes, stronger contrast, text size, and Spanish for menus, settings, the glossary, the welcome, Atlas's guides, and the lessons and clues of the 3x3, also one-handed, the 2x2, the Pyraminx, the Skewb and the Megaminx.
 - **Search:** Ctrl+K finds every case, alg, lesson, page, setting and word.

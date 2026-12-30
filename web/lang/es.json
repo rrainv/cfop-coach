@@ -6069,5 +6069,16 @@
 "OLL: Big Lightning": "OLL: Rayo grande",
 "OLL: Small L": "OLL: L pequeña",
 "OLL: Line": "OLL: Línea",
-"These results belong to the round {}, with other scrambles.": "Estos resultados son de la ronda {}, con otras mezclas."
+"These results belong to the round {}, with other scrambles.": "Estos resultados son de la ronda {}, con otras mezclas.",
+"What else your alg solves": "Qué más resuelve tu algoritmo",
+"Turned round like this, the moves you know solve these cases.": "Dados la vuelta así, los movimientos que ya sabes resuelven estos casos.",
+"Hold the cube as in the picture.": "Sujeta el cubo como en la imagen.",
+"Mirrored, for the other hand": "En espejo, para la otra mano",
+"The same moves backwards": "Los mismos movimientos al revés",
+"Mirrored and backwards": "En espejo y al revés",
+"this case again": "otra vez este caso",
+"Already in its list": "Ya está en su lista",
+"Add to its algs": "Añadir a sus algoritmos",
+"Added to OLL #": "Añadido a OLL #",
+"Added to PLL {}": "Añadido a PLL {}"
 }
