@@ -9,7 +9,7 @@ from functools import lru_cache
 from fastapi import APIRouter, Body, HTTPException
 
 from pipeline import sets
-from pipeline.cube import parse_moves
+from pipeline.cube import typed_moves
 
 router = APIRouter()
 LARGE = 100                                   # as in web/sets.js: a larger pack is opened one part at a time
@@ -121,7 +121,7 @@ def own(case_id: str, alg: str) -> dict:
     if len(alg) > 500:
         raise HTTPException(422, "That is too long.")
     try:
-        moves = " ".join(parse_moves(alg))
+        moves = typed_moves(alg)
     except ValueError as e:
         raise HTTPException(422, str(e))
     if not sets.check(case_id, moves):

@@ -56,7 +56,7 @@ from pipeline import lessons as lessons_mod
 from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
 from pipeline.slots import slot_of_turn
-from pipeline.cube import Cube, parse_moves
+from pipeline.cube import Cube, parse_moves, straight, typed_moves
 from pipeline.triggers import default_triggers
 from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
@@ -418,6 +418,14 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     if stage == "fmcalg":
         return _own_checked("fmcalg", fmc_library, case_id, str(alg))
     c = CASES[key]
+    if len(alg) > 500:
+        raise HTTPException(422, "That is too long.")
+    try:
+        alg = typed_moves(alg)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    if not alg:
+        raise HTTPException(422, "Type some moves first.")
     if stage == "oll":
         r = verify_alg(c["fixed_setup"], alg)
     elif stage == "pll":
@@ -425,7 +433,8 @@ def custom_alg(stage: str, case_id: str, body: dict = Body(...)):
     else:
         r = verify_f2l_alg(c["setup"], alg)
     if not r.ok:
-        raise HTTPException(422, f"alg rejected by simulator: {r.reason}")
+        raise HTTPException(422, {"oll": "This alg does not solve the case, or it breaks the first two layers.", "pll": "This alg does not solve the case, whichever way you turn the top."}
+                            .get(stage, "This alg does not solve the case from any slot."))
     _ensure(key)
     cur = _state_of(stage, case_id)["custom_algs"]
     if r.alg not in cur:
@@ -2080,7 +2089,7 @@ def _mark_known(stage: str, body: dict, states) -> dict:
 
 def _own_two(case_id: str, alg: str) -> dict:
     try:
-        moves = " ".join(parse_moves(alg))
+        moves = typed_moves(alg)
     except ValueError as e:
         raise HTTPException(422, str(e))
     if not moves or len(moves.split()) > 60 or any(m[0] in "MES" for m in moves.split()):
@@ -2130,7 +2139,7 @@ def two_task_check(body: dict = Body(...)):
 
 def _two_moves(text, needed: bool = True) -> str:
     try:
-        moves = " ".join(parse_moves(_moves_only(str(text or "").replace("’", "'"))))
+        moves = " ".join(parse_moves(_moves_only(str(text or ""))))
     except (HTTPException, ValueError):
         raise HTTPException(422, "The app cannot read these moves. Write them like R U' F2.")
     if needed and not moves:
@@ -2586,7 +2595,7 @@ def _oh_moves(text, needed: bool = True) -> str:
     if len(str(text or "")) > 500:
         raise HTTPException(422, "That is too long.")
     try:
-        moves = " ".join(parse_moves(str(text or "")))
+        moves = typed_moves(str(text or ""))
     except ValueError as e:
         raise HTTPException(422, str(e))
     if needed and not moves:
@@ -2840,6 +2849,7 @@ def beginner_practice(stage: str, gentle: bool = False):
 
 # ---------------- timer tools ----------------
 def _moves_only(text: str) -> str:
+    text = straight(text)
     if len(text) > 600 or re.sub(r"(?:[RLUDFBrludfb]w?|[MESxyz])(2'|2|')?|\s", "", text):
         raise HTTPException(422, "not a scramble")
     return text

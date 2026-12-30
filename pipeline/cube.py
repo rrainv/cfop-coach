@@ -62,6 +62,20 @@ def parse_moves(s: str) -> list[str]:
     return out
 
 
+def straight(text: str) -> str:
+    """The curly apostrophes that web pages and phones write, as the plain one a move has."""
+    return re.sub("[\u2018\u2019\u02bc\u2032\u00b4`]", "'", text)
+
+
+def typed_moves(text: str) -> str:
+    """Moves that somebody typed. ``parse_moves`` skips what it does not know; here that is a ValueError, so nothing is dropped in silence."""
+    clean = re.sub(r"[()\[\]]", " ", straight(text))
+    odd = [w for w in clean.split() if _TOKEN.sub("", w)]
+    if odd:
+        raise ValueError(f"The app cannot read \u201c{odd[0][:20]}\u201d. Write moves like R U R' U', with small letters or Rw for two layers.")
+    return " ".join(parse_moves(clean))
+
+
 def _split(tok: str) -> tuple[str, int]:
     base, mod = tok[0], tok[1:]
     return base, {"": 1, "2": 2, "'": 3}[mod]

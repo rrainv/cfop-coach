@@ -9,7 +9,7 @@ from statistics import median
 from fastapi import APIRouter, Body, HTTPException, Query
 
 from pipeline import big_cases, fto_cases, mega_cases, oh_cases, pyra_cases, sets, skewb_cases, sq1_cases, two_cases
-from pipeline.cube import _TOKEN, parse_moves
+from pipeline.cube import typed_moves
 from pipeline.oll import rotate_mask, verify_alg
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
@@ -36,10 +36,8 @@ def _clean(stage: str, text: str) -> str:
         return main.fto_api.moves(text)
     if stage in big_cases.EVENTS:
         return main._big_moves(text, big_cases.EVENTS[stage])
-    if _TOKEN.sub("", re.sub(r"[()\[\]]", " ", text)).strip():     # the parser skips what it does not know; typed moves must not
-        raise HTTPException(422, "The app cannot read these moves. Write them like R U R' U', with small letters or Rw for two layers.")
     try:
-        moves = " ".join(parse_moves(text))
+        moves = typed_moves(text)
     except ValueError as e:
         raise HTTPException(422, str(e))
     if not moves:
