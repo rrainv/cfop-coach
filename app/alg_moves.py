@@ -17,13 +17,14 @@ import json
 import logging
 from functools import lru_cache
 
-from pipeline import normal, oh_cases, sets, two_cases
+from pipeline import big_cases, normal, oh_cases, sets, two_cases
 from pipeline.paths import bundle_root
 
 VERSION = 2                                      # the settings row "alg_lists": 2 once the places are moved
 LLL = "sets:1lll-"
-# (settings row, its value): the 3x3 but 1LLL with the F2L choices, then 1LLL, then the one-handed choices, then the new order
-MARKERS = (("alg_lists", VERSION), ("alg_lists_1lll", 1), ("alg_lists_oh", 1), ("alg_lists_order", 1))
+# (settings row, its value): the 3x3 but 1LLL with the F2L choices, then 1LLL, then the one-handed choices, then the new order,
+# then the longer lists of the 5x5 to 7x7
+MARKERS = (("alg_lists", VERSION), ("alg_lists_1lll", 1), ("alg_lists_oh", 1), ("alg_lists_order", 1), ("alg_lists_big", 1))
 
 
 @lru_cache(None)
@@ -117,6 +118,14 @@ def reorder_rows(con, cases: dict) -> None:
             logging.warning("the chosen alg of %s could not be moved", key, exc_info=True)
 
 
+def lengthen_rows(con) -> None:
+    """Your own algs of the 5x5 to 7x7 cases that got more listed ones: they come after those. `was` is how many there were."""
+    for event in ("five", "six", "seven"):
+        for cid, c in big_cases.by_id(event).items():
+            if "was" in c:
+                con.execute("UPDATE case_state SET active_alg=active_alg+? WHERE stage=? AND case_id=? AND active_alg>=?", (len(c["algs"]) - c["was"], event, cid, c["was"]))
+
+
 def _move_prefs(con, cases: dict, prefix: str) -> None:
     """A choice saved by its text, "f2lAlg:<case>:<slot>" or "ohAlg:<case>:<hand>": the same moves in the spelling listed now."""
     row = con.execute("SELECT value FROM settings WHERE key='prefs'").fetchone()
@@ -167,7 +176,8 @@ def run(con, cases: dict) -> None:
     steps = (lambda: (move_rows(con, cases, set(old_lists()) - lll), _move_prefs(con, cases, "f2lAlg:")),
              lambda: move_rows(con, cases, lll),
              lambda: _move_prefs(con, cases, "ohAlg:"),
-             lambda: reorder_rows(con, cases))
+             lambda: reorder_rows(con, cases),
+             lambda: lengthen_rows(con))
     for (name, version), step in zip(MARKERS, steps):
         if not _done(con, name, version):
             with con:

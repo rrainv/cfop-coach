@@ -9,7 +9,7 @@ from app import alg_moves, db, main
 from pipeline import normal
 from tests.test_profiles import c, fresh, make, p, switch      # noqa: F401  (fresh: a database of its own for each test)
 
-MARKERS = ("alg_lists", "alg_lists_1lll", "alg_lists_oh", "alg_lists_order")
+MARKERS = ("alg_lists", "alg_lists_1lll", "alg_lists_oh", "alg_lists_order", "alg_lists_big")
 
 
 def listed(key):
@@ -226,3 +226,20 @@ def test_applying_a_program_twice_keeps_the_plan_before(fresh):
     first = c.post("/api/program", json=body).json()["stages"]
     assert c.post("/api/program", json=body).json()["stages"] == first != mine
     assert c.delete("/api/program").json()["stages"] == mine
+
+
+def test_your_own_alg_of_a_big_cube_stays_chosen_when_the_list_grew(fresh):
+    """Catches a choice of an own alg that means a new listed one after the update, a listed choice that moves, and a second move."""
+    from pipeline import big_cases
+    grown = [(e, cid, c) for e in ("five", "six", "seven") for cid, c in big_cases.by_id(e).items() if "was" in c]
+    assert len(grown) > 60
+    for shift in (-1, 0, 1):                     # the last listed one, and two of your own
+        unmark(main.con, *MARKERS[:4])
+        for e, cid, c in grown:
+            put(main.con, f"{e}:{cid}", c["was"] + shift, '["R", "L"]')
+        for _ in range(2):
+            alg_moves.run(main.con, main.CASES)
+            for e, cid, c in grown:
+                at = place(main.con, f"{e}:{cid}")
+                assert at == (c["was"] - 1 if shift < 0 else len(c["algs"]) + shift), (e, cid)
+        assert marked(main.con) == set(MARKERS)

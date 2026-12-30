@@ -465,7 +465,45 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
     _edge_groups(seven, 7)
     for name, ours in (("Wing Parity", "Outer wings flipped"), ("Middle Parity", "Inner wings flipped")):
         seven.append(_case("edges-" + slug(ours), 7, "edges", "One edge", ours, pages[name], [name], "scdb"))
+    for cases, n in ((five, 5), (six, 6), (seven, 7)):
+        _other_hand(cases, n)
     return {"source": "speedcubedb.com", "four": four, "five": five, "six": six, "seven": seven}
+
+
+# ---- the other hand: listed algs seen in a mirror, done backwards, or both, when that solves a listed case too
+def mirrored(alg: str) -> str:
+    """The same alg for the other hand. M turns the same way in a mirror."""
+    out = []
+    for t in alg.split():
+        layers, side, wide, two, back = re.fullmatch(r"(\d*)([A-Za-z])(w?)(2?)('?)", t).groups()
+        out.append(f"{layers}{side.translate(str.maketrans('LR', 'RL'))}{wide}{two}" + ("" if two or (back != "") == (side not in "Mx") else "'"))
+    return " ".join(out)
+
+
+def _other_hand(cases: list[dict], n: int) -> None:
+    """Adds to every case of centres and edges the shortest alg for the left hand, and one that is as short as the listed ones.
+    They come last, and `was` says how many algs there were before (app/alg_moves.py)."""
+    for kind in ("centres", "edges"):
+        mine = [c for c in cases if c["set"] == kind]
+        ids = [i for (i,) in nxn.pieces(n)["centre"]] if kind == "centres" else range(6 * n * n)
+        look = lambda s: min("".join(map((play(b, n, s) if b else s).__getitem__, ids)) for b in BEFORE[kind])
+        case_of, more = {look(play(c["setup"], n)): c for c in mine}, {}
+        for c in mine:
+            for a in c["algs"]:
+                back = invert(a["alg"], n)
+                for alg in (mirrored(a["alg"]), back, mirrored(back)):
+                    to = case_of.get(look(play(invert(alg, n), n)))
+                    turn = to and fits(play(to["setup"], n), alg, n, kind)
+                    if turn and alg not in [x["alg"] for x in to["algs"]]:
+                        more.setdefault(to["id"], {})[alg] = {"alg": alg, "turn": turn[0], "last": turn[1], "moves": nxn.length(alg, n), "shortest": False, "from": "app"}
+        for c in mine:
+            found = sorted(more.get(c["id"], {}).values(), key=lambda a: (a["moves"], a["alg"]))
+            left = lambda a: "L" in a["alg"] and "R" not in a["alg"]
+            new = [] if any(map(left, c["algs"])) else [a for a in found if left(a)][:1] or [a for a in found if "L" in a["alg"].split()[0]][:1]
+            new += [a for a in found if a not in new and a["moves"] <= min(x["moves"] for x in c["algs"])][:1]
+            if new:
+                c["was"] = len(c["algs"])
+                c["algs"] += new
 
 
 def _edge_groups(cases: list[dict], n: int) -> None:

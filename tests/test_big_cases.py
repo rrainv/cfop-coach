@@ -78,3 +78,25 @@ def test_a_drill_scramble_gives_the_case(event, n):
         ways = [nxn.play(f"{y} {u} {a['turn']} {a['alg']}".strip(), n, s) for y in ("", "y", "y'", "y2", "x", "x'", "x2") for u in ("", "U", "U'", "U2", "F", "F'", "F2", *(f"{p} {q}" for p in ("U", "U'", "U2") for q in ("F", "F'", "F2")))]
         good = lambda e: len(set(nxn.faces(e)["U"])) == 1 and nxn.reduced(e, n)
         assert any(good(e) for e in ways), (c["id"], text)
+
+
+def test_the_mirror_of_an_alg_is_its_mirror():
+    """In a mirror right and left change places: the two states are each other's picture, sticker by sticker."""
+    n, flip = 5, str.maketrans("RO", "OR")
+    other = {"U": "U", "D": "D", "F": "F", "B": "B", "R": "L", "L": "R"}
+    for alg in ("Rw U2 Rw' U", "3Lw' U Lw 2R'", "M' U M2 x U", "x' R F2 M'"):
+        a, b = nxn.faces(nxn.play(alg, n)), nxn.faces(nxn.play(bc.mirrored(alg), n))
+        assert bc.mirrored(bc.mirrored(alg)) == alg
+        for f in "UDFBRL":
+            assert "".join(a[f][r * n:r * n + n][::-1] for r in range(n)).translate(flip) == b[other[f]], (alg, f)
+
+
+def test_the_big_centres_have_an_alg_for_the_left_hand():
+    """Added ones stand last, and `was` is the length of the list before them."""
+    for event in ("five", "six", "seven"):
+        for c in bc.load()[event]:
+            assert len({a["alg"] for a in c["algs"]}) == len(c["algs"])
+            if "was" in c:
+                assert 1 <= len(c["algs"]) - c["was"] <= 2 and all(a["from"] == "app" for a in c["algs"][c["was"]:]) and c["algs"][0]["from"] == "scdb"
+        centres = [c for c in bc.load()[event] if c["set"] == "centres"]
+        assert all(len(c["algs"]) > 1 and any("L" in a["alg"] for a in c["algs"]) for c in centres), event

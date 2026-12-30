@@ -15,6 +15,7 @@ const make = b => {
     setupNote: 'Do this on a solved cube, yellow on top and green in front, to get the case.', example: SAMPLE[b.event], ownExample: b.n < 6 ? "Rw U2 Rw'" : "3Rw U Rw' U' 3R'",
     credit: `Names and most algs from <a href="https://speedcubedb.com/a/${b.n === 7 ? '5x5' : b.name}" target="_blank" rel="noopener">SpeedCubeDB</a>${{ 4: ', the last centres and last edges from this app', 6: ', the parities of the last layer from its 4x4 pages with wider turns', 7: '. They are algs for the 5x5 with wider turns, and for the last wings those of the 6x6' }[b.n] || ''}. Every alg is checked on the simulator.`,
     start: 'Start from a solved cube with yellow on top and green in front.', task: c => c.set === 'edges' ? b.n === 4 ? 'Two edges are left, in front on the left and on the right. Join them.' : 'Ten edges are done. Finish the ones in front and at the back of the top.' : TASK[c.set],
+    tag: (c, a) => /L/.test(a.alg) && !/R/.test(a.alg) ? 'left hand' : '',
     others: c => c.set === 'pll' ? 'The others of this group' : 'Similar cases',
   };
   K.quiz = {
