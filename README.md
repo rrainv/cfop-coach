@@ -38,7 +38,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Search:** Ctrl+K finds every case, alg, lesson, page, setting and word.
 - **All solves:** filter, edit, move and export the solves of a session, with a goal time and a note.
 - **Competition round:** fixed scrambles, one try each, waiting time, cutoff and time limit, compared with your practice. With a short code a friend gets the same scrambles, without an account or a server.
-- **Time:** timer with inspection, a Stackmat at the microphone input, WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits, optional times per step (cross, F2L or every pair, OLL, PLL).
+- **Time:** timer with inspection, a Stackmat at the microphone input (in competition rounds too), WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits, optional times per step (cross, F2L or every pair, OLL, PLL).
 - **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill, and a commutator finder for corner and edge 3-cycles.
 - **Scrambles:** case-targeted (OLL/PLL/F2L/last layer) and random-state 3x3 (Kociemba two-phase).
 

@@ -3,6 +3,7 @@
 import { $, S, api, post, head, cancelTimers, esc } from './core.js';
 import { store } from './store.js';
 import { ask, blocked } from './dialog.js';
+import { chooseMat, matFor, wantsMat } from './mat-input.js';
 import { fmt } from './timer.js';
 import { switchTab } from './app.js';
 import { compare, lineOf, readLine, written } from './round-share.js';
@@ -33,6 +34,7 @@ export function mountRound(root) {
   let round = loadRound(), dead = false, raf = 0, tick = 0, arm = 0, audio = null;
   // the clock: 'off', 'idle' (before inspection), 'inspect', 'arming', 'ready', 'run'
   let clockState = 'off', t0 = 0, insp0 = 0, call = 0, insp = '';
+  let mat = null, timed = false, left = false;             // a Stackmat, listened to only during an attempt; is the time from it; is its run not for this attempt
 
   const stop = () => { cancelAnimationFrame(raf); clearInterval(tick); clearTimeout(arm); };
   const beep = () => { try { audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .15); } catch { } };   // no sound is not an error
@@ -40,7 +42,7 @@ export function mountRound(root) {
 
   // ---------- the form before a round ----------
   function setup(problem = '', code = '') {
-    stop(); clockState = 'off';
+    stop(); mat?.pause(); clockState = 'off';
     const all = read('roundCfg', {}), ev = EVENTS[all.event] ? all.event : '3x3';
     root.innerHTML = `<div class="timer">
       <section class="panel"><div class="filters center">
@@ -55,7 +57,7 @@ export function mountRound(root) {
         <p class="muted">A code gives the same scrambles on every computer with this app. Make one and send it, or type the one you got. Nothing goes over the internet. The 3x3, blindfolded and Square-1 get random moves here instead of a random position.</p>
         <div class="filters center"><label>Code <input id="rCode" size="10" maxlength="12" placeholder="none" autocomplete="off" spellcheck="false" value="${esc(code)}"></label>
           <button id="rMake">Make a code</button><button id="rCopy"${code ? '' : ' hidden'}>Copy</button></div></details>
-      <div class="row center"><button class="primary" id="rStart">Start the round</button></div>
+      <div class="row center"><button class="primary" id="rStart">Start the round</button><button class="ghost" id="rMatSet">Stackmat</button></div>
       <p class="bad" id="rErr">${esc(problem)}</p></section><div id="rPast"></div></div>`;
     const fill = () => {
       const k = q('#rEvent').value, c = read('roundCfg', {})[k] || {}, most = cutoffAttempts(k);
@@ -79,7 +81,7 @@ export function mountRound(root) {
       try { const got = await api('/api/shared-round?code=' + encodeURIComponent(typed)); if (dead || q('#rCode')?.value.trim() !== typed) return; if (q('#rEvent').value !== got.event) { q('#rEvent').value = got.event; fill(); } q('#rCode').value = written(got.code); q('#rErr').textContent = ''; }
       catch (err) { if (!dead && q('#rErr')) q('#rErr').textContent = err.message; }
     };
-    q('#rStart').onclick = start;
+    q('#rStart').onclick = start; q('#rMatSet').onclick = chooseMat;
     fill();
   }
   function past(event) {
@@ -129,7 +131,7 @@ export function mountRound(root) {
   };
 
   function draw() {
-    stop(); clockState = 'off';
+    stop(); mat?.pause(); clockState = 'off';
     if (!round) return setup();
     if (stands(round).over) return finished();
     if (round.phase === 'ready') return waiting();
@@ -154,8 +156,9 @@ export function mountRound(root) {
     const scr = round.scrambles[round.results.length], blind = EVENTS[round.event].noInspection;
     frame(`<div class="scr alg${scr.includes('\n') ? ' scrlines' : ''}" id="rScr">${esc(scr)}</div>
       <div class="clock" id="rClock" tabindex="0" role="button" aria-label="timer">${blind ? '0.00' : '15'}</div>
-      <div id="rCall" class="bad" aria-live="assertive"></div><div class="muted" id="rHint"></div>`);
-    clockState = 'idle'; insp = ''; insp0 = 0;
+      <div id="rCall" class="bad" aria-live="assertive"></div><div class="muted" id="rHint"></div><div class="muted" id="rMat"></div>`);
+    clockState = 'idle'; insp = ''; insp0 = 0; timed = false;
+    if (mat) mat.open(); else mat = matFor(onMat, text => { const at = q('#rMat'); if (at) at.textContent = text; });
     q('#rHint').textContent = blind ? 'Scramble your cube without looking ahead. Hold Space until green, release to start. Memorising counts. Press Space to stop.'
       : 'Scramble your cube. Then press Space or tap the clock to begin inspection.';
     const clock = q('#rClock');
@@ -167,7 +170,7 @@ export function mountRound(root) {
   function inspect() {
     started(); clockState = 'inspect'; insp0 = performance.now(); call = 0;
     q('#rScr').hidden = true;                                  // the cube is in your hands now
-    q('#rHint').textContent = 'Inspection. Hold Space until green, release to start.';
+    q('#rHint').textContent = wantsMat() ? 'Inspection. Start with the Stackmat, or hold Space until green and release.' : 'Inspection. Hold Space until green, release to start.';
     const loop = () => {
       if (dead) return;
       const used = performance.now() - insp0, clock = q('#rClock');
@@ -180,13 +183,14 @@ export function mountRound(root) {
     };
     loop();
   }
-  function run() {
-    cancelAnimationFrame(raf);
-    insp = insp0 ? inspectionPenalty(performance.now() - insp0) : '';
-    started(); clockState = 'run'; t0 = performance.now();
+  /** `since`: how long a Stackmat has been running already. */
+  function run(since = 0) {
+    cancelAnimationFrame(raf); t0 = performance.now() - since;
+    insp = insp0 ? inspectionPenalty(t0 - insp0) : '';
+    started(); clockState = 'run';
     const clock = q('#rClock'); clock.className = 'clock run';
     q('#rScr').hidden = true; q('#rCall').textContent = ''; q('#rLeave').hidden = true;
-    q('#rHint').textContent = 'Press Space to stop.';
+    q('#rHint').textContent = timed ? 'Stop with the Stackmat' : 'Press Space to stop.';
     const loop = () => {
       if (dead) return;
       const t = performance.now() - t0;
@@ -301,7 +305,8 @@ export function mountRound(root) {
 
   // ---------- keys, the same hold to start as the timer ----------
   function down() {
-    if (clockState === 'run') return finish(performance.now() - t0);
+    if (clockState === 'run' && timed && mat.alive()) { q('#rHint').textContent = 'The Stackmat stops the clock.'; return; }
+    if (clockState === 'run') { if (timed) left = true; return finish(performance.now() - t0); }
     const blind = round && EVENTS[round.event].noInspection;
     if (clockState === 'idle' && !blind) return inspect();
     if (clockState === 'inspect' || clockState === 'idle') {
@@ -315,6 +320,24 @@ export function mountRound(root) {
     if (clockState === 'ready') run();
     else if (clockState === 'arming') { clockState = down.from; q('#rClock').className = 'clock' + (clockState === 'inspect' ? ' insp' : ''); }
   }
+  // ---------- a Stackmat: it starts and stops by itself, and its time counts ----------
+  const onMat = {
+    run(ms) {
+      if (left || (timed && clockState === 'run')) return;
+      if (clockState === 'run' || clockState === 'off') { left = true; return; }      // the same solve started with the keyboard, or no attempt under way
+      if (blocked()) return;
+      clearTimeout(arm); timed = true; run(ms);
+    },
+    stop(ms) {
+      if (!timed || clockState !== 'run') return;
+      if (round.limit && ms >= round.limit) finish(round.limit, true); else finish(ms);
+    },
+    hands() { left = false; if (['idle', 'inspect'].includes(clockState) && !blocked()) q('#rClock').className = 'clock go'; },
+    reset() {
+      left = false;
+      if (timed && clockState === 'run') { timed = false; q('#rHint').textContent = 'The Stackmat was reset. The clock here goes on. Press Space to stop.'; }
+    },
+  };
   const active = () => clockState !== 'off';
   const ownSpace = e => e.target.matches?.('input,select,textarea,summary,button');
   const kd = e => { if (e.code !== 'Space' || blocked() || !active() || (clockState !== 'run' && ownSpace(e))) return; e.preventDefault(); if (!e.repeat) down(); };
@@ -324,5 +347,5 @@ export function mountRound(root) {
   const letGo = e => { if (e.detail) e.target.closest?.('button')?.blur(); };
   root.addEventListener('click', letGo);
   draw();
-  return { destroy() { dead = true; stop(); audio?.close(); root.removeEventListener('click', letGo); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  return { mat: () => mat, destroy() { dead = true; stop(); mat?.destroy(); audio?.close(); root.removeEventListener('click', letGo); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }
