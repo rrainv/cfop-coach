@@ -236,3 +236,24 @@ def test_deleting_a_session_takes_its_note_and_goal_along():
         main.con.execute("INSERT INTO settings(key,value) VALUES(?,?)", (key, json.dumps({"note": "x"})))
     assert TestClient(main.app).delete("/api/sessions/free/gone soon").status_code == 200
     assert main.con.execute("SELECT 1 FROM settings WHERE key=?", (key,)).fetchone() is None
+
+
+def test_kept_answers_follow_every_change(tmp_path):
+    """Statistics are kept until something is written, by this program or by another, or another database is opened."""
+    import sqlite3
+    from app.db import connect
+    a = connect(tmp_path / "a.db")
+    seen = [a.version()]
+    assert a.version() == seen[0]
+    with a:
+        a.execute("INSERT INTO solves(event,time_ms) VALUES('3x3',1000)")
+    seen.append(a.version())
+    other = sqlite3.connect(tmp_path / "a.db")
+    other.execute("INSERT INTO solves(event,time_ms) VALUES('3x3',2000)")
+    other.commit()
+    other.close()
+    seen.append(a.version())
+    a.replace_with(connect(tmp_path / "b.db"))
+    seen.append(a.version())
+    assert len(set(seen)) == 4
+    a.close()

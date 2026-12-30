@@ -490,8 +490,19 @@ def _attempts() -> list[dict]:
     return [dict(r) for r in con.execute("SELECT skill,case_id,time_ms,ok FROM drills WHERE skill!='lookahead' ORDER BY id")]
 
 
+_times_kept: tuple = (None, [])
+
+
 def _solve_times() -> list[float]:
     """Latest full solves, oldest first (csTimer imports keep their own dates, so order by date, not by row)."""
+    global _times_kept
+    now = con.version()
+    if _times_kept[0] != now:                            # several parts of one page ask for them
+        _times_kept = (now, _read_solve_times())
+    return list(_times_kept[1])
+
+
+def _read_solve_times() -> list[float]:
     rows = con.execute("SELECT time_ms,penalty FROM solves WHERE event='3x3' AND penalty!='DNF' ORDER BY ts,id").fetchall()
     return [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in rows]
 
@@ -1034,6 +1045,10 @@ def list_solves(event: str, session: str = "main", limit: int = 50):
 
 @app.get("/api/solves/steps")
 def solve_steps(event: str = "3x3", session: str = "main"):
+    return answer("steps", lambda: _solve_steps(event, session), (con.version(), event, session))
+
+
+def _solve_steps(event: str, session: str) -> dict:
     rows = con.execute("SELECT time_ms,penalty,splits,extra FROM solves WHERE event=? AND session=? ORDER BY id", (event, session)).fetchall()
     return steps_mod.analyse([{"time_ms": r["time_ms"], "penalty": r["penalty"], "splits": json.loads(r["splits"]),
                                "kind": json.loads(r["extra"]).get("steps")} for r in rows], event)
@@ -1050,6 +1065,10 @@ def sessions(event: str):
 
 @app.get("/api/solves/series")
 def series(event: str, session: str = "main", limit: int = 5000):
+    return answer("series", lambda: _series(event, session, limit), (con.version(), event, session, limit))
+
+
+def _series(event: str, session: str, limit: int) -> dict:
     rows = con.execute("SELECT id,time_ms,penalty,ts FROM solves WHERE event=? AND session=? ORDER BY id DESC LIMIT ?", (event, session, limit)).fetchall()[::-1]
     eff = [st_mod.effective(r["time_ms"], r["penalty"]) for r in rows]
     pb, best = [], None

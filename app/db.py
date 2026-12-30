@@ -66,7 +66,7 @@ class LockedConnection:
     transaction) runs under one re-entrant lock."""
     def __init__(self, con: sqlite3.Connection):
         self._con, self._lock, self._depth = con, threading.RLock(), 0
-        self.path = None
+        self.path, self._swaps = None, 0
 
     def locked(self):
         """Holds the lock without beginning or ending a transaction."""
@@ -76,8 +76,14 @@ class LockedConnection:
         """Everyone who holds this object now reads and writes the other database (see app/profiles.py)."""
         with self._lock:
             self._con.commit()
-            old, self._con, self.path = self._con, other._con, other.path
+            old, self._con, self.path, self._swaps = self._con, other._con, other.path, self._swaps + 1
             old.close()
+
+    def version(self) -> tuple:
+        """Differs after every write, from here or from another program, and after a switch of the database. While it stays
+        the same, whatever was worked out from the data is still right."""
+        with self._lock:
+            return self._swaps, self._con.total_changes, self._con.execute("PRAGMA data_version").fetchone()[0]
 
     def close(self):
         with self._lock:

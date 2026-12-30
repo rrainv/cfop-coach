@@ -17,6 +17,7 @@ from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import Response
 
 from app import stats as st
+from app.fast import answer
 
 router = APIRouter(prefix="/api/solve-list")
 PENALTIES = ("", "+2", "DNF")
@@ -144,6 +145,10 @@ RECORDS = (("single", 1), ("mo3", 3), ("ao5", 5), ("ao12", 12), ("ao25", 25), ("
 @router.get("/records")
 def records(event: str, session: str = "main"):
     """The best single, mo3 and each average, when each was set and the first and last solve it is made of."""
+    return answer("records", lambda: _records(event, session), (_con().version(), event, session))
+
+
+def _records(event: str, session: str) -> dict:
     rows = _light(event, session)
     eff = _effective(rows)
     out = {}
