@@ -279,7 +279,7 @@ def test_every_lesson_has_an_exercise_and_the_first_solve_says_what_went_wrong()
     picture?" as well, and the only other link left is the one to the move notation."""
     from pipeline import two_cases, two_tasks
     g = node("const g = await import(web + '/two-text.js'); console.log(JSON.stringify(g))", None)
-    pages = {"solver", *(f"library:{c['set']}" for c in two_cases.load()["cases"]), *(f"practice:{m}" for m in ("alg", "name", "top", "bars", *two_tasks.KINDS))}
+    pages = {"atlas:read-two", "solver", *(f"library:{c['set']}" for c in two_cases.load()["cases"]), *(f"practice:{m}" for m in ("alg", "name", "top", "bars", *two_tasks.KINDS))}
     for x in g["LESSONS"]:
         assert x.get("doit") and all(d[0] in pages and d[1] and d[2] for d in x["doit"]), x["id"]
         assert x.get("link", [""])[0] in ("", "guide:moves"), x["id"]

@@ -90,7 +90,7 @@ export const LESSONS = [
     'Look at the front and the right side, one layer at a time. Two bars mean that the layer is finished. One bar means that it has a single bar.',
     'If you see no bar, compare the colours. Opposite colours next to each other on both sides mean there is no bar at all. Opposite colours on only one of them mean that there is a bar, and it is on the side straight across from it.',
     'Opposite colours are green and blue, and red and orange, on a cube with white at the bottom.'], list: 'bars',
-    doit: [["practice:bars", "Practise reading the bars", "Look at two sides only."]] },
+    doit: [['atlas:read-two', 'Read them with Atlas', 'The tops first, then the bars of both layers. About six minutes.'], ["practice:bars", "Practise reading the bars", "Look at two sides only."]] },
   { id: 'both', level: 'Ortega', title: 'Both layers at once', about: 'Five cases for the last step.', text: [
     'Turn the top until the two layers stand as the picture shows, then do the alg. A last turn of the top may be left over.',
     'Start with the first two. The one without any bar is three moves long, and the one with a bar in both layers is the most common.'], list: 'bars',

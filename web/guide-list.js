@@ -11,6 +11,7 @@ import { startPlanCross } from './plan-cross.js';
 import { startReadPll } from './read-pll.js';
 import { startReadOll } from './read-oll.js';
 import { startReadPyra } from './read-pyra.js';
+import { startReadTwo } from './read-two.js';
 import { EVENT_NAMES, startEvent } from './event-names.js';
 import { PAGE_GUIDES, seenGuide, startPageGuide } from './page-guides.js';
 
@@ -27,7 +28,8 @@ export const LEARNING = [
   ['learn-alg', 'How to learn an alg', 'In groups, then covered, then again later. About five minutes.', startLearnAlg, 'memorise remember by heart algorithm'],
 ];
 /** What follows the first guide of an event. */
-const MORE = { pyra: [['read-pyra', 'Which Pyraminx case is it?', 'Where the yellow edge is, then the bars. About five minutes.', o => startReadPyra(o), 'recognition recognise l4e last four edges bar yellow edge v']] };
+const MORE = { two: [['read-two', 'Which 2x2 case is it?', 'The seven tops of Ortega, then the bars from two sides. About six minutes.', o => startReadTwo(o), 'recognition recognise ortega pbl oll bars top sune pi']],
+  pyra: [['read-pyra', 'Which Pyraminx case is it?', 'Where the yellow edge is, then the bars. About five minutes.', o => startReadPyra(o), 'recognition recognise l4e last four edges bar yellow edge v']] };
 /** The first guide of each other event, in the same form. */
 export const EVENTS = Object.entries(EVENT_NAMES).flatMap(([id, e]) => [[`event-${id}`, e.name, e.about, () => startEvent(id), e.words], ...MORE[id] || []]);
 export const startLearning = id => [...LEARNING, ...EVENTS].find(l => l[0] === id)?.[3]({ afresh: leftAt(id) === 'done' });
