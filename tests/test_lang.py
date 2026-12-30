@@ -92,3 +92,19 @@ def test_every_clue_of_the_3x3_and_the_2x2_is_there_in_spanish():
     have = {plain(s) for k in words("es") for s in [k, *re.split(r"(?<=[.?]) (?=[A-Z])", k)]}
     missing = sorted(c for c in clues if plain(c) not in have)
     assert len(clues) > 200 and not missing, missing[:20]
+
+
+GUIDES = ("first-solve", "first-case", "read-picture", "learn-alg", "first-pair", "plan-cross", "read-pll", "event-guide-text")
+
+
+@pytest.mark.parametrize("name", GUIDES)
+def test_what_atlas_says_is_there_in_spanish(name):
+    """What he says and the titles of his steps, sentence by sentence, as the page looks them up."""
+    text = (LANG.parent / f"{name}.js").read_text("utf-8")
+    split = lambda t: re.split(r"(?<=[.?]) (?=[A-Z])", t)
+    plain = lambda t: re.sub(r"\d+(?:[.:,]\d+)*", "#", t)
+    have = {plain(s) for k in words("es") for s in [k, *split(k)]}
+    said = [m[2].replace("\\'", "'") for m in re.finditer(r"\b(?:say|title|done): (['\"`])((?:\\.|(?!\1).)*)\1", text)]
+    found = [s for t in said for part in re.split(r"\$\{[^}]*\}", t) for s in split(part.strip()) if re.search(r"[a-z]{2}", s) and s[-1] in ".?" or s and part == t]
+    missing = [s for s in found if plain(s) not in have]
+    assert len(found) >= 10 and not missing, missing[:10]

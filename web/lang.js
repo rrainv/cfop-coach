@@ -6,7 +6,7 @@
 import { request } from './net.js';
 import { store } from './store.js';
 
-export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, ajustes, glosario, y las lecciones y pistas del 3x3 y del 2x2. Lo demás sigue en inglés.']];
+export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, ajustes, glosario, las guías de Atlas, y las lecciones y pistas del 3x3 y del 2x2. Lo demás sigue en inglés.']];
 export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? store.getItem('lang') : 'en';
 const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
 const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
@@ -16,6 +16,7 @@ const was = new WeakMap();                 // text node: { en, now }
 export const missing = new Set();
 
 let words = null, open = [], known = new Map();
+const made = new Set();                   // our own translations, which the page shows us again
 /** Reads a list, for the page and for the tests. */
 export function useWords(list) {
   const plain = s => s.replace(/\{\d\}|\d+(?:[.:,]\d+)*/g, m => m[0] === '{' ? m : '#');
@@ -32,6 +33,9 @@ export function t(text) {
   // a lesson with its number: "4. The last corners", "Next: 5. The seven tops"
   const h = to === null && core.match(/^(Next: )?(\d+\. )(\S[^]*)$/);
   if (h && words.has(h[3].replace(NUM, '#'))) to = `${h[1] ? `${t('Next:')} ` : ''}${h[2]}${t(h[3])}`;
+  // a button of the cube you turn: the move, then the move in words
+  const b = to === null && core.match(/^((?:\d?[A-Z]{1,2}w?|[a-z]|[-\d,]+|\/)[2']{0,2}\. )(\S[^]*)$/);
+  if (b && words.has(b[2].replace(NUM, '#'))) to = b[1] + t(b[2]);
   for (const [re, v] of to === null ? open : []) {
     const m = key.match(re); if (!m) continue;
     // the numbers inside the open words come back first, then those of the sentence itself
@@ -45,12 +49,12 @@ export function t(text) {
   }
   // a clue is put together from sentences: it is translated when every one of them is known, never by half
   if (to === null) {
-    const parts = core.split(/(?<=[.?]) (?=[A-Z])/);
+    const parts = core.split(/(?<=[.?]|Then:) (?=[A-Z])/);
     if (parts.length > 1 && parts.every(p => words.has(p.replace(NUM, '#')))) to = parts.map(p => t(p)).join(' ');
   }
-  if (to === null) missing.add(key);
+  if (to === null) { if (!made.has(text)) missing.add(key); } else made.add(to);
   const out = to === null ? text : text.replace(/^(\s*)[\s\S]*?(\s*)$/, (_, a, b) => a + to + b);
-  if (known.size > 20000) known.clear();
+  if (known.size > 20000) { known.clear(); made.clear(); }
   known.set(text, out); return out;
 }
 /** The English behind a text on the page, for code that looks for one. */

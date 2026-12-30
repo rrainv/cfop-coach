@@ -78,7 +78,9 @@ export async function startPageGuide(id) {
   const gen = S.gen; await p.begin?.();
   // the page may still be drawing: wait for the things the guide points at, then leave out what is not there
   const wanted = p.steps.filter(s => s.targets.length && !s.later), there = () => wanted.filter(s => findAny(s.targets)).length;
-  for (let i = 0; wanted.length && i < 20 && (!there() || i < 8 && there() < wanted.length); i++) await wait(50);
+  // a part that is on the page but still empty is on its way, such as the history of many thousand solves
+  const coming = () => wanted.some(s => !findAny(s.targets) && s.targets.some(n => /^[#.[]/.test(n) && document.querySelector(n)?.childElementCount === 0));
+  for (let i = 0; wanted.length && gen === S.gen && (i < 20 && (!there() || i < 8 && there() < wanted.length) || i < 60 && coming()); i++) await wait(50);
   if (gen !== S.gen || !here()) return;
   const steps = p.steps.filter(s => s.later || !s.targets.length || findAny(s.targets));
   if (steps.length) startGuide({ id: `page-${id}`, name: p.name, steps, leave: p.leave, page: true });
