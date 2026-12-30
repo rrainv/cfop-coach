@@ -1771,5 +1771,8 @@
 "Time it": "Cronometrar",
 "The clock is running.": "El reloj está en marcha.",
 "Scramble it and look at the case. Space starts the clock, and stops it when you are done.": "Mézclalo y mira el caso. Espacio pone en marcha el reloj y lo para cuando terminas.",
-"Answered after": "Respondido en"
+"Answered after": "Respondido en",
+"Do the alg until it goes three times without looking.": "Haz el algoritmo hasta que te salga tres veces sin mirar.",
+"Watch the alg, then do it on your cube until it goes three times without looking. Start when you want to be timed.": "Mira el algoritmo y hazlo en tu cubo hasta que te salga tres veces sin mirar. Empieza cuando quieras que se cronometre.",
+"new today": "nuevo hoy"
 }

@@ -8,7 +8,7 @@ import { label } from './browse.js';
 import { switchTab } from './app.js';
 import { angleOf, loadSlow, pickTurn } from './angles.js';
 import { mountPlayer, playback } from './cube3d.js';
-import { comesBack, comeAgain } from './event-data.js';
+import { comesBack, comeAgain, oncemore } from './event-data.js';
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
 function caseLabel(stage, c) { return `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ' · ' + c.name : ''}`; }
@@ -125,7 +125,7 @@ export function startDrill(items, back = null) {      // back = [label, function
     if (gen !== S.gen) return;
     const svg = physical && scr ? `<div class="scr alg" style="font-size:22px;margin:14px 0">${esc(scr.scramble)}</div>` : practiceDiagram(stage, c, a, 170, rot, spin, slot);
     let phase = (physical && scr) || study ? -1 : 0, recog = 0, exec = 0, timer = null;
-    const idle = study ? 'Watch the alg and try it slowly on your cube. Start when you want to be timed.' : 'Do the scramble on your cube, then start.';
+    const idle = study ? 'Watch the alg, then do it on your cube until it goes three times without looking. Start when you want to be timed.' : 'Do the scramble on your cube, then start.';
     const HINT = ['Which case is it? Stop the clock as soon as you know.', 'Now do the alg.'], GO = ['I know it', 'Done'];
     $('#view').innerHTML = `<div class="drill"><div class="muted">${queue.length > 1 ? `${idx + 1} of ${queue.length}. ` : ''}${['new', 'overdue'].includes(it.kind) ? `<span class="kind kind-${it.kind}">${it.kind === 'new' ? 'New' : 'Overdue'}</span>` : `<span class="why">${esc(it.reason)}</span>`}</div>
       ${svg}<div class="big" id="clock">0.00</div><div id="hint" class="muted">${phase === -1 ? idle : HINT[0]}</div>
@@ -154,7 +154,7 @@ export function startDrill(items, back = null) {      // back = [label, function
       S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: known ? recog : null, exec_ms: peeked === null ? exec : null, total_ms: peeked === null ? recog + exec : null, angle: physical || study ? null : angleOf(stage, c, a, rot) });
       if (gen !== S.gen) return;
       reviewed.set(`${stage}:${c.id}`, [stage, c.id]);
-      if (rating === 1) comeAgain(queue, { ...it, kind: 'review', reason: 'missed earlier' }, returns, `${stage}:${c.id}`, idx + 1);
+      if (oncemore(rating, study, queue.length - idx - 1)) comeAgain(queue, { ...it, kind: 'review', reason: rating === 1 ? 'missed earlier' : 'new today' }, returns, `${stage}:${c.id}`, idx + 1);
       idx++; step();
     };
     const label = l => { $('#go').innerHTML = `${l} <kbd>Space</kbd>`; };

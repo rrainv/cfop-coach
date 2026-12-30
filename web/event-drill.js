@@ -2,7 +2,7 @@
 import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { applyFocus } from './cases.js';
-import { comesBack, comeAgain, usualMs } from './event-data.js';
+import { comesBack, comeAgain, oncemore, usualMs } from './event-data.js';
 
 export const pick = list => list[Math.floor(Math.random() * list.length)];
 const typing = e => e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey;
@@ -56,7 +56,7 @@ export function algDrill(el, p) {
     const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
     // a case never seen is taught before it is asked
     const teach = () => {
-      el.innerHTML = `<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><div class="row center teach">${p.pic(c, 170, p.view())}<div data-player></div></div>${about()}
+      el.innerHTML = `<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><p class="muted">Do the alg until it goes three times without looking.</p><div class="row center teach">${p.pic(c, 170, p.view())}<div data-player></div></div>${about()}
         <p class="row center"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p>`;
       playIt(el.querySelector('[data-player]'));
       el.querySelector('[data-try]').onclick = () => { off(); ask(); }; el.querySelector('[data-skip]').onclick = next; el.querySelector('[data-open]').onclick = () => p.open(c.id);
@@ -86,8 +86,9 @@ export function algDrill(el, p) {
     };
     let saving = false;
     const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r, ...(took !== null && r > 1 ? { exec_ms: Math.round(took) } : {}) }); rated.set(c.id, D.states[c.id].due); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen !== S.gen) return;
-      if (r === 1 && queue) added += comeAgain(queue, c.id, returns, c.id);
-      else if (r === 1 && (returns.get(c.id) || 0) < 2) { returns.set(c.id, (returns.get(c.id) || 0) + 1); later.push({ id: c.id, wait: 3 }); }
+      const more = oncemore(r, fresh, queue ? queue.length : list.length - 1);
+      if (more && queue) added += comeAgain(queue, c.id, returns, c.id);
+      else if (more && (returns.get(c.id) || 0) < 2) { returns.set(c.id, (returns.get(c.id) || 0) + 1); later.push({ id: c.id, wait: 3 }); }
       next(); };
     el.querySelector('[data-timed]').onchange = e => { store.setItem('drillClock', e.target.checked ? '1' : '0'); off(); ask(); };
     if (timing) el.querySelector('[data-clock]').onclick = e => { e.currentTarget.blur(); clock(); };

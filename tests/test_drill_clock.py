@@ -26,3 +26,27 @@ def test_the_clock_is_a_choice_and_a_missed_try_has_no_time():
     assert good["button"] and good["after"].endswith("s</b>, usually 2.50 s</p>") and 50 <= good["sent"]["exec_ms"] < 2000
     assert "exec_ms" not in missed["sent"] and missed["sent"]["rating"] == 1
     assert usual == [2500, None, None]
+
+
+def test_a_new_case_is_asked_once_more_in_the_same_round():
+    """Five new cases: A easy, B good, C missed. B and C come back after three others, or at the end; A does not."""
+    order, rules = node(PAGE + """
+      const { oncemore } = await import(web + '/event-data.js'), ids = ['A', 'B', 'C', 'D', 'E'], states = {}, asked = [];
+      const cases = ids.map(id => ({ ...c, id, name: id })), by = Object.fromEntries(cases.map(x => [x.id, x]));
+      const el = new El('host'), rates = ['1', '2', '3', '4'].map(k => { const b = new El('rate'); b.dataset.rate = k; return b; });
+      el.isConnected = true; el.querySelectorAll = s => s === '[data-rate]' ? rates : []; store.setItem('drillClock', '0'); S.xIds = [...ids];
+      const D = { cases, by, states, due: () => false, known: () => false, state: id => states[id] || { status: 'unseen', reps: 0 }, active: () => ({ alg: 'R', turn: '', last: '' }) };
+      const old = Math.random; Math.random = () => .5;
+      await algDrill(el, { event: 'x', data: D, sets: [['s', 'S']], pic: () => '', player() {}, algHtml: () => 'R', view: () => '', start: '', task: x => { asked.push(x.id); return 'Do it.'; }, open() {} });
+      const press = { currentTarget: new El('b') }, first = {};
+      for (let i = 0; i < 12; i++) {
+        await wait(15); if (el.innerHTML.includes('<h3>Done')) break;
+        if (el.innerHTML.includes('New case')) el.querySelector('[data-try]').onclick(press);
+        const id = asked.at(-1), again = first[id]; first[id] = true; el.querySelector('[data-show]').onclick(press);
+        rates[{ A: 4, C: again ? 3 : 1 }[id] ? { A: 4, C: again ? 3 : 1 }[id] - 1 : 2].onclick(press);
+      }
+      Math.random = old;
+      console.log(JSON.stringify([asked, [oncemore(1, false, 0), oncemore(3, true, 2), oncemore(4, true, 2), oncemore(3, true, 0), oncemore(3, false, 5)]])); process.exit(0)""", None)
+    assert rules == [True, True, False, False, False]
+    assert order.count("A") == 1 and order.count("B") == 2 and order.count("C") == 2, order
+    assert order.index("B") + 4 == len(order) - 1 - order[::-1].index("B"), order

@@ -38,7 +38,10 @@ export function whatsNext(D, list, n = 10) {
   return [c => D.due(c.id), c => ['learning', 'shaky'].includes(is(c)), c => is(c) === 'unseen']
     .reduce((out, f) => [...out, ...list.filter(c => !out.includes(c) && f(c))], []).slice(0, n);
 }
-/** A case rated Again comes back after three others, or at the end of a shorter queue, at most twice in one session.
+/** Whether a case is asked once more in this session: a missed one, and a new one that went well but not easily, when `left` others
+ *  can come between. The second try of a new case is the short step its schedule asks for. */
+export const oncemore = (rating, fresh, left) => rating === 1 || fresh && rating < 4 && left > 0;
+/** A case for which that holds comes back after three others, or at the end of a shorter queue, at most twice in one session.
  *  Puts `item` into `queue` counting from `from`, the next one to be asked; `seen` counts the returns. True when it went in. */
 export function comeAgain(queue, item, seen, key, from = 0) {
   if ((seen.get(key) || 0) >= 2) return false;
