@@ -17,7 +17,7 @@ the big sources are asked for permission before a wide release.
 - Stackmat input is built and reads signals made by its tests. It still has to be tried with a real timer.
 
 **Languages**
-- Russian covers the menus, nearly all guides of Atlas, the 3x3, the 2x2 and the Pyraminx (4,376 texts). The Skewb, the Megaminx, the Square-1 and parts of the other events are still English, and nobody who speaks Russian has read it yet. Hebrew comes after it and also needs the pages laid out from right to left. Other languages need only a file in `web/lang/`.
+- Russian covers the menus, the guides of Atlas and the lessons, plans and clues of every event. Case names stay English. Nobody who speaks Russian has read it yet. Hebrew comes after it and also needs the pages laid out from right to left. Other languages need only a file in `web/lang/`.
 
 **More than one computer**
 - Two computers that keep each other up to date by themselves. Today you add the other one's data with one click.
@@ -40,4 +40,4 @@ the big sources are asked for permission before a wide release.
 - **Fewest moves, 2x2, Pyraminx, Skewb, Megaminx, Square-1 and FTO:** library, study plan, lessons, practice and a solver or finder. The Megaminx has a star trainer, and fewest moves looks back at every step of an attempt.
 - **Timer:** inspection, sessions, a list of all solves with export, trend graph, histogram, PB history, csTimer import, times typed by hand, step times, scramble picture, metronome.
 - **Scrambles:** random-state for 3x3, and scrambles for a chosen case.
-- **App:** Windows desktop app that updates itself, daily backups with a second copy in a folder of your choice, adding the data of another computer, profiles, ten themes, Russian for a good part of the app, levels for every event.
+- **App:** Windows desktop app that updates itself, daily backups with a second copy in a folder of your choice, adding the data of another computer, profiles, ten themes, the app in Russian, levels for every event.

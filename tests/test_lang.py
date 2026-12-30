@@ -8,8 +8,8 @@ import pytest
 from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
 LANG = Path(__file__).resolve().parent.parent / "web" / "lang"
-# The languages whose guides and clues are finished. Russian joins when its lists are done; the tests below then hold it to that.
-DONE = ()
+# The languages whose guides and clues are finished. The tests below hold them to that.
+DONE = ("ru",)
 LISTS = sorted(p.stem for p in LANG.glob("*.json"))
 START = """globalThis.document = { documentElement: { dataset: {} } }; globalThis.addEventListener = () => {};
 const L = await import(web + '/lang.js'); """

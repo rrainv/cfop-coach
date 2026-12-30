@@ -1,5 +1,6 @@
 // The library of one event: every case to look up, and the panel of one case. Shared by the events that keep to the common shape.
 import { $, esc, api, post, S, STATUSES, head, toast } from './core.js';
+import { t } from './lang.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { applyFocus } from './cases.js';
@@ -41,7 +42,7 @@ export function libraryOf(p) {
     const st = D.state(c.id), a = D.active(c);
     return `<article class="case-card" role="button" tabindex="0" data-id="${c.id}"><div class="fig">${thumb(c)}</div>
       <div class="hd wraps"><b>${esc(full(c))}</b><span class="nm">${(p.count || movesWord)(a.moves)}</span></div>
-      <div class="body">${p.warn?.(c) || ''}${p.algHtml(a)}<div class="setupline alg" title="${esc(p.setupNote)}">Setup ${esc(c.setup)} <button class="ghost ic" data-act="setup" title="Copy the setup">Copy the setup</button></div></div>
+      <div class="body">${p.warn?.(c) || ''}${p.algHtml(a)}<div class="setupline alg" title="${esc(p.setupNote)}">${t('Setup')} ${esc(c.setup)} <button class="ghost ic" data-act="setup" title="${t('Copy the setup')}">${t('Copy the setup')}</button></div></div>
       <div class="ctl"><span class="dot st-${st.status}"></span>${pickHtml('status', st.status, 'Status', 'data-act="status"')}
         <span class="acts"><button class="ghost ic" data-act="copy" title="Copy the alg">Copy</button><button class="ghost ic" data-act="drill" title="Drill this case">Drill</button></span></div></article>`;
   };

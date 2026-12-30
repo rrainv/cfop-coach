@@ -1,5 +1,6 @@
 // The case lists: filters, cards, the learning row.
 import { store } from './store.js';
+import { t } from './lang.js';
 import { triggers } from './triggers.js';
 import { enter, reflow } from './motion.js';
 import { $, esc, api, put, STATUSES, S, caseOf, stateOf, head, toast } from './core.js';
@@ -37,7 +38,7 @@ function cardHtml(stage, c) {
     <div class="fig">${lean(diagram(stage, c, a, 92))}</div>
     <div class="hd"><b>${stage.toUpperCase()} ${esc(c.id)}</b><span class="nm">${esc(String(c.name) !== String(c.id) && stage !== 'f2l' ? c.name : '')}</span></div>
     <div class="body">${chunksHtml(a)}
-      <div class="setupline alg" title="Setup: do this from solved to get the case.">Setup ${esc(setupOf(stage, c))} <button class="ghost ic" data-act="copysetup" title="Copy the setup">Copy the setup</button></div></div>
+      <div class="setupline alg" title="Setup: do this from solved to get the case.">${t('Setup')} ${esc(setupOf(stage, c))} <button class="ghost ic" data-act="copysetup" title="${t('Copy the setup')}">${t('Copy the setup')}</button></div></div>
     <div class="ctl"><span class="dot st-${st.status}"></span>
       ${pickHtml('status', st.status, 'Status', 'data-act="status"')}
       <span class="acts ${flagged ? 'keep' : ''}">

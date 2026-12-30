@@ -7,10 +7,11 @@
 import { request } from './net.js';
 import { store } from './store.js';
 
-export const LANGS = [['en', 'English', ''], ['ru', 'Русский', 'Переведены меню, гиды Атласа, 3x3, 2x2 и Pyraminx. Другие дисциплины пока частично на английском.']];
+export const LANGS = [['en', 'English', ''], ['ru', 'Русский', 'Меню, гиды Атласа, уроки и подсказки всех дисциплин. Названия случаев и алгоритмов остаются на английском.']];
 export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? store.getItem('lang') : 'en';
 const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
 const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
+const LINES = /^(?:(?:To repeat|Learning|New): [^.]+\.(?: |$))+$/;       // the names a plan puts in one line: "Learning: Pi, Peanut. New: T perm."
 const NAME = /^(?:[A-Z\d](?!.*[.!?] )[^]{0,29}|[rludfbmesxyz][2']{0,2})$/;  // what {} may be: a name such as T perm or OLL 45, or a move, never half a sentence
 const was = new WeakMap();                 // text node: { en, now }
 /** Texts that were met and are not in the list, for whoever writes one. */
@@ -59,6 +60,7 @@ export function t(text) {
   const b = to === null && core.match(/^((?:\d?[A-Z]{1,2}w?|[a-z]|[-\d,]+|\/)[2']{0,2}\. )(\S[^]*)$/);
   if (b && words.has(b[2].replace(NUM, '#'))) to = b[1] + t(b[2]);
   to ??= named(core);
+  if (to === null && LINES.test(core)) to = core.replace(/(To repeat|Learning|New): ([^.]+)\./g, (_, label, names) => `${t(`${label}:`)} ${names.split(', ').map(t).join(', ')}.`);
   // a clue is put together from sentences: it is translated when every one of them is known, never by half
   if (to === null) {
     const parts = core.split(/(?<=[.?]|Then:) (?=[A-Z])/);
