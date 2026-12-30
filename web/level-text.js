@@ -195,7 +195,7 @@ export const LADDER = {
       ['The other parity algs', 'They finish the solve when only the top is left, and give you a choice when it is not.', 'Open the library', 'sq', 'library:par']] },
     { goal: 'You see the whole shape, and the corners after it, before you start the clock.', work: [
       ['Better algs for the same case', 'Most cases have more than one. Keep the one that fits your hands.', 'Open the library', 'sq', 'library'],
-      ['Turning well', 'Where the slice sticks, and turning both layers at once.', 'Open the lesson', 'sq', 'lesson:hands']], later: 'Seeing parity before the first slice is not in the app yet.' }] },
+      ['Turning well', 'Where the slice sticks, and turning both layers at once.', 'Open the lesson', 'sq', 'lesson:hands']], later: 'The page Parity in the shape teaches you to see it before the first slice.' }] },
   skewb: { name: 'Skewb', unit: 'seconds', ask: 'Your usual average', limits: [13, 9, 4.5], timer: 'skewb', levels: [
     { goal: 'You solve the Skewb without looking anything up.', work: [['Your first solve', 'One layer without algs, and one trigger of four moves for the rest.', 'Open the lessons', 'skewb', 'lesson:pieces']] },
     { goal: 'You finish the corners and then the centres without hesitating.', work: [

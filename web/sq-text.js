@@ -149,6 +149,6 @@ export const LESSONS = dressed('sq', [
     doit: [['practice:alg', 'Practise the algs', 'Turn the layers and slice with a steady hold.']] },
   { id: 'next', level: 'Getting faster', title: 'What to learn next', about: 'Parity before the first slice.', text: [
     'First all the short steps in one alg each, then the edge places. The shapes can grow beside them, a few at a time.',
-    'The fastest cubers see during the inspection whether there will be parity, and choose the way to the square so that none is left. That needs a second alg for every shape and a way to count trades, and it is not in the app yet.'],
-    doit: [['plan', 'Open your plan', 'Choose what to learn next.']] },
+    'The fastest cubers see during the inspection whether there will be parity, and choose the way to the square so that none is left. That needs a second way for every shape and a way to count trades. The app has both, on the page Parity in the shape.'],
+    doit: [['plan', 'Open your plan', 'Choose what to learn next.'], ['parity', 'Count parity before the first slice', 'How to count, the two ways of each shape, and practice.']] },
 ]);
