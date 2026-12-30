@@ -6,11 +6,11 @@
 import { request } from './net.js';
 import { store } from './store.js';
 
-export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, ajustes y la mayoría de las lecciones del 3x3. Lo demás sigue en inglés.']];
+export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, ajustes, glosario, y las lecciones y pistas del 3x3 y del 2x2. Lo demás sigue en inglés.']];
 export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? store.getItem('lang') : 'en';
 const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
 const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
-const NAME = /^[A-Z\d](?!.*[.!?] )[^]{0,29}$/;                   // what {} may be: a name such as T perm or OLL 45, never half a sentence
+const NAME = /^(?:[A-Z\d](?!.*[.!?] )[^]{0,29}|[rludfbmesxyz][2']{0,2})$/;  // what {} may be: a name such as T perm or OLL 45, or a move, never half a sentence
 const was = new WeakMap();                 // text node: { en, now }
 /** Texts that were met and are not in the list, for whoever writes one. */
 export const missing = new Set();
@@ -29,6 +29,9 @@ export function t(text) {
   if (known.has(text)) return known.get(text);
   const core = text.trim().replace(/\s+/g, ' '), nums = core.match(NUM) || [], key = core.replace(NUM, '#');
   let to = words.has(key) ? fill(words.get(key), '#', nums) : null;
+  // a lesson with its number: "4. The last corners", "Next: 5. The seven tops"
+  const h = to === null && core.match(/^(Next: )?(\d+\. )(\S[^]*)$/);
+  if (h && words.has(h[3].replace(NUM, '#'))) to = `${h[1] ? `${t('Next:')} ` : ''}${h[2]}${t(h[3])}`;
   for (const [re, v] of to === null ? open : []) {
     const m = key.match(re); if (!m) continue;
     // the numbers inside the open words come back first, then those of the sentence itself
@@ -39,6 +42,11 @@ export function t(text) {
     const inside = parts.flatMap(p => p.match(NUM) || []);
     for (const x of nums) if (x === inside[n]) n++; else own.push(x);
     to = fill(fill(v, '#', own), '{}', parts.map(p => t(p))); break;
+  }
+  // a clue is put together from sentences: it is translated when every one of them is known, never by half
+  if (to === null) {
+    const parts = core.split(/(?<=[.?]) (?=[A-Z])/);
+    if (parts.length > 1 && parts.every(p => words.has(p.replace(NUM, '#')))) to = parts.map(p => t(p)).join(' ');
   }
   if (to === null) missing.add(key);
   const out = to === null ? text : text.replace(/^(\s*)[\s\S]*?(\s*)$/, (_, a, b) => a + to + b);
@@ -53,12 +61,21 @@ function textNode(n) {
   const to = t(n.data); if (to === n.data) return;
   was.set(n, { en: n.data, now: to }); n.data = to;
 }
+/** The same for a text with parts of their own: each sentence counts its {0}, {1} from the start, as it stands in the list. */
+function bySentence(key) {
+  const list = key.split(/(?<=[.?]) (?=[A-Z{])/); if (list.length < 2) return null;
+  const out = list.map(s => {
+    const own = []; const plain = s.replace(/\{(\d)\}/g, (_, n) => { if (!own.includes(n)) own.push(n); return `{${own.indexOf(n)}}`; });
+    return words.get(plain)?.replace(/\{(\d)\}/g, (_, n) => `{${own[n]}}`);
+  });
+  return out.every(Boolean) ? out.join(' ') : null;
+}
 /** A sentence with bold words or buttons in it is one text: "Turn {0} once." */
 function sentence(el) {
-  if (el.children.length === 0 || el.children.length > 4) return;
+  if (el.children.length === 0 || el.children.length > 9) return;
   const kids = [...el.childNodes], own = kids.filter(n => n.nodeType === 3 && WORD.test(n.data)); if (!own.length || own.some(n => was.get(n)?.now === n.data)) return;
   let i = 0; const text = kids.map(n => n.nodeType === 3 ? n.data : `{${i++}}`).join('').trim().replace(/\s+/g, ' ');
-  const nums = text.replace(/\{\d\}/g, '').match(NUM) || [], key = text.replace(/\{\d\}|\d+(?:[.:,]\d+)*/g, m => m[0] === '{' ? m : '#'), to = words.get(key);
+  const nums = text.replace(/\{\d\}/g, '').match(NUM) || [], key = text.replace(/\{\d\}|\d+(?:[.:,]\d+)*/g, m => m[0] === '{' ? m : '#'), to = words.get(key) ?? bySentence(key);
   if (!to) return void missing.add(key);
   const parts = [...el.children], pieces = fill(to, '#', nums).split(/(\{\d\})/).filter(Boolean);
   el.replaceChildren(...pieces.map(p => { const m = p.match(/^\{(\d)\}$/); if (m) return parts[+m[1]]; const n = document.createTextNode(p); was.set(n, { en: text, now: p }); return n; }));

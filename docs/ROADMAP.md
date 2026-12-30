@@ -17,7 +17,7 @@ the big sources are asked for permission before a wide release.
 - Shared seeds, to compare the same scrambles on two devices.
 
 **Languages**
-- Spanish covers menus, buttons, settings, pages, the glossary and the 3x3 lessons. The lessons of the other events and all clues are still English, and somebody who speaks Spanish has to read it all once. Other languages need only a file in `web/lang/`.
+- Spanish covers menus, buttons, settings, pages, the glossary, and the lessons and clues of the 3x3 and the 2x2. The other events are still English, and somebody who speaks Spanish has to read it all once. Other languages need only a file in `web/lang/`.
 
 **More than one computer**
 - Two computers that keep each other up to date by themselves. Today you add the other one's data with one click.

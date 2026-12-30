@@ -39,7 +39,7 @@ def test_the_list_of_languages_is_the_folder():
 
 def test_numbers_names_and_unknown_texts():
     asks = ["57 of 57", " 12 of 57\n", "3x3 library", "Move OLL 45 up", "Learn OLL 44", "Learn one group until it runs, then add the next.", "Open PLL T",
-            "R U R' U'", "2", "Nobody wrote this", "Status of AB, edges from UF: Unseen", "4. 2-look OLL: make the cross", "Move PLL Ga to another stage: Stage 3"]
+            "R U R' U'", "2", "Nobody wrote this", "Status of AB, edges from UF: Unseen", "4. 2-look OLL: make the cross", "Move PLL Ga to another stage: Stage 3", "7. The first layer", "Next: 12. When a corner is in an odd place", "3. Nobody wrote this", "Away from move 2, R2, to move 9, r'"]
     got = node(START + "const list = JSON.parse((await import('fs')).readFileSync(data[0], 'utf8')); L.useWords(list); console.log(JSON.stringify([data[1].map(L.t), [...L.missing]])); process.exit(0)",
                [str(LANG / "es.json"), asks])
     said, missing = got
@@ -47,6 +47,14 @@ def test_numbers_names_and_unknown_texts():
     assert said[3] == "Subir OLL 45" and said[4] == "Aprende OLL 44" and said[6] == "Abrir PLL T"
     assert said[5] == asks[5] and said[7:10] == asks[7:10] and "Nobody wrote this" in missing          # never half a sentence
     assert said[11].startswith("4. OLL en 2 pasos") and said[12] == "Llevar PLL Ga a otra etapa: Etapa 3"
+    assert said[13] == "7. La primera capa" and said[14].startswith("Siguiente: 12. Cuando una esquina") and said[15] == asks[15]
+    assert said[16] == "Fuera desde el movimiento 2, R2, hasta el 9, r'"
+
+
+def test_a_clue_is_translated_when_all_its_sentences_are_known():
+    got = node(START + "L.useWords({ 'A bar in front.': 'Una barra delante.', 'Hold 2 at the back.': 'Sujeta 2 detrás.' }); console.log(JSON.stringify(data.map(L.t))); process.exit(0)",
+               ["A bar in front. Hold 3 at the back.", "A bar in front. Nobody wrote this."])
+    assert got == ["Una barra delante. Sujeta 3 detrás.", "A bar in front. Nobody wrote this."]
 
 
 def test_english_needs_no_list():
@@ -61,3 +69,26 @@ def test_words_and_settings_are_found_in_the_language_of_the_app():
       const ask = () => [p.fits('slot', 'hueco'), p.fits('auf', 'ultimo giro'), p.fits('slot', 'slot')];
       const en = ask(); L.useWords(data); console.log(JSON.stringify([en, ask()])); process.exit(0)""", words("es"))
     assert got == [[False, False, True], [True, True, True]]
+
+
+def test_every_clue_of_the_3x3_and_the_2x2_is_there_in_spanish():
+    """The clues are built from few sentences. A rebuilt data file with new words needs them in the list as well."""
+    data = LANG.parent.parent / "data"
+    clues = set()
+
+    def walk(x, inside=False):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                walk(v, inside or k in ("clue", "clues", "hold", "rule"))
+        elif isinstance(x, list):
+            for v in x:
+                walk(v, inside)
+        elif inside and isinstance(x, str) and re.search(r"[a-z]{3}", x):
+            clues.update(s for s in re.split(r"\n|(?<=[.?]) (?=[A-Z])", x) if s)
+    for f in ("cfop_dataset", "two_cases"):
+        walk(json.loads((data / f"{f}.json").read_text("utf-8")))
+    # a case or a trigger in a sentence is a part of its own on the page: {0}
+    plain = lambda t: re.sub(r"\d+(?:[.:,]\d+)*", "#", re.sub(r"\{\d\}|OLL \d+|Anti-Sune|Sune", "@", t))
+    have = {plain(s) for k in words("es") for s in [k, *re.split(r"(?<=[.?]) (?=[A-Z])", k)]}
+    missing = sorted(c for c in clues if plain(c) not in have)
+    assert len(clues) > 200 and not missing, missing[:20]
