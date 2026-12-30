@@ -7,6 +7,7 @@ import { copyText, label } from './browse.js';
 import { pickHtml } from './pick.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { apply, mountBig, solved } from './big3d.js';
+import { usualMs } from './event-data.js';
 import { BB, EVENT, ORBIT, PAGE, activeIndex, algsFor, activeFor, caseOf, cellsOf, clean, fullName, invert, isDue, isPairs, load, markedNet, marksOf, movesWord, only, partsOf, save, shown, state, where, written } from './bigbld-data.js';
 
 const filters = {};                                          // kept while the app is open
@@ -201,14 +202,23 @@ export async function renderDrill(event) {
     const c = d.by[queue.shift()];
     let r; try { r = await api(`/api/${event}/drill?case=${c.id}`); } catch (e) { if (gen === S.gen) el.innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
     if (gen !== S.gen) return;
+    // the clock is the same choice as in the other events, off unless you turn it on
+    const ask = () => {
+    const timing = store.getItem('drillClock') === '1', usual = usualMs(state(event, c.id)); let began = 0, took = null;
     el.innerHTML = `<p class="muted">${total - queue.length} of ${total}</p><p class="muted">Start from a solved cube, held as you memorise it, and do these moves.</p><div class="scrline alg">${esc(r.scramble)}</div>
       <div class="bnet">${markedNet(r.state, { width: 260, label: 'The cube after these moves' })}</div>
       <p>Now solve it: <b>${esc(fullName(c))}</b></p><p class="muted">${esc(where(c))}</p><div data-out></div>
-      <p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p>`;
+      <p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p>
+      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label></div>`;
     let saving = false;
+    const clock = () => {
+      if (!began) { began = performance.now(); el.querySelector('[data-clock]').textContent = 'Done'; el.querySelector('[data-clocksay]').textContent = 'The clock is running.'; return; }
+      took = performance.now() - began; show();
+    };
     const show = () => {
       if (!el.querySelector('[data-show]')) return;
       const a = activeFor(event, c);
+      el.querySelector('[data-timing]').innerHTML = took === null ? '' : `<p><b>${(took / 1000).toFixed(2)} s</b>${usual ? `, usually ${(usual / 1000).toFixed(2)} s` : ''}</p>`;
       el.querySelector('[data-out]').innerHTML = `<div class="bigalg">${written(a)}</div>${a.notation ? `<div class="alg muted">${esc(a.alg)}</div>` : ''}`;
       el.querySelector('[data-ask]').innerHTML = `<span class="muted">How did it go?</span>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-rate="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}<button class="ghost" data-open>Open the case</button>`;
       el.querySelectorAll('[data-rate]').forEach(b => { b.onclick = () => rate(+b.dataset.rate); });
@@ -216,16 +226,20 @@ export async function renderDrill(event) {
     };
     const rate = async v => {
       if (saving) return; saving = true;
-      try { await post('/api/review', { stage: c.stage, case_id: c.id, rating: v }); d.states = await api(`/api/${event}/states`); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); }
+      try { await post('/api/review', { stage: c.stage, case_id: c.id, rating: v, ...(took !== null && v > 1 ? { exec_ms: Math.round(took) } : {}) }); d.states = await api(`/api/${event}/states`); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); }
       if (gen !== S.gen) return;
       if (v === 1) queue.push(c.id);
       next();
     };
     el.querySelector('[data-show]').onclick = show; el.querySelector('[data-skip]').onclick = next;
+    el.querySelector('[data-timed]').onchange = e => { store.setItem('drillClock', e.target.checked ? '1' : '0'); off(); ask(); };
+    if (timing) el.querySelector('[data-clock]').onclick = e => { e.currentTarget.blur(); clock(); };
     off = onViewKey(e => {
       if (e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); show(); } else if (el.querySelector('[data-rate]') && '1234'.includes(e.key)) { e.preventDefault(); rate(+e.key); }
+      if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); if (timing && took === null && el.querySelector('[data-clock]')) { if (!e.repeat) clock(); } else show(); } else if (el.querySelector('[data-rate]') && '1234'.includes(e.key)) { e.preventDefault(); rate(+e.key); }
     });
+    };
+    ask();
   };
   next();
 }
