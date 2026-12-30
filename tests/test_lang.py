@@ -71,7 +71,7 @@ def test_words_and_settings_are_found_in_the_language_of_the_app():
     assert got == [[False, False, True], [True, True, True]]
 
 
-def test_every_clue_of_the_3x3_and_the_2x2_is_there_in_spanish():
+def test_every_clue_of_the_3x3_the_2x2_and_the_pyraminx_is_there_in_spanish():
     """The clues are built from few sentences. A rebuilt data file with new words needs them in the list as well."""
     data = LANG.parent.parent / "data"
     clues = set()
@@ -85,7 +85,7 @@ def test_every_clue_of_the_3x3_and_the_2x2_is_there_in_spanish():
                 walk(v, inside)
         elif inside and isinstance(x, str) and re.search(r"[a-z]{3}", x):
             clues.update(s for s in re.split(r"\n|(?<=[.?]) (?=[A-Z])", x) if s)
-    for f in ("cfop_dataset", "two_cases"):
+    for f in ("cfop_dataset", "two_cases", "pyra_cases"):
         walk(json.loads((data / f"{f}.json").read_text("utf-8")))
     # a case or a trigger in a sentence is a part of its own on the page: {0}
     plain = lambda t: re.sub(r"\d+(?:[.:,]\d+)*", "#", re.sub(r"\{\d\}|OLL \d+|Anti-Sune|Sune", "@", t))
