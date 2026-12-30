@@ -1916,6 +1916,23 @@ def _bld_library_key() -> str:
     return json.dumps([_moves_method(), *(cfg[k] for k in ("bld_corner_scheme", "bld_edge_scheme", "bld_corner_buffer", "bld_edge_buffer", "bld_setups"))], sort_keys=True)
 
 
+def _bld_spot(kind: str, x: str) -> str:
+    """The way cubers write a sticker: its own side first, so FU is the front of the edge UF."""
+    piece, side = bld_mod.piece_names()[kind][x].replace("(", "").split(" ")[:2]
+    return side + piece.replace(side, "")
+
+
+def _bld_pairs(cfg: dict, kind: str, buffer: str) -> list[dict]:
+    """The commutators of every pair of targets from this buffer, in your letters."""
+    names, out = bld_mod.piece_names()[kind], []
+    for r in bld_library.cycles(kind, buffer):
+        two = [r["first"], r["second"]]
+        letters = cfg["scheme"].to_user(kind, two)
+        out.append({"id": r["id"], "set": kind, "kind": kind, "name": "".join(letters), "letters": letters, "pieces": [names[x].split(" ")[0] for x in two],
+                    "spots": [_bld_spot(kind, x) for x in two], "direct": r["direct"], "algs": r["algs"]})
+    return out
+
+
 @app.get("/api/bld/library")
 def bld_library_page():
     return answer("bld", bld_library_all, _bld_library_key())
@@ -1926,11 +1943,7 @@ def bld_library_all():
     cfg, method, names = _bld_cfg(), _moves_method(), bld_mod.piece_names()
     scheme, out = cfg["scheme"], []
     at = lambda kind, x: names[kind][x].split(" ")[0]
-
-    def spot(kind, x):
-        """The way cubers write a sticker: its own side first, so FU is the front of the edge UF."""
-        piece, side = names[kind][x].replace("(", "").split(" ")[:2]
-        return side + piece.replace(side, "")
+    spot = _bld_spot
     user = lambda kind, x: scheme.to_user(kind, [x])[0]
     for kind, own in (("edge", method), ("corner", "op")) if method else ():
         mine = _my_setups(own)
@@ -1939,15 +1952,26 @@ def bld_library_all():
             out.append({"id": f"{own}-{kind}-{x}", "set": "letters", "kind": kind, "name": user(kind, x), "letters": [user(kind, x)], "pieces": [at(kind, x)], "spots": [spot(kind, x)],
                         "mine": (kind, x) in mine, "algs": [{**row, "notation": "", "length": len(row["alg"].split())}]})
     for kind in ("corner", "edge"):
-        for r in bld_library.cycles(kind, cfg["buffers"][kind]):
-            two = [r["first"], r["second"]]
-            out.append({"id": r["id"], "set": kind, "kind": kind, "name": "".join(scheme.to_user(kind, two)), "letters": scheme.to_user(kind, two),
-                        "pieces": [at(kind, x) for x in two], "spots": [spot(kind, x) for x in two], "direct": r["direct"], "algs": r["algs"]})
+        out += _bld_pairs(cfg, kind, cfg["buffers"][kind])
     for r in bld_library.turned():
         kind, two = "edge" if r["kind"] == "flip" else "corner", [r["first"], r["second"]]
         out.append({"id": r["id"], "set": "turned", "kind": kind, "name": " and ".join(at(kind, x) for x in two), "letters": scheme.to_user(kind, two),
                     "pieces": [at(kind, x) for x in two], "turn": r["kind"], "algs": r["algs"]})
-    return {"method": method, "buffers": {k: user(k, b) for k, b in cfg["buffers"].items()}, "cases": out}
+    others = {k: [{"letter": user(k, b), "spot": spot(k, b)} for b in bld_library.ts.buffers_of(k) if at(k, b) != at(k, cfg["buffers"][k])] for k in cfg["buffers"]}
+    return {"method": method, "buffers": {k: user(k, b) for k, b in cfg["buffers"].items()}, "others": others, "cases": out}
+
+
+@app.get("/api/bld/pairs-from")
+def bld_pairs_from(kind: str, buffer: str):
+    """Every pair from another buffer than your own, for floating. ``buffer`` is one of your letters."""
+    cfg = _bld_cfg()
+    if kind not in cfg["buffers"]:
+        raise HTTPException(422, "kind is corner or edge")
+    try:
+        other = cfg["scheme"].to_speffz(kind, buffer)
+    except KeyError:
+        raise HTTPException(422, "that letter is not in your letter scheme")
+    return {"cases": [{**c, "buffer": buffer} for c in _bld_pairs(cfg, kind, other)]}
 
 
 @app.get("/api/bld/states")
@@ -2856,11 +2880,13 @@ def bld_memo(scramble: str, method: str | None = None):
     """Memo in YOUR letters, using your saved buffers/scheme/orientation (or a named preset's buffers)."""
     cfg = _bld_cfg(method)
     try:
-        m = bld_mod.memo_for(bld_mod.bld_cube(scramble, cfg["top"], cfg["front"]), cfg["top"], cfg["front"], buffers=cfg["buffers"])
+        cube = bld_mod.bld_cube(scramble, cfg["top"], cfg["front"])
+        m = bld_mod.memo_for(cube, cfg["top"], cfg["front"], buffers=cfg["buffers"])
     except (ValueError, KeyError) as e:
         raise HTTPException(422, f"bad scramble or orientation: {e}")
     d = cfg["scheme"].memo_to_user(m)
     d["corner_pairs"], d["edge_pairs"] = _pairs_of(d["corners"]), _pairs_of(d["edges"])
+    d["floats"] = _bld_floats(cube, cfg)
     s = _settings()
     d["scheme"] = {"name": "custom" if not method else method, "label": f"corners {s['bld_corner_buffer']} · edges {s['bld_edge_buffer']}" if not method else bld_mod.PRESETS[method]["name"],
                    "method": method or "custom", "top": cfg["top"], "front": cfg["front"],
@@ -2949,6 +2975,32 @@ def bld_exercise(task: str, example: bool = False):
         for place in (p for f in out["pieces"]["frames"] for p in f):
             place["letters"], place["to"] = cfg["scheme"].to_user(kind, place["letters"]), mine(place["to"])
     return out
+
+
+def _bld_floats(cube, cfg: dict) -> list[dict]:
+    """The cycles of a memo that cost less from another buffer with 3-style algs, in your letters."""
+    place = bld_mod.LOCS
+    others = {k: [b for b in bld_library.ts.buffers_of(k) if place[k][b][0] != place[k][own][0]] for k, own in cfg["buffers"].items()}
+    user = lambda kind, xs: cfg["scheme"].to_user(kind, xs)
+    return [{"kind": f["kind"], "buffer": user(f["kind"], [f["buffer"]])[0], "spot": _bld_spot(f["kind"], f["buffer"]),
+             "letters": user(f["kind"], f["letters"]), "instead": user(f["kind"], f["instead"])}
+            for f in bld_mod.floats(cube, cfg["buffers"], others, cfg["top"], cfg["front"])]
+
+
+@app.get("/api/bld/float-exercise")
+def bld_float_exercise(kind: str = "edge"):
+    """A scrambled cube on which floating saves two letters, and the letters both ways."""
+    if kind not in ("corner", "edge"):
+        raise HTTPException(422, "kind is corner or edge")
+    from pipeline import openings
+    cfg, rng = _bld_cfg(), random.Random()
+    for n in range(600):                                                # about one scramble in ten will do, and short cycles are the better exercise
+        scr = openings.scramble(rng)
+        cube = bld_mod.bld_cube(scr, cfg["top"], cfg["front"])
+        found = next((f for f in _bld_floats(cube, cfg) if f["kind"] == kind and (n > 200 or len(f["letters"]) < 5)), None)
+        if found:
+            return {**found, "scramble": scr, "net": cube.net()}
+    raise HTTPException(503, "No cube was found. Try again.")
 
 
 @app.get("/api/bld/recall")

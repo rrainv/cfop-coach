@@ -11,6 +11,7 @@ import { LESSONS, MOVED, adopt } from './bld-text.js';
 import { mountTrace, reason, labels, rings, hold } from './bld-trace.js';
 import { showMemo } from './bld-suggest.js';
 import { mountRecall, mountBlind } from './bld-recall.js';
+import { mountFloat } from './bld-float.js';
 import { mountSolve } from './bld-solve.js';
 import { piecesHtml, waitingAt, story } from './bld-pieces.js';
 import { SB, bldData, activeFor, written, where, fullName, invert, only, movesWord, spot } from './bld-data.js';
@@ -76,6 +77,7 @@ async function lesson(ctx, l) {
   else if (l.quiz) { box.innerHTML = '<div></div><div></div>'; swapQuiz(ctx, box.firstElementChild); shows(ctx, box.lastElementChild, l); }
   else if (l.show === 'turned' || l.show === 'comm') shows(ctx, box, l);
   else if (l.show === 'mix') mix(ctx, box);
+  else if (l.show === 'float') mountFloat(box, { ctx, tail: l.text.tail, done: clean => keep(l.id, { runs: [...(saved()[l.id]?.runs || []), clean ? 1 : 0].slice(-KEEP) }) });
   else if (l.show === 'recall' || l.show === 'blind') memory(ctx, box, l);
   else practice(ctx, box, l);
 }

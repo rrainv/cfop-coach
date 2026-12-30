@@ -1,4 +1,5 @@
-"""Full 3-style for the buffers most people use: edges from UR (Speffz B) and UF (C), corners from LUB (E) and UFR (C).
+"""Full 3-style for the buffers most people use: edges from UR (Speffz B) and UF (C), corners from LUB (E) and UFR (C),
+and for the places in the top layer people float to: edges from UB (A) and UL (D), corners from UBR (B) and UFL (D).
 
 ``bld_library`` has short commutators for every buffer. This file goes further for these buffers: edge commutators
 may use wide turns, the choice is made by how well an alg turns, and every alg says what kind it is and which part is the
@@ -30,7 +31,7 @@ from .paths import bundle_root
 
 FILE = bundle_root() / "data" / "three_style.json"
 BUFFERS = {"edge": "B", "corner": "E"}                       # UR (U sticker) and LUB (L sticker)
-MORE = {"edge": "C", "corner": "C"}                         # UF (U sticker) and UFR (U sticker)
+MORE = {"edge": ("C", "A", "D"), "corner": ("C", "D", "B")}      # UF, UB, UL and UFR, UFL, UBR, always the U sticker
 KEEP = 4                                                     # algs kept for each case
 POOL = 12                                                    # commutators remembered for each cycle
 MAX_SETUP = 3
@@ -260,9 +261,9 @@ def _table(kind: str, buffer: str, index: dict) -> dict:
     return dict(sorted(out.items()))
 
 
-def build_kind(kind: str) -> tuple[dict, dict]:
+def build_kind(kind: str) -> tuple[dict, dict[str, dict]]:
     index = _index(kind)
-    return _table(kind, BUFFERS[kind], index), _table(kind, MORE[kind], index)
+    return _table(kind, BUFFERS[kind], index), {buffer: _table(kind, buffer, index) for buffer in MORE[kind]}
 
 
 def lessons(table: dict) -> list[dict]:
@@ -293,13 +294,18 @@ def of(kind: str, buffer: str) -> tuple[dict, list]:
     return (more["cases"], more["lessons"]) if more else ({}, [])
 
 
+def buffers_of(kind: str) -> list[str]:
+    """Every buffer with 3-style algs, in the order people float: front, back, sides."""
+    return sorted((BUFFERS[kind], *MORE[kind]), key="CABD".index if kind == "edge" else "CDBE".index)
+
+
 def build() -> dict:
     from concurrent.futures import ProcessPoolExecutor
     kinds = ("edge", "corner")
     with ProcessPoolExecutor(2) as ex:
         tables = dict(zip(kinds, ex.map(build_kind, kinds)))
     return {"buffers": BUFFERS, **{kind: tables[kind][0] for kind in kinds}, "lessons": {kind: lessons(tables[kind][0]) for kind in kinds},
-            "more": {kind: {MORE[kind]: {"cases": tables[kind][1], "lessons": lessons(tables[kind][1])}} for kind in kinds}}
+            "more": {kind: {b: {"cases": t, "lessons": lessons(t)} for b, t in tables[kind][1].items()} for kind in kinds}}
 
 
 if __name__ == "__main__":

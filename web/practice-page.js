@@ -11,6 +11,7 @@ export const TRAINERS = [
   ['Cases', [
     ['flash', 'Recognition trainer', 'A case shows for a short time and is hidden. Then you name it.', () => switchTab('flash')],
     ['type', 'Type the alg', 'Type the moves for a case from memory. Any alg that solves it counts.', () => switchTab('type')],
+    ['thread', 'Pick up the thread', 'The cube stands in the middle of an alg you know. Say which move comes next.', () => switchTab('thread')],
     ['look-oll', 'OLL lookalikes', 'Cases that are easy to mix up, asked until you tell them apart.', () => switchTab('lookalikes', 'oll')],
     ['look-pll', 'PLL lookalikes', 'The same for PLL.', () => switchTab('lookalikes', 'pll')],
     ['learn', 'Learn next', 'The OLL cases worth learning now, and the move groups they are built from.', () => switchTab('learn')],

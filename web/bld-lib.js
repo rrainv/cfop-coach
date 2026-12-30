@@ -9,7 +9,7 @@ import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
 import { showMemo } from './bld-suggest.js';
-import { SB, SETS, setName, bldData, bldState, saveBld, algsFor, activeIndex, activeFor, fullName, where, written, invert, only, movesWord, spot } from './bld-data.js';
+import { SB, SETS, setName, bldData, bldState, saveBld, algsFor, activeIndex, activeFor, fullName, where, written, invert, only, movesWord, spot, bufferOf, shelf, pairsFrom } from './bld-data.js';
 
 const F = { q: '', status: '', kind: '' }, MOST = 200;
 const setNow = () => { const s = store.getItem('bldSet'); return SETS.some(x => x[0] === s) && (s !== 'letters' || SB.method) ? s : SB.method ? 'letters' : 'corner'; };
@@ -28,9 +28,9 @@ function score(c, q) {
 function shown() {
   const q = F.q.replace(/[’`]/g, "'").replace(/[,+]/g, ' ').replace(/\s+/g, ' ').trim();
   const fits = c => (!F.status || bldState(c.id).status === F.status) && (!F.kind || c.direct === (F.kind === 'direct'));
-  if (!q) return SB.cases.filter(c => c.set === setNow() && fits(c));
+  if (!q) return shelf().filter(c => c.set === setNow() && fits(c));
   const at = SETS.map(s => s[0]);                                     // a search looks in every set
-  return SB.cases.map(c => [score(c, q), c]).filter(([n, c]) => n && fits(c)).sort((a, b) => b[0] - a[0] || at.indexOf(a[1].set) - at.indexOf(b[1].set)).map(x => x[1]);
+  return shelf().map(c => [score(c, q), c]).filter(([n, c]) => n && fits(c)).sort((a, b) => b[0] - a[0] || at.indexOf(a[1].set) - at.indexOf(b[1].set)).map(x => x[1]);
 }
 const row = c => {
   const st = bldState(c.id), a = activeFor(c);
@@ -44,15 +44,19 @@ export function renderLib(host, ctx) {
       <input type="search" id="q" placeholder="Search" title="Letters such as BD, places such as UF UR, flip UF, or moves. Press / to jump here" value="${esc(F.q)}">
       <select id="bkind" aria-label="Setup"><option value="">All pairs</option><option value="direct">No setup</option><option value="setup">With setup</option></select>
       <select id="bstat" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div>
-    <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><div class="seg" id="bview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="ghost" data-printsheet>Print</button><button class="primary" id="bdrill"></button></div>
-    <div id="blist" data-pics="bld"></div><p class="muted">A place is written with the side of the sticker first: UF is the top of that edge, FU its front. These are for your own buffers. <button class="ghost sm" id="banyb">Another buffer</button>${SB.method ? '<button class="ghost sm" id="bsets">All setups on one page</button>' : ''}</p>`;
+    <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><select id="bfrom" aria-label="Buffer" title="The place your pairs start from"></select><div class="seg" id="bview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="ghost" data-printsheet>Print</button><button class="primary" id="bdrill"></button></div>
+    <div id="blist" data-pics="bld"></div><p class="muted">A place is written with the side of the sticker first: UF is the top of that edge, FU its front. The pairs start from your own buffers, unless you choose another place above the list. <button class="ghost sm" id="bfloat">Why another place</button> <button class="ghost sm" id="banyb">Any buffer at all</button>${SB.method ? '<button class="ghost sm" id="bsets">All setups on one page</button>' : ''}</p>`;
   $('#bstat').value = F.status; $('#bkind').value = F.kind;
   const draw = () => {
     const list = shown(), searching = !!F.q.trim(), pairs = ['corner', 'edge'].includes(setNow());
     $('#bset').querySelectorAll('button').forEach(b => b.classList.toggle('on', !searching && b.dataset.v === setNow()));
-    $('#bview').hidden = searching || !pairs; $('#bkind').hidden = !searching && !pairs; if ($('#bkind').hidden && F.kind) { F.kind = $('#bkind').value = ''; return draw(); }
+    $('#bview').hidden = searching || !pairs; $('#bfrom').hidden = searching || !pairs || !SB.others[setNow()]?.length;
+    if (!$('#bfrom').hidden) {
+      $('#bfrom').innerHTML = `<option value="">From ${esc(spot(ctx.names(setNow(), SB.buffers[setNow()])))}, your buffer</option>${SB.others[setNow()].map(o => `<option value="${esc(o.letter)}">From ${esc(o.spot)}</option>`).join('')}`;
+      $('#bfrom').value = SB.from[setNow()]?.[0].buffer || '';
+    } $('#bkind').hidden = !searching && !pairs; if ($('#bkind').hidden && F.kind) { F.kind = $('#bkind').value = ''; return draw(); }
     $('#bview').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'table') === table()));
-    $('#bcount').textContent = searching ? `${list.length} found in all sets` : `${list.length} of ${SB.cases.filter(c => c.set === setNow()).length}. ${ABOUT[setNow()]}`;
+    $('#bcount').textContent = searching ? `${list.length} found in all sets` : `${list.length} of ${shelf().filter(c => c.set === setNow()).length}. ${ABOUT[setNow()]}`;
     $('#bdrill').textContent = `Drill the ${list.length} shown`; $('#bdrill').disabled = !list.length;
     if (table()) { $('#blist').innerHTML = grid(list, ctx); return; }
     const groups = new Map(), of = c => searching ? setName(c.set) : c.set === 'letters' ? c.kind === 'edge' ? 'Edges' : 'Corners' : c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : `${c.letters[0]} first`;
@@ -60,13 +64,19 @@ export function renderLib(host, ctx) {
     $('#blist').innerHTML = [...groups].map(([g, cs]) => `<div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span></div>${cs.map(row).join('')}`).join('') + (searching && list.length > MOST ? `<p class="muted">The first ${MOST} are shown. Type more to narrow it down.</p>` : '') || '<div class="empty">Nothing matches. Try the letters of a pair, such as BD, or two places, such as UF UR.</div>';
   };
   SB.redraw = () => { if ($('#blist')) draw(); };
-  const drawNet = () => setPicture('bld', id => { const c = SB.by[id], marks = Object.fromEntries([...(c.set === 'turned' ? [] : [[SB.buffers[c.kind], 'on']]), ...c.letters.map(l => [l, 'to'])].map(([l, ring]) => [ctx.cell(c.kind, l), { ring, text: l }])); return netSvg(net, 130, marks); });
+  const drawNet = () => setPicture('bld', id => { const c = SB.by[id], marks = Object.fromEntries([...(c.set === 'turned' ? [] : [[bufferOf(c), 'on']]), ...c.letters.map(l => [l, 'to'])].map(([l, ring]) => [ctx.cell(c.kind, l), { ring, text: l }])); return netSvg(net, 130, marks); });
   Promise.resolve(net || api('/api/tools/draw?scramble=&top=BLD')).then(n => { net ||= n; drawNet(); }).catch(() => {});
   let wait; $('#q').oninput = e => { F.q = e.target.value; clearTimeout(wait); wait = setTimeout(() => $('#blist') && draw(), 90); };
   $('#bstat').onchange = e => { F.status = e.target.value; draw(); }; $('#bkind').onchange = e => { F.kind = e.target.value; draw(); };
   $('#bset').onclick = e => { const b = e.target.closest('button'); if (b) { store.setItem('bldSet', b.dataset.v); F.q = $('#q').value = ''; draw(); } };
   $('#bview').onclick = e => { const b = e.target.closest('button'); if (b) { store.setItem('bldLibView', b.dataset.v); draw(); } };
   $('#bdrill').onclick = () => drillBld(shown().map(c => c.id));
+  $('#bfrom').onchange = async e => {
+    const sel = e.target, kind = setNow(); sel.disabled = true;
+    try { await pairsFrom(kind, sel.value); } catch (err) { toast(`That did not work: ${err.message}`); }
+    if (sel.isConnected) { sel.disabled = false; draw(); drawNet(); }
+  };
+  $('#bfloat').onclick = () => { switchTab('bld', 'lesson:floating'); };
   $('#banyb').onclick = () => switchTab('bld', 'comm'); if ($('#bsets')) $('#bsets').onclick = () => { store.setItem('bldMoves', SB.method); switchTab('bld', 'moves'); };
   const el = $('#blist');
   el.onclick = e => { if (e.target.closest('.ctl')) return; const id = e.target.closest('[data-id]')?.dataset.id; if (id) openBld(id, ctx); };
@@ -76,7 +86,7 @@ export function renderLib(host, ctx) {
 }
 /** First letter down, second letter across. A dot shows what you know; a missing dot is the same piece twice. */
 function grid(list, ctx) {
-  const kind = setNow(), at = Object.fromEntries(list.map(c => [c.name, c])), used = SB.cases.filter(c => c.set === kind), letters = [...ctx.scheme[kind]].filter(x => used.some(c => c.letters[0] === x));
+  const kind = setNow(), at = Object.fromEntries(list.map(c => [c.name, c])), used = shelf().filter(c => c.set === kind), letters = [...ctx.scheme[kind]].filter(x => used.some(c => c.letters[0] === x));
   return `<div class="wide"><table class="bgrid"><tr><td></td>${letters.map(x => `<th>${x}</th>`).join('')}</tr>${letters.map(x => `<tr><th>${x}</th>${letters.map(y => { const c = at[x + y]; return c ? `<td><button data-id="${c.id}" title="${esc(`${x + y}: ${activeFor(c).notation || activeFor(c).alg}`)}" aria-label="${x + y}, ${bldState(c.id).status}"><span class="dot st-${bldState(c.id).status}"></span></button></td>` : '<td></td>'; }).join('')}</tr>`).join('')}</table></div>
     <p class="muted">The first letter is on the left, the second one on top. Point at a dot to see the moves, or open it.</p>`;
 }
@@ -88,9 +98,10 @@ let net = null;
 async function panel(id) {
   net ||= await api('/api/tools/draw?scramble=&top=BLD');
   const ctx = CTX, c = SB.by[id], st = bldState(id), algs = algsFor(c), use = activeIndex(c, algs), a = algs[use], why = a.k ? a : algs.find(x => x.k), pair = ['corner', 'edge'].includes(c.set);
-  const seen = [...document.querySelectorAll('#blist .brow')].map(x => x.dataset.id), ids = seen.includes(id) ? seen : SB.cases.filter(x => x.set === c.set).map(x => x.id), at = ids.indexOf(id);
-  const back = pair && SB.cases.find(x => x.set === c.set && x.name === c.letters[1] + c.letters[0]), redo = async () => { await panel(id); SB.redraw?.(); };
-  const buffer = SB.buffers[c.kind], marks = Object.fromEntries([...(c.set === 'turned' ? [] : [[buffer, 'on']]), ...c.letters.map(l => [l, 'to'])].map(([l, ring]) => [ctx.cell(c.kind, l), { ring, text: l }]));
+  const siblings = Object.values(SB.by).filter(x => x.set === c.set && (x.buffer || '') === (c.buffer || ''));
+  const seen = [...document.querySelectorAll('#blist .brow')].map(x => x.dataset.id), ids = seen.includes(id) ? seen : siblings.map(x => x.id), at = ids.indexOf(id);
+  const back = pair && siblings.find(x => x.name === c.letters[1] + c.letters[0]), redo = async () => { await panel(id); SB.redraw?.(); };
+  const buffer = bufferOf(c), marks = Object.fromEntries([...(c.set === 'turned' ? [] : [[buffer, 'on']]), ...c.letters.map(l => [l, 'to'])].map(([l, ring]) => [ctx.cell(c.kind, l), { ring, text: l }]));
   const pieces = [...(c.set === 'turned' ? [] : [ctx.place(c.kind, buffer)]), ...c.pieces];
   const does = c.set === 'letters' ? `The piece in your buffer ${buffer} goes to ${c.name}, and the piece from there comes to the buffer.` : c.set === 'turned' ? `${where(c)}. No other piece moves.` : `The piece in your buffer ${buffer} goes to ${c.letters[0]}, the one from there to ${c.letters[1]}, and the one from there to the buffer. No other piece moves.`;
   box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(fullName(c))}</h2></div>
@@ -140,10 +151,10 @@ const KIND_SAYS = {
 /** Why a 3-style alg works, in words and in your letters. `mine`: it is the alg you use. */
 function explainHtml(a, mine, c, ctx) {
   const letter = x => ctx.scheme[c.kind]['ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(x)];
-  const sticker = u => `${u} (${spot(ctx.names(c.kind, u))}${u === SB.buffers[c.kind] ? ', your buffer' : ''})`;
+  const sticker = u => `${u} (${spot(ctx.names(c.kind, u))}${u === bufferOf(c) ? ', the buffer' : ''})`;
   let link = '';
   if (a.link) {
-    const [p, q] = [...a.link].map(letter), third = [SB.buffers[c.kind], ...c.letters].find(x => x !== p && x !== q);
+    const [p, q] = [...a.link].map(letter), third = [bufferOf(c), ...c.letters].find(x => x !== p && x !== q);
     link = `${a.setup ? 'After the setup, one' : 'One'} turn, ${a.int}, takes sticker ${sticker(p)} to the place ${a.setup ? 'where' : 'of'} sticker ${sticker(q)}${a.setup ? ' then is' : ''}. The third one, ${sticker(third)}, is left to the insert.`;
   }
   return `<h3>How it works</h3>${mine ? '' : `<p class="muted">About another alg of this case: <span class="alg">${esc(a.notation)}</span></p>`}<p>${esc(KIND_SAYS[a.k])}</p><p>Insert: <span class="alg">${esc(a.ins)}</span>. Interchange: <span class="alg">${esc(a.int)}</span>. The ${a.a === a.ins ? 'insert' : 'interchange'} comes first.</p>${link ? `<p>${esc(link)}</p>` : ''}`;

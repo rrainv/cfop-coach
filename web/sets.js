@@ -1,4 +1,5 @@
 // "More sets" of the 3x3: what each pack is for, its cases with practice, and a lesson for it.
+import { storyHtml } from './alg-story.js';
 import { $, esc, api, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -12,6 +13,7 @@ const go = (arg = '') => arg === 'roux' ? switchTab('roux', 'plan') : arg.starts
 /** The way back to the Roux plan, for as long as you are in More sets after coming from there. */
 const back = () => S.setsFrom === 'roux' ? '<button class="ghost" data-go="roux">Back to the Roux plan</button>' : '';
 const nameOf = pack => pack.split('+').map(p => infoOf(p).name).join(' and ');      // a round from the Roux plan may mix packs
+const WHOLE = ['zbll', 'ell', '1lll'];                     // sets that end with a solved cube, so the pieces that change places can be named
 const BIG = 100;                                          // a larger pack is opened one part at a time
 
 const O = {
@@ -22,6 +24,8 @@ const O = {
   credit: 'Every alg is checked on the simulator. Credits for where they come from are in the README.',
   start: 'Start from a solved cube with yellow on top and green in front.',
   task: c => infoOf(c.set).task,
+  // the Roux sets leave the middle slice open, so their pairs and cross are not the ones of CFOP
+  does: (c, a) => ['cmll', 'eo4a', 'sbls'].includes(c.set) ? '' : storyHtml(WHOLE.some(w => c.set.startsWith(w)) ? 'pll' : isSlot(c.set.split('-')[0]) ? 'f2l' : 'oll', `${c.setup} ${a.turn || ''}`, a.alg),
   tag: (c, a) => ({ app: 'found by the app', joined: 'two algs run together, found by the app', two: 'an OLL then a PLL' })[a.from] || '',
   warn: c => c.set === '1lll' && c.algs[0].from === 'two' ? '<p class="muted">No true one-alg answer has been found for this case yet. The alg here is an OLL then a PLL.</p>' : '',
 };

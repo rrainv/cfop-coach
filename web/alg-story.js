@@ -24,26 +24,26 @@ function axisOf(sides, t) {
   return sides.filter(([p]) => p[i]).map(s => s[2]).sort().join('');
 }
 
-/** The stretches in which a piece is away from home and moved by layers of more than one direction: { from, to }, moves counted from 0.
- *  A piece that only goes out and back with one layer, such as the back right pair in R U R', did not travel. */
-function trips(states, axes, id) {
-  const out = []; let from = -1, used = new Set();
+/** The stretches in which a part, a pair or an edge, is not whole at its place: { from, to, far }, moves counted from 0. `far` says that
+ *  layers of more than one direction moved it. The back right pair in R U R' only goes out and back with one layer. */
+function trips(states, axes, ids) {
+  const out = [], away = s => ids.some(id => s[id] !== home(id)); let now = null, used;
   for (let i = 1; i < states.length; i++) {
-    const was = states[i - 1][id], is = states[i][id];
-    if (was === is) continue;
-    if (from < 0 && was === home(id)) { from = i - 1; used = new Set(); }
-    if (from < 0) continue;
-    used.add(axes[i - 1]);
-    if (is === home(id)) { if (used.size > 1) out.push({ from, to: i - 1 }); from = -1; }
+    if (!now && away(states[i])) { now = { from: i - 1 }; used = new Set(); }
+    if (!now) continue;
+    if (ids.some(id => states[i][id] !== states[i - 1][id])) used.add(axes[i - 1]);
+    if (!away(states[i])) { out.push({ ...now, to: i - 1, far: used.size > 1 }); now = null; }
   }
   return out;
 }
 const PAIRS = [['GO', 'GOW'], ['GR', 'GRW'], ['BR', 'BRW'], ['BO', 'BOW']], CROSS = ['GW', 'OW', 'BW', 'RW'];
-const join = list => list.sort((a, b) => a.from - b.from).reduce((out, x) => { const l = out.at(-1); if (l && x.from <= l.to + 1) l.to = Math.max(l.to, x.to); else out.push({ ...x }); return out; }, []);
+const HUE = { G: 'green', B: 'blue', O: 'orange', R: 'red' };
 
-/** { moves, rows: [{ name, trips }], still: [names] }: the pairs and cross edges that travel, and the pairs that stay. `setup` brings the case. */
+/** { moves, parts: [{ name, kind, trips }], rows, still }: every finished pair and cross edge with all the times it is away. `rows` are
+ *  the parts that travel, `still` the names of the pairs that do not. `setup` brings the case. When the alg turns the whole cube, the
+ *  parts have the names of their colours, because their sides change. */
 export function story(setup, alg) {
-  const first = apply(solved(), setup || ''), moves = parse(alg);
+  const first = apply(solved(), setup || ''), moves = parse(alg), turned = moves.some(rotation);
   /** `hands`: the sides stay where you hold them, so r lifts the front right pair. Otherwise they go with the centres. */
   const follow = hands => {
     let cube = first, sides = middles(cube); const states = [places(cube)], axes = [];
@@ -55,14 +55,12 @@ export function story(setup, alg) {
   };
   const whole = s => [...PAIRS.flat(), ...CROSS].every(id => s[0][id] !== home(id) || s.at(-1)[id] === home(id));
   let { states, axes } = follow(true); if (!whole(states)) ({ states, axes } = follow(false));       // an alg that ends with the cube held another way
-  const rows = [], still = [];
-  for (const ids of PAIRS) {
-    if (ids.some(id => states[0][id] !== home(id))) continue;             // the pair this case is about, or a slot still empty
-    const t = join(ids.flatMap(id => trips(states, axes, id)));
-    t.length ? rows.push({ name: `${words(ids[0])} pair`, trips: t }) : still.push(words(ids[0]));
-  }
-  for (const id of CROSS) if (states[0][id] === home(id)) { const t = trips(states, axes, id); if (t.length) rows.push({ name: `${words(id)} cross edge`, trips: join(t) }); }
-  return { moves, rows, still, start: states[0], end: states.at(-1) };
+  const say = id => turned ? [...id].filter(c => HUE[c]).map(c => HUE[c]).join(' and ') : words(id);
+  const part = (ids, kind) => ({ name: `${say(ids[0])} ${kind}`, kind, trips: trips(states, axes, ids) });
+  const whole0 = ids => ids.every(id => states[0][id] === home(id));           // not the pair this case is about, and not a slot still empty
+  const parts = [...PAIRS.filter(whole0).map(ids => part(ids, 'pair')), ...CROSS.filter(id => whole0([id])).map(id => part([id], 'cross edge'))];
+  const far = p => p.trips.some(t => t.far);
+  return { moves, parts, rows: parts.filter(far), still: parts.filter(p => p.kind === 'pair' && !far(p)).map(p => p.name.replace(/ pair$/, '')), start: states[0], end: states.at(-1) };
 }
 
 /** Where the pieces of the last layer go, as rings of places: { corners: [[from, to, ...]], edges }. The last turn of the top that is
@@ -80,8 +78,10 @@ export function rings(setup, alg) {
       for (const p of Object.keys(to)) { const ring = []; for (let q = p; !seen.has(q); q = to[q]) { seen.add(q); ring.push(q); } if (ring.length > 1) list.push(ring); }
       done[kind] = list;
     }
-    const n = [...done[3], ...done[2]].flat().length;
-    if (!best || n < best.n) best = { n, corners: done[3].map(r => r.map(words)), edges: done[2].map(r => r.map(words)) };
+    // the fewest pieces, and of two that are equal the one people know: short rings, and edges sooner than corners (G perms, the H perm)
+    const all = [...done[3], ...done[2]], cost = [all.flat().length, Math.max(0, ...all.map(x => x.length)), done[3].flat().length];
+    const by = best ? cost.findIndex((x, i) => x !== best.cost[i]) : 0;
+    if (!best || by >= 0 && cost[by] < best.cost[by]) best = { cost, corners: done[3].map(r => r.map(words)), edges: done[2].map(r => r.map(words)) };
   }
   return best;
 }
@@ -102,6 +102,6 @@ export function storyHtml(stage, setup, alg) {
     return `<span class="sname">${esc(cap(r.name))}</span><span class="sbars" role="img" aria-label="Away ${esc(say)}">${r.trips.map(t => `<i style="grid-column:${t.from + 1}/${t.to + 2}"></i>`).join('')}</span>`; };
   return `${ends.length ? `<p>${ends.map(esc).join('<br>')}</p>` : ''}
     ${rows.length ? `<p class="muted">A bar shows when a finished part is away from its place. Where it ends, the part is back.</p><div class="story" style="--n:${n}"><span></span><span class="smoves alg">${moves.map(m => `<b>${esc(m)}</b>`).join('')}</span>${rows.map(line).join('')}</div>`
-      : `<p>No ${stage === 'f2l' ? 'other ' : ''}finished pair or cross edge leaves its place for longer than a turn and its way back.</p>`}
-    ${rows.length && still.length ? `<p class="muted">${still.length > 1 ? 'These pairs stay' : 'This pair stays'}, apart from a single turn and its way back: ${esc(all(still))}.</p>` : ''}`;
+      : `<p>No ${stage === 'f2l' ? 'other ' : ''}finished pair or cross edge goes further than out and back with a single layer.</p>`}
+    ${rows.length && still.length ? `<p class="muted">${still.length > 1 ? 'These pairs stay' : 'This pair stays'}, or go out and back with a single layer: ${esc(all(still))}.</p>` : ''}`;
 }

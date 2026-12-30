@@ -1,4 +1,5 @@
 // The one-handed library and what the practice pages need to know of it.
+import { storyHtml } from './alg-story.js';
 import { libraryOf } from './event-lib.js';
 import { OH, SETS, algHtml, handHtml, handNow, hasTwo, odds, picOf, player, reach, same, sideOf } from './oh-data.js';
 
@@ -14,6 +15,7 @@ export const O = {
   get ownExample() { return handNow() === 'left' ? "R U R' U R U2 R'" : "L' U' L U' L' U2 L"; },
   credit: 'Algs from <a href="https://speedcubedb.com/a/3x3" target="_blank" rel="noopener">SpeedCubeDB</a> and their mirror images, and some found by this app. Every one is checked on the simulator. The order is our own: sides that are easy to turn with this hand count less. The clues are those of the 3x3.',
   start: 'Start from a solved cube with yellow on top and green in front. Use both hands for the scramble.',
+  does: (c, a) => storyHtml(c.set, `${c.setup} ${a.turn || ''}`, a.alg),
   task: c => ({ f2l: `One pair is missing. Put it in with your ${handNow()} hand.`, oll: `The first two layers are done. Make the top yellow with your ${handNow()} hand.`, pll: `Only the last step is left. Solve it with your ${handNow()} hand.` }[c.set]),
 };
 const lib = libraryOf(O);

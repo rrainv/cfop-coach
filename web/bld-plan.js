@@ -46,7 +46,7 @@ function offer(redraw) {
   const at = $('#view .tstage[data-stage^="corner-"], #view .tstage[data-stage^="edge-"], #view .tstage[data-stage^="3s-"]');
   if (!at || $('#ts3') || !(has('corner') || has('edge'))) return;
   const first = chosen(), button = (kind, text) => has(kind) && first !== kind ? `<button data-three="${kind}">${text}</button>` : '';
-  const only = !has('edge') ? ' Your edge buffer is neither UR nor UF, so this covers the corners.' : !has('corner') ? ' Your corner buffer is neither LUB nor UFR, so this covers the edges.' : '';
+  const only = !has('edge') ? ' There are no 3-style groups for your edge buffer, so this covers the corners.' : !has('corner') ? ' There are no 3-style groups for your corner buffer, so this covers the edges.' : '';
   at.insertAdjacentHTML('beforebegin', `<section id="ts3"><div class="group-head"><h2>Learn 3-style</h2><span>optional</span></div>
     <p class="muted">${first ? `The 3-style groups are in your plan, ${first}s first.` : 'Every pair as one commutator, in small groups from the plainest to the hardest. It comes after Old Pochmann or M2 and can wait. Adding it puts these groups in place of the stages by first letter. What you know of a pair stays.'}${only}</p>
     <p class="row">${button('corner', first ? 'Corners first' : 'Add it, corners first')}${button('edge', first ? 'Edges first' : 'Add it, edges first')}${first ? '<button class="ghost" data-three="">Take it out</button>' : ''}<button class="ghost" data-lesson="three-find">How to find one yourself</button></p></section>`);

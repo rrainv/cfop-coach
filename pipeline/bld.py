@@ -178,6 +178,27 @@ def memo_for(cube: Cube, top: str = "W", front: str = "G", method: str = "3style
     return memo
 
 
+def floats(cube: Cube, buffers: dict, others: dict[str, list[str]], top: str = "W", front: str = "G") -> list[dict]:
+    """Cycles that cost two letters less from another buffer: {"kind", "buffer", "letters", "instead"}, all in Speffz.
+    ``others`` are the stickers you may start from, the best one first. Only cycles of an odd number of pieces, none of them left
+    twisted or flipped at the end: they take whole pairs of letters, so nothing else in the memo changes."""
+    c = oriented(cube, top, front)
+    _, solved_home = _solved_maps(top, front)
+    colours = {(p, n): col for p, n, col in c.stickers}
+    out = []
+    for kind in ("corner", "edge"):
+        locs = LOCS[kind]
+        state = {l: colours[l] for l in locs.values()}
+        for cycle in _trace(state, kind, solved_home, buffers[kind])[0][1:]:
+            if len(cycle) < 4 or len(cycle) % 2 or cycle[0] != cycle[-1]:
+                continue
+            places = {locs[x][0] for x in cycle}
+            start = next((x for x in others[kind] if locs[x][0] in places), None)
+            if start:
+                out.append({"kind": kind, "buffer": start, "letters": _trace(state, kind, solved_home, start)[0][0], "instead": cycle})
+    return out
+
+
 def _home_fn(state: dict, kind: str, solved_home: dict):
     """Where the sticker now at a location belongs."""
     cubie: dict[Vec, list[Loc]] = {}

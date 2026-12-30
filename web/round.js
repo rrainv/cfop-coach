@@ -22,8 +22,8 @@ const stands = r => standing(r.event, times(r), r.cutoff);
 
 export function renderRound() {
   cancelTimers();
-  $('#view').innerHTML = `${head('Competition round', '<button id="rBack" class="ghost">Back to the timer</button>')}<div id="rmount"></div>`;
-  $('#rBack').onclick = () => switchTab('timer');
+  $('#view').innerHTML = `${head('Competition round', '<button id="rHow" class="ghost">What happens there</button><button id="rBack" class="ghost">Back to the timer</button>')}<div id="rmount"></div>`;
+  $('#rBack').onclick = () => switchTab('timer'); $('#rHow').onclick = () => switchTab('lessons', 'guide:competition');
   S.mounted = mountRound($('#rmount'));
 }
 

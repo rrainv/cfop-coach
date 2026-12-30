@@ -1,16 +1,18 @@
-"""data/three_style.json: full 3-style for the UR, UF, LUB and UFR buffers, checked on the simulator."""
+"""data/three_style.json: full 3-style for the buffers in the top layer, checked on the simulator."""
 import pytest
 
 from pipeline import bld, commutator as cm, three_style as ts
 
 DATA = ts.load()
-KINDS = [(k, b) for k in ("edge", "corner") for b in (ts.BUFFERS[k], ts.MORE[k])]
+KINDS = [(k, b) for k in ("edge", "corner") for b in (ts.BUFFERS[k], *ts.MORE[k])]
 TABLE = {(k, b): ts.of(k, b)[0] for k, b in KINDS}
 
 
 def test_buffers_are_the_ones_the_app_teaches():
     assert DATA["buffers"] == ts.BUFFERS == {k: bld.PRESETS["op"][k] for k in ("edge", "corner")}
-    assert ts.MORE == {k: bld.PRESETS["3style"][k] for k in ("edge", "corner")} and ts.of("edge", "U") == ({}, [])
+    assert {k: more[0] for k, more in ts.MORE.items()} == {k: bld.PRESETS["3style"][k] for k in ("edge", "corner")} and ts.of("edge", "U") == ({}, [])
+    for kind in ("edge", "corner"):                              # every piece of the top layer once
+        assert len({bld.LOCS[kind][b][0] for b in ts.buffers_of(kind)}) == 4 and all(bld.LOCS[kind][b][0][1] == 1 for b in ts.buffers_of(kind))
 
 
 @pytest.mark.parametrize("kind,buffer", KINDS)

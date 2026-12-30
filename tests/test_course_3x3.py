@@ -293,7 +293,7 @@ def test_every_button_leads_somewhere(route, guides):
     ids = {x["id"] for x in route["LESSONS"]}
     gids = {g["id"] for g in guides["GUIDES"] + guides["F2L_GUIDES"]} | {"words"}
     modes = node("globalThis.document = { querySelector: () => null, addEventListener() {} }; console.log(JSON.stringify(data))", ["", "inspect", "eo", "lesson", "plus1"])
-    plain = {"timer", "cross", "f2l", "lessons", "plan", "type"}
+    plain = {"timer", "cross", "f2l", "lessons", "plan", "type", "thread", "pll", "round"}
     buttons = [d[0] for x in route["LESSONS"] + guides["GUIDES"] for d in x.get("doit", [])]
     assert len(buttons) >= 12
     for to in buttons:

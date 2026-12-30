@@ -142,6 +142,13 @@ export const LESSONS = [
       'Two things to watch. Take the pairs as you memorised them: the first and second letter, the third and fourth, and so on. And do a commutator on its own, not in the middle of a pair.',
       'If one letter is left at the end, do it as a single letter, with the parity alg as before.',
       'Begin with the corners. That is where a commutator saves the most. Learn a pair and the pair the other way round together, because one is the other backwards.'] } },
+  { id: 'floating', level: 'Commutators', title: 'Floating: another place to start', about: 'Two letters less when a new cycle begins.', show: 'float', text: {
+    all: ['A new cycle costs you two letters extra: you reach in with one, and you come back to the same place with another. That is because the pieces of the cycle have nothing to do with your buffer.',
+      'For a commutator the buffer is only the place where the three pieces start. So you can start the new cycle on one of its own pieces instead. That place is the buffer for this cycle, and it gets no letter. A cycle of three edges takes four letters from your own buffer and two from one of its own places.',
+      'It works out when the cycle has an odd number of pieces: three, five or seven. Then its letters come in whole pairs. With an even number one letter would be left over, so take your own buffer there.',
+      'The rest of your memo does not change, because no other piece is touched. Do the floated cycle first and on its own, before the rest of its edges or corners.',
+      'You need the pairs from a second buffer for it. Begin with one place, and take one in the top layer: UF or UB for edges, UFR for corners, or the next one if that is your own buffer. The library shows the pairs from each place in the top layer. Choose it above the list of pairs.'],
+    tail: 'With all places in the top layer it helps in about one solve out of four or five. So it is worth it when you know most pairs from your own buffer already, and not before.' } },
 ];
 
 /** Lessons that were joined into another: old id to the one that has its words now. */

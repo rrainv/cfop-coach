@@ -42,7 +42,7 @@ def test_the_file_is_what_the_finder_finds():
 
 
 def test_the_first_alg_is_the_easiest_and_a_shortest_one_is_kept():
-    for kind, b in (("corner", "B"), ("edge", "U")):                  # buffers without 3-style algs
+    for kind, b in (("corner", "V"), ("edge", "U")):                  # buffers without 3-style algs
         for r in lib.cycles(kind, b):
             efforts = [lib.effort(a["alg"]) for a in r["algs"]]
             assert efforts[0] == min(efforts)
@@ -90,8 +90,8 @@ def test_the_swapping_turn_of_a_commutator():
             assert q["right"] and set(q["right"]) & set(q["options"])
 
 
-# ---- the 3-style algs of the UR, UF, LUB and UFR buffers
-@pytest.mark.parametrize("kind,buffer", [("corner", "E"), ("corner", "C"), ("edge", "B"), ("edge", "C")])
+# ---- the 3-style algs of the buffers in the top layer
+@pytest.mark.parametrize("kind,buffer", [(k, b) for k in ("corner", "edge") for b in ts.buffers_of(k)])
 def test_the_3_style_algs_join_the_stored_ones(kind, buffer):
     rows = lib.cycles(kind, buffer)
     for r in rows:
@@ -118,7 +118,7 @@ def test_the_3_style_algs_join_the_stored_ones(kind, buffer):
 
 
 def test_another_buffer_gets_no_3_style_algs():
-    for kind, b in (("corner", "B"), ("edge", "U")):
+    for kind, b in (("corner", "V"), ("edge", "U")):
         for r in lib.cycles(kind, b):
             assert not any({"key", "k", "learn"} & set(a) for a in r["algs"])
             assert lib.case(r["id"])["also"] == []

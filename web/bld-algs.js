@@ -4,7 +4,7 @@ import { store } from './store.js';
 import { switchTab } from './app.js';
 import { mountPlayer } from './cube3d.js';
 import { openBld, partsHtml } from './bld-lib.js';
-import { SB, SETS, bldState, activeFor, isDue, where, written, invert, only, movesWord } from './bld-data.js';
+import { SB, SETS, bldState, activeFor, isDue, where, written, invert, only, movesWord, bufferOf } from './bld-data.js';
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 /** Doing it again and again brings the cube back, so you can check it without a scramble. */
@@ -20,13 +20,13 @@ export function mountAlgs(host, ctx) {
     const list = SB.cases.filter(c => c.set === from), due = list.filter(c => isDue(c.id)), met = list.filter(c => bldState(c.id).status !== 'unseen');
     const c = last = queue ? SB.by[queue.shift()] : pick([due, met, list].find(l => l.length > 1).filter(x => x !== last)), a = activeFor(c), st = bldState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     host.innerHTML = `<div class="panel drill">${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg">${have.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
-      <p class="muted">${c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : `${c.kind === 'edge' ? 'Edges' : 'Corners'}, from your buffer ${esc(SB.buffers[c.kind])}`}</p><div class="${c.set === 'turned' ? 'bigname' : 'pairc'}">${esc(c.name)}</div><p>${esc(where(c))}</p>
+      <p class="muted">${c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : `${c.kind === 'edge' ? 'Edges' : 'Corners'}, ${c.buffer ? 'from the buffer' : 'from your buffer'} ${esc(bufferOf(c))}`}</p><div class="${c.set === 'turned' ? 'bigname' : 'pairc'}">${esc(c.name)}</div><p>${esc(where(c))}</p>
       <div data-out></div><p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p>${check(c) ? `<p class="muted">${check(c)}</p>` : ''}</div>`;
     const show = () => {
       if (!host.querySelector('[data-show]')) return;
       const out = host.querySelector('[data-out]');
       out.innerHTML = `<div class="bigalg">${written(a)}</div>${a.notation || a.setup ? `<div class="alg muted">${esc(a.alg)}</div>` : ''}<p class="muted">${movesWord(a.length)}</p>${fresh ? `<div data-player></div>${a.a ? partsHtml(a) : ''}` : ''}`;
-      if (fresh) mountPlayer(out.querySelector('[data-player]'), { setup: `z2 ${invert(a.alg)}`, alg: a.alg, size: 190, paint: only([...(c.set === 'turned' ? [] : [ctx.place(c.kind, SB.buffers[c.kind])]), ...c.pieces]) });
+      if (fresh) mountPlayer(out.querySelector('[data-player]'), { setup: `z2 ${invert(a.alg)}`, alg: a.alg, size: 190, paint: only([...(c.set === 'turned' ? [] : [ctx.place(c.kind, bufferOf(c))]), ...c.pieces]) });
       host.querySelector('[data-ask]').innerHTML = `<span class="muted">How did it go?</span>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-rate="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}<button class="ghost" data-open>Open the case</button>`;
       host.querySelectorAll('[data-rate]').forEach(b => { b.onclick = () => rate(+b.dataset.rate); }); host.querySelector('[data-open]').onclick = () => openBld(c.id, ctx);
     };

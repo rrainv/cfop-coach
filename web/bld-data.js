@@ -5,12 +5,25 @@ import { KNOWN } from './event-data.js';
 
 export const SETS = [['letters', 'Single letters'], ['corner', 'Corner pairs'], ['edge', 'Edge pairs'], ['turned', 'Flips and twists']];
 export const setName = id => SETS.find(s => s[0] === id)[1];
-export const SB = { cases: null, by: {}, states: {}, method: null, buffers: {} };
+export const SB = { cases: null, by: {}, states: {}, method: null, buffers: {}, others: {}, from: {} };
+/** The letter of the buffer a pair starts from: your own, or the one you float to. */
+export const bufferOf = c => c.buffer || SB.buffers[c.kind];
+/** Every case the library shows. `SB.from.edge` holds the pairs of another buffer while you look at one, and they stand in for your own. */
+export const shelf = () => SB.cases.flatMap(c => SB.from[c.set] ? [] : [c]).concat(...Object.values(SB.from));
+/** Looks at the pairs of one kind from another buffer. '' is your own again. */
+export async function pairsFrom(kind, letter) {
+  const cases = letter && letter !== SB.buffers[kind] ? (await api(`/api/bld/pairs-from?kind=${kind}&buffer=${encodeURIComponent(letter)}`)).cases : null;
+  SB.from = { ...SB.from }; delete SB.from[kind];
+  if (cases) { SB.from[kind] = cases; cases.forEach(c => { SB.by[c.id] = c; }); }
+}
 /** `fresh` reads it again: letters, buffers or setups may have changed. */
 export async function bldData(fresh = false) {
   if (!SB.cases || fresh) {
     const [lib, states] = await Promise.all([api('/api/bld/library'), api('/api/bld/states')]);
-    Object.assign(SB, lib, { by: Object.fromEntries(lib.cases.map(c => [c.id, c])), states });
+    const away = Object.entries(SB.from).map(([kind, cs]) => [kind, cs[0].buffer]);
+    Object.assign(SB, lib, { by: Object.fromEntries(lib.cases.map(c => [c.id, c])), states, from: {} });
+    // the places you were looking from stay, as long as they are still places of their own
+    await Promise.all(away.filter(([kind, b]) => SB.others[kind].some(o => o.letter === b)).map(([kind, b]) => pairsFrom(kind, b).catch(() => {})));
   }
   return SB;
 }
@@ -29,7 +42,7 @@ export const algsFor = c => {
 export const activeIndex = (c, algs = algsFor(c)) => { const v = bldState(c.id).active_alg; return v ? Math.max(0, algs.findIndex(a => a.key === v)) : 0; };
 export const activeFor = c => { const a = algsFor(c); return a[activeIndex(c, a)]; };
 const thing = c => c.kind === 'edge' ? 'edge' : 'corner';
-export const fullName = c => c.set === 'letters' ? `${c.name}, ${thing(c)}` : c.set === 'turned' ? `${c.turn === 'flip' ? 'Flip' : 'Twist'} ${c.name}` : `${c.name}, ${thing(c)}s`;
+export const fullName = c => c.set === 'letters' ? `${c.name}, ${thing(c)}` : c.set === 'turned' ? `${c.turn === 'flip' ? 'Flip' : 'Twist'} ${c.name}` : `${c.name}, ${thing(c)}s${c.buffer ? ` from ${SB.others[c.kind].find(o => o.letter === c.buffer)?.spot || c.buffer}` : ''}`;
 /** Where the pieces are, in words. */
 export const where = c => c.set === 'letters' ? c.spots[0] : c.set === 'turned' ? c.turn === 'flip' ? 'Both edges flip in place' : `${c.pieces[0]} clockwise, ${c.pieces[1]} the other way` : `${c.spots[0]}, then ${c.spots[1]}`;
 /** As people write it: a commutator in brackets, or the setup in front of the swap. */

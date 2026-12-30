@@ -14,6 +14,7 @@ import { movesTable } from './bld-solve.js';
 import { bldWords } from './bld-words.js';
 import { SB, bldData } from './bld-data.js';
 import { renderLib } from './bld-lib.js';
+import { floatNote, wireNote } from './bld-float.js';
 import { bldPlan } from './bld-plan.js';
 import { mountAlgs } from './bld-algs.js';
 import { mountTimed } from './bld-timed.js';
@@ -141,8 +142,8 @@ async function bldMemo() {
   const show = m => {
     const el = document.createElement('div');
     el.innerHTML = `<div>Corners <span class="muted" style="font-size:12px">${esc(fmtPairs(m.corner_cycles))}</span></div><div class="memo" data-c></div><div>Edges <span class="muted" style="font-size:12px">${esc(fmtPairs(m.edge_cycles))}</span></div><div class="memo" data-e></div>
-      <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${fixText(m.corner_twists, m.corner_fixes)} · flipped edges: ${fixText(m.edge_flips, m.edge_fixes)}</div>`;
-    $('#mrevealed').replaceChildren(el);
+      <div>${m.parity ? '<b class="bad">Parity</b> (odd swap count)' : 'No parity'} · twisted corners: ${fixText(m.corner_twists, m.corner_fixes)} · flipped edges: ${fixText(m.edge_flips, m.edge_fixes)}</div>${floatNote(m.floats)}`;
+    wireNote(el); $('#mrevealed').replaceChildren(el);
     showMemo(el.querySelector('[data-c]'), m.corners.join(''), { empty: 'none' }); showMemo(el.querySelector('[data-e]'), m.edges.join(''), { empty: 'none' });
   };
   $('#mmoves').onclick = async () => {
