@@ -18,12 +18,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
 from app import alg_moves
+from app.front import Front
 from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_course, bld_library, bld_mistakes, bld_recall, bld_moves
 from pipeline import fmc as fmc_mod, fmc_library, fmc_review as fmc_look, fmc_tasks
@@ -76,28 +77,6 @@ V4_STATUS = {"new": "unseen", "learning": "learning", "shaky": "shaky", "comfort
              "mastered": "mastered", "suspended": "suspended"}
 
 app = FastAPI(title="Cubing Atlas", docs_url=None, redoc_url=None, openapi_url=None)       # the docs page would load scripts from the internet
-HOSTS = {"127.0.0.1", "localhost", "testserver"}
-# pywebview runs its own calls through eval, hence unsafe-eval; nothing else may come from outside or stand in the page itself
-POLICY = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-          "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
-
-
-@app.middleware("http")
-async def only_this_app(request: Request, call_next):
-    """The server listens on this computer only, yet any website open in a browser could still send it something. So a request must be
-    meant for this computer by name (a foreign name that points here is refused), and one that changes data must not come from another site."""
-    host = request.url.hostname
-    origin = request.headers.get("origin")
-    if host not in HOSTS:
-        return JSONResponse({"detail": "not allowed"}, 403)
-    if request.method not in ("GET", "HEAD") and (request.headers.get("sec-fetch-site") in ("cross-site", "same-site")
-                                                  or origin is not None and origin != f"{request.url.scheme}://{request.headers.get('host')}"):
-        return JSONResponse({"detail": "not allowed"}, 403)
-    r = await call_next(request)
-    r.headers["content-security-policy"] = POLICY
-    r.headers["x-content-type-options"] = "nosniff"
-    r.headers["referrer-policy"] = "no-referrer"
-    return r
 
 
 @app.on_event("startup")
@@ -496,10 +475,10 @@ _times_kept: tuple = (None, [])
 def _solve_times() -> list[float]:
     """Latest full solves, oldest first (csTimer imports keep their own dates, so order by date, not by row)."""
     global _times_kept
-    now = con.version()
-    if _times_kept[0] != now:                            # several parts of one page ask for them
-        _times_kept = (now, _read_solve_times())
-    return list(_times_kept[1])
+    now, had = con.version(), _times_kept
+    if had[0] != now:                                    # several parts of one page ask for them
+        had = _times_kept = (now, _read_solve_times())
+    return list(had[1])
 
 
 def _read_solve_times() -> list[float]:
@@ -3179,4 +3158,5 @@ keeper = profiles.install(app, con, lambda: (queue.configure(_settings()), _move
                                     alg_moves.run(con, CASES)))
 backup_api.install(app, keeper, export_all, restore_backup)
 app.state.error_log = report_api.install(app, Path(os.environ["CFOP_DB"]).parent if os.environ.get("CFOP_DB") else user_dir())      # last, so that it sees the errors of all the others
+app.add_middleware(Front, web=ROOT / "web")                       # added last, so it is the first to see a request
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")
