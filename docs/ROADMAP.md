@@ -10,7 +10,6 @@ the big sources are asked for permission before a wide release.
 - Blindfolded: 3-style for the remaining buffers.
 - FTO: deeper sets for the whole top at once, and step times.
 - Pyraminx: the rest of ML4E (the flipped V edge is in).
-- Pages on plateaus and practice habits.
 - Fingertricks for each alg (shelved for now).
 
 **Timer and input**
