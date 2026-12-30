@@ -1,11 +1,11 @@
 // Guides for people who are starting: how moves are written, 2-look, recognition, and the words cubers use.
-import { $, esc, S, caseOf, cancelTimers, head, onViewKey, toast } from './core.js';
-import { GUIDES, F2L_GUIDES, FIRST_LOOK, LOPSIDED, LEANING, PLL_LOOKS, PLL_TABLES } from './guide-text.js';
+import { $, esc, S, caseOf, cancelTimers, head, onViewKey, put, toast } from './core.js';
+import { GUIDES, F2L_GUIDES, FIRST_LOOK, ELL_WAYS, LOPSIDED, LEANING, PLL_LOOKS, PLL_TABLES } from './guide-text.js';
 import { textHtml, partsHtml } from './lesson-parts.js';
 import { open as openPage } from './route.js';
 import { WORDS } from './glossary.js';
 import { mountPlayer } from './cube3d.js';
-import { activeAlg, chunksHtml, applyFocus, diagram, tokenize } from './cases.js';
+import { activeAlg, algsOf, chunksHtml, applyFocus, diagram, tokenize } from './cases.js';
 import { openCase, openCompare } from './modal.js';
 import { startLookalikes } from './lookalikes.js';
 import { start as startLookahead, pairHtml } from './lookahead.js';
@@ -70,17 +70,31 @@ function renderPllReading(g, back, done) {
 const EDGES_ONLY = mask => [...mask].map((b, i) => [1, 3, 4, 5, 7].includes(i) ? b : '0').join('');
 const CROSS = ['27', '26', '21', '23', '24', '25', '22'], PLL = [['T', 'Y'], ['Ua', 'Ub', 'H', 'Z']];
 const card = (puzzle, id, name, text = '', svg) => { const c = caseOf(puzzle, id), a = activeAlg(puzzle, c); return `<button class="look" data-open="${puzzle}:${id}">${svg || diagram(puzzle, c, a, 84, 'top')}<b>${esc(name)}</b>${chunksHtml(a)}${text ? `<span class="muted">${esc(text)}</span>` : ''}</button>`; };
+/** The L can be done from two sides. Both are algs of the same case, so a click only changes which one you use. */
+function ellHtml() {
+  const c = caseOf('oll', '44'), now = activeAlg('oll', c);
+  return `<h3>Two ways to do the L</h3><p>Both make the same cross, so one is enough. Take the one you find easier to remember.</p><div class="looks">${ELL_WAYS.map(([alg, hold, why]) => {
+    const i = algsOf('oll', c).findIndex(a => a.alg === alg), a = algsOf('oll', c)[i];
+    return `<div class="look">${ollSvg(EDGES_ONLY(a.exec_mask), 84, '2d')}<b>${esc(hold)}</b>${chunksHtml(a)}<span class="muted">${esc(why)}</span>${a === now ? '<span class="muted">This is the one you use.</span>' : `<button class="sm" data-ell="${i}">Use this one</button>`}</div>`; }).join('')}</div>`;
+}
 function renderTwoLook(g, back, done) {
   const firstLook = FIRST_LOOK.map(f => card('oll', f.oll, f.name, `Hold it ${f.hold}.`, ollSvg(EDGES_ONLY(activeAlg('oll', caseOf('oll', f.oll)).exec_mask || caseOf('oll', f.oll).canonical_mask), 84, '2d'))).join('');
   $('#view').innerHTML = `<div class="page">${head(esc(g.title), `${back}<button class="primary" id="gdrill">Drill these 16</button>`)}
     <p>${esc(g.about)} Each step is one look and one alg, with nothing to repeat. Click a case for more algs, or to watch it.</p>
-    <section class="gstep"><h2>First look: a yellow cross</h2><p>Look only at the yellow edges and ignore the corners. There are three shapes. If the cross is already there, skip this look.</p><div class="looks">${firstLook}</div>
+    <section class="gstep"><h2>First look: a yellow cross</h2><p>Look only at the yellow edges and ignore the corners. There are three shapes. If the cross is already there, skip this look.</p><div class="looks">${firstLook}</div>${ellHtml()}
       <p><button id="gshape">Practise telling them apart</button></p><div id="gquiz"></div></section>
     <section class="gstep"><h2>Second look: the whole top</h2><p>With the cross done, seven cases are left. Start with the first two: the Sune and Anti-Sune also help you in many other algs.</p><div class="looks">${CROSS.map(id => card('oll', id, caseOf('oll', id).name)).join('')}</div></section>
     <section class="gstep"><h2>Third look: the corners</h2><p>Find two corners of the same colour on one side. If a side has them, it is the T perm. If no side does, it is the Y perm. If every side does, the corners are done.</p><div class="looks">${PLL[0].map(id => card('pll', id, `${id} perm`)).join('')}</div></section>
     <section class="gstep"><h2>Fourth look: the edges</h2><p>One finished side: a U perm, and the three other edges go round one way or the other. No finished side: H if the edges swap straight across, Z if they swap with a neighbour.</p><div class="looks">${PLL[1].map(id => card('pll', id, `${id} perm`)).join('')}</div></section></div>`;
   applyFocus($('#view')); done();
-  $('#view').onclick = e => { const b = e.target.closest('[data-open]'); if (b) openCase(...b.dataset.open.split(':')); };
+  $('#view').onclick = async e => {
+    const b = e.target.closest('[data-open]'), way = e.target.closest('[data-ell]');
+    if (b) return openCase(...b.dataset.open.split(':'));
+    if (!way) return;
+    way.disabled = true;
+    try { S.user['oll:44'] = await put('/api/state/oll/44', { active_alg: +way.dataset.ell }); } catch { way.disabled = false; return toast('That could not be saved.'); }
+    const at = $('#main').scrollTop; renderTwoLook(g, back, done); $('#main').scrollTop = at; toast('Changed. Practice and Reviews use it from now on.');
+  };
   $('#gdrill').onclick = () => startDrill([...FIRST_LOOK.map(f => ['oll', f.oll]), ...CROSS.map(id => ['oll', id]), ...PLL.flat().map(id => ['pll', id])].map(([stage, case_id]) => ({ kind: 'review', stage, case_id, reason: '2-look' })));
   $('#gshape').onclick = shapeQuiz;
 }

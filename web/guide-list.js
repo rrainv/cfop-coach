@@ -3,17 +3,28 @@ import { $, cancelTimers, esc, head } from './core.js';
 import { switchTab } from './app.js';
 import { leftAt } from './atlas-guide.js';
 import { startFirstCase } from './first-case.js';
+import { startFirstSolve } from './first-solve.js';
+import { startReadPicture } from './read-picture.js';
+import { startLearnAlg } from './learn-alg.js';
 import { PAGE_GUIDES, seenGuide, startPageGuide } from './page-guides.js';
 
 const row = (id, name, about, state) => `<button class="lesson-row plain bare" data-gid="${id}"><span class="t"><b>${esc(name)}</b><span class="muted">${esc(about)}</span></span><span class="p muted">${state}</span></button>`;
+/** The guides that teach: id, name, about, how it starts, and other words people search with. */
+export const LEARNING = [
+  ['first-solve', 'Your first solve', 'One mixed cube from the first piece to the last, turned by you on the screen. About ten minutes.', startFirstSolve, 'beginner solve cube how to layer by layer'],
+  ['first-case', 'Your first case', 'One alg, step by step, on your own cube or on the screen. About five minutes.', startFirstCase, 'beginner learn alg'],
+  ['read-picture', 'Reading a picture', 'What the flat pictures of the cases show. About three minutes.', startReadPicture, 'diagram case bars top'],
+  ['learn-alg', 'How to learn an alg', 'In groups, then covered, then again later. About five minutes.', startLearnAlg, 'memorise remember by heart algorithm'],
+];
+export const startLearning = id => LEARNING.find(l => l[0] === id)?.[3]({ afresh: leftAt(id) === 'done' });
+const stateOf = id => { const at = leftAt(id); return at === 'done' ? 'done' : at ? 'go on' : ''; };
 export function renderGuideList() {
   cancelTimers();
-  const first = leftAt('first-case');
   $('#view').innerHTML = `<div class="page">${head('Guides with Atlas', '<button id="gback">All lessons</button>')}
     <p class="muted">He shows, you do it, and he waits. You can leave at any time.</p>
-    <h2>Learning</h2>${row('first-case', 'Your first case', 'One alg, step by step, on your own cube or on the screen. About five minutes.', first === 'done' ? 'done' : first ? 'go on' : '')}
+    <h2>Learning</h2>${LEARNING.map(([id, name, about]) => row(id, name, about, stateOf(id))).join('')}
     <h2>The pages of the app</h2>${Object.entries(PAGE_GUIDES).map(([id, p]) => row(id, p.name, p.about, seenGuide(id) ? 'done' : '')).join('')}
     <p class="muted">Under Settings, Atlas, you choose how he appears and whether he offers his help.</p></div>`;
   $('#gback').onclick = () => switchTab('lessons');
-  $('#view').onclick = e => { const id = e.target.closest('[data-gid]')?.dataset.gid; if (!id) return; id === 'first-case' ? startFirstCase({ afresh: first === 'done' }) : startPageGuide(id); };
+  $('#view').onclick = e => { const id = e.target.closest('[data-gid]')?.dataset.gid; if (!id) return; LEARNING.some(l => l[0] === id) ? startLearning(id) : startPageGuide(id); };
 }

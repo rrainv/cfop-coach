@@ -96,6 +96,11 @@ export const FIRST_LOOK = [
   { id: 'ell', name: 'L', hold: 'as the picture shows it', oll: '44' },
   { id: 'dot', name: 'Dot', hold: 'any way round', oll: '2' },
 ];
+/** Two ways to do the L of the first look: [alg of OLL 44, where the L lies, what is good about it]. */
+export const ELL_WAYS = [
+  ["F U R U' R' F'", 'Hold the L at the back left.', 'It begins and ends with F, like the alg for the line. In between, U and R change places.'],
+  ["f R U R' U' f'", 'Hold the L at the front right.', 'The same moves as for the line, but the first and the last turn take two layers.'],
+];
 /** Pictures for the recognition lesson: [OLL, clockwise U turns from the start of its first alg, name, what you see]. */
 export const LOPSIDED = [
   ['33', 0, 'OLL 33', 'A block in front, so lopsided.'], ['45', 0, 'OLL 45', 'A middle tile in front, so balanced.'],

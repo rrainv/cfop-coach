@@ -59,8 +59,8 @@ export function moveOf(e) {
 }
 
 /** Puts the cube, its buttons and the moves done so far in `host`. `tell(answer)` hears about every turn. `show` lists the
- *  moves of the alg above the cube. Returns { key(event), show(on), hint() }. */
-export function mountTurner(host, { setup = '', alg, size = 210, show = true, tell = () => {} }) {
+ *  moves of the alg above the cube. `paint` may grey out stickers. Returns { key(event), show(on), hint() }. */
+export function mountTurner(host, { setup = '', alg, size = 210, show = true, tell = () => {}, paint: shade = s => s }) {
   const run = createTry({ setup, alg }), want = parse(alg), cam = { ...CUBE.cam };
   host.innerHTML = `<div class="turner"><div class="tway alg" aria-label="The moves"></div>
     <div class="tbody"><canvas style="width:${size}px;height:${size}px" role="img" aria-label="The cube you turn"></canvas>
@@ -68,7 +68,7 @@ export function mountTurner(host, { setup = '', alg, size = 210, show = true, te
       <div class="row"><button class="sm" data-undo>Take back</button><button class="sm" data-again>From the start</button></div><p class="muted tkeyhint">On the keyboard: the letters, with Shift for the other way.</p></div></div></div>`;
   const canvas = host.querySelector('canvas'), way = host.querySelector('.tway');
   let open = show, now = { at: 0, kind: 'start' }, moving = null, raf = 0, finished = false;
-  const paint = () => CUBE.draw(canvas, moving ? moving.from : run.state, cam, moving && { ...moving.cut.at(moving.part) });
+  const paint = () => CUBE.draw(canvas, shade(moving ? moving.from : run.state), cam, moving && { ...moving.cut.at(moving.part) });
   const words = () => {
     way.innerHTML = want.map((m, i) => `<span class="${i < now.at ? 'done' : i === now.at ? 'now' : ''}">${open || i < now.at ? esc(m) : '<i>?</i>'}</span>`).join('');
     host.querySelector('[data-undo]').disabled = host.querySelector('[data-again]').disabled = finished || !run.made.length;

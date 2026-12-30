@@ -72,8 +72,8 @@ export function reply({ kind, next, undone }, hidden, end) {
   return [undone || kind === 'start' ? `You are back on the way. ${now}` : now, 'turn'];
 }
 const LOOKED = 'Good. Looking is no harm. Next time you will need it less.';
-function screenCube(host, g, hidden, end) {
-  const t = mountTurner(host, { setup: SETUP, alg: ALG, show: !hidden, tell: a => { g.tell(...reply(a, hidden && !g.memory.looked, g.memory.looked ? LOOKED : end)); if (!hidden) t.hint(); if (a.kind === 'done') g.done(); } });
+export function screenCube(host, g, hidden, end, setup = SETUP, alg = ALG) {
+  const t = mountTurner(host, { setup, alg, show: !hidden, tell: a => { g.tell(...reply(a, hidden && !g.memory.looked, g.memory.looked ? LOOKED : end)); if (!hidden) t.hint(); if (a.kind === 'done') g.done(); } });
   if (!hidden) t.hint();
   else {
     host.insertAdjacentHTML('beforeend', '<p class="row center"><button class="sm" data-peek>Show the moves</button></p>');
