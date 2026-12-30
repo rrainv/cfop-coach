@@ -153,15 +153,17 @@ def _content(data: dict) -> dict:
     """What a backup says, without when it was made and the mark a restore leaves."""
     out = json.loads(json.dumps(data))
     out.pop("exported", None)
+    out.pop("profile", None)
     out["settings"] = [r for r in out.get("settings") or [] if r.get("key") != "restored"]
     return out
 
 
 class Backups:
-    def __init__(self, app, keeper: profiles.Profiles, export, restore):
-        self.app, self.keeper, self.export, self.restore = app, keeper, export, restore
+    def __init__(self, app, keeper: profiles.Profiles, export, restore, join=None):
+        self.app, self.keeper, self.export, self.restore, self.join = app, keeper, export, restore, join
         self.lock = threading.RLock()
         self._solves = {}                     # (path, size, time) -> solves in that file
+        self._names = {}                      # the same -> name of the profile it came from
         self._copies = threading.Lock()       # guards the two below
         self._waiting = None                  # (profile, text) the second folder should get next
         self._copying = None                  # the thread that writes there
@@ -198,7 +200,7 @@ class Backups:
     # ---------------- writing ----------------
     def _data(self) -> dict:
         with self.keeper.con.locked():        # one moment of the data, not a write half done
-            return self.export()
+            return {**self.export(), "profile": self.keeper.name(self.keeper.open_id)}
 
     def write_now(self, data: dict | None = None, prune: bool = True) -> str:
         """A backup of the open profile. Raises OSError and the like when it cannot be saved."""
@@ -321,7 +323,9 @@ class Backups:
         key = (str(path), st.st_size, st.st_mtime_ns)
         if key not in self._solves:
             try:
-                self._solves[key] = len(json.loads(path.read_text("utf-8"))["solves"])
+                data = json.loads(path.read_text("utf-8"))
+                self._solves[key] = len(data["solves"])
+                self._names[key] = str(data.get("profile") or "")[:60]
             except (OSError, ValueError, KeyError, TypeError, RecursionError):
                 self._solves[key] = None
         return self._solves[key]
@@ -343,6 +347,37 @@ class Backups:
             raise HTTPException(404, "there is no such backup")
         try:
             data = json.loads(path.read_text("utf-8"))
+        except (OSError, ValueError, RecursionError):
+            data = None
+        if not isinstance(data, dict):
+            raise HTTPException(422, "this backup file cannot be read; nothing was changed")
+        return data
+
+    # ---------------- other computers that share the second folder ----------------
+    def others(self) -> list[dict]:
+        """The newest backup of each profile of every other computer there, newest first."""
+        folder, out = self.chosen()["folder"], []
+        for sub in _inside(Path(folder) / SUBFOLDER) if folder else []:
+            if sub.name == _computer() or not _real_folder(sub):
+                continue
+            newest = {}
+            for f in _inside(sub):
+                m = _NAME.fullmatch(f.name)
+                if m and f.is_file() and not _is_link(f) and (m[1] not in newest or (m[2], f.name) > newest[m[1]]):
+                    newest[m[1]] = (m[2], f.name)
+            for profile, (stamp, name) in newest.items():
+                made, st = _when(stamp), (sub / name).stat()
+                solves = self._count(sub / name, st)
+                said = self._names.get((str(sub / name), st.st_size, st.st_mtime_ns))
+                out.append({"computer": sub.name, "name": name, "when": made.astimezone().isoformat() if made else "", "solves": solves,
+                            "profile": said or ("Main" if profile == profiles.MAIN else "another profile")})
+        return sorted(out, key=lambda r: r["when"], reverse=True)
+
+    def read_other(self, computer, name) -> dict:
+        if not any((r["computer"], r["name"]) == (computer, name) for r in self.others()):
+            raise HTTPException(404, "there is no such backup")
+        try:
+            data = json.loads((Path(self.chosen()["folder"]) / SUBFOLDER / computer / name).read_text("utf-8"))
         except (OSError, ValueError, RecursionError):
             data = None
         if not isinstance(data, dict):
@@ -558,6 +593,20 @@ def _router(b: Backups) -> APIRouter:
         data = b.read(name)                                     # read before anything can be pruned
         return b.restore(data, b.before_restore)
 
+    @api.get("/api/backups/others")
+    def others():
+        try:
+            return b.others()
+        except (OSError, ValueError):                           # a drive that went away while it was read
+            return []
+
+    @api.post("/api/backups/join")
+    def join(request: Request, body: dict = Body(...)):
+        """{data: a backup} or {computer, name}: adds what only that backup has; with {look: true} it only says how much."""
+        own_page(request)
+        data = body["data"] if isinstance(body.get("data"), dict) else b.read_other(body.get("computer"), body.get("name"))
+        return b.join(data, b.before_restore, body.get("look") is True)
+
     @api.put("/api/backups/folder")
     def folder(request: Request, body: dict = Body(...)):
         own_page(request)
@@ -584,10 +633,11 @@ def _timer() -> None:
         time.sleep(AGAIN)
 
 
-def install(app, keeper: profiles.Profiles, export, restore) -> Backups:
-    """``export()``: the backup of the open profile. ``restore(data, first)``: replaces it, calling ``first`` just before."""
+def install(app, keeper: profiles.Profiles, export, restore, join=None) -> Backups:
+    """``export()``: the backup of the open profile. ``restore(data, first)``: replaces it, calling ``first`` just before.
+    ``join(data, first, look)``: adds what only ``data`` has."""
     global _installed
-    _installed = Backups(app, keeper, export, restore)
+    _installed = Backups(app, keeper, export, restore, join)
     app.include_router(_router(_installed))
     app.state.backups = _installed
 

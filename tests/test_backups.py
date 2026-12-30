@@ -115,7 +115,7 @@ def test_a_backup_is_the_export_and_is_listed(fresh):
     f = fresh.parent / "backups" / row["name"]
     assert row["size"] == f.stat().st_size and backup_api._NAME.fullmatch(row["name"]) and datetime.fromisoformat(row["when"])
     data, export = json.loads(f.read_text("utf-8")), c.get("/api/export").json()
-    assert data.pop("exported") and export.pop("exported") and data == export
+    assert data.pop("profile") == "Main" and data.pop("exported") and export.pop("exported") and data == export
     assert [x.name for x in f.parent.iterdir()] == [row["name"]]          # no temporary file is left
     now_backup()                                                          # the same second: another name, newest first
     assert len(names()) == 2 and names()[1] == row["name"]

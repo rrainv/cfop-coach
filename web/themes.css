@@ -34,3 +34,6 @@ html[data-motion=off] details::details-content{transition:none !important}
 .seg{position:relative}.segmark{position:absolute;left:0;top:0;border-radius:6px;background:var(--raised);pointer-events:none}[data-theme=light] .segmark{background:var(--surface)}
 .seg.moving button{position:relative;z-index:1}.seg.moving button.on{background:none}
 .gshow{display:grid;justify-items:center;margin-bottom:12px}
+
+#backups{overflow-wrap:anywhere}
+#backups .field>span:first-child{min-width:0}

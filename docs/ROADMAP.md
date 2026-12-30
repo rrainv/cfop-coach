@@ -5,17 +5,23 @@
 The goal is the most complete collection there is, also with sets of thousands of algs. Every alg is still checked by the simulator, and
 the big sources are asked for permission before a wide release.
 
-- 3x3: a course for advanced F2L, and one-handed orders for COLL and ZBLL.
+- 3x3: two pairs at once as a lesson, and one-handed orders for COLL and ZBLL.
 - The niche sets and other methods of the newer events, such as edges and corners up in one alg on the Megaminx.
-- Blindfolded: 3-style for the remaining buffers, and floating between buffers.
+- Blindfolded: 3-style for the remaining buffers.
 - FTO: deeper sets for the whole top at once, and step times.
 - Pyraminx: the rest of ML4E (the flipped V edge is in).
-- Pages on plateaus, practice habits and competitions.
+- Pages on plateaus and practice habits.
 - Fingertricks for each alg (shelved for now).
 
 **Timer and input**
 - Smart cube and Stackmat input.
 - Shared seeds, to compare the same scrambles on two devices.
+
+**Languages**
+- Spanish covers menus, buttons, settings, pages and the 3x3 lesson list. Lesson texts and clues are still English, and somebody who speaks Spanish has to read it all once. Other languages need only a file in `web/lang/`.
+
+**More than one computer**
+- Two computers that keep each other up to date by themselves. Today you add the other one's data with one click.
 
 **Before a wide release**
 - A trademark check of the name, and permission from the people whose algs are used.
@@ -35,4 +41,4 @@ the big sources are asked for permission before a wide release.
 - **Fewest moves, 2x2, Pyraminx, Skewb, Megaminx, Square-1 and FTO:** library, study plan, lessons, practice and a solver or finder. The Megaminx has a star trainer, and fewest moves looks back at every step of an attempt.
 - **Timer:** inspection, sessions, a list of all solves with export, trend graph, histogram, PB history, csTimer import, times typed by hand, step times, scramble picture, metronome.
 - **Scrambles:** random-state for 3x3, and scrambles for a chosen case.
-- **App:** Windows desktop app that updates itself, backup export and import, levels for every event.
+- **App:** Windows desktop app that updates itself, daily backups with a second copy in a folder of your choice, adding the data of another computer, profiles, seven themes, a first list for Spanish, levels for every event.

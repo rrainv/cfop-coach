@@ -468,7 +468,6 @@
 "Restore": "Restaurar",
 "Back up now": "Hacer una copia ahora",
 "Second copy": "Segunda copia",
-"Choose a folder in OneDrive, Google Drive or Dropbox, and every backup is put there too. That way it survives a broken computer.": "Elige una carpeta de OneDrive, Google Drive o Dropbox y cada copia se guardará también allí. Así sobrevive aunque se rompa el ordenador.",
 "Choose folder": "Elegir carpeta",
 "New versions come from the project page on GitHub.": "Las versiones nuevas vienen de la página del proyecto en GitHub.",
 "Version": "Versión",
@@ -1215,5 +1214,18 @@
 "You go on with Ortega, which needs 12 cases.": "Sigues con Ortega, que necesita 12 casos.",
 "Practise": "Practicar",
 "Set": "Fijar",
-"Lesson": "Lección"
+"Lesson": "Lección",
+"Your other computers": "Tus otros ordenadores",
+"Their newest backups in the shared folder. Adding one brings in what is missing here. Do the same over there, and both have the same solves and progress.": "Sus copias más recientes en la carpeta compartida. Al añadir una entra lo que falta aquí. Haz lo mismo allí, y los dos tendrán las mismas resoluciones y el mismo progreso.",
+"Add to this one": "Añadir a este",
+"Add this to what you have?": "¿Añadir esto a lo que tienes?",
+"Nothing of yours is removed. For a case both know, the later state counts. Settings, study plan and the algs you chose stay as they are here. A solve you deleted here comes back if the other one still has it.": "No se borra nada tuyo. Si los dos conocen un caso, vale el estado más reciente. Los ajustes, el plan de estudio y los algoritmos que elegiste se quedan como están aquí. Una resolución que borraste aquí vuelve si el otro aún la tiene.",
+"What you have now is backed up first.": "Antes se hace una copia de lo que tienes ahora.",
+"What should happen with this backup?": "¿Qué hacemos con esta copia?",
+"Replace": "Reemplazar",
+"Everything in it is already here": "Todo lo que contiene ya está aquí",
+"Choose a folder in OneDrive, Google Drive or Dropbox, and every backup is put there too. That way it survives a broken computer, and two computers that share the folder can add what the other one has.": "Elige una carpeta en OneDrive, Google Drive o Dropbox, y cada copia se guarda también allí. Así sobrevive a un ordenador roto, y dos ordenadores que comparten la carpeta pueden añadir lo que tiene el otro.",
+"Only cases you have started are asked here": "Aquí solo se preguntan casos que ya has empezado",
+"Open More sets": "Abrir Más conjuntos",
+"Watch the rest": "Ver el resto"
 }

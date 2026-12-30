@@ -21,8 +21,20 @@ async function askFolder(now) {
   if (pick) return pick(now);
   return ask({ title: 'Folder for a second copy', body: 'The full path of a folder that exists, for example one in OneDrive or Google Drive.', input: now });
 }
+const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+const othersHtml = list => list.length ? `<h4>Your other computers</h4><p class="muted">Their newest backups in the shared folder. Adding one brings in what is missing here. Do the same over there, and both have the same solves and progress.</p>
+  ${list.map((o, i) => `<div class="field"><span>${esc(o.computer)}, ${esc(o.profile)}<small>${esc(when(o.when))}, ${o.solves === null ? 'cannot be read' : n(o.solves, 'solve', 'solves')}</small></span><button class="sm" data-join="${i}">Add to this one</button></div>`).join('')}` : '';
+/** Adds what only the other backup has: first it says how much that is, then it asks. True when something came in. */
+async function joinIn(from, whose) {
+  const send = look => api('/api/backups/join', { method: 'POST', ...OWN, body: JSON.stringify({ ...from, look }) });
+  const c = await send(true), parts = [c.solves && n(c.solves, 'solve', 'solves'), c.reviews && n(c.reviews, 'review', 'reviews'), c.cases && n(c.cases, 'changed case', 'changed cases'), c.other && n(c.other, 'other entry', 'other entries')].filter(Boolean);
+  if (!parts.length) return void toast('Everything in it is already here');
+  if (!await ask({ title: 'Add this to what you have?', body: `<p>From ${esc(whose)}: ${parts.join(', ')}. It goes into the profile ${esc(openName(await listProfiles()))}.</p><p>Nothing of yours is removed. For a case both know, the later state counts. Settings, study plan and the algs you chose stay as they are here. A solve you deleted here comes back if the other one still has it.</p><p>What you have now is backed up first.</p>`,
+    actions: [{ label: 'Add', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] })) return;
+  await send(false); startAgain(`Added ${parts.join(', ')}`);
+}
 function mountBackups(host) {
-  let all = false;
+  let all = false, others = [];
   const draw = d => {
     if (!host.isConnected) return;
     const list = all ? d.backups : d.backups.slice(0, FEW), rest = d.backups.length - list.length;
@@ -30,13 +42,16 @@ function mountBackups(host) {
       ${d.problem ? `<p class="bad" role="alert">${esc(d.problem)}</p>` : ''}
       ${list.map(b => `<div class="field"><span>${esc(when(b.when))}<small>${b.solves === null ? 'cannot be read' : `${b.solves} ${b.solves === 1 ? 'solve' : 'solves'}`}, ${size(b.size)}</small></span><button class="sm" data-restore="${esc(b.name)}">Restore</button></div>`).join('') || '<p>No backup has been made yet.</p>'}
       <div class="row">${rest > 0 ? `<button class="ghost" data-older>Show ${rest} older</button>` : ''}<button data-now>Back up now</button></div>
-      <div class="field"><span>Second copy<small>${d.second ? esc(d.second) : 'Choose a folder in OneDrive, Google Drive or Dropbox, and every backup is put there too. That way it survives a broken computer.'}</small></span>
-        <span class="row">${d.second ? '<button class="ghost sm" data-nofolder>Stop</button>' : ''}<button data-folder>${d.second ? 'Change' : 'Choose folder'}</button></span></div>`;
+      <div class="field"><span>Second copy<small>${d.second ? esc(d.second) : 'Choose a folder in OneDrive, Google Drive or Dropbox, and every backup is put there too. That way it survives a broken computer, and two computers that share the folder can add what the other one has.'}</small></span>
+        <span class="row">${d.second ? '<button class="ghost sm" data-nofolder>Stop</button>' : ''}<button data-folder>${d.second ? 'Change' : 'Choose folder'}</button></span></div>
+      <div id="others"></div>`;
+    if (d.second) api('/api/backups/others').then(list => { const at = $('#others'); if (at) { others = list; at.innerHTML = othersHtml(list); } }).catch(() => { });
     host.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
       try {
         if ('older' in b.dataset) { all = true; draw(d); }
         else if ('now' in b.dataset) { b.disabled = true; draw(await api('/api/backups', { method: 'POST', ...OWN })); toast('Backed up'); }
+        else if (b.dataset.join) { const o = others[+b.dataset.join]; await joinIn({ computer: o.computer, name: o.name }, `${o.computer}, ${o.profile}`); }
         else if ('nofolder' in b.dataset) draw(await api('/api/backups/folder', { method: 'PUT', ...OWN, body: JSON.stringify({ path: '' }) }));
         else if ('folder' in b.dataset) { const path = await askFolder(d.second); if (path) draw(await api('/api/backups/folder', { method: 'PUT', ...OWN, body: JSON.stringify({ path }) })); }
         else if (b.dataset.restore) {
@@ -74,7 +89,10 @@ async function importBackup(e) {
   try {
     const j = JSON.parse(await e.target.files[0].text());
     if (j.format === 'cfop-coach-backup') {
-      if (!await ask({ title: 'Restore this backup?', body: `It replaces all progress, solves and triggers of the profile ${esc(openName(await listProfiles()))}. What you have now is backed up first.` })) return;
+      const how = await ask({ title: 'What should happen with this backup?', body: `<p>Add it, and what is missing here comes in. Replace, and all progress, solves and triggers of the profile ${esc(openName(await listProfiles()))} become as they are in the file.</p><p>What you have now is backed up first.</p>`,
+        actions: [{ label: 'Add', value: 'add', kind: 'primary' }, { label: 'Replace', value: 'replace' }, { label: 'Cancel', value: null }] });
+      if (how === 'add') await joinIn({ data: j }, 'this file');
+      if (how !== 'replace') { e.target.value = ''; return; }
       const c = await post('/api/import/backup', j); said = `Restored ${c.case_state} cases and ${c.solves} solves`;
     } else { const r = await post('/api/import/v4', j); said = `Imported ${r.imported} cases${r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`; }
     return startAgain(said);

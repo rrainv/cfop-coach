@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
-from app import alg_moves
+from app import alg_moves, joining
 from app.front import Front
 from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_course, bld_library, bld_mistakes, bld_recall, bld_moves
@@ -703,8 +703,8 @@ def import_backup(body: dict = Body(...)):
     return restore_backup(body, None if os.environ.get("CFOP_NO_BACKUP") else app.state.backups.before_restore)
 
 
-def restore_backup(body: dict, first=None) -> dict:
-    """Every check of a restore, then ``first()`` and the restore itself, with no other request running."""
+def _tables_of(body: dict) -> list:
+    """The tables a backup brings, after every check that can be made without writing."""
     if body.get("format") != "cfop-coach-backup":
         raise HTTPException(422, "not a Cubing Atlas backup")
     if not all(isinstance(body.get(t), list) for t in ALWAYS_IN_A_BACKUP):
@@ -714,7 +714,37 @@ def restore_backup(body: dict, first=None) -> dict:
         known = {r["name"] for r in con.execute(f"PRAGMA table_info({t})")}
         if not all(isinstance(r, dict) and r and set(r) <= known and _readable(t, r) for r in body[t]):
             raise HTTPException(422, f"this backup has rows that do not fit the {t} table; nothing was changed")
-    keeper = app.state.profiles
+    return tables
+
+
+def join_backup(theirs: dict, first=None, look: bool = False) -> dict:
+    """Adds what only ``theirs`` has. With ``look`` it only says what would come in."""
+    _tables_of(theirs)
+    said = {r.get("key"): r.get("value") for r in theirs["settings"]}
+    keeper, came = app.state.profiles, {}
+    try:
+        with keeper.gate.alone(profiles.WAIT, mine=1):       # nothing may be saved between the reading and the writing
+            mine = export_all()
+            have = {r["key"]: r["value"] for r in mine["settings"]}
+            if any(said.get(name) != have.get(name) for name, _ in alg_moves.MARKERS):       # the chosen algs are places in other lists
+                raise HTTPException(422, "This backup comes from another version of the app. Update the app there, make a new backup, and add that one.")
+            try:
+                both, came = joining.joined(mine, theirs)
+            except (TypeError, ValueError, KeyError, AttributeError):
+                raise HTTPException(422, "this backup has rows that cannot be read; nothing was changed")
+            if not look and any(came.values()):
+                tables = _tables_of(both)
+                if first:
+                    first()
+                _restore(both, tables, keeper)
+    except TimeoutError:
+        raise HTTPException(409, "the app is still busy with something; try again in a moment")
+    return came
+
+
+def restore_backup(body: dict, first=None) -> dict:
+    """Every check of a restore, then ``first()`` and the restore itself, with no other request running."""
+    tables, keeper = _tables_of(body), app.state.profiles
     try:                                             # alone: nothing made for the old ids may run across the restore
         with keeper.gate.alone(profiles.WAIT, mine=1):
             if first:
@@ -3156,7 +3186,7 @@ app.include_router(inspect_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 keeper = profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had(),
                                     alg_moves.run(con, CASES)))
-backup_api.install(app, keeper, export_all, restore_backup)
+backup_api.install(app, keeper, export_all, restore_backup, join_backup)
 app.state.error_log = report_api.install(app, Path(os.environ["CFOP_DB"]).parent if os.environ.get("CFOP_DB") else user_dir())      # last, so that it sees the errors of all the others
 app.add_middleware(Front, web=ROOT / "web")                       # added last, so it is the first to see a request
 app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")
