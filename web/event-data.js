@@ -52,6 +52,11 @@ export function heldText(st) {
   if (!n || !['learning', 'shaky'].includes(st.status)) return '';
   return n < 3 ? `Right on the first try on ${n} of the 3 days it needs to count as known.` : 'Right on the first try on three days. It counts as known once its reviews are a week apart.';
 }
+/** The middle one of the last ten times for doing the alg, or null before there are three. */
+export function usualMs(st) {
+  const t = (st.telemetry?.exec_ms || []).slice(-10).sort((a, b) => a - b), n = t.length;
+  return n < 3 ? null : (t[(n - 1) >> 1] + t[n >> 1]) / 2;
+}
 /** When a case comes back, from the date the review gave it. */
 export function comesBack(due, now = new Date()) {
   const d = new Date(due), mins = Math.round((d - now) / 60000), midnight = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), days = Math.round((midnight(d) - midnight(now)) / 86400000);

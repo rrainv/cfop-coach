@@ -2,7 +2,7 @@
 import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { applyFocus } from './cases.js';
-import { comesBack, comeAgain } from './event-data.js';
+import { comesBack, comeAgain, usualMs } from './event-data.js';
 
 export const pick = list => list[Math.floor(Math.random() * list.length)];
 const typing = e => e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey;
@@ -64,12 +64,19 @@ export function algDrill(el, p) {
       applyFocus(el);
     };
     const ask = () => {
+    const timing = store.getItem('drillClock') === '1'; let began = 0, took = null;       // the clock is a choice, off unless you turn it on
     el.innerHTML = `${queue ? `<p class="muted">${asked} of ${total + added}</p>` : `<div class="seg wrapseg">${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
       <p>${esc(p.task(c))}</p><div data-out></div>
-      <p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p>`;
+      <p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p>
+      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label></div>`;
+    const clock = () => {
+      if (!began) { began = performance.now(); el.querySelector('[data-clock]').textContent = 'Done'; el.querySelector('[data-clocksay]').textContent = 'The clock is running.'; return; }
+      took = performance.now() - began; show();
+    };
     const show = () => {
       if (!el.querySelector('[data-show]')) return;
+      const usual = usualMs(st); el.querySelector('[data-timing]').innerHTML = took === null ? '' : `<p><b>${(took / 1000).toFixed(2)} s</b>${usual ? `, usually ${(usual / 1000).toFixed(2)} s` : ''}</p>`;
       const out = el.querySelector('[data-out]');
       out.innerHTML = `<h3>${esc(p.full?.(c) || c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}${about()}`;
       if (fresh) playIt(out.querySelector('[data-player]'));
@@ -78,13 +85,15 @@ export function algDrill(el, p) {
       applyFocus(out);
     };
     let saving = false;
-    const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r }); rated.set(c.id, D.states[c.id].due); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen !== S.gen) return;
+    const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r, ...(took !== null && r > 1 ? { exec_ms: Math.round(took) } : {}) }); rated.set(c.id, D.states[c.id].due); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen !== S.gen) return;
       if (r === 1 && queue) added += comeAgain(queue, c.id, returns, c.id);
       else if (r === 1 && (returns.get(c.id) || 0) < 2) { returns.set(c.id, (returns.get(c.id) || 0) + 1); later.push({ id: c.id, wait: 3 }); }
       next(); };
+    el.querySelector('[data-timed]').onchange = e => { store.setItem('drillClock', e.target.checked ? '1' : '0'); off(); ask(); };
+    if (timing) el.querySelector('[data-clock]').onclick = e => { e.currentTarget.blur(); clock(); };
     el.querySelector('[data-show]').onclick = show; el.querySelector('[data-skip]').onclick = next;
     el.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { store.setItem(key, from = b.dataset.from); last = null; later.length = 0; next(); }; });
-    off = onViewKey(e => { if (typing(e)) return; if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); show(); } else if (el.querySelector('[data-rate]') && '1234'.includes(e.key)) { e.preventDefault(); rate(+e.key); } });
+    off = onViewKey(e => { if (typing(e)) return; if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); if (timing && took === null && el.querySelector('[data-clock]')) { if (!e.repeat) clock(); } else show(); } else if (el.querySelector('[data-rate]') && '1234'.includes(e.key)) { e.preventDefault(); rate(+e.key); } });
     };
     return fresh ? teach() : ask();
   };

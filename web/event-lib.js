@@ -7,6 +7,7 @@ import { copyText, label } from './browse.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { pickHtml } from './pick.js';
 import { lean } from './lean.js';
+import { twoLines } from './charts.js';
 import { movesWord, whatsNext, heldText } from './event-data.js';
 
 const KEY = s => s.toLowerCase().replace(/eg-(\d)/g, 'eg$1').replace(/anti[- ]sune/g, 'antisune').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -125,7 +126,7 @@ export function libraryOf(p) {
         <div class="grow"></div><button class="ghost ic" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" data-step="1" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
       ${heldText(st) ? `<p class="muted pplan">${heldText(st)}</p>` : ''}${p.warn?.(c) || ''}<section class="panel phero"><div class="pfigs">${[...new Set(p.views.map(v => p.pic(c, 170, v[0])))].join('')}</div>
         <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${p.algHtml(a)}</div><div class="muted">${esc(meta(a))}${a.last ? `. Then ${esc(a.last)}` : ''}</div>
-          <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>
+          <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div>${twoLines([], st.telemetry?.exec_ms)}</div>
         <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div></section>
       <div data-under="${use}"></div>
       <h3>How to recognise it</h3><dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>${c.check ? `<div><dt>What to check</dt><dd>${esc(c.check)}</dd></div>` : ''}${c.way ? `<div><dt>Without its own alg</dt><dd>${esc(c.way)}</dd></div>` : ''}${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>

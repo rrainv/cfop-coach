@@ -1766,5 +1766,10 @@
 "Simple mode": "Modo sencillo",
 "Backup": "Copia de seguridad",
 "Import a backup": "Importar una copia de seguridad",
-"Automatic backups": "Copias automáticas"
+"Automatic backups": "Copias automáticas",
+"Start the clock": "Poner en marcha el reloj",
+"Time it": "Cronometrar",
+"The clock is running.": "El reloj está en marcha.",
+"Scramble it and look at the case. Space starts the clock, and stops it when you are done.": "Mézclalo y mira el caso. Espacio pone en marcha el reloj y lo para cuando terminas.",
+"Answered after": "Respondido en"
 }
