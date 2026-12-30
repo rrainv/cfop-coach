@@ -15,6 +15,7 @@ import { applyColours } from './colours.js';
 import { applyIcons } from './icon-style.js';
 import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
 import { renderLookalikes } from './lookalikes.js';
+import { applyTheme } from './theme.js';
 import { renderBld, bldSub } from './bld.js';
 import { renderFmc, fmcSub } from './fmc.js';
 import { renderTwo, twoSub } from './two.js';
@@ -195,7 +196,7 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
 (async function init() {
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
   await loadStore();
-  document.documentElement.dataset.theme = store.getItem('theme') || 'dark'; applyColours(); applyIcons(); applyTextSize(); applyMenu();
+  applyTheme(); applyColours(); applyIcons(); applyTextSize(); applyMenu();
   initProfiles(() => S.data && switchTab('settings', 'profiles'));
   document.documentElement.dataset.motion = store.getItem('motion') || ''; watchValues($('#view'));
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');

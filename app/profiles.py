@@ -86,6 +86,9 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+LOOK = ("theme", "tone-dark", "tone-light", "contrast", "textSize", "lang")           # what a new profile takes along
+
+
 def clean_name(value) -> str:
     """A name as typed, without control characters and needless spaces. It is only ever shown, never a file name."""
     if not isinstance(value, str):
@@ -221,10 +224,10 @@ class Profiles:
             try:
                 # the look you have now, and whether updates install by themselves, which is about this computer
                 prefs = self.con.execute("SELECT value FROM settings WHERE key='prefs'").fetchone()
-                theme = json.loads(prefs["value"]).get("theme") if prefs else None
+                look = {k: v for k, v in json.loads(prefs["value"]).items() if k in LOOK} if prefs else {}
                 with new:
-                    if theme:
-                        new.execute("INSERT INTO settings(key,value) VALUES('prefs',?)", (json.dumps({"theme": theme}),))
+                    if look:
+                        new.execute("INSERT INTO settings(key,value) VALUES('prefs',?)", (json.dumps(look),))
                     self._carry(self._auto_update(self.con), new)
                     alg_moves.mark_done(new)          # nothing in it was chosen from an older list
             finally:

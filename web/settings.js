@@ -13,6 +13,7 @@ import { enter } from './motion.js';
 import { setOffers } from './atlas-prefs.js';
 import { PALETTES, FACE_NAMES, coloursNow, setColours, setScheme } from './colours.js';
 import { SCHEMES, schemeOf } from './schemes.js';
+import { themeHtml, wireTheme } from './theme.js';
 import { iconPicker, wireIconPicker } from './icon-style.js';
 import { listProfiles, openName, profilesHtml, wireProfiles } from './profiles.js';
 import { mountMyEvents } from './myevents.js';
@@ -45,7 +46,7 @@ const TABS = {
       seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target));
     });
   }],
-  look: ['Appearance', 'Theme, size and how cases are drawn.', () => { const theme = document.documentElement.dataset.theme; return `<div class="field">Theme<div class="seg" data-seg="theme">${['dark', 'light'].map(t => `<button data-v="${t}" class="${t === theme ? 'on' : ''}">${label(t)}</button>`).join('')}</div></div>
+  look: ['Appearance', 'Theme, size and how cases are drawn.', () => { return `${themeHtml()}
       <div class="field"><span>Motion<small>Reduced turns every animation into a plain cut</small></span><div class="seg" data-seg="motion">${[['', 'Full'], ['off', 'Reduced']].map(([v, l]) => `<button data-v="${v || 'on'}" class="${(store.getItem('motion') || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="field"><span>Text size<small>Makes the whole app smaller or larger</small></span><div class="seg" data-seg="textsize">${SIZES.map(([v, l]) => `<button data-v="${v}" class="${v === sizeNow()[0] ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       ${['oll', 'pll', 'f2l'].map(st => `<div class="field">${st.toUpperCase()} diagrams<div class="seg" data-seg="${st}">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.views[st] ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')}
@@ -131,9 +132,9 @@ function wireLook() {
     if (seg.dataset.seg === 'motion') { const m = v === 'off' ? v : ''; document.documentElement.dataset.motion = m; store.setItem('motion', m); }
     else if (seg.dataset.seg === 'textsize') setTextSize(v);
     else if (seg.dataset.seg.endsWith('-scheme')) setScheme(seg.dataset.seg.split('-')[0], v);
-    else if (seg.dataset.seg === 'palette') { setColours(PALETTES[v].colours); paintColours(); } else if (seg.dataset.seg === 'theme') { document.documentElement.dataset.theme = v; store.setItem('theme', v); } else setView(seg.dataset.seg, v);
+    else if (seg.dataset.seg === 'palette') { setColours(PALETTES[v].colours); paintColours(); } else setView(seg.dataset.seg, v);
   });
-  wireIconPicker($('#iconstyles'));
+  wireTheme($('#setpanel')); wireIconPicker($('#iconstyles'));
   const paintColours = () => { const now = coloursNow(); document.querySelectorAll('#stickers .swatch').forEach(b => { b.style.background = now[b.dataset.face]; });
     document.querySelectorAll('[data-seg=palette] button').forEach(b => b.classList.toggle('on', JSON.stringify(PALETTES[b.dataset.v].colours) === JSON.stringify(now))); };
   paintColours();

@@ -1,5 +1,5 @@
 /* Neutral greys only: every colour on screen belongs to the cube (stickers) or to a trigger. */
-:root{
+:root,[data-theme=dark]{
   --mono:"Cascadia Mono",Consolas,ui-monospace,monospace; --sans:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
   --side:#1b1b1d;--bg:#222224;--surface:#2a2a2d;--raised:#353539;--hover:#3e3e43;--line:#3b3b40;
   --fg:#e8e8ea;--muted:#9d9da4;--solid:#e3e3e6;--solid-hover:#fff;--on-solid:#1b1b1d;

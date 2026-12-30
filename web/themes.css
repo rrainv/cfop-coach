@@ -1,0 +1,22 @@
+/* Tones of the two themes: greys with another warmth or depth. Colour stays with the cube. tests/test_themes.py measures the contrast. */
+[data-theme=dark][data-tone=black]{--side:#000;--bg:#0a0a0b;--surface:#141416;--raised:#212125;--hover:#2c2c31;--line:#2a2a2f;--muted:#a0a0a8;--tile-off:#3a3a40;--tile-stroke:#141416;--c-X:#3a3a40;--c-X2:#3a3a40;--logo-g:#000}
+[data-theme=dark][data-tone=slate]{--side:#161a20;--bg:#1c2129;--surface:#242a33;--raised:#2f3641;--hover:#38404c;--line:#353d49;--fg:#e6e9ee;--muted:#9aa3b0;--solid:#dfe4ec;--on-solid:#161a20;--tile-off:#454e5b;--tile-stroke:#242a33;--c-X:#454e5b;--c-X2:#454e5b;--logo-g:#161a20}
+[data-theme=dark][data-tone=attic]{--side:#1a1613;--bg:#211c18;--surface:#2b2520;--raised:#38302a;--hover:#433a32;--line:#3f362f;--fg:#efe7dc;--muted:#ad9f8f;--solid:#e9dfcf;--solid-hover:#fff8ec;--on-solid:#1a1613;--tile-off:#51473d;--tile-stroke:#2b2520;--c-X:#51473d;--c-X2:#51473d;--logo-g:#1a1613}
+[data-theme=light][data-tone=paper]{--side:#f3f3f4;--bg:#fff;--surface:#f7f7f8;--raised:#ececee;--hover:#e0e0e3;--line:#dcdcdf;--muted:#606068;--tile-stroke:#f7f7f8}
+[data-theme=light][data-tone=marble]{--side:#e6e0d6;--bg:#f1ece3;--surface:#fbf8f2;--raised:#e9e3d8;--hover:#ddd5c7;--line:#d8d0c2;--fg:#231e19;--muted:#675d50;--solid:#332b24;--solid-hover:#000;--on-solid:#fffaf1;--tile-off:#d9d2c5;--tile-stroke:#fbf8f2;--c-X:#b9b0a1;--c-X2:#d9d2c5;--warn:#875d0c;--k-sune:#875d0c}
+/* Strong contrast works with every tone. */
+[data-contrast=high][data-theme=dark]{--fg:#fff;--muted:#cfcfd6;--line:#74747e;--solid:#fff;--ok:#7fe0a8;--warn:#f0c264;--bad:#ff9a9a}
+[data-contrast=high][data-theme=light]{--fg:#000;--muted:#3a3a40;--line:#85858e;--solid:#000;--ok:#0f5c33;--warn:#664400;--bad:#931f1f}
+[data-contrast=high] :focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+/* The little windows in Settings that show a tone. They carry the attributes themselves, so they need no colours of their own. */
+#themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin:6px 0 4px}
+#themes>button{display:grid;gap:8px;padding:8px;text-align:left;background:none;border:1px solid var(--line);border-radius:10px;color:inherit}
+#themes>button:hover{background:var(--hover)}
+#themes>button.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+#themes b{font-weight:600}
+.tpic{display:grid;grid-template-columns:26px 1fr;height:66px;border-radius:6px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.tpic>i{background:var(--side)}
+.tpic>span{display:grid;grid-template-rows:7px 1fr;gap:7px;padding:9px 9px 9px}
+.tpic>span>i{background:var(--fg);border-radius:3px;width:60%}
+.tpic>span>span{background:var(--surface);border-radius:4px;display:flex;align-items:center;gap:4px;padding:0 6px}
+.tpic>span>span>i{width:9px;height:9px;border-radius:2px;background:var(--tile-off)}.tpic>span>span>i:nth-child(2){background:var(--yellow)}
