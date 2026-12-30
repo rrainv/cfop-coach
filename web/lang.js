@@ -6,7 +6,7 @@
 import { request } from './net.js';
 import { store } from './store.js';
 
-export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, ajustes, glosario, las guías de Atlas, y las lecciones y pistas del 3x3, del 2x2, del Pyraminx y del Skewb. Lo demás sigue en inglés.']];
+export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, ajustes, glosario, las guías de Atlas, y las lecciones y pistas del 3x3, del 2x2, del Pyraminx, del Skewb y del Megaminx. Lo demás sigue en inglés.']];
 export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? store.getItem('lang') : 'en';
 const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
 const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
