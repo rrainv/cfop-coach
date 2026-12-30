@@ -28,6 +28,14 @@ const SIDE = { R: 'right side', L: 'left side', U: 'top', D: 'bottom', F: 'front
 const inWords = alg => alg === 'z2' ? 'z2: turn the whole cube over, like a wheel seen from the front. The front stays in front.' : alg.split(' ').map(m => `${m}: ${m[0] === 'y' ? 'turn the whole cube, with the top staying on top' : `the ${SIDE[m[0]]}, ${m[1] === '2' ? 'a half turn' : m[1] === "'" ? 'a quarter turn anticlockwise' : 'a quarter turn clockwise'}`}`).join('. ') + '. As if you were looking straight at that side.';
 const goalPicture = (el, l, size) => mountPlayer(el, { setup: l.stage === 'cross' ? 'z2' : '', alg: '', bare: true, size, below: l.below, paint: only(l.stage) });
 
+// the lessons that are not about one step of the first solve: what is finished on their picture
+const SHOWS = [[/^cube$/, 'centres'], [/^(real-cross|cross-)/, 'cross'], [/^(pairs|f2l-)/, 'middle'], [/^two-look$/, 'top'], [/^(alone|full)$/, STAGES.at(-1)]];
+const middlesOnly = list => list.map(([p, n, c]) => [p, n, p.filter(Boolean).length === 1 ? c : 'X']);
+function thumb(el, l) {
+  if (l.stage) return goalPicture(el, l, 64);
+  const stage = SHOWS.find(([re]) => re.test(l.id))?.[1]; if (stage) mountPlayer(el, { setup: '', alg: '', bare: true, size: 64, paint: stage === 'centres' ? middlesOnly : only(stage) });
+}
+
 // ---- the way there
 export function routeRow() {
   const l = upNext(), n = ticked().length;
@@ -42,7 +50,7 @@ export function renderRoute(id) {
   const l = LESSONS.find(x => x.id === id);
   if (l) return renderLesson(l);
   const next = upNext(), kept = saved();
-  const rows = list => list.map(x => `<button class="lesson-row rrow${x === next ? ' next' : ''}" data-l="${x.id}"><span class="n">${LESSONS.indexOf(x) + 1}</span>${x.stage ? `<span class="thumb" data-thumb="${x.id}"></span>` : '<span></span>'}
+  const rows = list => list.map(x => `<button class="lesson-row rrow${x === next ? ' next' : ''}" data-l="${x.id}"><span class="n">${LESSONS.indexOf(x) + 1}</span><span class="thumb" data-thumb="${x.id}"></span>
     <span class="t"><b>${esc(x.title)}</b><span class="muted">${esc(x.about)}</span></span><span class="p muted">${ticked().includes(x.id) ? 'I can do this' : x === next ? 'Up next' : ''}</span></button>`).join('');
   $('#view').innerHTML = `<div class="page">${head('From your first solve to CFOP', '<button id="rback">All lessons</button>')}
     <p>First you learn to solve the cube with a few algs. Then you replace one part at a time with a faster one, so nothing you learn is wasted.</p>
@@ -50,7 +58,7 @@ export function renderRoute(id) {
       <button class="primary" data-l="solve">${kept ? 'Carry on with your solve' : 'Start solving'}</button></div>
     <h2>Your first solve</h2>${rows(FIRST)}
     <h2>From there to CFOP</h2><p class="muted">Take these in order, whenever you feel like more. You can solve the cube at every point on the way.</p>${rows(THEN)}</div>`;
-  $('#view').querySelectorAll('[data-thumb]').forEach(el => goalPicture(el, lessonOf(el.dataset.thumb), 64));
+  $('#view').querySelectorAll('[data-thumb]').forEach(el => thumb(el, LESSONS.find(x => x.id === el.dataset.thumb)));
   $('#rback').onclick = () => go('lessons');
   $('#view').onclick = e => { const b = e.target.closest('[data-l]'); if (b) route(b.dataset.l); };
 }

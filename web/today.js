@@ -21,6 +21,8 @@ import { fitsFirst, startFirstCase } from './first-case.js';
 import { leftAt } from './atlas-guide.js';
 import { atlas } from './atlas.js';
 import { shown } from './atlas-prefs.js';
+import { routeRows } from './route.js';
+import { FIRST } from './route-text.js';
 import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
@@ -83,18 +85,20 @@ export async function renderToday() {
   const start = level === 'new' && solving !== 'done' ? solveOffer : withAtlas ? offer : `<div class="panel tcard lead"><div class="tshow">${level === 'new' ? '' : picture({ cases: firsts.map(i => `${i.stage}:${i.case_id}`) }, true)}</div><div class="ttext"><h2>${level !== 'new' && firsts.length ? 'Your first cases' : 'Start here'}</h2>
     ${level !== 'new' && firsts.length ? '<p>You see the alg first and try it on your cube as often as you like. Then you are timed.</p><p class="row"><button class="primary" id="firstcases">Learn them now</button></p>' : ''}
     ${guide ? `<p><b>${guide[1]}</b><br><span class="muted">${guide[2]}</span></p><p class="row"><button ${level === 'new' ? 'class="primary"' : ''} id="firstguide">Open the guide</button></p>` : ''}</div></div>`;
+  // somebody who cannot solve it yet has no parts to time and no case waiting: the steps of the first solve stand there instead
+  const early = starting && level === 'new';
   const none = sug.aside.length ? 'Nothing else to suggest. What you set aside is below.' : 'Nothing needs you today. Solve for fun, or look something up.';
   const draw = r => {
     const box = $('#tchoices'); if (!box) return;
     box.innerHTML = starting ? start : !r.on ? '' : `${r.choices.length ? `<p class="muted trule">${esc(r.rule)} Pick one, or do something else.</p><div class="tgrid">${r.choices.map(card).join('')}</div>` : `<p>${none}</p>`}${asideHtml(r.aside)}`;
     wire(r);
   };
-  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices" data-tour="today"></div>${homeHtml(events.events, leftHtml(sug.left))}
-    <h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
+  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices" data-tour="today"></div>${early && !sug.left.length ? '' : homeHtml(events.events, leftHtml(sug.left))}
+    ${early ? `<h3>The first solve, step by step</h3><p class="muted">The same steps as lessons, to read again or to do with your own cube.</p>${routeRows(FIRST.map(l => l.id))}</div>` : `<h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
     <p class="row"><button id="check">${measured ? 'Run the check-up again' : 'Start check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
     <p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today. <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label>
-      <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`;
+      <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`}`;
   const checkup = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
   const begin = {
     drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), speed: a => startSpeedRound(a.stage, a.case_id, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), checkup,
@@ -123,9 +127,10 @@ export async function renderToday() {
     });
   }
   draw(sug); wireHome($('#view'), events.events);
+  $('#totimer').onclick = () => switchTab('timer', '3x3'); goOn(sug.left);
+  if (early) return $('#view').querySelectorAll('[data-route]').forEach(b => { b.onclick = () => switchTab('lessons', `route:${b.dataset.route}`); });
   if (!measured) mountCoachNotes($('[data-coachnotes]')).catch(() => {});
-  $('#totimer').onclick = () => switchTab('timer', '3x3'); $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
-  goOn(sug.left);
+  $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
   $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
   $('#sugon').onchange = async e => { S.settings = await api('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ suggest: e.target.checked }) }); if (gen === S.gen) renderToday(); };      // not over the page you went to
   $('#train')?.addEventListener('click', async () => { const items = await api('/api/coach/plan'); if (gen === S.gen) items.length ? run(items, 'today') : toast('Nothing to train yet.'); });

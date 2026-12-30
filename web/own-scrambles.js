@@ -26,7 +26,7 @@ export async function askOwn(event, text = '', problems = []) {
   const answer = ask({ title: 'Your scrambles', body: `<p>One scramble on a line. A Megaminx scramble may run over seven lines, with an empty line between two.</p>
       <textarea rows="10" maxlength="100000" style="width:100%;font-family:var(--mono)" aria-label="Your scrambles">${esc(text)}</textarea>
       ${problems.length ? `<div class="bad">${problems.slice(0, 8).map(p => `<div>Line ${p.line}: ${esc(p.why)}</div>`).join('')}${problems.length > 8 ? `<div>and ${problems.length - 8} more lines</div>` : ''}</div>` : ''}`,
-    actions: [{ label: 'Use them', value: true }, { label: 'Cancel', value: null, kind: 'primary' }] });
+    actions: [{ label: 'Use them', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
   const box = document.querySelector('dialog.ask textarea'); box?.focus();
   if (!await answer) return false;
   const typed = box.value;

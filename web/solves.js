@@ -164,7 +164,7 @@ export async function renderSolves(arg) {
     async note() {
       const x = data.rows.find(y => y.id === view.open);
       const answer = ask({ title: 'Comment on this solve', body: `<textarea rows="4" maxlength="${NOTE_MOST}" style="width:100%" aria-label="Comment">${esc(x.note || '')}</textarea>`,
-        actions: [{ label: 'Save', value: true }, { label: 'Cancel', value: null, kind: 'primary' }] });
+        actions: [{ label: 'Save', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
       const box = document.querySelector('dialog.ask textarea'); box.focus();
       if (!await answer) return;
       await send('PATCH', `/api/solve-list/solve/${x.id}`, { note: box.value.trim() }); await load();
