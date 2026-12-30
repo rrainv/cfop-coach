@@ -108,7 +108,9 @@ export const LESSONS = dressed('mega', [
     slips: ['You see an even number of grey edges, none, two or four: a middle part is wrong, or an edge was put in flipped. Check the pairs under grey.'],
     doit: [['library:eo', 'See the three cases', 'Open the library and look at the three.'], ['solver', 'Open the case finder', 'Tap what is grey when you are unsure.']] },
   { id: 'corners-up', level: 'The last layer', title: 'Corners up', about: 'Sixteen cases, sorted by how many corners are twisted.', text: [
-    'Count the corners that are grey on top. Then look at the front: is there grey at one of its ends, or at both? With the clue in the library that tells the cases apart.',
+    'Count the corners that are not grey on top, and look which way they look: seen straight on, a twisted corner has its grey on its left or on its right.',
+    ['Two twisted: one has grey on its left, the other on its right.', 'Three twisted: all three look the same way. So one of them is enough to look at.', 'Four twisted: two look one way, two the other.', 'Five twisted: four look one way, one the other.'],
+    'With how the good corners lie, next to each other or apart, that tells most cases apart. The clue in the library names what you see from the front.',
     'Learn first the four cases with three twisted corners, Corners 5 to 8, shown below. They are two algs and their mirror images, seven moves each, and you know them from the 3x3.',
     "Every other case is two of these four. Hold the puzzle as the picture of the case in the library shows, or let the case finder tell you the turn. Then do the row. A number is the alg of that case, and U, U', U2 and U2' are turns of the top before it.",
     { table: [['Case', 'First', 'Then'], ['Corners 1', '5', 'U, 6'], ['Corners 2', '5', "U2', 8"], ['Corners 3', '6', "U2', 5"], ['Corners 4', '5', "U', 6"],
@@ -116,7 +118,7 @@ export const LESSONS = dressed('mega', [
       ['Corners 13', 'U, 5', '6'], ['Corners 14', 'U, 8', '6'], ['Corners 15', '5', "U', 5"], ['Corners 16', '8', "U', 6"]] },
     'Later learn the cases with two twisted corners, then four, and all five at the end.'], list: ['co-5', 'co-6', 'co-7', 'co-8'],
     slips: ['Your corners match no row: turn the top and look again. If one corner is twisted alone, the puzzle was put together wrong or a corner was twisted by hand.'],
-    doit: [['library:co', 'See all sixteen', 'Every case with its own alg.'], ['solver', 'Open the case finder', 'Tap what is grey and it names your case.']] },
+    doit: [['atlas:read-mega', 'Read them with Atlas', 'Edges up and corners up, on real cases. About six minutes.'], ['library:co', 'See all sixteen', 'Every case with its own alg.'], ['solver', 'Open the case finder', 'Tap what is grey and it names your case.']] },
   { id: 'edges-home', level: 'The last layer', title: 'Edges home', about: 'Turn the top until as many edges as possible fit.', text: [
     'Now the side colours count. Turn the top and compare the edges with the centres below them. Once in twelve solves all five fit at the same time, and this step is done.',
     'Otherwise you can always get at least one to fit. When two fit, see whether they are side by side or apart: that is the case. When it is never more than one, it is the third case, which is rarer.',
