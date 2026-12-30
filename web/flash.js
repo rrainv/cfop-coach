@@ -156,7 +156,7 @@ export async function renderFlash(arg = '') {
   const askable = !alike || new Set(pool.map(x => alike.looks(x.key) ? [...alike.looks(x.key)].sort().join() : x.key)).size > 1;
   const named = Object.fromEntries(items.map(x => [x.key, x.label]));
   const field = (label, id, options, now) => `<label class="row"><span class="muted">${label}</span><select id="${id}">${options.map(([v, l]) => `<option value="${v}" ${String(v) === String(now) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  $('#view').innerHTML = `<div class="page">${head('Flash recognition')}
+  $('#view').innerHTML = `<div class="page">${head('Recognition trainer')}
     <p>A case shows for a short time and is hidden. Then you name it. A right answer makes the time for that case shorter, a wrong one makes it longer, so each case settles where you are right four times out of five.</p>
     <div class="row">${field('Event', 'fevent', Object.entries(EVENTS).map(([k, e]) => [k, e.name]), ev)}${E.packs ? field('Set', 'fset', E.packs(), E.packOf(set)) + (E.parts(set).length ? field('Part', 'fpart', E.parts(set), set) : '') : field('Set', 'fset', [...sets.map(s => [s[0], s[1]]), [ALL, 'All sets']], set)}
       ${field('Cases', 'fwhich', [['all', 'All of them'], ['learnt', 'Known or being learned']], which)}
@@ -274,7 +274,7 @@ function finish(round, log, kept, by, recOf) {
     return `<tr><td>${esc(a.label)} and ${esc(b.label)}</td><td>${times(n)} in this round${total > n ? `, ${times(total)} in all` : ''}</td><td><button class="sm" data-open="${esc(a.key)}">Open ${esc(a.label)}</button> <button class="sm" data-open="${esc(b.key)}">Open ${esc(b.label)}</button></td></tr>`;
   }).join('');
   const right = log.filter(l => l.ok).length;
-  $('#view').innerHTML = `<div class="page">${head('Flash recognition')}
+  $('#view').innerHTML = `<div class="page">${head('Recognition trainer')}
     <p>${right} of ${log.length} right. Usual time needed for the cases of this round: <b>${secs(R.typical(rows.map(r => r.need)))}</b>.</p>
     <h3>Time needed for each case, slowest first</h3>
     <p class="muted">The shortest time at which you are right about four times out of five. It is rough until a case has been asked a few times. Answered after is the time until you gave the right name. A case that takes you longer than the others is asked more often.</p>

@@ -80,7 +80,7 @@ async function plan() {
 }
 
 // ---- practice
-const MODES = [['recall', 'Recall several cubes'], ['memo', 'Memo only'], ['delayed', 'Delayed recall'], ['whole', 'Whole attempt'], ['places', 'My routes']];
+export const MODES = [['recall', 'Recall several cubes'], ['memo', 'Memo only'], ['delayed', 'Delayed recall'], ['whole', 'Whole attempt'], ['places', 'My routes']];
 function practice(body) {
   const mode = store.getItem('mbldMode') || 'recall';
   body.innerHTML = `<div class="seg" id="mmode">${MODES.map(([k, l]) => `<button data-v="${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div id="mex"></div>`;

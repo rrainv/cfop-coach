@@ -12,7 +12,6 @@ export const on5only = id => /^(t|midge)-/.test(id);
 /** Where the chosen cases of an event are repeated. Of big blindfolded only the 5x5 has t-centres and only the 4x4 the corner parity alg. */
 export const placeOf = (event, ids) => event === 'bigbld' && (ids.includes('cpar-4') || only4()) && !ids.some(on5only) ? { ...EVENT.bigbld, tab: 'fourbld', ids: 'fourbldIds' } : EVENT[event];
 /** The same events as a table, for Statistics. */
-export const eventsTable = list => list.some(e => e.known || e.learning || e.reviews) ? `<h3>Your other events</h3><div class="tablebox"><table class="table"><tr><th>Event</th><th>Known</th><th>Being learned</th><th>To repeat</th><th>Reviews in 7 days</th></tr>${list.map(e => `<tr><td>${EVENT[e.event]?.name || '3x3, more sets'}</td><td>${e.known}</td><td>${e.learning}</td><td>${e.due.length}</td><td>${e.reviews}</td></tr>`).join('')}</table></div>` : '';
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const list = keys => keys.map(k => `<span class="ref" tabindex="0" data-ref="${esc(k.split(':')[0].toUpperCase() + ':' + k.split(':')[1])}">${esc(keyName(k))}</span>`).join(' ');
 export function weekHtml(w) {

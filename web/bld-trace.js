@@ -6,7 +6,7 @@ import { showMemo } from './bld-suggest.js';
 import { mountRecall, mountBlind } from './bld-recall.js';
 import { $, esc, api, post, S, onViewKey } from './core.js';
 
-const MODES = [['edge', 'Trace edges'], ['corner', 'Trace corners'], ['spot', 'Spot flips and twists'], ['recall', 'Recall letters'], ['blind', 'Recall a cube']];
+export const MODES = [['edge', 'Trace edges'], ['corner', 'Trace corners'], ['spot', 'Spot flips and twists'], ['recall', 'Recall letters'], ['blind', 'Recall a cube']];
 const enc = encodeURIComponent;
 
 // ---- shared with the lessons

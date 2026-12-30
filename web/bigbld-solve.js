@@ -8,12 +8,13 @@ import { SIZE, NAME, alive, fail, netHtml, scrambleHtml, deal, holdOf, setHold, 
 import { mountHold, mountMemo, mountRecallLater, solutionHtml, memoHtml, fillMemo, holdSelect, seconds } from './bigbld-memo.js';
 
 export const TIMER = { fourbld: '4bld', fivebld: '5bld' };
+export const modesOf = event => MODES.filter(([k]) => k !== 'hold' || SIZE[event] === 4);
 const MODES = [['trace', 'Trace one orbit'], ['hold', 'Choose the hold'], ['memo', 'Whole memo'], ['recall', 'Recall after a pause'], ['solve', 'One orbit blind'], ['full', 'Full solve']];
 
 /** `event`: fourbld or fivebld. `mode`: one of MODES, or the one used last. */
 export async function renderPractice(event, mode) {
   cancelTimers(); leaveClock(); $('#view').onclick = $('#view').onkeydown = null; $('#main') && ($('#main').scrollTop = 0);
-  const modes = MODES.filter(([k]) => k !== 'hold' || SIZE[event] === 4), saved = store.getItem(`${event}Mode`);
+  const modes = modesOf(event), saved = store.getItem(`${event}Mode`);
   const at = [mode, saved, 'trace'].find(m => modes.some(([k]) => k === m));
   store.setItem(`${event}Mode`, at);
   $('#view').innerHTML = `<div class="page bbp">${head(`${NAME[event]} practice`)}<div class="seg wrapseg" id="bbmode">${modes.map(([k, l]) => `<button data-v="${k}" class="${k === at ? 'on' : ''}">${l}</button>`).join('')}</div><div id="bbp"><p class="muted center">Loading…</p></div></div>`;

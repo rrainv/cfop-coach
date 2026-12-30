@@ -27,7 +27,7 @@ function pages() {
     return entry('page', `page:${tab}:${sub || ''}`, title, event, () => switchTab(tab, sub), { names: event ? [`${event} ${title}`, `${title} ${event}`] : [], words: event ? words(event) : [] });
   });
   for (const [tab, name] of LIBRARY) out.push(entry('page', `page:${tab}:`, name, '3x3', () => switchTab(tab), { names: [`3x3 ${name}`, `${name} 3x3`], words: words('3x3', 'library', 'cases') }));
-  if (!S.settings?.simple_mode) out.push(entry('page', 'page:learn:', 'Learn', '3x3', () => switchTab('learn'), { words: words('3x3', 'next', 'practice') }));
+  if (!S.settings?.simple_mode) out.push(entry('page', 'page:learn:', 'Learn', '3x3', () => switchTab('learn'), { names: ['Learn next'], words: words('3x3', 'next', 'practice') }));
   for (const stage of ['oll', 'pll']) out.push(entry('page', `page:lookalikes:${stage}`, `${stage.toUpperCase()} lookalikes`, '3x3', () => switchTab('lookalikes', stage), { words: words('3x3', 'compare') }));
   out.push(entry('page', 'page:3style', '3-style groups', 'Blindfolded study plan', () => switchTab('bld', 'plan'), { names: ['3-style', '3style'], words: words('Blindfolded', 'commutator', 'plan') }));
   for (const ev of ['pyra', 'two']) out.push(entry('page', `page:inspect:${ev}`, `${EVENT[ev]} inspection`, 'Practice', () => switchTab(ev, 'practice:inspect'), { names: [`${EVENT[ev]} inspection trainer`], words: words(EVENT[ev], 'one look', 'start', 'case') }));
@@ -37,13 +37,19 @@ function pages() {
   for (const ev of ['two', 'four', 'five', 'six', 'seven', 'pyra', 'skewb', 'mega', 'sq', 'fto']) out.push(entry('page', `page:thread:${ev}`, `${EVENT[ev]}: pick up the thread`, 'Practice', () => switchTab(ev, 'practice:thread'), { names: [`${EVENT[ev]} next move`], words: words(EVENT[ev], 'middle', 'lost', 'stuck', 'alg') }));
   out.push(entry('page', 'page:type', 'Type the alg', 'Practice', () => switchTab('type'), { words: ['recall', 'check', 'alg'] }));
   out.push(entry('page', 'page:guides', 'Guides with Atlas', '3x3', () => switchTab('lessons', 'atlas'), { words: ['teacher', 'walkthrough', 'help', 'tutorial', 'tour'] }));
-  [...LEARNING, ...EVENTS].forEach(([id, name, , , more]) => out.push(entry('lesson', `guide:${id}`, `${name}, with Atlas`, EVENT[EVENT_NAMES[id.replace('event-', '')]?.tab] || '3x3', () => startLearning(id), { words: ['guide', ...more.split(' ')] })));
+  [...LEARNING, ...EVENTS].forEach(([id, name, , , more]) => out.push(entry('lesson', `guide:${id}`, name.endsWith('?') ? `With Atlas: ${name}` : `${name}, with Atlas`, EVENT[EVENT_NAMES[id.replace('event-', '')]?.tab] || '3x3', () => startLearning(id), { words: ['guide', ...more.split(' ')] })));
   Object.entries(PAGE_GUIDES).forEach(([id, p]) => out.push(entry('lesson', `guide:${id}`, `Guide: ${p.name}`, 'Atlas', () => startPageGuide(id), { words: ['show me', 'help', 'page'] })));
   out.push(entry('page', 'page:timecost', 'What usually costs time', '3x3', () => switchTab('lessons', 'time'), { words: ['plateau', 'faster', 'average', 'improve'] }));
   if (!document.querySelector('#tabs button[data-tab="flash"]')) out.push(entry('page', 'page:flash', 'Recognition trainer', 'Practice', () => switchTab('flash'), { words: ['flash', 'recognise', 'cases'] }));
   out.push(entry('page', 'page:help', 'Keyboard shortcuts', 'Help', () => $('#help').click(), { words: ['keys', 'help', 'tips'] }));
   return out;
 }
+// a trainer that has an entry of its own among the pages is not listed twice
+const TWICE = new Set(['flash', 'type', 'thread', 'look-oll', 'look-pll', 'learn', 'solve', 'round', 'cross', 'inspect:pyra', 'inspect:two']);
+const trainerEntries = async () => (await (await import('./trainers.js')).trainers()).filter(x => !TWICE.has(x.event === '3x3' ? x.id : `${x.id}:${x.event}`)).map(x => {
+  const event = EVENT[x.event] || (x.event === 'roux' ? 'Roux' : '3x3');
+  return entry('page', `trainer:${x.event}:${x.id}`, x.name, `${event} practice`, x.open, { names: [`${event} ${x.name}`], words: words(event, 'practice', 'trainer', 'exercise', x.about) });
+});
 const settings = () => SETTINGS.map(([where, name, section, more]) => entry('setting', `setting:${where}`, name, `Settings, ${section}`, () => openSetting(where, section), { words: ['settings', section, more] }));
 const glossary = () => Object.entries(WORDS).map(([id, [name, what]]) => entry('word', `word:${id}`, name, what, async () => {
   await switchTab('lessons', 'guide:words');
@@ -53,6 +59,7 @@ const glossary = () => Object.entries(WORDS).map(([id, [name, what]]) => entry('
 
 const lessonOf = (event, l, go) => entry('lesson', `lesson:${event}:${l.id}`, l.title, `${event} lesson`, go, { words: words(event, l.level, l.about, 'lesson guide') });
 const SOURCES_LESSONS = {
+  trainers: trainerEntries,
   route: async () => (await import('./route-text.js')).LESSONS.map(l => lessonOf('3x3', l, () => switchTab('lessons', `route:${l.id}`))),
   guides: async () => { const g = await import('./guide-text.js'); return [...g.GUIDES, ...g.F2L_GUIDES].map(l => lessonOf('3x3', l, () => switchTab('lessons', `guide:${l.id}`))); },
   f2l: async () => (await api('/api/lessons')).lessons.map(l => lessonOf('3x3', { id: l.id, title: l.title, about: l.look, level: 'F2L' }, () => switchTab('lessons', l.id))),

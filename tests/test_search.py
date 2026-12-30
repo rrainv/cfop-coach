@@ -119,3 +119,15 @@ def test_every_setting_of_the_page_can_be_found():
             assert marker in page, w
     tabs = re.findall(r"^  \w+: \['([^']+)', '", page, re.M)
     assert len(tabs) == 11 and {t for t, in node("console.log(JSON.stringify(s.SETTINGS.map(x => [x[2]])))")} <= set(tabs)      # each opens its tab
+
+
+def test_every_practice_of_every_event_is_among_the_trainers():
+    from tests.test_player import node as run
+    got = run("""await import(web + '/../tests/page_stub.mjs');
+        const { trainers } = await import(web + '/trainers.js'), { EVENT_NAMES } = await import(web + '/event-names.js');
+        const list = await trainers(), keys = list.map(t => t.event + ':' + t.id);
+        console.log(JSON.stringify({ n: list.length, twice: keys.length - new Set(keys).size, bad: list.filter(t => !t.name || typeof t.open !== 'function').length,
+          events: [...new Set(list.map(t => t.event))], keys })); process.exit(0)""", None)
+    assert not got["twice"] and not got["bad"] and got["n"] > 100
+    assert set(got["events"]) == {"3x3", "oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "sq", "fto", "roux", "bld", "fourbld", "fivebld", "mbld", "fmc"}
+    assert {"3x3:inspect", "mega:star", "fmc:htr", "four:parity", "two:bars", "fourbld:hold"} <= set(got["keys"]) and "fivebld:hold" not in got["keys"]

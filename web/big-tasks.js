@@ -16,7 +16,7 @@ const TASKS = {
   last: ['Last four edges', 'The centres and eight edges are finished. Bring the other four down to two, and leave the centres finished. Outer turns in between are fine.', "Your moves, such as Uw' R U R' Uw"],
   parity: ['Parity or not', 'The cube looks like a 3x3 now. Can it be solved like one, or is there a parity?'] };
 const KINDS = { four: ['first', 'two', 'edge', 'parity'], five: ['first', 'two', 'edge', 'last'], six: ['first', 'edge', 'last', 'parity'], seven: ['first', 'edge', 'last'] };
-export const tasksOf = event => KINDS[event].map(k => [k, TASKS[k][0]]);
+export const tasksOf = event => KINDS[event].map(k => [k, ...TASKS[k]]);
 
 export function renderTask(host, event, kind) {
   const gen = S.gen; let n = 0;
