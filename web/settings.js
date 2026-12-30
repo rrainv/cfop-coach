@@ -115,7 +115,9 @@ export async function renderSettings(want) {
   };
   $('#setfind').onkeydown = e => { if (e.key === 'Enter') panel.querySelector('[data-found]')?.click(); else if (e.key === 'Escape' && e.target.value) { e.preventDefault(); show(at, true); } };
   $('#view').onchange = async e => { const k = e.target.dataset.k; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.dataset.t === 'int' ? parseInt(e.target.value) : parseFloat(e.target.value);
-    try { S.settings = await put('/api/settings', { [k]: v }); if (k === 'simple_mode') applySimple(); toast('Saved'); } catch (err) { toast(err.message); } };
+    const back = () => { const was = S.settings[k]; if (e.target.type === 'checkbox') e.target.checked = was; else e.target.value = was; };
+    if (Number.isNaN(v) || v < 0) { back(); return toast('That needs a number, 0 or more'); }
+    try { S.settings = await put('/api/settings', { [k]: v }); if (k === 'simple_mode') applySimple(); toast('Saved'); } catch (err) { back(); toast(err.message); } };
   show(at, true);
 }
 const tabOf = name => Object.keys(TABS).find(id => TABS[id][0] === name);

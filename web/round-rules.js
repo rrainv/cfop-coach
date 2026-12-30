@@ -65,7 +65,7 @@ export function possible(event, results) {
 
 /** Seconds, m:ss.cc or h:mm:ss. Returns milliseconds, 0 for an empty field, NaN for anything else. */
 export function parseTime(text) {
-  const v = String(text ?? '').trim();
+  const v = String(text ?? '').trim().replace(',', '.');
   if (!v) return 0;
   const m = v.match(/^(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)$/);
   if (!m || (m[2] !== undefined && +m[3] >= 60) || (m[1] !== undefined && +m[2] >= 60)) return NaN;

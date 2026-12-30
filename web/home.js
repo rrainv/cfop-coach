@@ -9,6 +9,7 @@ import { on5only, only4 } from './progress.js';
 import { eventName, isMine, mine } from './myevents.js';
 import { STARTS, startOf } from './events.js';
 import { openedOf } from './today-event.js';
+import { skillRows, wireSkills } from './skills.js';
 
 const AT_ONCE = 10;
 /** The menu group an entry of /api/due belongs to. */
@@ -61,16 +62,17 @@ export function startTarget(hash, reps, known) {
 const titled = (event, title) => title.toLowerCase().startsWith(event.toLowerCase()) ? title : `${event}: ${title}`;
 
 /** @param events the list of /api/due @param sessions the rows of the sessions you can go on with, as Today draws them */
-export function homeHtml(events, sessions) {
+export function homeHtml(events, sessions, skills = []) {
   const at = id => mine().indexOf(groupOf(id));
   const due = events.map(dueOf).filter(e => e.due.length && isMine(groupOf(e.event))).sort((a, b) => at(a.event) - at(b.event));
   const rows = due.map(e => `<div class="session-item"><b>${esc(nameOf(e.event))}</b><span class="muted">${e.due.length} ${e.event === 'pairs' ? (e.due.length === 1 ? 'pair' : 'pairs') : e.due.length === 1 ? 'case' : 'cases'} due</span><div class="grow"></div>
     <button class="sm" data-repeat="${esc(e.event)}">${e.due.length > AT_ONCE ? `Repeat ${AT_ONCE} of them` : e.due.length === 1 ? 'Repeat it' : 'Repeat them'}</button></div>`).join('');
   const last = ['Lesson', 'Library'].map(kind => [kind, lastOf(kind)]).filter(x => x[1]).map(([kind, x]) => `<div class="session-item"><b>${kind === 'Lesson' ? 'Last lesson' : 'Last library page'}</b><span class="muted">${esc(titled(eventName(x.g), sayNow(x.g, x.title)))}</span><div class="grow"></div><button class="sm" data-resume="${kind}">Open</button></div>`).join('');
-  return `<section class="home"><h3>Due in your events</h3>${rows || '<p class="muted">Nothing is due. Cases you learn in a study plan come back here when it is time to repeat them.</p>'}
+  return `<section class="home"><h3>Due in your events</h3>${skillRows(skills.filter(s => isMine(s.event))) + rows || '<p class="muted">Nothing is due. Cases from a study plan, and skills from a lesson, come back here when it is time to repeat them.</p>'}
     ${last || sessions ? `<h3>Where you left off</h3>${last}${sessions}` : ''}</section>`;
 }
 export function wireHome(root, events) {
+  wireSkills(root, switchTab);
   root.querySelectorAll('[data-repeat]').forEach(b => { b.onclick = () => { const e = dueOf(events.find(x => x.event === b.dataset.repeat)); repeat(e.event, e.due.slice(0, AT_ONCE), e.due, ['Back to Today', () => switchTab('session')]); }; });
   root.querySelectorAll('[data-resume]').forEach(b => { b.onclick = () => { const x = lastOf(b.dataset.resume); switchTab(x.tab, x.arg ?? undefined); }; });
 }

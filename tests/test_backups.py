@@ -483,7 +483,7 @@ def test_two_computers_in_one_cloud_folder_keep_apart(monkeypatch):
     for name in ("DESK-1", "Laptop von Kim", "\u540d", "../x"):
         monkeypatch.setattr(backup_api.platform, "node", lambda: name)
         seen.add(backup_api._computer())
-    assert seen == {"DESK-1", "Laptop-von-Kim", "computer", "x"}
+    assert seen == {"DESK-1", "Laptop-von-Kim", "computer-51a5d6", "x"}          # letters a folder name leaves out get a mark
 
 
 def test_trying_one_backup_after_another_loses_none(fresh):

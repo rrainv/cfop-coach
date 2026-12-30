@@ -94,11 +94,20 @@ async function importBackup(e) {
       if (how === 'add') await joinIn({ data: j }, 'this file');
       if (how !== 'replace') { e.target.value = ''; return; }
       const c = await post('/api/import/backup', j); said = `Restored ${c.case_state} cases and ${c.solves} solves`;
-    } else { const r = await post('/api/import/v4', j); said = `Imported ${r.imported} cases${r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`; }
+    } else {
+      const yes = await ask({ title: 'Import from the old trainer?', body: '<p>Cases you have not started here take their status, algorithms and times from the file.</p><p>Cases you have worked on here stay as they are. A backup is made first.</p>',
+        actions: [{ label: 'Import', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
+      if (!yes) { e.target.value = ''; return; }
+      const r = await post('/api/import/v4', j); said = `Imported ${r.imported} cases${r.kept ? `, left ${r.kept} as they are` : ''}`;
+    }
     return startAgain(said);
   } catch (err) { toast('Import failed: ' + err.message); }
   e.target.value = '';
 }
+/** The saved data could not be read at the start: say so, and where the way back is. */
+export const tellDamaged = file => ask({ title: 'Your saved data could not be read',
+  body: `<p>The file was damaged, so the app began with an empty one.</p><p>Nothing was deleted. The damaged file is kept next to the new one:</p><p><code>${esc(file)}</code></p><p>Your backups are on this page. Choose the newest one and restore it.</p>`,
+  actions: [{ label: 'Show the backups', value: true, kind: 'primary' }] });
 export function wireData() {
   mountBackups($('#backups'));
   $('#export').onclick = () => exportBackup().catch(e => toast(e.message));

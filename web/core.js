@@ -17,9 +17,9 @@ export const stateOf = (stage, id) => S.user[`${stage}:${id}`] || { status: 'uns
 
 // ---------- timers (all rAF loops are cancelled on tab switch / modal close) ----------
 export function startTimer(el) {
-  const t0 = performance.now(); let raf = 0, stopped = false;
+  const t0 = performance.now(); let raf = 0, stopped = 0;
   const tick = () => { if (stopped) return; el.textContent = ((performance.now() - t0) / 1000).toFixed(2); raf = requestAnimationFrame(tick); };
-  const h = { stop() { stopped = true; cancelAnimationFrame(raf); S.timers.delete(h); return performance.now() - t0; } };
+  const h = { stop() { stopped ||= performance.now(); cancelAnimationFrame(raf); S.timers.delete(h); return stopped - t0; } };
   S.timers.add(h); tick(); return h;
 }
 // Leaving a view stops its timers, removes its key handlers and marks in-flight loads as stale.

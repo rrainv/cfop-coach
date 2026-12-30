@@ -42,9 +42,7 @@ def parse_version(tag: str) -> tuple[int, ...]:
 
 
 def _gh() -> str | None:
-    found = shutil.which("gh")
-    if found:
-        return found
+    # only where it is installed: a search would also look in the folder the app was started from
     default = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "GitHub CLI" / "gh.exe"
     return str(default) if default.exists() else None
 
@@ -52,7 +50,7 @@ def _gh() -> str | None:
 def _run_gh(*args: str, timeout: int) -> str:
     gh = _gh()
     if not gh:
-        raise UpdateError("Updates for this private app need the GitHub CLI (gh) installed and signed in.")
+        raise UpdateError("GitHub did not answer the way it should. Try again in an hour.")
     try:
         r = subprocess.run([gh, *args], capture_output=True, text=True, timeout=timeout, creationflags=_NO_WINDOW,
                            stdin=subprocess.DEVNULL)

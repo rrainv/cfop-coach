@@ -92,7 +92,7 @@ export async function renderWelcome(again = false) {
   /** Saves what you know and the plan for it. Never drops cases you already marked without asking. */
   async function save(prefs) {
     const lost = [...knownNow()].filter(k => !known.has(k));
-    if (lost.length && !await ask({ title: `${lost.length} known ${lost.length === 1 ? 'case becomes' : 'cases become'} unseen`, body: `You marked ${lost.length === 1 ? 'it' : 'them'} as known before, and this setup does not include ${lost.length === 1 ? 'it' : 'them'}. Times and reviews are kept.`, actions: [{ label: 'Continue', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] })) return false;
+    if (lost.length && !await ask({ title: `${lost.length} known ${lost.length === 1 ? 'case becomes' : 'cases become'} unseen`, body: `You marked ${lost.length === 1 ? 'it' : 'them'} as known before, and this setup does not include ${lost.length === 1 ? 'it' : 'them'}. Your times are kept, but the dates for repeating are cleared.`, actions: [{ label: 'Continue', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] })) return false;
     try { await post('/api/program', { known: [...known], prefs }); store.setItem('level', answer.level); return true; }
     catch (e) { toast(e.message); return false; }
   }

@@ -116,7 +116,9 @@ export async function renderPlan() {
   if (gen !== S.gen) return;
   S.plan = plan; S.user = user; draw();
   const body = $('#planbody');
-  $('#planreset').onclick = async () => { S.plan = await api('/api/plan', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Order restored'); };
+  $('#planreset').onclick = async () => {
+    if (!await ask({ title: 'Go back to the default order?', body: 'The order you made is gone then.', actions: [{ label: 'Use the default order', value: true, kind: 'danger' }, { label: 'Keep mine', value: null }] })) return;
+    S.plan = await api('/api/plan', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Order restored'); };
   $('#planbuild').onclick = () => renderBuilder(renderPlan);
   $('#planoriginal').onclick = async () => { S.plan = await api('/api/program', { method: 'DELETE' }); S.user = await api('/api/state'); draw(); toast('Back to the plan you had before'); };
   $('#planshare').onclick = share;

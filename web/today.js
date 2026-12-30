@@ -14,6 +14,7 @@ import { keyName } from './picker.js';
 import { appear } from './motion.js';
 import { fmt } from './timer.js';
 import { homeHtml, wireHome, mineLeft } from './home.js';
+import { dueSkills } from './skills.js';
 import { renderEventToday } from './today-event.js';
 import { isMine } from './myevents.js';
 import { startFirstSolve } from './first-solve.js';
@@ -66,7 +67,7 @@ export async function renderToday() {
     const left = (await api('/api/suggest')).left.filter(mineLeft); if (gen !== S.gen) return;
     return renderEventToday(leftHtml(left), () => goOn(left));
   }
-  const [sug, p, review, today, study, events] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/due')]);
+  const [sug, p, review, today, study, events, skills] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/due'), dueSkills().catch(() => [])]);
   if (gen !== S.gen) return;
   sug.left = sug.left.filter(mineLeft);
   const measured = p.skills.some(s => s.confidence !== 'none'), level = store.getItem('level'), guide = LEVEL[level];
@@ -93,7 +94,7 @@ export async function renderToday() {
     box.innerHTML = starting ? start : !r.on ? '' : `${r.choices.length ? `<p class="muted trule">${esc(r.rule)} Pick one, or do something else.</p><div class="tgrid">${r.choices.map(card).join('')}</div>` : `<p>${none}</p>`}${asideHtml(r.aside)}`;
     wire(r);
   };
-  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices" data-tour="today"></div>${early && !sug.left.length ? '' : homeHtml(events.events, leftHtml(sug.left))}
+  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices" data-tour="today"></div>${early && !sug.left.length ? '' : homeHtml(events.events, leftHtml(sug.left), skills)}
     ${early ? `<h3>The first solve, step by step</h3><p class="muted">The same steps as lessons, to read again or to do with your own cube.</p>${routeRows(FIRST.map(l => l.id))}</div>` : `<h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
     <p class="row"><button id="check">${measured ? 'Run the check-up again' : 'Start check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>

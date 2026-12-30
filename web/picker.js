@@ -15,7 +15,7 @@ export function mountPicker(host, presets, known, changed = () => {}) {
   const shape = p => { const c = caseBy(p.cases[0]); return `<button class="preset" data-preset="${p.id}" title="${esc(p.note)}">${diagram(p.puzzle, c, c.algs[0], 40, 'top')}<span>${esc(p.label)}</span><small>${p.cases.length}</small></button>`; };
   const block = puzzle => {
     const mine = presets.filter(p => p.puzzle === puzzle), shapes = mine.filter(p => p.kind === 'shape');
-    return `<section class="known"><div class="group-head"><h2>${puzzle.toUpperCase()}</h2><span data-count="${puzzle}"></span></div>
+    return `<section class="known"><div class="group-head"><h2>${puzzle.toUpperCase()}</h2><span data-many="${puzzle}"></span></div>
       <div class="presets">${mine.filter(p => p.kind === 'level').map(chip).join('')}</div>
       ${shapes.length ? `<p class="muted">By shape</p><div class="shapegrid">${shapes.map(shape).join('')}</div>` : ''}
       <details><summary class="muted">Pick single cases</summary>
@@ -32,7 +32,7 @@ export function mountPicker(host, presets, known, changed = () => {}) {
       const cases = presets.find(p => p.id === b.dataset.preset).cases, n = cases.filter(k => known.has(k)).length;
       b.setAttribute('aria-pressed', n === cases.length ? 'true' : n ? 'mixed' : 'false');
     });
-    for (const puzzle of ['oll', 'pll']) host.querySelector(`[data-count="${puzzle}"]`).textContent = `${[...known].filter(k => k.startsWith(puzzle)).length} of ${S.data.stages[puzzle].length} known`;
+    for (const puzzle of ['oll', 'pll']) host.querySelector(`[data-many="${puzzle}"]`).textContent = `${[...known].filter(k => k.startsWith(puzzle)).length} of ${S.data.stages[puzzle].length} known`;
   };
   const click = e => {
     const b = e.target.closest('button'); if (!b) return;

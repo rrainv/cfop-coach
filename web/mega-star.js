@@ -56,10 +56,10 @@ export function renderStar(host) {
     const form = () => {
       side.innerHTML = `<form class="row"><input class="alg grow" aria-label="Your turns" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your turns, such as F2 R' DR"><button class="primary">Check</button></form>
         <p class="muted">Turn the whole puzzle with y if you like. It is not counted.</p>
-        <p class="row">${task.full ? '<button data-count>How many turns</button>' : ''}<button data-first>Show the first turn</button><button data-ways>Show the shortest ways</button><button data-next>Next</button></p><p data-hint aria-live="polite"></p>`;
+        <p class="row">${task.full ? '<button data-many>How many turns</button>' : ''}<button data-first>Show the first turn</button><button data-ways>Show the shortest ways</button><button data-next>Next</button></p><p data-hint aria-live="polite"></p>`;
       const input = side.querySelector('input'), hint = side.querySelector('[data-hint]'); input.focus({ preventScroll: true });
       side.querySelector('form').onsubmit = e => { e.preventDefault(); check(input.value.trim()); };
-      const count = side.querySelector('[data-count]'); if (count) count.onclick = () => { hint.textContent = `The shortest way has ${turns(best.n)}.`; };
+      const count = side.querySelector('[data-many]'); if (count) count.onclick = () => { hint.textContent = `The shortest way has ${turns(best.n)}.`; };
       side.querySelector('[data-first]').onclick = () => { hint.innerHTML = `One of the shortest ways starts with ${dotted(best.ways[0].slice(0, 1), hold)}.`; };
       side.querySelector('[data-ways]').onclick = () => { checks++; picture(); out.innerHTML = ways(); };
       side.querySelector('[data-next]').onclick = () => next();

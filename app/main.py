@@ -42,7 +42,7 @@ from pipeline import big_cases, big_tasks, nxn, oh_cases
 from pipeline import sq1_solver
 from pipeline import fto as fto_mod
 from pipeline import bigbld as bigbld_mod
-from app import bigbld_api, due_api, fto_api, roux_api, scrambles_api, shared_round, sets_api, solves_api, type_api
+from app import bigbld_api, colpi, due_api, fto_api, roux_api, scrambles_api, shared_round, sets_api, skills_api, solves_api, type_api
 from app import openings_api
 from app import my_solve_api
 from app import inspect_api
@@ -65,7 +65,7 @@ from pipeline.pll import verify_f2l_alg, verify_pll_alg
 from . import trigger_ideas, upgrades, beginner, coach, lookahead, steps as steps_mod, cstimer, lookalikes, queue, stats as st_mod, suggest, updater
 from . import builder, plan as plan_mod, profiles
 from .presets import presets
-from .db import connect, row_to_state
+from .db import connect_or_begin, row_to_state
 
 from pipeline.paths import bundle_root, user_dir
 
@@ -88,7 +88,9 @@ def _warm_cross_table():
     from pipeline import randstate
     if not os.environ.get("CFOP_NO_RANDSTATE"):
         randstate.start_background()   # first run builds tables in a separate low-priority process (one time)
-con = connect(os.environ.get("CFOP_DB", user_dir() / "user.db"))
+con, damaged = connect_or_begin(os.environ.get("CFOP_DB", user_dir() / "user.db"))
+if damaged:
+    logging.error("the database was damaged and put aside as %s", damaged.name)
 sched = Scheduler()
 
 
@@ -469,7 +471,7 @@ def session(new_n: int | None = None):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds", "tries", "bld_defaults")
 ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written these; later ones may be missing
 
 
@@ -684,6 +686,28 @@ JSON_COLUMNS = {("case_state", "custom_algs"): list, ("case_state", "telemetry")
                 ("solves", "splits"): list, ("solves", "extra"): dict, ("settings", "value"): object}
 
 
+SETTING_SHAPES = {
+    "prefs": lambda v: isinstance(v, dict),
+    "today_no": lambda v: isinstance(v, list) and all(isinstance(n, dict) for n in v),
+    "triggers": lambda v: isinstance(v, list) and all(isinstance(t, dict) and re.fullmatch(r"#[0-9a-fA-F]{6}", str(t.get("color", "")))
+                                                      and isinstance(t.get("name"), str) and isinstance(t.get("moves"), str) for t in v)}
+
+
+def _is_date(value) -> bool:
+    try:
+        datetime.fromisoformat(value)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def _json_is(value, good) -> bool:
+    try:
+        return bool(good(json.loads(value)))
+    except (TypeError, ValueError):
+        return False
+
+
 def _readable(table: str, row: dict) -> bool:
     """The columns that hold JSON hold it: one that does not would break every page after the restore."""
     for column, value in row.items():
@@ -695,6 +719,14 @@ def _readable(table: str, row: dict) -> bool:
                 return False
         except (TypeError, ValueError):
             return False
+    if table == "case_state" and row.get("status", "unseen") not in STATUSES:
+        return False
+    if any(row.get(column) is not None and not _is_date(row[column]) for column in ("due", "ts", "last_ts", "updated") if column in row):
+        return False
+    if table == "bld_ideas" and "words" in row and not _json_is(row["words"], lambda v: isinstance(v, list) and all(isinstance(w, str) for w in v)):
+        return False
+    if table == "settings" and row.get("key") in SETTING_SHAPES and not _json_is(row.get("value"), SETTING_SHAPES[row["key"]]):
+        return False
     if table == "case_state" and "active_alg" in row and not (type(row["active_alg"]) is int and row["active_alg"] >= 0):
         return False                             # a place in a list of algs
     if table == "solves":
@@ -719,6 +751,8 @@ def _tables_of(body: dict) -> list:
     if not all(isinstance(body.get(t), list) for t in ALWAYS_IN_A_BACKUP):
         raise HTTPException(422, "this backup is incomplete; nothing was changed")
     tables = [t for t in BACKUP_TABLES if isinstance(body.get(t), list)]        # one an older file lacks is left alone
+    if any(isinstance(rows, list) and rows and t not in BACKUP_TABLES for t, rows in body.items()):
+        raise HTTPException(422, "this backup comes from a newer version of the app. Update the app first, then restore it; nothing was changed")
     for t in tables:
         known = {r["name"] for r in con.execute(f"PRAGMA table_info({t})")}
         if not all(isinstance(r, dict) and r and set(r) <= known and _readable(t, r) for r in body[t]):
@@ -779,12 +813,13 @@ def _restore(body: dict, tables: list, keeper) -> dict:
             keep_the_plan_you_had()                  # the backup may come from before the plan changed
             _move_to_classic_corner_buffer()
             alg_moves.run(con, CASES)                # and from before an alg in two spellings was listed once
+            queue.configure(_settings())
     except (sqlite3.Error, OverflowError):
         raise HTTPException(422, "this backup has rows the database cannot hold; nothing was changed")
     except Exception:
         logging.warning("a backup could not be restored", exc_info=True)
+        queue.configure(_settings())                 # the ones that were there before
         raise HTTPException(422, "this backup cannot be restored; nothing was changed")
-    queue.configure(_settings())
     return counts
 
 
@@ -906,8 +941,17 @@ def _text(value) -> str:
     return value
 
 
+def _back_up_first() -> None:
+    """A backup before a change that cannot be taken back; the tests leave it out unless they ask for it."""
+    if not os.environ.get("CFOP_NO_BACKUP"):
+        app.state.backups.before_restore()
+
+
 @app.post("/api/import/v4")
 def import_v4(body: dict = Body(...)):
+    if not isinstance(body.get("status"), dict):
+        raise HTTPException(422, "this is not a file from the v4 trainer; nothing was changed")
+    _back_up_first()
     try:
         with con:
             return _import_v4(body)
@@ -916,13 +960,17 @@ def import_v4(body: dict = Body(...)):
 
 
 def _import_v4(body: dict) -> dict:
-    imported, skipped = 0, []
+    imported, skipped, kept = 0, [], 0
     for cid, status in body.get("status", {}).items():
         key = f"oll:{cid}"
         if key not in CASES:
             skipped.append(cid)
             continue
         _ensure(key)
+        here = con.execute("SELECT status,reps FROM case_state WHERE stage='oll' AND case_id=?", (str(cid),)).fetchone()
+        if here["reps"] or here["status"] != "unseen":
+            kept += 1                                # you have worked on it here since: the old file does not undo that
+            continue
         con.execute("UPDATE case_state SET status=?, active_alg=?, custom_algs=? WHERE stage='oll' AND case_id=?",
                     (V4_STATUS.get(status, "unseen"), max(0, int(body.get("selectedAlg", {}).get(cid, 0))),
                      json.dumps([_text(a["alg"] if isinstance(a, dict) else a) for a in body.get("customAlgs", {}).get(cid, [])]),
@@ -941,7 +989,7 @@ def _import_v4(body: dict) -> dict:
             continue
         con.execute("INSERT OR REPLACE INTO confusion(stage,a,b,count,last_ts) VALUES('oll',?,?,?,?)",
                     (min(a, b), max(a, b), int(n), _now().isoformat()))
-    return {"imported": imported, "skipped": skipped}
+    return {"imported": imported, "skipped": skipped, "kept": kept}
 
 
 # ---------------- timer / cross lab ----------------
@@ -1089,11 +1137,15 @@ def series(event: str, session: str = "main", limit: int = 5000):
 def _series(event: str, session: str, limit: int) -> dict:
     rows = con.execute("SELECT id,time_ms,penalty,ts FROM solves WHERE event=? AND session=? ORDER BY id DESC LIMIT ?", (event, session, limit)).fetchall()[::-1]
     eff = [st_mod.effective(r["time_ms"], r["penalty"]) for r in rows]
-    pb, best = [], None
-    for i, v in enumerate(eff):
+    pb, best = [], None                              # over the whole session; "index" is the place in the times sent, below 0 for one before them
+    for i, r in enumerate(con.execute("SELECT time_ms,penalty,ts FROM solves WHERE event=? AND session=? ORDER BY id", (event, session)).fetchall()):
+        v = st_mod.effective(r["time_ms"], r["penalty"])
         if v is not None and (best is None or v < best):
             best = v
-            pb.append({"index": i, "time_ms": v, "ts": rows[i]["ts"]})
+            pb.append({"number": i + 1, "time_ms": v, "ts": r["ts"]})
+    total = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (event, session)).fetchone()["n"]
+    for p in pb:
+        p["index"] = p["number"] - 1 - (total - len(rows))
     return {"ids": [r["id"] for r in rows], "ts": [r["ts"] for r in rows], "times": eff, "ao5": st_mod.rolling(eff, 5), "ao12": st_mod.rolling(eff, 12),
             "ao100": st_mod.rolling(eff, 100), "pbs": pb, **_solve_stats(event, session)}
 
@@ -1156,7 +1208,7 @@ def import_cstimer(body: dict = Body(...)):
             event, name = g["event"], g["name"]
             added = 0
             for sv in g["solves"]:
-                when, (hundredths, _, line) = _moment(sv["ts"]), _sig(sv)
+                when, (hundredths, _, line) = _moment(sv.get("date") if sv["ts"] is None else sv["ts"]), _sig(sv)
                 at = place[event, name]
                 place[event, name] += 1
                 short = (event, hundredths, line)
@@ -1229,9 +1281,34 @@ def del_solve(sid: int):
 def _settings() -> dict:
     cfg = dict(queue.DEFAULT_SETTINGS)
     for r in con.execute("SELECT key,value FROM settings"):
-        if r["key"] in cfg:
-            cfg[r["key"]] = json.loads(r["value"])
+        if r["key"] in cfg and (value := _fitting(r["key"], r["value"])) is not None:
+            cfg[r["key"]] = value
+    if not _holdable(cfg):                           # an older version could save opposite colours
+        cfg.update({k: queue.DEFAULT_SETTINGS[k] for k in ("bld_top", "bld_front")})
     return cfg
+
+
+def _holdable(cfg: dict) -> bool:
+    return not {cfg["bld_top"], cfg["bld_front"]} in ({"W", "Y"}, {"G", "B"}, {"R", "O"}) and cfg["bld_top"] != cfg["bld_front"]
+
+
+def _fits(key: str, value) -> bool:
+    """The type a setting has, and the shape of a letter scheme and a colour."""
+    was = queue.DEFAULT_SETTINGS[key]
+    if type(value) is not type(was) and not (isinstance(was, float) and type(value) is int):
+        return False
+    if key.endswith("_scheme"):
+        return bool(bld_mod.valid_scheme(value))
+    return key not in ("bld_top", "bld_front") or len(value) == 1 and value in "WYGBRO"
+
+
+def _fitting(key: str, text: str):
+    """A saved setting, or None when it does not fit: then the default counts, and the app still opens."""
+    try:
+        value = json.loads(text)
+        return value if _fits(key, value) else None
+    except (TypeError, ValueError):
+        return None
 
 
 def _move_to_classic_corner_buffer() -> None:
@@ -1264,6 +1341,8 @@ def put_settings(body: dict = Body(...)):
                 raise HTTPException(422, "a letter scheme needs 24 distinct letters A-Z")
             if k in ("bld_top", "bld_front") and v not in "WYGBRO" or k in ("bld_top", "bld_front") and len(v) != 1:
                 raise HTTPException(422, "colour must be one of W Y G B R O")
+            if type(v) in (int, float) and v < 0:
+                raise HTTPException(422, "a number, 0 or more")
             if k == "bld_setups":
                 try:
                     v = {key: _moves_only(setup) for key, setup in v.items()}
@@ -1273,6 +1352,9 @@ def put_settings(body: dict = Body(...)):
                 except (ValueError, KeyError, TypeError, AttributeError):
                     raise HTTPException(422, "a setup is saved per target, like corner:B, as moves")
             con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, json.dumps(v)))
+        saved = {r["key"]: json.loads(r["value"]) for r in con.execute("SELECT key,value FROM settings WHERE key IN ('bld_top','bld_front')")}
+        if {"bld_top", "bld_front"} & set(body) and not _holdable({**defaults, **saved}):
+            raise HTTPException(422, "the top and the front cannot be opposite colours")
     queue.configure(_settings())
     return _settings()
 
@@ -1294,7 +1376,7 @@ def _left_off() -> list[dict]:
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
     if _setting("mbld_current"):
         out.append({"type": "mbld"})
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto') AND session!='competition rounds' ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -1494,9 +1576,14 @@ def update_check():
 def update_install(request: Request):
     _own_page(request)
     try:
-        return updater.install()
+        done = updater.install()
     except updater.UpdateError as e:
         raise HTTPException(409, str(e))
+    try:                                             # the new version may change the database when it first opens it
+        app.state.backups.write_now()
+    except Exception:
+        logging.warning("no backup before the update starts", exc_info=True)
+    return done
 
 
 @app.post("/api/update/restart")
@@ -1579,6 +1666,13 @@ def preview_program(body: dict = Body(...)):
 
 @app.post("/api/program")
 def apply_program(body: dict = Body(...)):
+    _build(body)                                     # refuses a wrong body before anything is saved
+    _back_up_first()
+    return _apply_program(body)
+
+
+@_atomic
+def _apply_program(body: dict) -> dict:
     program, known, states = _build(body), set(body["known"]), _states()
     for key, state in states.items():
         puzzle, _, case_id = key.partition(":")
@@ -1680,7 +1774,7 @@ alg_moves.run(con, CASES)
 
 @app.get("/api/welcome")
 def welcome():
-    return {"needed": not _has_started() and _setting("welcomed") is None, "presets": presets(CASES)}
+    return {"damaged": damaged.name if damaged else None, "needed": not _has_started() and _setting("welcomed") is None, "presets": presets(CASES)}
 
 
 @app.post("/api/welcome/done")
@@ -3078,14 +3172,16 @@ def bld_recall_check(body: dict = Body(...)):
 def bld_due(new: int = 8, kind: str = "edges"):
     import random as _r
     now = _now().isoformat()
-    due = [r["case_id"] for r in con.execute("SELECT case_id FROM case_state WHERE stage='bld' AND due<=? AND status!='suspended' ORDER BY due LIMIT 30", (now,))]
+    due = [r["case_id"] for r in con.execute("SELECT case_id FROM case_state WHERE stage='bld' AND due<=? AND status!='suspended' ORDER BY due", (now,))]
     seen = {r["case_id"] for r in con.execute("SELECT case_id FROM case_state WHERE stage='bld'")}
     cfg = _settings()
     alpha = cfg["bld_edge_scheme" if kind == "edges" else "bld_corner_scheme"]
     pool = [a + b for a in alpha for b in alpha if a != b and a + b not in seen]
+    letters = {*cfg["bld_edge_scheme"], *cfg["bld_corner_scheme"]}
+    due = [p for p in due if set(p) <= letters][:30]     # pairs of a lettering you gave up wait until you use it again
     _r.shuffle(pool)
     ids = due + pool[:new]
-    words = {r["pair"]: r["word"] for r in con.execute("SELECT * FROM bld_words")}
+    words = {**colpi.defaults(), **bld_words()}
     return [{"pair": i, "word": words.get(i, ""), "due": i in due} for i in ids]
 
 
@@ -3164,11 +3260,12 @@ def bld_ideas(pair: str):
 @app.get("/api/bld/options")
 def bld_options(pairs: str = ""):
     """What to call these pairs: your own word, and the ideas that came with an imported list."""
-    out = {}
+    out, given = {}, colpi.defaults()
+    ideas_of = lambda p: [*bld_ideas(p), *([given[p]] if p in given else [])]
     for pair in [p for p in pairs.split(",") if _PAIR.fullmatch(p)][:40]:
         row = con.execute("SELECT word FROM bld_words WHERE pair=?", (pair,)).fetchone()
         mine = row["word"] if row else ""
-        out[pair] = {"mine": mine, "ideas": [w for w in bld_ideas(pair) if w != mine]}
+        out[pair] = {"mine": mine, "ideas": [w for w in dict.fromkeys(ideas_of(pair)) if w != mine]}
     return out
 
 
@@ -3196,6 +3293,8 @@ class WebFiles(StaticFiles):
 
 app.include_router(sets_api.router)
 app.include_router(due_api.router)
+app.include_router(skills_api.router)
+app.include_router(colpi.router)
 app.include_router(roux_api.router)
 app.include_router(solves_api.router)
 app.include_router(openings_api.router)

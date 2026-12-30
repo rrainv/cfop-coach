@@ -7,6 +7,7 @@ import { switchTab } from './app.js';
 import { startDrill } from './practice-screens.js';
 import { EVENT, placeOf } from './progress.js';
 import { PACKS } from './sets-text.js';
+import { dueSkills, skillRows, wireSkills } from './skills.js';
 
 const SETS = Object.keys(PACKS).map(p => `sets-${p}`);          // the extra 3x3 sets, a pack each
 const packOf = event => event.startsWith('sets-') ? event.slice(5) : '';
@@ -62,7 +63,7 @@ function watch(step, tab, back = REVIEWS) {
     step.done = true;
     if (view.querySelector('[data-dueback]') || step.event === '333') return;       // the 3x3 drill has its own button back
     const h = [...view.querySelectorAll('h3')].find(x => ['Done', 'That was the last pair'].includes(english(x)));
-    h.parentElement.insertAdjacentHTML('beforeend', '<p class="row center"><button class="primary" data-dueback>${back[0]}</button></p>');
+    h.parentElement.insertAdjacentHTML('beforeend', `<p class="row center"><button class="primary" data-dueback>${back[0]}</button></p>`);
     h.parentElement.querySelectorAll('button.primary:not([data-dueback])').forEach(b => b.classList.remove('primary'));
     view.querySelector('[data-dueback]').onclick = e => { e.stopPropagation(); watcher.disconnect(); back[1](); };
   });
@@ -148,11 +149,12 @@ export async function renderDue() {
   const gen = S.gen; watcher?.disconnect();
   const recognition = '<button data-type>Type the alg</button><button data-flash>Recognition</button>';
   $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}</div>`;
-  const { events } = await api('/api/due');
+  const [{ events }, skills] = await Promise.all([api('/api/due'), dueSkills().catch(() => [])]);
   if (gen !== S.gen) return;
   if (round) trim(events);
   const draw = () => {
-    $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}${round ? between(events) : `<p class="muted">Repeats the cases that are due, from all your events, one after the other.</p>${start(events)}${rows(events) ? `<h3>By event</h3>${rows(events)}<p class="muted">New cases of the other events are chosen in their study plans.</p>` : ''}`}</div>`;
+    $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}${round ? between(events) : `<p class="muted">Repeats the cases that are due, from all your events, one after the other.</p>${skills.length ? `<h3>Skills to check</h3>${skillRows(skills)}<p class="muted">You passed these in a lesson. A round or two shows whether they stayed.</p>` : ''}${start(events)}${rows(events) ? `<h3>By event</h3>${rows(events)}<p class="muted">New cases of the other events are chosen in their study plans.</p>` : ''}`}</div>`;
+    wireSkills($('#view'), switchTab);
   };
   $('#view').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;

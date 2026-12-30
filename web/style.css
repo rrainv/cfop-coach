@@ -270,7 +270,7 @@ button.tchip{font:13px var(--mono);padding:2px 9px;background:var(--surface)}
 .wedit{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}.wedit input{flex:1;min-width:220px}.wedit .pairc{font-size:32px;margin:0;min-width:2.4em}
 .wgrid{overflow:auto}.wgrid table{border-collapse:collapse;width:100%}.wgrid th{color:var(--muted);font-weight:500;font-size:11px;padding:2px}
 .wgrid td{padding:1px}.wgrid button{width:100%;min-width:24px;padding:4px 0;font:11px var(--mono);border:0;border-radius:3px;background:var(--raised);color:var(--muted)}
-.wgrid button.has{background:color-mix(in srgb,var(--ok) 35%,var(--raised));color:inherit}.wgrid button.on{outline:2px solid var(--solid)}
+.wgrid button.has{background:color-mix(in srgb,var(--ok) 35%,var(--raised));color:inherit}.wgrid button.given{color:var(--fg);background:var(--hover)}.wgrid button.on{outline:2px solid var(--solid)}
 a.button{display:inline-block;background:var(--raised);border-radius:6px;padding:6px 12px;color:inherit;text-decoration:none}a.button:hover{background:var(--hover)}
 #wideas{flex-basis:100%}
 .case-card .setupline{display:block;background:none;border:0;padding:0;margin-top:6px;text-align:left;color:var(--muted);font-size:12px;cursor:copy;white-space:normal}
@@ -366,7 +366,8 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 .map button[data-s=unseen] svg,.map button[data-s=suspended] svg{opacity:.45}
 .legend{display:flex;gap:16px;flex-wrap:wrap}.legend .dot{margin:0 6px 0 0}
 .goal{margin-bottom:12px}.goal p{margin:6px 0}
-#stickers{position:relative}#stickers input{position:absolute;width:1px;height:30px;opacity:0;pointer-events:none}.swatch{width:30px;height:30px;min-height:0;padding:0;border-radius:6px;box-shadow:inset 0 0 0 1px #0003}
+#stickers{position:relative}#stickers input{position:absolute;width:1px;height:30px;opacity:0;pointer-events:none}.sthree{display:grid;justify-items:center;min-width:80px}.sthree b{font:600 22px var(--mono)}.sthree small{color:var(--muted)}
+.swatch{width:30px;height:30px;min-height:0;padding:0;border-radius:6px;box-shadow:inset 0 0 0 1px #0003}
 
 /* ---------- case panel ---------- */
 .phead{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;background:var(--bg);margin:0 -24px 12px;padding:14px 24px 12px;border-bottom:1px solid var(--line)}
@@ -772,3 +773,24 @@ button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,trans
 #subtabs nav{width:fit-content;max-width:100%;padding:4px;border-radius:12px;background:var(--surface)}#subtabs button{border-radius:8px;padding:7px 16px}#subtabs button::after{display:none}#subtabs button:hover{background:color-mix(in srgb,var(--raised) 55%,transparent)}#subtabs button.on{background:var(--raised);font-weight:600}
 .trigcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-bottom:16px}.trigcards>div{display:grid;gap:4px;justify-items:start;align-content:start;padding:12px;border-radius:10px;background:var(--surface)}.trigcards button{margin-top:4px}#trigmore h4{margin:14px 0 8px}
 .atlascount{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}.atlascount div{display:grid;gap:2px;min-width:180px;padding:16px 20px;border-radius:12px;background:var(--surface)}.atlascount b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.atlascount span{color:var(--muted)}
+
+/* ---- lessons in steps, with rounds (lesson-steps.js, skill-rounds.js, checkup.js, stuck.js) */
+.lgoal{font-size:17px;margin:-4px 0 18px;max-width:68ch}
+.lstepper{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.lstepper button{display:flex;align-items:center;gap:9px;background:none;border:0;border-radius:0;padding:10px 16px 12px 4px;margin-right:14px;color:var(--muted);box-shadow:none}
+.lstepper button i{font-style:normal;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);font-size:12px}
+.lstepper button:hover{color:var(--fg)}.lstepper button.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--solid)}.lstepper button.on i{border-color:var(--solid)}
+.lkey{background:var(--surface);border-left:3px solid var(--solid);border-radius:0 10px 10px 0;padding:14px 20px;margin:0 0 18px}.lkey>span{color:var(--muted);font-size:13px}.lkey p{margin:4px 0 0;font-size:17px;font-weight:600;max-width:62ch}
+.lgo{margin-top:18px}.rfoot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line)}
+.rhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}.rhead p{margin:0;color:var(--muted)}
+.rdots{display:inline-flex;gap:6px;vertical-align:middle}.rdots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line);box-sizing:border-box}
+.rdots i.yes{background:var(--ok);border-color:var(--ok)}.rdots i.no{background:none;border-color:var(--bad);box-shadow:inset 0 0 0 2px var(--raised),inset 0 0 0 9px var(--bad)}
+.lesson-row .rdots i{width:9px;height:9px}.lesson-row .p .rdots{margin-bottom:2px}
+.rnote{background:var(--raised);border-radius:10px;padding:12px 16px;margin:0 0 14px}.rnote p{margin:0 0 6px}.rnote p:last-child{margin:0}
+.upnext{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.lhelp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px}.lhelp button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 18px;background:var(--surface);border-radius:10px}.lhelp button:hover{background:var(--raised)}
+.splan{list-style:none;margin:8px 0 14px;padding:0}.splan li{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.gstep .center p,.gstep .panel.center p{margin-inline:auto}.srow{margin-bottom:8px}.srow .lesson-row{grid-template-columns:minmax(0,1fr) auto}.srow.open{background:var(--surface);border-radius:10px}.srow .lesson-row{margin:0}.stopic{padding:4px 22px 18px}.stopic h3{margin:16px 0 4px}.stopic p{max-width:68ch}
+.swatch{display:grid;gap:3px;background:var(--raised);border-radius:10px;padding:12px 16px;margin:10px 0}
+.ckline{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 14px}.ckline li{padding:5px 12px;border-radius:999px;background:var(--surface);color:var(--muted);font-size:13px}.ckline li.on{color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--solid)}.ckline li.yes{color:var(--ok)}.ckline li.no{color:var(--bad)}
+@media(max-width:640px){.upnext{flex-direction:column;align-items:stretch}.lhelp{grid-template-columns:1fr}.splan li{grid-template-columns:1fr}}

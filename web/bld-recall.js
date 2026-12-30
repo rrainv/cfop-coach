@@ -27,18 +27,20 @@ export function clockFor(el, onDone) {
 const seconds = ms => `${(ms / 1000).toFixed(1)} seconds`;
 const fail = (el, e, again) => { el.innerHTML = `<p class="bad">${esc(e.message)}</p><button>Try again</button>`; el.querySelector('button').onclick = again; };
 
-/** `sizes`: how many pairs, or 'whole'. `done` hears whether everything came back, once per set of letters. */
-export async function mountRecall(el, { sizes, key, done }) {
+const SLIP = { turned: 'swapped', moved: 'moved', wrong: 'mixed', missing: 'gone' };        // the names of bld-slips.js
+/** `sizes`: how many pairs, or 'whole'. `done` hears { ok, slip, ms }, once per set of letters. `next` is what New letters does, and
+ *  `fresh` what it says. `pause`: seconds between the edges and the corners of a whole scramble, for the turning that a solve has there. */
+export async function mountRecall(el, { sizes, key = '', done, next, fresh = 'New letters', pause = 0 }) {
   leave();
   const token = el.dataset.run = String(Math.random()), gen = S.gen, live = () => gen === S.gen && el.isConnected && el.dataset.run === token;
   const saved = store.getItem(key), size = sizes.map(String).includes(saved) ? saved : String(sizes[0]);
-  const again = () => mountRecall(el, { sizes, key, done });
+  const again = next || (() => mountRecall(el, { sizes, key, done, pause }));
   let set;
-  try { set = (await api('/api/bld/recall?size=' + size)).parts; } catch (e) { if (live()) fail(el, e, again); return; }
+  try { set = (await api('/api/bld/recall?size=' + size)).parts; } catch (e) { if (live()) fail(el, e, () => mountRecall(el, { sizes, key, done, next, fresh, pause })); return; }
   if (!live()) return;
   let first = true;
   const words = () => store.getItem('bldWordsShown') !== '0';
-  const pick = `<div class="row rpick"><div class="seg" data-size>${sizes.map(s => `<button data-v="${s}" class="${String(s) === size ? 'on' : ''}">${s === 'whole' ? 'Whole scramble' : `${s} pairs`}</button>`).join('')}</div><label class="muted"><input type="checkbox" data-words ${words() ? 'checked' : ''}> Show words</label></div>`;
+  const pick = `<div class="row rpick"><div class="seg" data-size${sizes.length > 1 ? '' : ' hidden'}>${sizes.map(s => `<button data-v="${s}" class="${String(s) === size ? 'on' : ''}">${s === 'whole' ? 'Whole scramble' : `${s} pairs`}</button>`).join('')}</div><label class="muted"><input type="checkbox" data-words ${words() ? 'checked' : ''}> Show words</label></div>`;
   const parts = set.filter(p => p.pairs.length), whole = size === 'whole', q = s => el.querySelector(s);
   const frame = html => {
     el.innerHTML = `${pick}<div class="panel center recall">${html}</div>`;
@@ -53,9 +55,20 @@ export async function mountRecall(el, { sizes, key, done }) {
   };
   const recall = ms => {
     // edges are held last and used first, so they come back first
-    const order = [...parts].reverse();
-    frame(`<p>${whole ? 'Edges first, then corners, as in a solve.' : 'What were they?'}</p>${order.map(p => `${whole ? `<p class="muted">${THINGS[p.kind]}</p>` : ''}<div class="rboxes" data-kind="${p.kind}">${p.pairs.map((x, i) => `<input class="rbox" maxlength="${x.length}" autocomplete="off" spellcheck="false" aria-label="${THINGS[p.kind]}, ${x.length === 1 ? 'last letter' : `pair ${i + 1}`}">`).join('')}</div>`).join('')}
-      <p class="muted">Leave a box empty if a pair is gone.</p><p class="row center"><button class="primary" data-check>Check</button></p>`);
+    const all = [...parts].reverse(); if (!whole || !pause) return write(ms, all, [], out => result(out, ms));
+    write(ms, all.slice(0, 1), [], edges => rest(() => write(ms, all.slice(1), edges, out => result(out, ms))), 'Now the turning');
+  };
+  /** The time your hands take for the edges, in which the corners have to stay. */
+  const rest = go => {
+    let left = pause, timer;
+    frame(`<p>In a solve you would turn the edges now, and the corners have to wait. Take your cube and do the swap for your edges again and again. Do not go over the corners in your head on purpose.</p><p class="rclock" data-left>${left}</p><p><button data-go>Go on now</button></p>`);
+    const over = () => { clearInterval(timer); if (live()) go(); };
+    timer = setInterval(() => { if (!live() || !q('[data-left]')) return clearInterval(timer); q('[data-left]').textContent = --left; if (left <= 0) over(); }, 1000);
+    q('[data-go]').onclick = over;
+  };
+  const write = (ms, order, before, then, words = 'Check') => {
+    frame(`<p>${!whole ? 'What were they?' : before.length ? 'Now the corners.' : order.length === 1 ? 'The edges first, as in a solve.' : 'Edges first, then corners, as in a solve.'}</p>${order.map(p => `${whole ? `<p class="muted">${THINGS[p.kind]}</p>` : ''}<div class="rboxes" data-kind="${p.kind}">${p.pairs.map((x, i) => `<input class="rbox" maxlength="${x.length}" autocomplete="off" spellcheck="false" aria-label="${THINGS[p.kind]}, ${x.length === 1 ? 'last letter' : `pair ${i + 1}`}">`).join('')}</div>`).join('')}
+      <p class="muted">Leave a box empty if a pair is gone.</p><p class="row center"><button class="primary" data-check>${words}</button></p>`);
     const boxes = [...el.querySelectorAll('.rbox')], go = i => (boxes[i] || q('[data-check]')).focus();
     boxes.forEach((b, i) => {
       b.oninput = () => { b.value = b.value.toUpperCase().replace(/[^A-Z]/g, ''); if (b.value.length === b.maxLength) go(i + 1); };
@@ -69,7 +82,7 @@ export async function mountRecall(el, { sizes, key, done }) {
       const button = q('[data-check]'); if (button.disabled) return; button.disabled = true;
       try {
         const out = await Promise.all(order.map(async p => ({ ...p, res: await post('/api/bld/recall', { want: p.pairs, got: [...el.querySelectorAll(`[data-kind=${p.kind}] .rbox`)].map(b => b.value) }) })));
-        if (live()) result(out, ms);
+        if (live()) then([...before, ...out]);
       } catch (e) { button.disabled = false; button.insertAdjacentHTML('afterend', `<span class="bad">${esc(e.message)}</span>`); }
     };
     q('[data-check]').onclick = check; go(0);
@@ -80,10 +93,10 @@ export async function mountRecall(el, { sizes, key, done }) {
     const note = x => x.status === 'right' ? 'right' : x.got ? `you wrote ${x.got}` : 'gone';
     frame(`${out.map(p => `${whole ? `<p class="muted">${THINGS[p.kind]}</p>` : ''}<div class="rres">${p.res.map(x => `<div class="${x.status === 'right' ? '' : 'miss'}"><b>${x.pair}</b><span class="rword">${esc(wordOf(x.pair))}</span><small>${note(x)}</small></div>`).join('')}</div>`).join('')}
       <p class="${clean ? 'good' : ''}">${clean ? `Everything came back. You memorised it in ${seconds(ms)}.` : `${right} of ${all.length} came back. You memorised for ${seconds(ms)}.`}</p>${clean ? '' : `<p>${TIP[worst]}</p>`}
-      <p class="row center"><button class="${clean ? 'primary' : ''}" data-new>New letters</button><button class="${clean ? 'ghost' : 'primary'}" data-same>Same letters again</button></p>`);
+      <p class="row center"><button class="${clean ? 'primary' : ''}" data-new>${fresh}</button><button class="${clean ? 'ghost' : 'primary'}" data-same>Same letters again</button></p>`);
     q('[data-new]').onclick = again; q('[data-same]').onclick = memorise;
     q(clean ? '[data-new]' : '[data-same]').focus({ preventScroll: true });
-    if (first) { first = false; done?.(clean); }
+    if (first) { first = false; done?.({ ok: clean, slip: clean ? '' : SLIP[worst], ms: Math.round(ms) }); }
   };
   frame(`<p>${whole ? 'Corners first, then edges. The clock starts when the letters appear.' : 'The clock starts when the letters appear.'}</p><p><button class="primary" data-start>Show the letters</button></p>`);
   q('[data-start]').onclick = e => { e.target.blur(); memorise(); };
@@ -99,15 +112,15 @@ export const verdict = (ctx, { kind, r }) => {
 };
 
 /** A real scramble: trace it, keep it in your head, write it down with the cube out of sight. */
-export async function mountBlind(el, { ctx, done }) {
+export async function mountBlind(el, { ctx, done, next, fresh = 'New scramble' }) {
   leave();
   const token = el.dataset.run = String(Math.random()), gen = S.gen, live = () => gen === S.gen && el.isConnected && el.dataset.run === token;
-  const again = () => mountBlind(el, { ctx, done }), q = s => el.querySelector(s);
+  const again = next || (() => mountBlind(el, { ctx, done })), q = s => el.querySelector(s);
   el.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
   let sc, net;
   try {
     sc = (await api('/api/bld/scramble')).scramble; net = await api(`/api/tools/draw?scramble=${encodeURIComponent(sc)}&top=BLD`);
-  } catch (e) { if (live()) fail(el, e, again); return; }
+  } catch (e) { if (live()) fail(el, e, () => mountBlind(el, { ctx, done, next, fresh })); return; }
   if (!live()) return;
   const frame = html => { el.innerHTML = `<div class="center"><div class="scr alg">${esc(sc)}</div><p class="muted">${hold(ctx)} Or work from the picture.</p></div><div class="panel center recall">${html}</div><div data-more></div>`; };
   const memorise = () => {
@@ -131,11 +144,12 @@ export async function mountBlind(el, { ctx, done }) {
   const result = (out, ms) => {
     const said = out.map(o => ({ ...o, ...verdict(ctx, o) })), clean = said.every(o => o.ok);
     frame(`${said.map(o => `<p class="${o.ok ? 'good' : 'bad'}">${THINGS[o.kind]}: ${esc(o.text)}</p>${o.r.given.length ? `<div class="memo" data-part="${o.kind}"></div>` : ''}`).join('')}<p class="muted">You looked at the cube for ${seconds(ms)}.</p>
-      <p class="row center"><button class="primary" data-new>New scramble</button>${said.filter(o => !o.ok).map(o => `<button data-trace="${o.kind}">Trace the ${THINGS[o.kind].toLowerCase()} again</button>`).join('')}</p>`);
+      <p class="row center"><button class="primary" data-new>${fresh}</button>${said.filter(o => !o.ok).map(o => `<button data-trace="${o.kind}">Trace the ${THINGS[o.kind].toLowerCase()} again</button>`).join('')}</p>`);
     said.filter(o => o.r.given.length).forEach(o => showMemo(q(`[data-part=${o.kind}]`), o.r.given.join('')));
     q('[data-new]').onclick = again;
     el.querySelectorAll('[data-trace]').forEach(b => b.onclick = () => { mountTrace(q('[data-more]'), { scramble: sc, net, kind: b.dataset.trace, ctx, again }); q('[data-more]').scrollIntoView({ block: 'start' }); });
-    done?.(clean);
+    const miss = said.find(o => !o.ok);                          // right as far as it goes, and then nothing: it was gone
+    done?.({ ok: clean, slip: clean ? '' : miss.r.wrong === null ? 'gone' : 'memo', ms: Math.round(ms) });
   };
   frame('<p>Scramble your cube, or use the picture that appears. The clock starts when you do.</p><p class="row center"><button class="primary" data-start>Start memorising</button><button class="ghost" data-new>New scramble</button></p>');
   q('[data-start]').onclick = e => { e.target.blur(); memorise(); }; q('[data-new]').onclick = again;

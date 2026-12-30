@@ -25,16 +25,20 @@ export function reason(ctx, kind, s) {
     + (s.closes ? ' The buffer\u2019s piece is waiting there, so this letter ends the cycle.' : '');
 }
 
-/** Trace one kind of piece, letter by letter. `done` hears { clean, letters, say } once; `follow` offers a next part. */
-export function mountTrace(el, { scramble, net, kind, ctx, focus = true, again, done, follow }) {
+/** Trace one kind of piece, letter by letter. `done` hears { clean, slip, ms, letters, say } once (with `left` when you went away from a round that had gone wrong); `follow` offers a next part.
+ *  `alone`: nobody tells you that a cycle has ended or that everything is done; you say so with Finished. The first thing that
+ *  went wrong is the slip of the round (names in bld-slips.js). `fresh` is what the button for another cube says;
+ *  `trouble` hears the slip at once, for a round that is left without an end. */
+export function mountTrace(el, { scramble, net, kind, ctx, focus = true, again, done, follow, alone = false, fresh = 'New scramble', trouble }) {
   const things = kind === 'edge' ? 'edges' : 'corners';
-  let letters = '', last = null, busy = false, clean = true, over = false, marks = {};
+  let letters = '', last = null, busy = false, clean = true, over = false, marks = {}, slip = '';
+  const began = performance.now(), slipped = name => { clean = false; if (!slip) { slip = name; trouble?.(name); } };
   const starts = [];                                            // where each new cycle began, counted in letters
   const same = (a, b) => [...ctx.place(kind, a)].sort().join() === [...ctx.place(kind, b)].sort().join();
   el.innerHTML = `<div class="btrace"><div class="center"><div class="scr alg">${esc(scramble)}</div><p class="muted">${hold(ctx)} Or work from the picture.</p>
     <div class="bnet" data-net></div><label class="muted"><input type="checkbox" data-lab> Show the letters of the ${things} on the picture</label></div>
     <div class="panel center"><div class="memo" data-memo></div><p data-say aria-live="polite"></p>
-      <div class="row center"><input class="bletter" maxlength="1" autocomplete="off" aria-label="Next letter"><button data-why>Show me</button><button data-back>Undo letter</button><button data-new>New scramble</button></div></div></div>`;
+      <div class="row center"><input class="bletter" maxlength="1" autocomplete="off" aria-label="Next letter">${alone ? '<button class="primary" data-end>Finished</button>' : ''}<button data-why>Show me</button><button data-back>Undo letter</button><button data-new>${fresh}</button></div></div></div>`;
   const q = s => el.querySelector(s), input = q('.bletter'), lab = q('[data-lab]');
   lab.checked = store.getItem('bldLabels') !== '0';
   const alive = () => el.isConnected && input.isConnected;
@@ -43,17 +47,31 @@ export function mountTrace(el, { scramble, net, kind, ctx, focus = true, again, 
   const ask = typed => post('/api/bld/trace', { scramble, kind, letters: typed });
   const onlyTurned = r => r.turned.length && r.next.every(x => r.turned.flat().includes(x));
   const closed = () => starts.length ? 'You are back where the buffer\u2019s piece was waiting, so this cycle is over. ' : `The piece at ${letters.at(-1)} is the buffer\u2019s own and gets no letter, so this cycle is over. `;
-  const show = (r, wrong) => {
+  /** What Finished was too early for. */
+  const leftOver = r => r.state === 'follow' ? starts.length && same(letters[starts.at(-1)], r.next[0]) ? `This cycle still needs its last letter. The buffer\u2019s piece is waiting at ${letters[starts.at(-1)]}. Look at the sticker at ${letters.at(-1)}: where does it belong?`
+      : `The cycle goes on. Look at the sticker at ${letters.at(-1) || ctx.buffer[kind]}: where does it belong?`
+    : onlyTurned(r) ? `${r.turned.length === 1 ? 'One piece is in its' : `${r.turned.length} pieces are in their`} own place the wrong way round. Find ${r.turned.length === 1 ? 'it and give it' : 'them and give each one'} two letters.`
+    : 'Other pieces are still wrong. Start a new cycle on any of them.';
+  /** The name of what went wrong with letter `ch`. */
+  const nameOf = (r, ch) => {
+    const at = letters.at(-1), begun = starts.at(-1) === letters.length - 1;
+    if (same(ch, ctx.buffer[kind])) return 'buffer';
+    if (r.state !== 'follow') return r.state === 'done' ? 'late' : 'solved';
+    if (begun && same(at, r.next[0])) return 'twist';
+    return same(ch, r.next[0]) ? 'sticker' : 'side';
+  };
+  let ended = false;
+  const show = (r, wrong, stopped = false) => {
     marks = {}; paint();
     showMemo(q('[data-memo]'), letters, { back: () => input.hidden || input.focus({ preventScroll: true }) });
-    const finished = r.state === 'done';
-    input.hidden = q('[data-why]').hidden = finished;
+    const finished = r.state === 'done' && (!alone || ended);
+    input.hidden = q('[data-why]').hidden = finished; if (alone) q('[data-end]').hidden = finished;
     q('[data-back]').hidden = !letters || over;
     if (finished) {
       say(`All ${things} are done: ${letters.length} letters.`, 'good');
       if (!over) {
         over = true; q('[data-back]').hidden = true;
-        done?.({ clean, letters, say: t => say(t, 'good') });
+        done?.({ clean, slip, ms: Math.round(performance.now() - began), letters, say: t => say(t, 'good') });
         const go = q('[data-new]'); go.classList.add('primary');
         if (follow) { go.classList.remove('primary'); go.insertAdjacentHTML('beforebegin', `<button class="primary" data-follow>${follow.label}</button>`); q('[data-follow]').onclick = () => follow.go({ clean, letters }); q('[data-follow]').focus({ preventScroll: true }); }
         else go.focus({ preventScroll: true });
@@ -61,9 +79,12 @@ export function mountTrace(el, { scramble, net, kind, ctx, focus = true, again, 
       return;
     }
     const where = letters.at(-1) || ctx.buffer[kind];
-    if (wrong && !ctx.scheme[kind].includes(wrong)) say(`You do not use the letter ${wrong} for ${things}.`, 'bad');
+    if (alone && !wrong && !stopped) return say(letters ? `${letters.length} ${letters.length === 1 ? 'letter' : 'letters'}. Go on, or press Finished when everything is done.` : `Begin at your buffer, ${where}.`);
+    if (r.state === 'done') return say(`Everything is solved without ${wrong}. Press Finished.`, 'bad');
+    if (stopped) say(leftOver(r), 'bad');
+    else if (wrong && !ctx.scheme[kind].includes(wrong)) say(`You do not use the letter ${wrong} for ${things}.`, 'bad');
     else if (r.state === 'new cycle') {
-      if (wrong) say(letters.includes(wrong) ? `${wrong} is already dealt with. Start on a piece that is still unsolved.` : `The piece at ${wrong} is solved or is your buffer. Start on a piece that is still unsolved.`, 'bad');
+      if (wrong) say((alone && letters ? closed() : '') + (letters.includes(wrong) ? `${wrong} is already dealt with. Start on a piece that is still unsolved.` : `The piece at ${wrong} is solved or is your buffer. Start on a piece that is still unsolved.`), 'bad');
       else if (onlyTurned(r)) say(`${letters ? closed() : ''}What is left is in its own place the wrong way round: ${r.turned.length === 1 ? 'one piece' : `${r.turned.length} pieces`}, two letters each. Which letter do you start on?`);
       else say(letters ? `${closed()}Other pieces are still unsolved. Reach in: which letter do you start on?` : 'The buffer already holds its own piece. Which letter do you start on?');
     }
@@ -77,21 +98,29 @@ export function mountTrace(el, { scramble, net, kind, ctx, focus = true, again, 
     busy = true;
     try {
       const r = await ask(letters + ch); if (!alive()) return;
-      if (r.wrong === null) { if (last.state === 'new cycle') starts.push(letters.length); letters += ch; last = r; show(r); } else { clean = false; show(last, ch); }
+      if (r.wrong === null) { if (last.state === 'new cycle') starts.push(letters.length); letters += ch; last = r; show(r); } else { slipped(nameOf(last, ch)); show(last, ch); }
     } finally { busy = false; }
   };
   const undo = async () => { if (busy || !letters || over) return; busy = true; try { const r = await ask(letters.slice(0, -1)); if (alive()) { letters = letters.slice(0, -1); if (starts.at(-1) >= letters.length) starts.pop(); last = r; show(r); input.focus(); } } finally { busy = false; } };
+  if (alone) q('[data-end]').onclick = () => {
+    if (!last || busy || over) return;
+    if (last.state === 'done') { ended = true; return show(last); }
+    slipped(last.state === 'new cycle' ? onlyTurned(last) ? 'turned' : 'early' : starts.length && same(letters[starts.at(-1)], last.next[0]) ? 'back' : 'early');
+    show(last, null, true); input.focus({ preventScroll: true });
+  };
   input.oninput = () => { const ch = input.value.toUpperCase(); input.value = ''; add(ch); };
-  input.onkeydown = e => { if (e.key === 'Backspace') { e.preventDefault(); undo(); } };
+  input.onkeydown = e => { if (e.key === 'Backspace') { e.preventDefault(); undo(); } else if (e.key === 'Enter' && alone) { e.preventDefault(); q('[data-end]').click(); } };
   lab.onchange = () => { store.setItem('bldLabels', lab.checked ? '1' : '0'); lab.blur(); paint(); };
   q('[data-why]').onclick = () => {
     if (!last) return;
-    clean = false; const to = last.next[0];
+    slipped('help'); if (last.state === 'done') return say('Nothing is left. Press Finished.'); const to = last.next[0];
     if (last.state === 'follow') { marks = rings(ctx, kind, last.look.look, to, true); say(reason(ctx, kind, { ...last.look, letter: to, closes: starts.length > 0 && same(letters[starts.at(-1)], to) })); }
     else { marks = Object.fromEntries(last.next.map(x => [ctx.cell(kind, x), { ring: 'to', text: x }])); say(onlyTurned(last) ? `The dashed stickers belong to pieces that are turned in their own place. Start on any of them, for example ${to}.` : `Any dashed sticker is on an unsolved piece. Start on one of them, for example ${to}.`); }
     paint(); input.focus({ preventScroll: true });
   };
-  q('[data-back]').onclick = undo; q('[data-new]').onclick = again;
+  q('[data-back]').onclick = undo;
+  // a round that already went wrong counts, also when you leave it
+  q('[data-new]').onclick = () => { if (!over && slip) { over = true; done?.({ clean, slip, ms: Math.round(performance.now() - began), letters, left: true, say: () => {} }); } again(); };
   paint();
   ask('').then(r => { if (alive()) { last = r; show(r); if (focus && !over) input.focus({ preventScroll: true }); } }, e => { if (alive()) say(e.message, 'bad'); });
 }

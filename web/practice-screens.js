@@ -44,20 +44,21 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
     const AUFS = [['', 'none'], ['U', 'U'], ["U'", "U'"], ['U2', 'U2']];
     // the picture shows `rot` clockwise U turns, so undo them; a case that looks the same after a half turn has two right answers
     const needed = withAuf ? turnsTo((a.recog || c.algs[0].recog).land.find(p => p.r.includes(rot)).r) : [];
-    let off, stage2 = false, caseOk = false, recogMs = 0, caseChoice = null;
+    let off, shown = false, stage2 = false, caseOk = false, recogMs = 0, caseChoice = null;
     const finalize = async (aufOk) => {
       const ok = caseOk && aufOk; done++; if (ok) right++; $('#qscore').textContent = score();
-      S.user[`${stage}:${c.id}`] = await post('/api/review', { quiz: true, stage, case_id: c.id, rating: !caseOk ? 1 : !aufOk ? 2 : (recogMs < 1500 ? 4 : 3), recog_ms: recogMs, angle: angleOf(stage, c, a, rot), auf_ok: aufOk ? 1 : 0, confused_with: caseOk ? null : caseChoice });
+      const mine = S.gen; try { S.user[`${stage}:${c.id}`] = await post('/api/review', { quiz: true, stage, case_id: c.id, rating: !caseOk ? 1 : !aufOk ? 2 : (recogMs < 1500 ? 4 : 3), recog_ms: recogMs, angle: angleOf(stage, c, a, rot), auf_ok: aufOk ? 1 : 0, confused_with: caseOk ? null : caseChoice }); } catch (e) { toast(`That was not saved: ${e.message}`); }
+      if (mine !== S.gen) return;
       $('#qres').hidden = false;
       const r = recognition(stage, c, a), secs = (recogMs / 1000).toFixed(2);
       $('#qres').innerHTML = `<b class="${ok ? 'good' : 'bad'}">${!caseOk ? `✗ It was ${esc(caseLabel(stage, c))}` : aufOk ? `✓ Right, in ${secs} s` : `✗ Right case, but the top turn was ${needed.map(t => t || 'none').join(' or ')}`}</b><div>${chunksHtml(a)}</div>
         <dl class="recog">${r.rows.slice(0, 2).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><button class="primary" id="qnext">Next <kbd>Space</kbd></button>`;
       appear($('#qres')); applyFocus($('#qres')); $('#qnext').onclick = () => { off(); next(); };
-      answered = true;
+      shown = true;
     };
     const answer = async id => {
       if (answered) return;
-      if (stage2) { stage2 = false; answered = true; $('#qch').innerHTML = ''; answered = false; return finalize(needed.includes(id)); }
+      if (stage2) { stage2 = false; answered = true; $('#qch').innerHTML = ''; return finalize(needed.includes(id)); }
       answered = true; recogMs = timer.stop(); caseChoice = id; caseOk = String(id) === String(c.id);
       $('#qch').querySelectorAll('button').forEach(b => { b.disabled = true; b.classList.toggle('yes', String(b.dataset.id) === String(c.id)); b.classList.toggle('no', !caseOk && b.dataset.id === String(id)); });
       if (withAuf && caseOk) {
@@ -70,7 +71,7 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
     };
     const onKey = e => {
       if (e.key === 'Escape') { e.preventDefault(); off(); cancelTimers(); return leave(); }
-      if (answered && !stage2) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); off(); next(); } return; }
+      if (answered && !stage2) { if (shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); off(); next(); } return; }
       const i = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'asdf'.indexOf(e.key.toLowerCase());
       if (stage2) { if (i >= 0 && AUFS[i]) { $('#qauf')?.remove(); $('#qa')?.remove(); answer(AUFS[i][0]); } return; }
       if (i >= 0 && choices[i]) answer(choices[i].id);
@@ -133,6 +134,7 @@ export function startDrill(items, back = null) {      // back = [label, function
       <div id="reveal" class="panel" hidden></div><div class="rate" id="rate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}</div>
       <p><button class="ghost" id="peek" ${study ? 'hidden' : ''}>Show the alg <kbd>H</kbd></button> ${queue.length > 1 ? '<button class="ghost" id="skip">Skip</button> ' : ''}<button class="ghost" id="quit">${back ? esc(back[0]) : 'End session'}</button></p></div>`;
     fade($('#view .drill > svg'));
+    const began = performance.now(), whole = () => !(S.cut > began);      // the window was not hidden in between
     const startClock = () => { timer = startTimer($('#clock')); };
     if (phase === 0) startClock();
     if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('.drill .go'); if (h && gen === S.gen && queue[idx] === it) h.insertAdjacentHTML('afterend', `<details class="muted"><summary>Scramble for your cube</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
@@ -148,10 +150,13 @@ export function startDrill(items, back = null) {      // back = [label, function
     let off, rated = false;
     const finish = async rating => {
       if (rated || peeked !== null && rating > 2) return;                 // a second key or click while saving
-      rated = true; off();
+      rated = true;
       // a time with the alg in view is not a time from memory, so it is not kept
-      const known = peeked === null || peeked === 1;
-      S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: known ? recog : null, exec_ms: peeked === null ? exec : null, total_ms: peeked === null ? recog + exec : null, angle: physical || study ? null : angleOf(stage, c, a, rot) });
+      const known = (peeked === null || peeked === 1) && whole(), timed = peeked === null && whole();
+      try {
+      S.user[`${stage}:${c.id}`] = await post('/api/review', { stage, case_id: c.id, rating, recog_ms: known ? recog : null, exec_ms: timed ? exec : null, total_ms: timed ? recog + exec : null, angle: physical || study ? null : angleOf(stage, c, a, rot) });
+      } catch (e) { rated = false; return toast(`That was not saved: ${e.message}`); }
+      off();
       if (gen !== S.gen) return;
       reviewed.set(`${stage}:${c.id}`, [stage, c.id]);
       if (oncemore(rating, study, queue.length - idx - 1)) comeAgain(queue, { ...it, kind: 'review', reason: rating === 1 ? 'missed earlier' : 'new today' }, returns, `${stage}:${c.id}`, idx + 1);

@@ -85,10 +85,12 @@ export function mountTimer(root, opts) {
   /** `given`: the time on a Stackmat. It counts, not the clock of the page. */
   async function finish(given) {
     if (st.mat) { st.mat = false; left = true; }              // stopped by hand while the Stackmat gave no sign: its time comes too late
-    const total = given ?? performance.now() - st.t0, whole = given === undefined || !names.length || !more();      // its stop may come before every step was pressed
+    let total = given ?? performance.now() - st.t0;
+    const whole = given === undefined || !names.length || !more();      // its stop may come before every step was pressed
     stopLoop(); st.state = 'saving'; st.stopped = st.t0 + total;
     let penalty = '';
     if (st.insp0) { const over = (st.t0 - st.insp0) / 1000 - 15; penalty = over > 2 ? 'DNF' : over > 0 ? '+2' : ''; }
+    total = Math.floor(total / 10) * 10;                       // 9f1: hundredths, and never rounded up
     st.insp0 = 0; clock.textContent = fmt(total); clock.className = 'clock'; settle(clock);
     st.splits.push(total);
     const at = st.splits.map(Math.round), splits = names.length && whole ? at.map((v, i) => i ? v - at[i - 1] : v) : [];
@@ -240,7 +242,7 @@ export function mountTimer(root, opts) {
   $('#tType').onclick = async () => {
     if (st.state === 'running' || st.state === 'saving') return;
     const v = await ask({ title: 'Add a time', body: 'Seconds, or m:ss.cc', input: '' }); if (!v) return;
-    const m = v.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); if (!m || (m[1] && +m[2] >= 60) || !(+m[2] || +m[1])) return ask({ title: 'That is not a time', body: 'Use something like 14.52 or 1:02.30.', actions: [{ label: 'OK', value: true, kind: 'primary' }] });
+    const m = v.trim().replace(',', '.').match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); if (!m || (m[1] && +m[2] >= 60) || !(+m[2] || +m[1])) return ask({ title: 'That is not a time', body: 'Use something like 14.52 or 1:02.30.', actions: [{ label: 'OK', value: true, kind: 'primary' }] });
     const ms = Math.round(((+(m[1] || 0)) * 60 + +m[2]) * 1000);
     stopLoop(); clearTimeout(st.armTimer); st.insp0 = 0; st.state = 'idle';       // an inspection that was running is over
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: ms, penalty: '', splits: [], extra: { typed: true } };

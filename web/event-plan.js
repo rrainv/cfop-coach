@@ -2,6 +2,7 @@
 // except the 3x3, whose plan is older and can do more.
 import { $, esc, S, head, toast } from './core.js';
 import { store } from './store.js';
+import { ask as sure } from './dialog.js';
 import { switchTab } from './app.js';
 import { applyFocus } from './cases.js';
 import { STARTS, choicesHtml, setStart, startOf } from './events.js';
@@ -45,17 +46,18 @@ export function planOf(p) {
     if (!startOf(p.event) && !p.touched()) ask(); else draw();
     $('#view').onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
-      const d = b.dataset;
+      const d = b.dataset, gen = S.gen;
       if (d.startAt) {
         document.querySelectorAll('.choice').forEach(x => { x.disabled = true; });
-        try { await setStart(p.event, d.startAt); } catch (err) { toast(`That did not work: ${err.message}`); return ask(); }
+        try { await setStart(p.event, d.startAt); } catch (err) { toast(`That did not work: ${err.message}`); return gen === S.gen && ask(); }
+        if (gen !== S.gen) return;
         return d.startAt === 'new' ? switchTab(p.event, `lesson:${p.first.lesson}`) : draw();
       }
       if ('again' in d) return ask();
       if ('work' in d) return p.practise(now().work);
       if (d.lesson) return switchTab(p.event, `lesson:${d.lesson}`);
       if (d.case) return p.open(d.case, again);
-      if ('default' in d) { store.removeItem(p.key); return draw(); }
+      if ('default' in d) { if (await sure({ title: 'Go back to the default order?', body: 'The order you made is gone then.', actions: [{ label: 'Use the default order', value: true, kind: 'danger' }, { label: 'Keep mine', value: null }] }) && gen === S.gen) { store.removeItem(p.key); draw(); } return; }
       if (d.move) {
         const ids = stages().map(s => s.id), id = b.closest('[data-stage]').dataset.stage, i = ids.indexOf(id);
         ids.splice(i, 1); ids.splice(i + +d.move, 0, id); store.setItem(p.key, ids.join(',')); again();

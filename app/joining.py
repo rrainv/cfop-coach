@@ -13,7 +13,7 @@ import math
 from collections import Counter
 from datetime import datetime, timezone
 
-GROWING = ("solves", "review_log", "drills", "looks", "rounds")
+GROWING = ("solves", "review_log", "drills", "looks", "rounds", "tries")
 WING_BUFFER = "bigbld_wing_buffer"
 
 
@@ -120,7 +120,7 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
         cases[key], changed = new, changed + 1
     out["case_state"] = list(cases.values())
 
-    other = came["drills"] + came["looks"] + came["rounds"]
+    other = came["drills"] + came["looks"] + came["rounds"] + came["tries"]
     mixed = _keyed(mine.get("confusion") or [], "stage", "a", "b")
     for key, r in _keyed(theirs.get("confusion") or [], "stage", "a", "b").items():
         if key not in mixed or r["count"] > mixed[key]["count"]:         # the larger: added up, the same mistakes would count twice
@@ -130,7 +130,7 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
         if key not in first or (_time(r) and _time(first[key]) and _time(r) < _time(first[key])):
             first[key], other = r, other + 1
     out["confusion"], out["milestones"] = list(mixed.values()), list(first.values())
-    for t, column in (("bld_words", "word"), ("bld_ideas", "words")):
+    for t, column in (("bld_words", "word"), ("bld_ideas", "words"), ("bld_defaults", "word")):
         words = _keyed(mine.get(t) or [], "pair")
         for key, r in _keyed(theirs.get(t) or [], "pair").items():
             if r.get(column) and not (key in words and words[key].get(column)):

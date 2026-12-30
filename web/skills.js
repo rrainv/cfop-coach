@@ -1,0 +1,50 @@
+// The rounds you have done, kept by the server, and what they say about each skill. The rules are in skill-rules.js.
+import { esc, api, post, put, toast } from './core.js';
+import { stateOf } from './skill-rules.js';
+import { isDone } from './lesson-parts.js';
+
+/** Events whose lessons end in rounds: where the lessons are, and where a lesson opens. */
+const COURSES = { bld: { load: () => import('./bld-text.js'), tab: 'bld', name: 'Blindfolded',
+  // some rounds need a certain setup of yours: true when this one cannot be done now
+  blocked: async () => { const [{ bldContext }, { ROUNDS }] = await Promise.all([import('./bld.js'), import('./bld-rounds.js')]), ctx = await bldContext(); return l => !!ROUNDS[l.id]?.not?.(ctx); } } };
+export const hasSkills = event => event in COURSES;
+
+const kept = new Map();                                       // event -> { skill: rounds }
+const bySkill = rows => rows.reduce((all, r) => { (all[r.skill] ||= []).push(r); return all; }, {});
+export async function loadTries(event) { const all = bySkill(await api('/api/tries?event=' + event)); kept.set(event, all); return all; }
+export const triesOf = (event, skill) => kept.get(event)?.[skill] || [];
+export const stateFor = (event, l) => stateOf(triesOf(event, l.id), l.bar);
+
+/** Keeps one round. The page goes on either way; a round that could not be saved is said once. */
+export async function record(event, skill, { ok, slip = '', ms = null }) {
+  const row = { event, skill, ok, slip: slip || '', ms: ms > 0 ? ms : null, ts: new Date().toISOString() };
+  const all = kept.get(event) || {}; kept.set(event, all); (all[skill] ||= []).push(row);
+  try { row.id = (await post('/api/tries', { event, skill, ok, slip: row.slip, ms: row.ms })).id; } catch (e) { toast(`This round was not saved: ${e.message}`); }
+  return row;
+}
+/** What went wrong is sometimes found after the round. */
+export async function correct(row, slip) { row.slip = slip; if (row.id) await put(`/api/tries/${row.id}`, { slip }).catch(() => {}); }
+
+/** Passed, or ticked by you as known. A lesson without rounds is done once you have opened it. */
+export const settled = (event, l, opened) => isDone(event, l.id) || (l.bar ? stateFor(event, l).passed : opened(l.id));
+/** Time for a check. What you ticked as known is left alone. */
+export const comesBack = (event, l) => !!l.bar && !isDone(event, l.id) && stateFor(event, l).isDue;
+export const inDays = n => n === 1 ? 'tomorrow' : `in ${n} days`;
+
+/** Lines for the skills that come back, for Reviews and Today; `wireSkills` opens the rounds of one. */
+export const skillRows = list => list.map(s => `<div class="session-item"><b>${esc(s.title)}</b><span class="muted">${esc(s.name)}, a short check</span><div class="grow"></div><button class="sm" data-skill="${s.tab}|${s.id}">Check it</button></div>`).join('');
+export const wireSkills = (root, go) => root.querySelectorAll('[data-skill]').forEach(b => { b.onclick = () => { const [tab, id] = b.dataset.skill.split('|'); go(tab, `lesson:${id}`); }; });
+
+/** Every skill that comes back today: [{ event, name, tab, id, title }]. */
+export async function dueSkills(events = Object.keys(COURSES)) {
+  const rows = await api('/api/tries'), out = [];
+  for (const event of events.filter(hasSkills)) {
+    const mine = rows.filter(r => r.event === event); if (!mine.length) continue;
+    kept.set(event, bySkill(mine));
+    const { LESSONS } = await COURSES[event].load();
+    const due = LESSONS.filter(l => comesBack(event, l)); if (!due.length) continue;
+    const blocked = await COURSES[event].blocked();
+    due.filter(l => !blocked(l)).forEach(l => out.push({ event, name: COURSES[event].name, tab: COURSES[event].tab, id: l.id, title: l.title }));
+  }
+  return out;
+}

@@ -144,7 +144,7 @@ export function watchValues(view) {
       if (el.dataset.seen) return; el.dataset.seen = '1';
       const to = parseFloat(el.textContent), from = values.get(el.dataset.count);
       values.set(el.dataset.count, to);
-      if (from !== undefined && from !== to && Number.isFinite(to) && !still()) count(el, from, to);
+      if (Number.isFinite(from) && from !== to && Number.isFinite(to) && !still()) count(el, from, to);
     });
   }).observe(view, { childList: true, subtree: true });
 }

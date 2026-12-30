@@ -45,7 +45,7 @@ def test_the_course_order_and_the_joined_lessons():
           g.adopt({ 'comm-swap': {}, 'comm-setup': { runs: [1] }, 'three-setup': { x: 1 } }, ['comm-swap', 'three-find', 'comm-setup'])]))""", None)
     ids, moved, taken = got
     assert len(ids) == len(set(ids))
-    assert ids.index("letters") + 1 == ids.index("setups") == ids.index("edges") - 1
+    assert [ids.index(x) - ids.index("letters") for x in ("setups", "hands", "edges")] == [1, 2, 3]
     assert ids.index("words") < ids.index("places") < ids.index("recall")
     assert moved == {"comm-swap": "three-find", "comm-setup": "three-setup"}
     assert set(moved.values()) <= set(ids) and not set(moved) & set(ids)

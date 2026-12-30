@@ -56,7 +56,7 @@ low-priority process (30+ min); until then scrambles are random-move and labelle
 
 ## Licence and data
 GPL-3.0 (the Kociemba two-phase library it bundles is GPL-3). 
-**Credit:** the PLL and F2L algorithms and their order come from [SpeedCubeDB](https://speedcubedb.com), and every case links to its page there.
+**Credit:** the words for letter pairs that the app can fetch come from [CoLPI](https://bestsiteever.net/colpi/) by Roman Strakhov and are not part of this project. The PLL and F2L algorithms and their order come from [SpeedCubeDB](https://speedcubedb.com), and every case links to its page there.
 Most 2x2, 4x4 to 7x7, Pyraminx and Skewb algs come from there too, and many of the Megaminx and Square-1 ones, and most algs of the extra 3x3 sets (COLL, WV, SV, ZBLL, VLS, ELL, CMLL, EO4A).
 The F2L case finder also uses algs from [Expert F2L](http://algs.expertcuber.by/) by Viktor Danilov and the ZZ sheet by Brant Holbein.
 Thank you to the people who run it and submit algs. This project is not affiliated with SpeedCubeDB. The pages were fetched for personal

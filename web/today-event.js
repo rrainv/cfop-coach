@@ -6,6 +6,7 @@ import { nextLesson, startOf } from './events.js';
 import { eventName, mine } from './myevents.js';
 import { PLANS } from './event-plan.js';
 import { homeHtml, wireHome } from './home.js';
+import { dueSkills, hasSkills, settled } from './skills.js';
 
 /** The event of /api/timer that goes with a menu group. Fewest moves and multi-blind have none. */
 export const TIMER_OF = { oh: '3x3-oh', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'pyra', skewb: 'skewb', mega: 'megaminx', sq: 'square1', fto: 'fto', bld: '3bld', fourbld: '4bld', fivebld: '5bld' };
@@ -41,19 +42,19 @@ async function planFor(event) {
 
 export async function renderEventToday(sessions, left) {
   const gen = S.gen, event = mine()[0];
-  const [{ events }, today, lessons, plan] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event)]);
+  const [{ events }, today, lessons, plan, skills] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => [])]);
   if (gen !== S.gen) return;
-  const opened = openedOf(event), seen = id => opened.includes(id);
+  const opened = openedOf(event), seen = id => hasSkills(event) ? settled(event, lessons.find(l => l.id === id), x => opened.includes(x)) : opened.includes(id);
   const next = event === 'mbld' || event === 'fourbld' || event === 'fivebld' ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);
   const work = plan ? plan.now() : null, ids = work?.work || [], fresh = startOf(event) === 'new';
   const names = ids.slice(0, 8).map(plan?.name || String).join(', ') + (ids.length > 8 ? ` and ${ids.length - 8} more` : '');
-  const lesson = `<div class="panel along"><div><b>${next ? `Next lesson: ${lessons.indexOf(next) + 1}. ${esc(next.title)}` : 'You have opened every lesson'}</b><p class="muted">${next ? esc(next.about || '') : 'They are all there to read again.'}</p></div>
+  const lesson = `<div class="panel along"><div><b>${next ? `Next lesson: ${lessons.indexOf(next) + 1}. ${esc(next.title)}` : hasSkills(event) ? 'You have passed every lesson' : 'You have opened every lesson'}</b><p class="muted">${next ? esc(next.goal || next.about || '') : 'They are all there to read again.'}</p></div>
     <button class="${next && (fresh || !ids.length) ? 'primary' : ''}" data-lesson="${next ? esc(next.id) : ''}">${next ? 'Open lesson' : 'Lessons'}</button></div>`;
   const cases = !plan ? `<p><button class="ghost" data-plan>Open the study plan</button></p>` : `<div class="panel along"><div><b>${ids.length ? 'Next cases' : 'No case is waiting'}</b><p class="muted">${esc(ids.length ? names : 'Every case you know comes back when it is time to repeat it.')}</p></div>
     ${ids.length ? `<button class="${fresh && next ? '' : 'primary'}" data-cases>Practise these</button>` : ''}<button class="ghost" data-plan>Study plan</button></div>`;
   const timer = TIMER_OF[event];
   $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<div data-tour="today"><h2>${esc(eventName(event))}</h2>${lesson}${cases}</div>
-    ${homeHtml(events, sessions)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
+    ${homeHtml(events, sessions, skills)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
   const view = $('#view');
   view.querySelector('[data-lesson]').onclick = () => switchTab(event, next ? `lesson:${next.id}` : event === 'bld' ? 'course' : 'lessons');
   const planButton = view.querySelector('[data-plan]'); if (planButton) planButton.onclick = () => switchTab(event, 'plan');

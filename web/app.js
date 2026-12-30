@@ -41,6 +41,7 @@ import { renderBigbld, bigbldSub } from './bigbld.js';
 import { BB } from './bigbld-data.js';
 import { renderBig, bigSub } from './big.js';
 import { renderSettings, autoUpdate } from './settings.js';
+import { tellDamaged } from './backups.js';
 import { initProfiles } from './profiles.js';
 import { FIGURE, MARK } from './logo.js';
 import { applyMenu, reveal, isMine } from './myevents.js';
@@ -192,9 +193,9 @@ document.addEventListener('keydown', e => {
   }
   else if (e.key === 'Escape' && !e.defaultPrevented && !modal.hidden) closeModal();
   else if (e.key === '/' && !typing && modal.hidden) { e.preventDefault(); $('#q')?.focus(); }
-  else if (e.key === '?' && modal.hidden && !e.target.matches?.('input,select,textarea')) showHelp();
+  else if (e.key === '?' && modal.hidden && !$('#view .clock.run') && !e.target.matches?.('input,select,textarea')) showHelp();
 });
-document.addEventListener('visibilitychange', () => document.hidden && [...S.timers].forEach(h => h.stop()));
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.timers.size) { S.cut = performance.now(); [...S.timers].forEach(h => h.stop()); } });      // S.cut: the try that was running has no true time
 
 (async function init() {
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
@@ -203,10 +204,13 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
   initProfiles(() => S.data && switchTab('settings', 'profiles'));
   document.documentElement.dataset.motion = store.getItem('motion') || ''; watchValues($('#view')); watchChoices();
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
+  try { S.timerSession = JSON.parse(store.getItem('timerSession') || '{}') || {}; } catch { }
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);
   window.__S = S; foldEvents(); applySimple(); startGloss(S);
-  if ((await api('/api/welcome')).needed) { startDots(); renderWelcome(); } else switchTab(...startTarget(location.hash, Object.values(S.user).some(s => s.reps), t => Object.hasOwn(PAGES, t) || ['oll', 'pll', 'f2l'].includes(t)));
+  const hello = await api('/api/welcome');
+  if (hello.damaged && !sessionStorage.getItem('damaged')) { sessionStorage.setItem('damaged', '1'); switchTab('settings', 'data'); tellDamaged(hello.damaged); }
+  else if (hello.needed) { startDots(); renderWelcome(); } else switchTab(...startTarget(location.hash, Object.values(S.user).some(s => s.reps), t => Object.hasOwn(PAGES, t) || ['oll', 'pll', 'f2l'].includes(t)));
   initWindowChrome(); autoUpdate();
   const said = sessionStorage.getItem('said'); if (said) { sessionStorage.removeItem('said'); toast(said); }      // left there by a restore
 })();

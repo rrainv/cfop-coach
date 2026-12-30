@@ -24,10 +24,11 @@ export function floatNote(floats) {
     <button class="ghost sm" data-lesson="floating">What floating is</button></div>`;
 }
 
-export function mountFloat(box, { ctx, tail, done }) {
+/** `kind` fixes the kind of piece; `next` is what the button for another cube does, and `fresh` what it says. */
+export function mountFloat(box, { ctx, tail, done, kind: only, next: after, fresh = 'Another cube' }) {
   const gen = S.gen, live = () => gen === S.gen && box.isConnected;
-  let kind = 'edge', q = null, typed = [], slips = 0;
-  box.innerHTML = `<section class="gstep"><h2>Your turn</h2>${tail ? `<p>${esc(tail)}</p>` : ''}<div class="row"><div class="seg" id="fkind"><button data-v="edge">Edges</button><button data-v="corner">Corners</button></div></div><div id="fask"></div></section>`;
+  let kind = only || 'edge', q = null, typed = [], slips = 0, slip = '';
+  box.innerHTML = `<section class="${only ? '' : 'gstep'}">${only ? '' : '<h2>Your turn</h2>'}${tail ? `<p>${esc(tail)}</p>` : ''}<div class="row"${only ? ' hidden' : ''}><div class="seg" id="fkind"><button data-v="edge">Edges</button><button data-v="corner">Corners</button></div></div><div id="fask"></div></section>`;
   const say = (text, tone = 'muted') => { const el = $('#fsay'); if (el) { el.className = tone; el.textContent = text; } };
   const next = async () => {
     box.querySelectorAll('#fkind button').forEach(b => b.classList.toggle('on', b.dataset.v === kind));
@@ -44,16 +45,16 @@ export function mountFloat(box, { ctx, tail, done }) {
     $('#fin').oninput = e => {
       const ch = e.target.value.toUpperCase(); e.target.value = ''; if (!/^[A-Z]$/.test(ch)) return;
       if (ch === q.letters[typed.length]) { typed.push(ch); $('#ftyped').innerHTML = line(typed); if (typed.length === q.letters.length) finish(); else say(`${ch} is right. And from there?`, 'good'); }
-      else { slips++; say(typed.length ? `Look at the sticker on ${typed.at(-1)}. Where does it belong?` : `Look at the ringed sticker. Where does it belong?`, 'bad'); }
+      else { slips++; slip ||= 'side'; say(typed.length ? `Look at the sticker on ${typed.at(-1)}. Where does it belong?` : `Look at the ringed sticker. Where does it belong?`, 'bad'); }
     };
-    $('#fshow').onclick = () => { slips++; typed = [...q.letters]; $('#ftyped').innerHTML = line(typed); finish(); };
+    $('#fshow').onclick = () => { slips++; slip ||= 'help'; typed = [...q.letters]; $('#ftyped').innerHTML = line(typed); finish(); };
     $('#fin').focus({ preventScroll: true });
   };
   const finish = () => {
-    done(!slips);
+    done({ ok: !slips, slip });
     say(`${pairsOf(q.letters).join(' ')} from ${q.spot} instead of ${pairsOf(q.instead).join(' ')}: ${count(q.letters.length / 2)} instead of ${q.instead.length / 2}.`, 'good');
-    $('#fctl').innerHTML = `<button class="primary" id="fnext">Another cube</button><button class="ghost" id="flook">Pairs from ${esc(q.spot)}</button>`;
-    $('#fnext').onclick = next; $('#flook').onclick = () => look(kind, q.buffer); $('#fnext').focus({ preventScroll: true }); appear($('#fctl'));
+    $('#fctl').innerHTML = `<button class="primary" id="fnext">${fresh}</button><button class="ghost" id="flook">Pairs from ${esc(q.spot)}</button>`;
+    $('#fnext').onclick = after || next; $('#flook').onclick = () => look(kind, q.buffer); $('#fnext').focus({ preventScroll: true }); appear($('#fctl'));
   };
   $('#fkind').onclick = e => { const v = e.target.dataset.v; if (v && v !== kind) { kind = v; next(); } };
   next();

@@ -1,17 +1,19 @@
 """Parse csTimer exports (JSON export file or a plain list of times) into our solve records."""
 from __future__ import annotations
 
+import csv
 import json
 import math
 import re
+from datetime import datetime
 
-SCR_EVENT = {"333": "3x3", "333ni": "3bld", "444bld": "4bld", "555bld": "5bld", "333fm": "fmc", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "sqrs": "square1", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7", "ftoso": "fto", "fto": "fto"}
+SCR_EVENT = {"333": "3x3", "333ni": "3bld", "444bld": "4bld", "555bld": "5bld", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "sqrs": "square1", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7", "ftoso": "fto", "fto": "fto"}
 # a word of a scramble on any puzzle here: R, Uw2, 3Rw', BR', R++, D--, (1,0), -3,-1 and /
 _MOVE = re.compile(r"\d?(?:B[RL]|[UDFBRLMESudfbrlxyz]w?)\d?'?|[RD](?:\+\+|--)|\(?-?\d+,-?\d+\)?|/")
 
 
 def _time_to_ms(tok: str) -> float:
-    m = re.fullmatch(r"(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)", tok)
+    m = re.fullmatch(r"(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)", tok.replace(",", ".", 1))
     if not m:
         raise ValueError(f"bad time {tok!r}")
     return round((int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + float(m.group(3))) * 1000, 1)
@@ -23,8 +25,33 @@ def _scramble(rest: str) -> str | None:
     return " ".join(words) if words and all(_MOVE.fullmatch(w) for w in words) else None
 
 
+def parse_csv(text: str) -> list[dict] | None:
+    """A table with a heading: the export of this app or of csTimer. None for anything else."""
+    lines = text.lstrip("\ufeff").splitlines()
+    first = lines[0].lower() if lines else ""
+    if "time" not in first or not first.startswith(("number,", "no.;", "no.,")):
+        return None
+    out = []
+    for raw in csv.DictReader(lines, delimiter=";" if ";" in first else ","):
+        row = {str(k).strip().lower(): (v or "").strip() for k, v in raw.items() if isinstance(v, str)}
+        shown = re.sub(r"^'(?=[=+@-])", "", row.get("time", ""))
+        got = parse_text(shown)
+        if not got:
+            continue
+        solve, scramble = got[0], _scramble(re.sub(r"^'", "", row.get("scramble", "")))
+        try:
+            when = datetime.fromisoformat(row.get("date", "")).timestamp()
+        except (ValueError, OverflowError, OSError):
+            when = None
+        out.append({**solve, "scramble": scramble, "note": re.sub(r"^'(?=[=+@-])", "", row.get("comment", "")), "date": when})
+    return out
+
+
 def parse_text(text: str) -> list[dict]:
     """One solve per line: '12.34', '1:02.50', '12.34+' (+2), 'DNF', optionally followed by a scramble."""
+    table = parse_csv(text)
+    if table is not None:
+        return table
     out = []
     for line in text.splitlines():
         line = line.strip()
@@ -70,6 +97,8 @@ def parse_json(data: dict) -> list[dict]:
         meta = props.get(n) if isinstance(props.get(n), dict) else {}
         opt = meta.get("opt") if isinstance(meta.get("opt"), dict) else {}
         scr = str(opt.get("scrType", "333"))
+        if scr == "333fm":                                   # csTimer keeps a count of moves there, and no solution to check
+            continue
         solves = []
         for s in data[key] if isinstance(data[key], list) else []:
             try:

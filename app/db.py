@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import time
 from pathlib import Path
 
 SCHEMA = """
@@ -32,7 +33,12 @@ CREATE INDEX IF NOT EXISTS solves_ev ON solves(event, session, id);
 CREATE TABLE IF NOT EXISTS drills(
   id INTEGER PRIMARY KEY AUTOINCREMENT, skill TEXT NOT NULL, case_id TEXT NOT NULL, time_ms REAL NOT NULL,
   ok INTEGER NOT NULL, source TEXT NOT NULL DEFAULT 'today', ts TEXT);
+CREATE TABLE IF NOT EXISTS tries(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL, skill TEXT NOT NULL, ok INTEGER NOT NULL,
+  ms REAL, slip TEXT NOT NULL DEFAULT '', ts TEXT);
+CREATE INDEX IF NOT EXISTS tries_skill ON tries(event, skill, id);
 CREATE TABLE IF NOT EXISTS bld_words(pair TEXT PRIMARY KEY, word TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS bld_defaults(pair TEXT PRIMARY KEY, word TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS bld_ideas(pair TEXT PRIMARY KEY, words TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS milestones(stage TEXT NOT NULL, case_id TEXT NOT NULL, ts TEXT NOT NULL, PRIMARY KEY(stage, case_id));
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
@@ -126,6 +132,35 @@ class LockedConnection:
                     self._con.rollback()
         finally:
             self._lock.release()
+
+
+def set_aside(path: str | Path) -> Path | None:
+    """A database file that is damaged is put next to where it was, with what SQLite kept beside it. None when that fails."""
+    path, stamp = Path(path), time.strftime("%Y%m%d-%H%M%S")
+    aside = path.with_name(f"{path.name}.broken-{stamp}")
+    try:
+        path.rename(aside)
+        for end in ("-wal", "-shm"):             # the -wal can hold the last changes, so it stays with its file
+            beside = path.with_name(path.name + end)
+            if beside.exists():
+                beside.rename(aside.with_name(aside.name + end))
+    except OSError:
+        return None
+    return aside
+
+
+def connect_or_begin(path: str | Path) -> tuple[LockedConnection, Path | None]:
+    """Opens the database. One that is damaged is put aside and an empty one begun, so that the app opens
+    and a backup can be chosen; the second value then says where the damaged file is."""
+    try:
+        return connect(path), None
+    except sqlite3.OperationalError:             # locked, no room, no rights: nothing is wrong with the file
+        raise
+    except sqlite3.DatabaseError:
+        aside = set_aside(path)
+        if not aside:
+            raise
+        return connect(path), aside
 
 
 def connect(path: str | Path) -> LockedConnection:

@@ -10,6 +10,7 @@ Only files whose names are the app's own are ever removed, and nothing is remove
 Wiring in app.main: ``backup_api.install(app, keeper, export_all, restore_backup)`` before the "/" mount."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -49,7 +50,13 @@ def maybe_backup() -> None:
 
 
 def _computer() -> str:
-    """The name of this computer, as a folder name."""
+    """The name of this computer, as a folder name. One in other letters gets a mark, or two such computers would share a folder."""
+    name, plain = platform.node(), _plain_computer()
+    return plain if name.isascii() else f"{plain}-{hashlib.sha256(name.encode('utf-8', 'replace')).hexdigest()[:6]}"
+
+
+def _plain_computer() -> str:
+    """The folder before 0.13, when names were only cleaned."""
     return re.sub(r"[^A-Za-z0-9_-]+", "-", platform.node()).strip("-")[:40] or "computer"
 
 

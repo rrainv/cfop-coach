@@ -29,7 +29,7 @@ export async function renderBuilder(done) {
     $('#bplan').scrollIntoView({ block: 'start' });
   };
   async function use() {
-    const yes = await ask({ title: 'Use this plan?', body: 'Ticked cases become comfortable, and known cases you unticked become unseen. Your current plan is kept, and you can switch back to it.', actions: [{ label: 'Use this plan', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
+    const yes = await ask({ title: 'Use this plan?', body: '<p>Ticked cases become comfortable.</p><p>Known cases you unticked become unseen and lose their repeat dates.</p><p>Your current plan is kept, and you can switch back to it. A backup is made first.</p>', actions: [{ label: 'Use this plan', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
     if (!yes || !shown) return;
     S.plan = await post('/api/program', shown); S.user = await api('/api/state'); toast('Your plan is ready'); done();
   }

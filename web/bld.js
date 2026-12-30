@@ -8,10 +8,10 @@ import { $, esc, api, put, post, S, startTimer, cancelTimers, onViewKey, head, t
 import { label } from './browse.js';
 import { switchTab, markTab } from './app.js';
 import { bldTrain } from './bld-trace.js';
-import { bldCourse } from './bld-course.js';
+import { bldCourse, bldCheckup, bldStuck } from './bld-course.js';
 import { showMemo, forgetWords } from './bld-suggest.js';
 import { movesTable } from './bld-solve.js';
-import { bldWords } from './bld-words.js';
+import { bldWords, mountColpi } from './bld-words.js';
 import { SB, bldData } from './bld-data.js';
 import { renderLib } from './bld-lib.js';
 import { floatNote, wireNote } from './bld-float.js';
@@ -55,8 +55,8 @@ function contextOf(ms) {
     method: held ? ['op', 'm2'].find(uses) : undefined, speffz: scheme.corner === ALPHA && scheme.edge === ALPHA };
 }
 export const bldContext = async () => contextOf(await api('/api/bld/methods'));
-const BLD_PAGES = { library: 'library', course: 'lessons', memo: 'memo', train: 'practice', algs: 'practice', timed: 'practice', moves: 'setups', comm: 'commutators for any buffer', pairs: 'letter pairs' };
-const BLD_ENTRY = { train: 'algs', timed: 'algs', moves: 'library', comm: 'library', lesson: 'course' };
+const BLD_PAGES = { library: 'library', course: 'lessons', checkup: 'check-up', stuck: 'when you are stuck', memo: 'memo', train: 'practice', algs: 'practice', timed: 'practice', moves: 'setups', comm: 'commutators for any buffer', pairs: 'letter pairs' };
+const BLD_ENTRY = { train: 'algs', timed: 'algs', moves: 'library', comm: 'library', lesson: 'course', checkup: 'course', stuck: 'course' };
 /** Which entry of the menu a page belongs to. */
 export const bldSub = arg => { const t = (arg || S.bldSub || 'library').split(':')[0]; return BLD_ENTRY[t] || t; };
 export async function renderBld(arg = S.bldSub || 'library', id) {
@@ -84,7 +84,10 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
   const save = async obj => { try { await put('/api/settings', obj); renderBld(sub); } catch (e) { $('#bmsg').textContent = '✗ ' + e.message; $('#bsetup').open = true; } };
   document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { const m = ms.methods[b.dataset.preset]; save({ bld_corner_buffer: user('corner', m.corner), bld_edge_buffer: user('edge', m.edge), bld_method: b.dataset.preset }); });
   $('#bcb').onchange = e => save({ bld_corner_buffer: e.target.value, bld_method: 'custom' }); $('#beb').onchange = e => save({ bld_edge_buffer: e.target.value, bld_method: 'custom' });
-  $('#btop').onchange = e => save({ bld_top: e.target.value }); $('#bfront').onchange = e => save({ bld_front: e.target.value });
+  // opposite colours cannot be top and front at once: the other one then takes the colour that was given up, or the next that fits
+  const AXIS = { W: 0, Y: 0, G: 1, B: 1, R: 2, O: 2 };
+  const turn = (key, v, other) => { const free = [cfg[key], 'W', 'G'].find(c => AXIS[c] !== AXIS[v]); save({ [key]: v, ...(AXIS[v] === AXIS[cfg[other]] ? { [other]: free } : {}) }); };
+  $('#btop').onchange = e => turn('bld_top', e.target.value, 'bld_front'); $('#bfront').onchange = e => turn('bld_front', e.target.value, 'bld_top');
   $('#bsave').onclick = () => { const c = $('#bcs').value.toUpperCase(), ed = $('#bes').value.toUpperCase(); if (new Set(c).size !== 24 || new Set(ed).size !== 24 || /[^A-Z]/.test(c + ed)) { $('#bmsg').textContent = '✗ each scheme needs exactly 24 different letters A to Z'; return; }
     const ci = cfg.bld_corner_scheme.indexOf(cfg.bld_corner_buffer), ei = cfg.bld_edge_scheme.indexOf(cfg.bld_edge_buffer);   // keep the same physical buffers
     save({ bld_corner_scheme: c, bld_edge_scheme: ed, bld_corner_buffer: c[ci], bld_edge_buffer: ed[ei] }); };
@@ -106,12 +109,13 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
     $('#bldbody').insertAdjacentHTML('beforebegin', `<div class="seg twomodes" id="bpr">${[['algs', 'Algs'], ['timed', 'Against the clock'], ['train', 'Tracing']].map(([k, l]) => `<button data-v="${k}" class="${k === sub ? 'on' : ''}">${l}</button>`).join('')}</div>`);
     $('#bpr').onclick = e => { const v = e.target.dataset.v; if (v && v !== sub) switchTab('bld', v); };
   }
-  if (sub === 'algs') mountAlgs($('#bldbody'), ctx); else if (sub === 'timed') mountTimed($('#bldbody'), ctx).catch(e => { if (gen === S.gen) $('#bldbody').innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }); else if (sub === 'course') bldCourse(ctx, id); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
+  if (sub === 'algs') mountAlgs($('#bldbody'), ctx); else if (sub === 'timed') mountTimed($('#bldbody'), ctx).catch(e => { if (gen === S.gen) $('#bldbody').innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }); else if (sub === 'course') bldCourse(ctx, id); else if (sub === 'checkup') bldCheckup(ctx); else if (sub === 'stuck') bldStuck(); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
 }
 // letter pairs: drill the ones that are due, or write and import words for any pair
 function bldPairTabs(view = store.getItem('bldPairs') || 'drill') {
   const body = $('#bldbody');
-  body.innerHTML = `<div class="seg" id="pv">${[['drill', 'Drill'], ['words', 'My words']].map(([k, l]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}">${l}</button>`).join('')}</div><div id="pairsbody"></div>`;
+  body.innerHTML = `<div class="seg" id="pv">${[['drill', 'Drill'], ['words', 'My words']].map(([k, l]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}">${l}</button>`).join('')}</div><div id="pcolpi"></div><div id="pairsbody"></div>`;
+  if (view !== 'words') mountColpi($('#pcolpi'), () => renderBld('pairs'), true).catch(() => {});
   $('#pv').onclick = e => { const v = e.target.dataset.v; if (v) { store.setItem('bldPairs', v); cancelTimers(); renderBld('pairs'); } };
   if (view === 'words') bldWords(); else bldPairs();
 }
@@ -272,7 +276,7 @@ async function bldPairs() {
       <p><button id="pquit">End</button></p></div>`;
     const t0 = performance.now();
     let off, rated = false;
-    const rate = async r => { if (rated) return; rated = true; off(); const w = $('#pw').value; if (w !== p.word) await put('/api/bld/word/' + p.pair, { word: w }); await post('/api/review', { stage: 'bld', case_id: p.pair, rating: r, total_ms: performance.now() - t0 }); i++; step(); };
+    const rate = async r => { if (rated) return; rated = true; const w = $('#pw').value; try { if (w !== p.word) await put('/api/bld/word/' + p.pair, { word: w }); await post('/api/review', { stage: 'bld', case_id: p.pair, rating: r, total_ms: performance.now() - t0 }); } catch (e) { rated = false; return toast(`That was not saved: ${e.message}`); } off(); i++; step(); };
     const onKey = e => { if (e.target.matches?.('input')) { if (e.key === 'Escape') e.target.blur(); return; }
       if (e.key === ' ' && !revealed) { e.preventDefault(); revealed = true; $('#prev').hidden = false; $('#prate').hidden = false; $('#phint').textContent = 'Rate 1 to 4'; }
       else if (revealed && '1234'.includes(e.key) && e.key) rate(+e.key); else if (e.key === 'Escape') { off(); renderBld('pairs'); } };
