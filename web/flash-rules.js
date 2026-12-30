@@ -86,7 +86,7 @@ export function turns(event, set, kind = '', rnd = Math.random) {
   if (['four', 'five', 'six', 'seven'].includes(event)) return out(y(), ['oll', 'pll'].includes(set) ? u() : '');
   if (event === 'pyra') {
     const half = () => pick(['', 'U', "U'"], rnd), third = () => pick(['', 'y', "y'"], rnd);
-    return set === 'l3e' ? out('', `${third()} ${half()}`) : ['l4e', 'flip', 'up'].includes(set) ? out('', half()) : set === 'insert' ? out('', '') : out('', third());
+    return set === 'l3e' ? out('', `${third()} ${half()}`) : ['l4e', 'flip', 'vleft', 'vfront', 'up'].includes(set) ? out('', half()) : set === 'insert' ? out('', '') : out('', third());
   }
   if (event === 'skewb') return out('', set.startsWith('twist') ? '' : y());   // a twisted corner is read from one side
   if (event === 'mega') return out('', pick(['', 'U', 'U2', "U2'", "U'"], rnd));

@@ -9,10 +9,10 @@ from pipeline import fto_tasks as ft
 from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-MINE = ["fto.js", "fto-data.js", "fto-lib.js", "fto-plan.js", "fto-text.js", "fto-tasks.js", "fto-find.js", "fto-rules.js"]
+MINE = ["fto.js", "fto-data.js", "fto-lib.js", "fto-plan.js", "fto-text.js", "fto-tasks.js", "fto-find.js", "fto-rules.js", "read-fto.js"]
 STUB = "globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: {} };"
 IDS = ["parts", "moves", "blocks", "scramble", "first-centre", "first-triples", "centres", "white-centre", "green-centre",
-       "last-bottom", "first-triangle", "three-corner", "pair", "finish", "whole-solve", "order", "ahead", "triangles"]
+       "last-bottom", "first-triangle", "three-corner", "pair", "finish", "whole-solve", "order", "ahead", "triangles", "whole-top"]
 TOP = ("u1", "u2", "u3")
 BOTTOM = ("cBL", "cBR", "cU", "cF", "t1", "t2")
 # the pieces that are done when each of these examples is shown
@@ -173,7 +173,7 @@ def test_every_lesson_does_what_it_says():
     got = lessons()
     assert [x["id"] for x in got] == IDS
     for x in got:
-        assert x["text"] and x["about"].endswith(".") and x["cases"] and x["level"] in ("Your first solve", "Getting faster")
+        assert x["text"] and x["about"].endswith(".") and x["cases"] and x["level"] in ("Your first solve", "Getting faster", "Extra sets")
         for k in x["cases"]:
             name = (x["id"], k["t"])
             start = fto.play(k["setup"])
@@ -340,7 +340,7 @@ def test_the_whole_solve_follows_on():
 def test_first_solve_lessons_say_what_went_wrong_and_link_real_pages():
     """Every lesson of the first solve has `slips` and `doit`, and no page named there is one the app does not have."""
     from pipeline import fto_cases as fc
-    pages = {"solver", *(f"library:{s}" for s in fc.SETS), *(f"practice:{m}" for m in ("alg", "name", *ft.KINDS))}
+    pages = {"solver", "atlas:read-fto", *(f"library:{s}" for s in (*fc.SETS, "whole")), *(f"practice:{m}" for m in ("alg", "name", *ft.KINDS))}
     for x in lessons():
         assert all(d[0] in pages and d[1] and d[2] for d in x.get("doit", [])), x["id"]
         assert "link" not in x, x["id"]

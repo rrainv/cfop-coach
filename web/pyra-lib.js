@@ -4,7 +4,7 @@ import { SP, SETS, YELLOW, picOf, algHtml, player, odds } from './pyra-data.js';
 import { pyraPic } from './pyra3d.js';
 
 /** What the words of a clue mean: [the word, for which sets (or all), the meaning]. Shown only where the word is used. */
-const LAST = ['l3e', 'l4e', 'flip'], TERMS = [
+const LAST = ['l3e', 'l4e', 'flip', 'vleft', 'vfront'], TERMS = [
   [/a bar(?! pointing)/, LAST, 'A bar is an edge with the same colour as the top corner beside it.'],
   [/bar pointing down/, LAST, 'A bar points down when the bottom edge has the colour of the top corner above it.'],
   [/full row/, LAST, 'In a full row both edges beside the top corner have its colour.'],
@@ -18,14 +18,16 @@ const LAST = ['l3e', 'l4e', 'flip'], TERMS = [
 export const P = {
   event: 'pyra', title: 'Pyraminx library', data: SP, sets: SETS, pic: picOf, angle: net => pyraPic(net, 84), algHtml, player, odds,
   views: [['flat', 'Unfolded'], ['3d', '3D']],
-  place: { label: 'Yellow edge', any: 'Any yellow edge', options: YELLOW, of: c => c.set === 'flip' ? '' : c.yellow || '' },
+  place: { label: 'Yellow edge', any: 'Any yellow edge', options: YELLOW, of: c => ['flip', 'vleft', 'vfront'].includes(c.set) ? '' : c.yellow || '' },
   terms: TERMS,
   setupNote: 'Do this on a solved Pyraminx, yellow at the bottom and green in front, to get the case.', example: "Sledge, bar or R' L R", ownExample: "R U' R'",
   credit: 'Last three and last four edges: algs and names from <a href="https://speedcubedb.com/a/Pyraminx" target="_blank" rel="noopener">SpeedCubeDB</a>, and shortest ones from this app. The other sets come from this app. Every alg is checked on the simulator.',
   start: 'Start from a solved Pyraminx with yellow at the bottom and green in front.',
   task: c => ({ insert: 'Only one edge of the yellow layer is missing. Turn the puzzle until its place is in front, and put it in.', l3e: 'The yellow layer is done. One alg solves the rest.', l4e: 'One edge of the yellow layer is missing. Turn the puzzle until its place is in front. One alg solves the rest.',
     turn: 'The three edges at the top are done. Turn the lower corners right without breaking them.', base: 'Only the three edges at the bottom are left.',
-    flip: 'The left bottom edge is done, the right one is flipped in its place and the front one is still wrong. One alg solves the rest.' }[c.set]),
+    flip: 'The left bottom edge is done, the right one is flipped in its place and the front one is still wrong. One alg solves the rest.',
+    vleft: 'The right bottom edge is done, the left one is flipped in its place and the front one is still wrong. One alg solves the rest.',
+    vfront: 'The left bottom edge is done. The edge that belongs on the right sits in front. One alg solves the rest.' }[c.set]),
 };
 const lib = libraryOf(P);
 export const { render: renderLibrary, open: openPyra, view } = lib;

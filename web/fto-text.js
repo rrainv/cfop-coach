@@ -137,7 +137,7 @@ export const LESSONS = dressed('fto', [
     cases: [{ t: 'First, the corners', p: 'Each corner goes home with what is beside it. Some triangles are still wrong afterwards.', setup: `${undo("F R F' U L F' L' F U' R'")} ${undo("BL U F U' F' BL'")}`, alg: "BL U F U' F' BL'", ends: 'corners' },
       back("F R F' U L F' L' F U' R'", { t: 'Then, the triangles', p: 'The finder names this case from the six colours. Three triangles change places and every corner stays.', ends: 'solved' })],
     slips: ['The finder shows nothing. Check the colours you gave, or turn U and give them again.', 'A corner is still not home after the alg. The turn of U before or after the alg was left out. Do it again with both.'],
-    doit: [['solver', 'Open the case finder', 'Give the colours on top and follow the alg it shows.']] },
+    doit: [['atlas:read-fto', 'Read them with Atlas', 'First the corners, then the triangles, on real cases. About six minutes.'], ['solver', 'Open the case finder', 'Give the colours on top and follow the alg it shows.']] },
   { id: 'finish', level: 'Your first solve', title: 'Three top triples home', about: 'A handful of cases, and the solve is over.', text: [
     'When every top corner has its triangles, each top triple is one block. Turn U and see where the blocks want to go. There are only a few ways they can be wrong.',
     'Learn these two first: they move the three triples round, one each way. The others are in the library.'],
@@ -180,5 +180,15 @@ export const LESSONS = dressed('fto', [
     'Look at the three wrong triangles: which faces they are on, and which colour each one has. The finder asks for the six triangle colours and names the case.',
     'Learn them after the triple cases. The larger set has two, four, five or six wrong triangles. A few of its algs are as short as these, most are longer, so it can wait until the rest is quick.'],
     cases: [back("F R F' U L F' L' F U' R'", { t: 'Three triangles', p: 'Every corner stays. Three triangles change places.', ends: 'solved' })], set: 'tri3',
-    doit: [['library:tri3', 'See all the cases', 'Find the case with your three wrong triangles.']] },
+    doit: [['atlas:read-fto', 'Read them with Atlas', 'First the corners, then the triangles, on real cases. About six minutes.'], ['library:tri3', 'See all the cases', 'Find the case with your three wrong triangles.']] },
+  { id: 'whole-top', level: 'Extra sets', title: 'The whole top at once', about: 'One alg of ten moves or fewer in place of two algs.', text: [
+    'After the last bottom triple you do two algs, one for the corners and one for the triangles. About one top in five can be solved with one alg of ten moves or fewer. For those tops the two algs together take about 21 moves.',
+    'To see whether your top is one of them, count the loose triangles. A triangle is loose when it has another colour than the corner beside it on the same side, wherever that corner is.',
+    { table: [['Loose triangles', 'How often there is a short alg'], ['Two', 'more than half of the time'], ['Three', 'about 3 times in 10'], ['Four or five', 'about 3 times in 20'], ['Six', 'almost never']] },
+    'So count first. With two or three loose triangles, give the colours to the case finder under The whole top. With more, do the two steps as before.',
+    'The set has 73 cases. They come after the triples and the three triangles, because you need those two steps in all the other solves.'],
+    cases: [back("F BR' F' L F BR F' L'", { t: 'Two loose triangles', p: 'The corners go round, and two triangles do not go with them. Eight moves bring all of it home.', ends: 'solved' }),
+      back("R' F' BL F R F' BL' F", { t: 'The other way round', p: 'Also eight moves. One face goes away and back, and the others work around it.', ends: 'solved' })],
+    slips: ['The finder shows nothing: this top has no alg that short. Do the corners first, then the triangles.'],
+    doit: [['library:whole', 'See all the cases', 'Sorted by how the corners lie and how many triangles are loose.'], ['solver', 'Open the case finder', 'Choose The whole top and give the colours.']] },
 ]);

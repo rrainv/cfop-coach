@@ -6,10 +6,10 @@ The goal is the most complete collection there is, also with sets of thousands o
 the big sources are asked for permission before a wide release.
 
 - 3x3: two pairs at once as a lesson, and one-handed orders for COLL and ZBLL.
-- The niche sets and other methods of the newer events, such as edges and corners up in one alg on the Megaminx.
+- The niche sets and other methods of the newer events, such as edges and corners home in one alg on the Megaminx (edges and corners up in one alg are in).
 - Blindfolded: 3-style for the remaining buffers.
-- FTO: deeper sets for the whole top at once, and step times.
-- Pyraminx: the rest of ML4E (the flipped V edge is in).
+- FTO: the whole top at once with more than ten moves (all cases up to ten are in), and step times.
+- Pyraminx: the rest of ML4E (a V edge that is flipped or in front is in).
 - Fingertricks for each alg (shelved for now).
 
 **Timer and input**

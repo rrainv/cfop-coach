@@ -23,7 +23,7 @@ def star(s):
 def test_every_lesson_does_what_it_says():
     lessons, white = node(STUB + "const g = await import(web + '/mega-text.js'), m = await import(web + '/mega3d.js'); console.log(JSON.stringify([g.LESSONS.map(l => ({ ...l, cases: (l.cases || []).map(c => ({ ...c, to: c.held && m.heldAs(...c.held)(m.SIDES) })) })), m.SIDES]))", None)
     ends = {"solved": lambda s: s == mega.SOLVED, "star": star, "pair": mega.below_done}
-    assert len({x["id"] for x in lessons}) == len(lessons) == 19
+    assert len({x["id"] for x in lessons}) == len(lessons) == 20
     for x in lessons:
         assert x["text"] and x["about"].endswith(".") and all(i in mc.by_id() for i in x.get("list", []))
         for k in x["cases"]:
@@ -93,13 +93,20 @@ def test_a_few_corner_algs_do_every_case():
 
 
 def test_the_finder_names_every_case_and_the_turn():
-    data = [k for k in CASES if k["set"] != "pair"]
+    by = mc.by_id()
+    data = [k for k in CASES if k["set"] not in ("pair", "top")] + [k for k in CASES if k["set"] == "top"]
     got = node(STUB + """const r = await import(web + '/mega-rules.js'), m = await import(web + '/mega3d.js');
       console.log(JSON.stringify(data.map(c => r.TURNS.map(t => { const s = m.apply(m.apply(m.solved(), c.setup), t + (['ep', 'cp'].includes(c.set) ? ' y2' : ''));
-        if (['eo', 'co'].includes(c.set)) return r.greyFits(data, new Set([...r.TOP, ...r.BARS].filter(i => s[i] === 'U'))).map(x => [x[0].id, x[1], 'F']);
+        if (['eo', 'co', 'top'].includes(c.set)) return r.greyFits(data, new Set([...r.TOP, ...r.BARS].filter(i => s[i] === 'U'))).map(x => [x[0].id, x[1], 'F']);
         return r.homeFits(data, Object.fromEntries(r.BARS.map(i => [i, s[i]]))).map(x => [x[0].id, x[1], x[2]]); }))))""", data)
     for k, rows in zip(data, got):
         for t, found in zip(mc.TURNS, rows):
+            if k["set"] == "top":                                         # first the step for the edges, then the one alg for all
+                assert by[found[0][0]]["set"] == "eo", (k["id"], t, found)
+                found = found[1:]
+            if k["set"] == "eo" and len(found) == 2:                      # the example of an edge case has twisted corners, so it is one of those too
+                assert by[found[1][0]]["set"] == "top", (k["id"], t, found)
+                found = found[:1]
             assert [f[0] for f in found] == [k["id"]], (k["id"], t, found)
             seen = mega.play(t, mega.play(k["setup"]))
             a = k["algs"][0]
@@ -115,7 +122,7 @@ def test_the_finder_names_every_case_and_the_turn():
 
 
 def test_addresses():
-    assert len(c.get("/api/mega/cases").json()["cases"]) == 84
+    assert len(c.get("/api/mega/cases").json()["cases"]) == 84 + 240
     t = c.get("/api/mega/task").json()
     ok = c.post("/api/mega/task", json={**t, "text": t["ways"][0]["alg"]}).json()
     assert ok["ok"] and ok["moves"] == t["ways"][0]["moves"]

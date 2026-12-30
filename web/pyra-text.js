@@ -125,8 +125,16 @@ export const LESSONS = [
     'The last four edges expect a whole V. Sometimes one bottom edge of it is in its place but flipped. Hold the puzzle so that the other side of the V is right on the left: the flipped edge is then at the bottom of the right side.',
     'If the front bottom edge happens to be solved, two bottom edges are right. That is a V again, and one of the cases of the last four edges. The Flipped V edge set is for all the other times: 30 cases of 6 to 9 moves, about 7 on average, that finish the puzzle in one alg.',
     'It is worth it only after you know the last four edges well. Then you no longer have to stop and repair the V.',
+    'The flipped edge can also be the hidden one on the left, with the right one done. Then the set Left V edge flipped has the algs, as many as this one, so that you need not turn the puzzle.',
     'To see the case, check that the bottom edge on the right side shows yellow. Then read the front and the right side against the top corner, as for the last four edges.'],
     cases: [
       { t: 'The flipped edge', p: 'On the right side the bottom edge shows yellow.', setup: "B R' L U B' R L' U'", alg: "y U B L' R U' B' L R'", ends: 'solved' }],
     doit: [['plan', 'Open the study plan', 'Add the cases you want to learn.']] },
+  { id: 'v-front', level: 'Extra sets', title: 'The V edge in front', about: 'The missing V edge sits in the open place.', text: [
+    'Sometimes one side of the V is right, and the edge for the other side lies in the open place at the bottom. Taking it out and putting it in costs moves. This set solves everything from there in one alg.',
+    'Hold the puzzle so that the good edge is hidden at the bottom left. The open place is in front, and the edge that lies there belongs on the right.',
+    'There are 64 cases of 4 to 8 moves, between 6 and 7 on average. Only learn them when you know the last four edges and the flipped V edges well.',
+    'First look whether the edge in front shows yellow. Then read the front and the right side against the top corner. In six cases one way of turning the top looks like another case. The clue says so, and one turn of the top settles it.'],
+    cases: [{ t: 'The shortest one', p: 'The edge in front shows yellow. Four moves solve the whole puzzle.', setup: "R L R' L'", alg: "L R L' R'", ends: 'solved' }],
+    doit: [['library:vfront', 'See all the cases', 'Sorted by whether the edge in front shows yellow.'], ['plan', 'Open the study plan', 'Add the cases you want to learn.']] },
 ];

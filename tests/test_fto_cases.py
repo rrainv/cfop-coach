@@ -21,7 +21,7 @@ def does(c, a):
 
 
 def test_every_case_is_there_once():
-    assert [len(SET(n)) for n in fc.SETS] == [3, 24, 47, 5, 8, 27] and len(fc.by_id()) == len(CASES) == 114
+    assert [len(SET(n)) for n in fc.SETS] == [3, 24, 47, 5, 8, 27] and len(fc.by_id()) == len(CASES) == 114 + 73      # and the whole tops of test_top_packs.py
     # positions: the slot's triple away from home (7), corner and two triangles (72), 40 ways three edges go round and 9
     # trades of two triangles less the two a U turn solves, the formed triples (11), and the 89 ways of six triangles, 16 of them with three wrong
     assert [sum(c["odds"][0] for c in SET(n)) for n in ("insert", "triple", "tri3", "tri")] == [7, 11, 16, 73]
@@ -51,7 +51,8 @@ def test_every_alg_does_its_case():
             assert a["moves"] == fto.length(a["alg"]) and fc.tidy(a["alg"].split()) == a["alg"].split(), (c["id"], a)
             assert fc.check(c["id"], a["alg"])["moves"] == a["moves"]
         price = [fc.cost(a["alg"]) for a in c["algs"]]
-        assert price == sorted(price), c["id"]
+        late = [c["set"] == "whole" and a["moves"] > 10 for a in c["algs"]]        # a whole top starts with an alg of ten moves or fewer, as its set promises
+        assert list(zip(late, price)) == sorted(zip(late, price)), c["id"]
     assert fc.check("triple-1", "R U") is None
 
 
@@ -89,7 +90,7 @@ def test_what_is_called_shortest_is():
 def test_clues_tell_the_cases_apart():
     for n in fc.SETS:
         assert len({c["clue"] for c in SET(n)}) == len(SET(n)), n
-    assert all(c["group"] in fc.GROUPS[c["set"]] for c in CASES) and len({c["name"] for c in CASES}) == len(CASES)
+    assert all(c["group"] in fc.GROUPS[c["set"]] for c in CASES if c["set"] != "whole") and len({c["name"] for c in CASES}) == len(CASES)
     text = str(fc.load())
     assert "\u2014" not in text and "\u2013" not in text
 

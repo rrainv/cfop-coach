@@ -35,7 +35,7 @@ from . import fto
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "fto_cases.json"
 SETS = ("insert", "join", "centre3", "triple", "tri3", "tri")
-TOPSETS = ("triple", "tri3", "tri")
+TOPSETS = ("triple", "tri3", "tri", "whole")       # "whole": corners and triangles in one alg, built by top_packs.py
 TURNS = ("", "U", "U'")
 KEEP = 4
 LONG = 10                       # up to this length the second search proves an alg shortest
@@ -140,8 +140,8 @@ def _kept(kind: str) -> bytes:
     return _state({i: SOLVED[i] for i in range(72) if i not in free})
 
 
-KIND = {"insert": "bottom", "join": "bottom", "centre3": "centre", "triple": "top", "tri3": "top", "tri": "top"}
-GOAL = {n: _goal(KIND[n]) for n in SETS}
+KIND = {"insert": "bottom", "join": "bottom", "centre3": "centre", "triple": "top", "tri3": "top", "tri": "top", "whole": "top"}
+GOAL = {n: _goal(KIND[n]) for n in KIND}
 
 
 # ---------------- the cases ----------------
@@ -361,10 +361,10 @@ def wanted(kind: str) -> set[bytes]:
 _PLAIN = bytes(range(72))
 
 
-def _pairs(job: tuple) -> dict[bytes, list[str]]:
+def _pairs(job: tuple, want: set[bytes] | None = None) -> dict[bytes, list[str]]:
     """Algs made of two halves, by the pattern they do."""
     kind, faces, depth, most = job
-    want, kept, goal = wanted(kind), _kept(kind) + _PAD, _goal(kind) + _PAD
+    want, kept, goal = want or wanted(kind), _kept(kind) + _PAD, _goal(kind) + _PAD
     same: dict[bytes, dict] = {}
     for front, _ in _reach(_PLAIN, faces, depth):                       # a state here says which sticker lies where
         for s, way, _last in front:
@@ -685,7 +685,9 @@ def _mixers() -> list[str]:
 @lru_cache(None)
 def load() -> dict:
     from .paths import bundle_root
-    return json.loads((bundle_root() / "data" / "fto_cases.json").read_text("utf-8"))
+    read = lambda name: json.loads((bundle_root() / "data" / name).read_text("utf-8"))
+    main = read("fto_cases.json")
+    return {**main, "cases": main["cases"] + read("fto_packs.json")["cases"]}         # the extra set of top_packs.py
 
 
 @lru_cache(None)

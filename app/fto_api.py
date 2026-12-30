@@ -13,7 +13,7 @@ from pipeline import fto, fto_cases, fto_tasks
 from .fast import answer
 
 router = APIRouter()
-FINDER = {"formed": ("triple",), "triangles": ("tri3", "tri")}
+FINDER = {"formed": ("triple",), "triangles": ("tri3", "tri"), "whole": ("whole",)}
 
 
 def case_ids() -> set[str]:

@@ -13,7 +13,7 @@ export const M = {
   credit: 'This app counted the cases. The algs come from SpeedCubeDB and from its own search, and each one is checked on the simulator. They are sorted by how easy their sides are to turn, which is our own judgement. You can add your own to any case.',
   start: 'Start from a solved Megaminx with grey on top and light green in front.',
   task: c => say('mega', { pair: 'One pair is missing below the front and the right side. Put it in.', eo: 'Turn all five edges grey side up.', co: 'The edges are grey on top. Turn the corners grey side up as well.',
-    ep: 'The top is grey. Bring the edges to their sides. The corners may move.', cp: 'Only the corners are left. Bring them home.' }[c.set]),
+    ep: 'The top is grey. Bring the edges to their sides. The corners may move.', cp: 'Only the corners are left. Bring them home.', top: 'Edges and corners of the top are wrong. Turn all of them grey side up with one alg.' }[c.set]),
 };
 dressed('mega', M, ['setupNote', 'start']);
 const lib = libraryOf(M);

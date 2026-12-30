@@ -10,10 +10,12 @@ export const BARS = PIECE.flatMap((p, i) => i > 10 && p.includes('U') ? [i] : []
 export const isEdge = i => PIECE[i].length === 2;
 const after = {};
 const views = c => after[c.id] ||= TURNS.map(t => apply(apply(solved(), c.setup), t));
-/** What is grey: `on` has the numbers of the stickers. Gives [case, turns of the top that bring it to the picture]. */
+/** What is grey: `on` has the numbers of the stickers. Gives [case, turns of the top that bring it to the picture].
+ *  While edges are wrong the first answer is the case of the edges. When corners and sides are given too, the case that does all in one alg follows. */
 export function greyFits(cases, on) {
-  const flat = TOP.filter(isEdge).some(i => !on.has(i)), set = flat ? 'eo' : 'co', look = [...TOP, ...BARS].filter(i => !flat || isEdge(i) && i < 11);
-  return cases.filter(c => c.set === set).map(c => [c, [0, 1, 2, 3, 4].filter(k => look.every(i => (views(c)[k][i] === 'U') === on.has(i))).map(k => TURNS[(5 - k) % 5])]).filter(x => x[1].length);
+  const flat = TOP.filter(isEdge).some(i => !on.has(i)), all = [...TOP, ...BARS];
+  const fits = (set, look) => cases.filter(c => c.set === set).map(c => [c, [0, 1, 2, 3, 4].filter(k => look.every(i => (views(c)[k][i] === 'U') === on.has(i))).map(k => TURNS[(5 - k) % 5])]).filter(x => x[1].length);
+  return flat ? [...fits('eo', all.filter(i => isEdge(i) && i < 11)), ...fits('top', all)] : fits('co', all);
 }
 const FRONT = SIDES.flatMap(f => PIECES[f].map(p => [f, p])).findIndex(([f, p]) => f === 'F' && p.length === 2 && p.includes('U'));
 /** The colours around the top: `row` maps the number of a sticker to the colour of a side. Nobody has to say how they hold the puzzle, so the answer

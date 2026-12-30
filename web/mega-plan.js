@@ -18,7 +18,8 @@ function stages() {
     of('cp-4', 'Corners home: two pairs trade', 'Three cases.', both('cp', 'Two pairs trade'), 'corners-home'),
     of('cp-5', 'Corners home: all five', 'Eight cases. The last four are rare.', both('cp', 'All five corners'), 'corners-home'),
     of('pair-top', 'Pairs: both on top', 'Thirty cases. Compare them with what you do now.', both('pair', 'Both on top'), 'pairs'),
-    of('pair-slot', 'Pairs: a piece in the slot', 'Seventeen cases that are easy to do in too many moves.', c => c.set === 'pair' && c.group !== 'Both on top', 'pairs')];
+    of('pair-slot', 'Pairs: a piece in the slot', 'Seventeen cases that are easy to do in too many moves.', c => c.set === 'pair' && c.group !== 'Both on top', 'pairs'),
+    ...[['Two edges side by side', 'near'], ['Two edges apart', 'apart'], ['Four edges', 'four']].flatMap(([g, id]) => ['two', 'three', 'four', 'five'].map(n => of(`top-${id}-${n}`, `Top in one: ${g.toLowerCase()}, ${n} corners`, 'An extra set. Edges and corners go up with one alg.', both('top', `${g}, ${n} corners`), 'top-in-one')))];
 }
 const plan = planOf({ event: 'mega', title: 'Megaminx study plan', key: 'megaPlan', stages, state: MG.state, due: MG.due, known: MG.known, name: i => MG.by[i].name, touched: () => Object.keys(MG.states).length > 0,
   row: i => { const c = MG.by[i]; return `${picOf(c, 48)}<b>${esc(c.name)}</b><span class="body">${algHtml(MG.active(c))}</span>`; },

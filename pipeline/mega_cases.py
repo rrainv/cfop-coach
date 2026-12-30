@@ -246,7 +246,7 @@ def done(name: str, s: tuple) -> bool:
     if name == "pair":
         return True
     ep, eo, cp, co = read(s)
-    return not any(eo) and (name == "eo" or not any(co) and (name == "co" or _placing(ep) == _placing(_ID) and (name == "ep" or s == SOLVED)))
+    return not any(eo) and (name == "eo" or not any(co) and (name in ("co", "top") or _placing(ep) == _placing(_ID) and (name == "ep" or s == SOLVED)))
 
 
 def fits(name: str, s: tuple, alg: str) -> tuple[str, str] | None:
@@ -455,7 +455,9 @@ def _choose(ways: set[str]) -> list[str]:
 @lru_cache(None)
 def load() -> dict:
     from .paths import bundle_root
-    return json.loads((bundle_root() / "data" / "mega_cases.json").read_text("utf-8"))
+    read = lambda name: json.loads((bundle_root() / "data" / name).read_text("utf-8"))
+    main = read("mega_cases.json")
+    return {**main, "cases": main["cases"] + read("mega_packs.json")["cases"]}        # the extra set of top_packs.py
 
 
 @lru_cache(None)
@@ -465,7 +467,7 @@ def by_id() -> dict[str, dict]:
 
 @lru_cache(None)
 def _keys() -> dict[tuple, str]:
-    return {key(mega.play(c["setup"])): c["id"] for c in load()["cases"]}
+    return {key(mega.play(c["setup"])): c["id"] for c in load()["cases"] if c["set"] != "top"}
 
 
 def which(s: tuple) -> str | None:
@@ -483,7 +485,7 @@ def check(cid: str, alg: str) -> dict | None:
 def drill(cid: str, rng) -> dict:
     """A scramble that leaves this case, from a solved puzzle. What later steps do is mixed as well."""
     c = by_id()[cid]
-    later = {"pair": ("co", "eo"), "eo": ("ep", "co"), "co": ("cp", "ep"), "ep": ("cp",), "cp": ()}[c["set"]]
+    later = {"pair": ("co", "eo"), "eo": ("ep", "co"), "co": ("cp", "ep"), "top": ("cp", "ep"), "ep": ("cp",), "cp": ()}[c["set"]]
     parts = []
     for name in later:
         other = rng.choice([x for x in load()["cases"] if x["set"] == name])

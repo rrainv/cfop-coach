@@ -18,7 +18,7 @@ import { mountPyraNet } from './pyra-net.js';
 import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 import { mountLessonCases } from './lesson-cases.js';
 
-const go = (arg = '') => arg.startsWith('atlas:') ? import('./guide-list.js').then(m => m.startLearning(arg.slice(6))) : switchTab('pyra', arg);
+const go = (arg = '') => switchTab('pyra', arg);
 const opened = () => (store.getItem('pyraOpened') || '').split(',').filter(Boolean);
 const SUB = { case: 'library', lesson: 'lessons' };
 /** Which entry of the menu a page of the Pyraminx belongs to. */
@@ -60,10 +60,10 @@ async function renderLesson(l) {
 // ---- practice
 const MODES = [['alg', 'Do the alg'], ['name', 'Which case'], ['thread', 'Pick up the thread']];
 P.quiz = {
-  ask: 'Which case is this? The colours can be others, and the top can be turned. Drag the puzzle to look around it.',
+  ask: 'Which case is this? The colours can be others, and the top can be turned. Drag the puzzle to look around it.', few: c => c.set === 'vfront' ? 8 : 0,
   groups: () => [['l3e', 'Last three edges', SP.cases.filter(c => c.set === 'l3e')], ...[...new Set(SP.cases.filter(c => c.set === 'l4e').map(c => c.group))].map(g => [g, `Last four: ${g.toLowerCase()}`, SP.cases.filter(c => c.set === 'l4e' && c.group === g)]),
-    ...['left', 'right'].map(y => [y, `Last four: yellow edge at the top ${y}`, SP.cases.filter(c => c.set === 'l4e' && c.yellow === y)]), ['turn', 'Turn the corners', SP.cases.filter(c => c.set === 'turn')], ['base', 'Bottom edges', SP.cases.filter(c => c.set === 'base')], ['flip', 'Flipped V edge', SP.cases.filter(c => c.set === 'flip')]],
-  turned: c => c.set === 'l3e' ? `${pick(['', 'y', "y'"])} ${pick(['', 'U', "U'"])}` : ['l4e', 'flip'].includes(c.set) ? pick(['', 'U', "U'"]) : pick(['', 'y', "y'"]) };
+    ...['left', 'right'].map(y => [y, `Last four: yellow edge at the top ${y}`, SP.cases.filter(c => c.set === 'l4e' && c.yellow === y)]), ['turn', 'Turn the corners', SP.cases.filter(c => c.set === 'turn')], ['base', 'Bottom edges', SP.cases.filter(c => c.set === 'base')], ['flip', 'Flipped V edge', SP.cases.filter(c => c.set === 'flip')], ['vleft', 'Left V edge flipped', SP.cases.filter(c => c.set === 'vleft')], ['vfront', 'V edge in front', SP.cases.filter(c => c.set === 'vfront')]],
+  turned: c => c.set === 'l3e' ? `${pick(['', 'y', "y'"])} ${pick(['', 'U', "U'"])}` : ['l4e', 'flip', 'vleft', 'vfront'].includes(c.set) ? pick(['', 'U', "U'"]) : pick(['', 'y', "y'"]) };
 async function renderPractice(el, want) {
   const mode = MODES.some(m => m[0] === want) || TASKS[want] ? want : store.getItem('pyraMode') || 'alg', gen = S.gen; await SP.load();
   if (gen !== S.gen) return;

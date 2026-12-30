@@ -13,7 +13,7 @@ SKEWB = sp.load("skewb")["cases"]
 SET = lambda cases, s: [c for c in cases if c["set"] == s]
 
 
-@pytest.mark.parametrize("which, cases, positions", [("flip", 30, 84)])
+@pytest.mark.parametrize("which, cases, positions", [("flip", 30, 84), ("vleft", 30, 84), ("vfront", 64, 192)])
 def test_every_pyraminx_position_has_one_case(which, cases, positions):
     mine = {pc.key(pc.at(c["setup"])): c for c in SET(PYRA, which)}
     found = sp.pyra_classes(which)
@@ -77,10 +77,14 @@ def test_ids_names_and_clues_differ():
         for s, g in {(c["set"], c["group"]) for c in cases}:
             mine = [c for c in cases if c["set"] == s and c["group"] == g]
             assert len({c["clue"] for c in mine}) == len(mine), (s, g)
-    for s in ("flip",):
+    assert len({c["name"] for c in PYRA}) == len(PYRA)
+    for s in ("flip", "vleft", "vfront"):
         texts = {}
         for c in SET(PYRA, s):
             for t in [c["clue"], *[a["clue"] for a in c["angles"]]]:
+                if sp.TWIN in t:                                             # it says itself that two cases look like this
+                    assert t != c["clue"]
+                    continue
                 assert texts.setdefault(t, c["id"]) == c["id"], t
     for s in ("twist", "twist-corners"):
         assert len({c["clue"] for c in SET(SKEWB, s)}) == len(SET(SKEWB, s))

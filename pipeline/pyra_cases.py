@@ -17,8 +17,8 @@ from .pyra import undo
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "pyra_cases.json"
 SPIN, WHOLE = ("", "U", "U'"), ("", "y", "y'")
-SETS = ("insert", "l3e", "l4e", "turn", "base", "flip")
-WHOLE_SOLVE = ("l3e", "l4e", "base", "flip")                                     # one alg finishes the puzzle
+SETS = ("insert", "l3e", "l4e", "turn", "base", "flip", "vleft", "vfront")
+WHOLE_SOLVE = ("l3e", "l4e", "base", "flip", "vleft", "vfront")                                     # one alg finishes the puzzle
 TOPS = ("UL", "UR", "UB")
 
 
@@ -507,7 +507,7 @@ NAME = {"G": "green", "R": "red", "B": "blue", "Y": "yellow"}
 
 @lru_cache(None)
 def _packs() -> dict:
-    return {key(at(c["setup"])): c["id"] for c in load()["cases"] if c["set"] == "flip"}
+    return {key(at(c["setup"])): c["id"] for c in load()["cases"] if c["set"] in ("flip", "vleft", "vfront")}
 
 
 def which(sides: dict) -> list[dict]:

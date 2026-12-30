@@ -6,11 +6,12 @@ import { TOP_CORNERS, TOP_TRIANGLES } from './fto-rules.js';
 import { FT, algHtml, picOf } from './fto-data.js';
 import { openFto } from './fto-lib.js';
 
-const MODES = [['formed', 'Triples are formed'], ['triangles', 'Only triangles are wrong']], drafts = {};           // kept while the app is open
+const MODES = [['formed', 'Triples are formed'], ['triangles', 'Only triangles are wrong'], ['whole', 'The whole top']], drafts = {};           // kept while the app is open
 const ASK = { formed: 'Tap a sticker of a top corner, then its colour, and go on until one case is left. Only the corners are read, so this also finds the alg for them while the triangles are still wrong.',
-  triangles: 'The top corners are home. Give the colours of the six top triangles: tap one, then its colour.' };
+  triangles: 'The top corners are home. Give the colours of the six top triangles: tap one, then its colour.',
+  whole: 'Give all 18 colours, of the corners and of the triangles beside them. This finds the short algs that do the whole top at once. When nothing fits, do the corners first, then the triangles.' };
 export async function renderFinder(el) {
-  const gen = S.gen, mode = store.getItem('ftoFind') === 'triangles' ? 'triangles' : 'formed';
+  const gen = S.gen, kept = store.getItem('ftoFind'), mode = ASK[kept] ? kept : 'formed';
   await FT.load(); if (gen !== S.gen) return;
   el.innerHTML = `<div class="seg twomodes">${MODES.map(([m, l]) => `<button data-mode="${m}" class="${m === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div class="bigfind"><div data-in></div><div data-out aria-live="polite"></div></div>`;
   el.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { store.setItem('ftoFind', b.dataset.mode); renderFinder(el); }; });
@@ -19,11 +20,11 @@ export async function renderFinder(el) {
 const turnWords = x => x.turn ? `Turn the top with ${x.turn} first, then do the alg, then ${x.last}.` : 'You hold it as in the picture.';
 
 function board(el, out, mode) {
-  const d = drafts[mode] ||= { row: {}, at: null }, can = mode === 'formed' ? TOP_CORNERS : TOP_TRIANGLES;
+  const d = drafts[mode] ||= { row: {}, at: null }, can = { formed: TOP_CORNERS, triangles: TOP_TRIANGLES, whole: [...TOP_CORNERS, ...TOP_TRIANGLES] }[mode];
   el.innerHTML = `<p>${ASK[mode]} The picture shows the top from above, the front corner at the bottom.</p><div data-board></div>
     <div class="row">${SIDES.map(f => `<button class="tcell" data-c="${f}" aria-label="${NAMES[f]}" title="${NAMES[f]}" style="background:${COLOURS[f]}"></button>`).join('')}<button class="sm" data-clear>Start again</button></div>`;
   let asked = 0;
-  const place = i => `${mode === 'formed' ? 'corner' : 'triangle'} sticker ${can.indexOf(i) + 1}`;
+  const place = i => `${TOP_CORNERS.includes(i) ? 'corner' : 'triangle'} sticker ${(TOP_CORNERS.includes(i) ? TOP_CORNERS : TOP_TRIANGLES).indexOf(i) + 1}`;
   const find = async () => {
     const mine = ++asked, given = Object.keys(d.row).length;
     if (!given) { out.innerHTML = '<p class="muted">Tap a sticker, then its colour.</p>'; return; }
@@ -31,7 +32,9 @@ function board(el, out, mode) {
     if (mine !== asked || !out.isConnected) return;
     const found = r.cases.map(x => [FT.by[x.case], x]);
     if (r.solved && given === can.length) out.innerHTML = '<p>That is solved already.</p>';
-    else if (!found.length) out.innerHTML = '<p class="muted">No case looks like this. Check the colours, or turn U and give them again.</p>';
+    else if (!found.length) out.innerHTML = mode === 'whole' ? '<p class="muted">No alg of ten moves or fewer does this whole top. Do the corners first, then the triangles.</p>' : '<p class="muted">No case looks like this. Check the colours, or turn U and give them again.</p>';
+    // most whole tops have no alg in the set, so one case left over proves nothing before every colour is given
+    else if (mode === 'whole' && given < can.length) out.innerHTML = `<p class="muted">${given} of ${can.length} colours. A short alg is still possible.</p>`;
     else if (found.length > 4) out.innerHTML = `<p class="muted">${found.length} cases still fit. Give more stickers.</p>`;
     else out.innerHTML = found.map(([c, x]) => `<div class="panel along named">${picOf(c, 110)}<div><b>${esc(c.name)}</b><p class="muted">${turnWords(x)}</p><p>${algHtml(FT.active(c))}</p></div><button data-case="${c.id}">Open the case</button></div>`).join('');
     out.querySelectorAll('[data-case]').forEach(b => { b.onclick = () => openFto(b.dataset.case); });
@@ -39,7 +42,7 @@ function board(el, out, mode) {
   const draw = () => {
     if (d.at === null || d.row[d.at]) d.at = can.find(i => !d.row[i]) ?? d.at;
     const host = el.querySelector('[data-board]');
-    const state = solved().map((c, i) => can.includes(i) ? d.row[i] || 'X' : TOP_CORNERS.includes(i) || TOP_TRIANGLES.includes(i) ? (mode === 'formed' ? 'X' : c) : c);
+    const state = solved().map((c, i) => can.includes(i) ? d.row[i] || 'X' : TOP_CORNERS.includes(i) || TOP_TRIANGLES.includes(i) ? (mode === 'triangles' ? c : 'X') : c);
     host.innerHTML = ftoPic(state, 260);
     const svg = host.querySelector('svg'); svg.removeAttribute('aria-hidden'); svg.classList.add('tapboard');
     svg.querySelectorAll('[data-at]').forEach(p => {

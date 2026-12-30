@@ -7,7 +7,7 @@ import { PIECES, SIDES, apply, heldAs, mountMega, megaPic, solved } from './mega
 export const MG = dataOf('mega');
 export const SETS = dressed('mega', [
   ['pair', 'Pairs', 'A corner and an edge go into the last slot, below the front and the right side.'], ['eo', 'Edges up', 'Turn the edges of the last layer grey side up.'],
-  ['co', 'Corners up', 'Turn the corners grey side up.'], ['ep', 'Edges home', 'Bring the edges to their sides.'], ['cp', 'Corners home', 'Bring the corners to their places. That ends the solve.']]);
+  ['co', 'Corners up', 'Turn the corners grey side up.'], ['ep', 'Edges home', 'Bring the edges to their sides.'], ['cp', 'Corners home', 'Bring the corners to their places. That ends the solve.'], ['top', 'Top in one', 'Edges and corners grey side up with one alg, for the 240 ways in which both are wrong.']]);
 /** Every sticker with the piece it is on, as a word. */
 const PIECE = SIDES.flatMap(f => PIECES[f].map(p => [...p].sort().join()));
 const AT = {}; PIECE.forEach((p, i) => { (AT[p] ||= []).push(i); });

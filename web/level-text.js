@@ -144,7 +144,8 @@ export const LADDER = {
     { goal: 'You see the case before you start the clock.', work: [
       ['One look', 'The V and the case after it, both planned.', 'Open the lesson', 'pyra', 'lesson:one'],
       ['More than one way in', 'Compare the short starts of a scramble and what each one leaves.', 'Open the solver', 'pyra', 'solver'],
-      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'pyra', 'library']], later: 'The library has the cases where one V edge is still flipped. Other easy ends with an unfinished V are not in the app yet.' }] },
+      ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'pyra', 'library'],
+      ['Ends with an unfinished V', 'One V edge is flipped, or still in front. One alg does the rest.', 'Open the lesson', 'pyra', 'lesson:extra']] }] },
   mega: { name: 'Megaminx', unit: 'seconds', ask: 'Your usual average', limits: [106, 80, 48], timer: 'megaminx', levels: [
     { goal: 'You solve the Megaminx without looking anything up.', work: [['Your first solve', 'Most of it is the first two layers of a 3x3, only more of them.', 'Open the lessons', 'mega', 'lesson:parts']] },
     { goal: 'You solve pairs all the way up, and the last layer in four steps.', work: [
@@ -161,7 +162,8 @@ export const LADDER = {
       ['Naming a case at once', 'The algs are quick. Seeing which one you need often is not.', 'Practise naming them', 'mega', 'practice:name']] },
     { goal: 'You find the next pair while you solve this one, all the way to the top.', work: [
       ['Better algs for the same case', 'Each case has more than one. Keep the one that fits your hands.', 'Open the library', 'mega', 'library'],
-      ['Turning well', 'How to hold it, and which version of an alg to keep.', 'Open the lesson', 'mega', 'lesson:hands']], later: 'Edges and corners up in one alg, and both home in one, are not in the app yet.' }] },
+      ['Turning well', 'How to hold it, and which version of an alg to keep.', 'Open the lesson', 'mega', 'lesson:hands'],
+      ['Edges and corners up in one alg', '240 cases that save a look in nearly every solve.', 'Open the lesson', 'mega', 'lesson:top-in-one']], later: 'Edges and corners home in one alg are not in the app yet.' }] },
   fto: { name: 'FTO', unit: 'seconds', ask: 'Your usual average', limits: [120, 60, 30], timer: 'fto', levels: [
     { goal: 'You solve the FTO without looking anything up.', work: [['Your first solve', 'Centres, triples and a few short moves for the top.', 'Open the lessons', 'fto', 'lesson:parts']] },
     { goal: 'You build blocks without breaking the ones you have.', work: [
@@ -178,7 +180,8 @@ export const LADDER = {
       ['Naming a case at once', 'The algs are quick. Seeing which one you need often is not.', 'Practise naming them', 'fto', 'practice:name']] },
     { goal: 'You know the larger triangle set and look ahead into the next block.', work: [
       ['The other triangles', 'Two, four, five or six wrong triangles, each in one alg. Most are longer than the three triangle ones.', 'Open the library', 'fto', 'library:tri'],
-      ['Better algs for the same case', 'Keep the one that fits your hands.', 'Open the library', 'fto', 'library']], later: 'The deeper sets for the whole top at once are not in the app yet.' }] },
+      ['Better algs for the same case', 'Keep the one that fits your hands.', 'Open the library', 'fto', 'library'],
+      ['The whole top at once', 'One alg of ten moves or fewer in place of two algs.', 'Open the lesson', 'fto', 'lesson:whole-top']], later: 'Whole tops that need more than ten moves are not in the app yet.' }] },
   sq: { name: 'Square-1', unit: 'seconds', ask: 'Your usual average', limits: [38, 26, 12], timer: 'square1', levels: [
     { goal: 'You solve the Square-1 without looking anything up.', work: [['Your first solve', 'How it turns, how it becomes square again, and eight algs for the rest.', 'Open the lessons', 'sq', 'lesson:pieces']] },
     { goal: 'You find the way back to the square on your own, and each step after it in one or two algs.', work: [

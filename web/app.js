@@ -130,6 +130,7 @@ function drawSubtabs(tab) {
   updateCounts();
 }
 export function switchTab(tab, arg) {
+  if (String(arg || '').startsWith('atlas:')) return import('./guide-list.js').then(m => m.startLearning(arg.slice(6)));      // a link in a lesson, of any event
   if (tab === 'cases') tab = inLibrary(store.getItem('libraryAt')) ? store.getItem('libraryAt') : 'oll';       // the part you had open
   if (inLibrary(tab) && store.getItem('libraryAt') !== tab) store.setItem('libraryAt', tab);
   const drilling = !!document.querySelector('#view .drill');

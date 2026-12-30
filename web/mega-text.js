@@ -183,6 +183,14 @@ export const LESSONS = dressed('mega', [
   { id: 'next', level: 'Getting faster', title: 'What to learn next', about: 'Which cases save the most.', text: [
     'First all sixteen cases for the corners up, because you need that step in almost every solve. Then the corners home. That gives you a last layer with four looks and no repeats.',
     'After that, go through the pairs with a piece in the slot. They are the ones where the way you find by thinking is often much longer.',
-    'Some cubers go on and turn edges and corners up in one alg, or bring them home in one. Those sets are far larger, and they are not in the app yet.'],
+    'Some cubers go on and turn edges and corners up in one alg. That is the next lesson. Bringing them home in one is a far larger set, and it is not in the app yet.'],
     doit: [['plan', 'Open your plan', 'Choose what to learn next.']] },
+  { id: 'top-in-one', level: 'Extra sets', title: 'Edges and corners up in one alg', about: '240 cases that save a look in nearly every solve.', text: [
+    'In 25 of 27 solves both the edges and the corners of the top are wrong. The two steps then take about 16 moves. One alg for both takes about 11, and you look only once.',
+    'There are 240 cases, so this is a set for months. You need not learn all of it to use it: when you do not know a case, do the edges and then the corners as before.',
+    ['First look at the edges, as always: two side by side, two apart, or four flipped.', 'Then count the twisted corners: two, three, four or five.', 'Then look where grey shows in front and on the right. That names the case.'],
+    'The study plan has the cases in twelve groups in this order. Begin with the eleven below. They have six or seven moves, and you know most of them already: they are the algs for the edges, their mirror images, and versions of them with a U2.'],
+    list: ['top-1', 'top-2', 'top-21', 'top-22', 'top-81', 'top-82', 'top-83', 'top-84', 'top-85', 'top-101', 'top-102'],
+    slips: ['The alg leaves something behind: the top was not turned as in the picture. Some algs need a turn of the top first, and it stands in front of the alg.', 'Two cases look the same to you: compare the grey in front and on the right, not only the top.'],
+    doit: [['library:top', 'See the whole set', 'Twelve groups, sorted by edges and by corners.'], ['plan', 'Open the study plan', 'Add one group at a time.']] },
 ]);

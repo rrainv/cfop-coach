@@ -96,7 +96,7 @@ def test_every_clue_of_the_events_that_are_done_is_there(lang):
                 walk(v, inside)
         elif inside and isinstance(x, str) and re.search(r"[a-z]{3}", x):
             clues.update(s for s in re.split(r"\n|(?<=[.?]) (?=[A-Z])", x) if s)
-    for f in ("cfop_dataset", "two_cases", "pyra_cases", "skewb_cases", "mega_cases", "sq_cases"):
+    for f in ("cfop_dataset", "two_cases", "pyra_cases", "skewb_cases", "mega_cases", "sq_cases", "pyra_packs", "mega_packs", "fto_packs"):
         walk(json.loads((data / f"{f}.json").read_text("utf-8")))
     # a case or a trigger in a sentence is a part of its own on the page: {0}
     plain = lambda t: re.sub(r"\d+(?:[.:,]\d+)*", "#", re.sub(r"\{\d\}|OLL \d+|Anti-Sune|Sune", "@", t))
@@ -105,7 +105,7 @@ def test_every_clue_of_the_events_that_are_done_is_there(lang):
     assert len(clues) > 200 and not missing, missing[:20]
 
 
-GUIDES = ("first-solve", "first-case", "read-picture", "learn-alg", "first-pair", "plan-cross", "read-pll", "read-oll", "read-pyra", "read-two", "read-skewb", "read-mega", "event-guide-text")
+GUIDES = ("first-solve", "first-case", "read-picture", "learn-alg", "first-pair", "plan-cross", "read-pll", "read-oll", "read-pyra", "read-two", "read-skewb", "read-mega", "read-fto", "event-guide-text")
 
 
 @pytest.mark.parametrize("lang", DONE)

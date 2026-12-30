@@ -1,5 +1,5 @@
 // The page where people can leave a tip. Empty: nothing about it is shown anywhere. Only an https address counts.
-export const SUPPORT = '';
+export const SUPPORT = 'https://ko-fi.com/rainvv';
 
 /** The one line about tips, at the end of Settings, About. */
 export const supportHtml = (url = SUPPORT) => /^https:\/\/[\w.-]+\.[a-z]{2,}(\/[\w./-]*)?$/.test(url)

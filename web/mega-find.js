@@ -36,7 +36,7 @@ const place = i => TOP.includes(i) ? `${isEdge(i) ? 'edge' : 'corner'} on top, $
 
 function grey(el, out) {
   const on = drafts.grey ||= new Set();
-  el.innerHTML = `<p>${say('mega', 'Look at the top from above and tap everything that is grey.')} The narrow ones are the sides, with the front at the bottom.</p><div data-board></div><p><button class="sm" data-clear>Start again</button></p>`;
+  el.innerHTML = `<p>${say('mega', 'Look at the top from above and tap everything that is grey.')} The narrow ones are the sides, with the front at the bottom. The edges alone name the first step. With the corners and the sides too, you also get the one alg that does edges and corners together.</p><div data-board></div><p><button class="sm" data-clear>Start again</button></p>`;
   const draw = () => {
     board(el.querySelector('[data-board]'), solved().map((c, i) => i === 0 || on.has(i) ? 'U' : 'X'), i => { on.has(i) ? on.delete(i) : on.add(i); draw(); }, i => i && `${place(i)}${on.has(i) ? `, ${NAMES.U}` : ''}`);
     if (!on.size) { out.innerHTML = ''; return; }

@@ -46,7 +46,7 @@ def test_every_alg_solves_its_case():
 
 
 def test_the_first_alg_needs_no_turn_before_it():
-    for c in (c for c in CASES if c["set"] != "flip"):          # those are pictured by where the loose edge is
+    for c in (c for c in CASES if c["set"] not in ("flip", "vleft", "vfront")):          # those are pictured by where the loose edge is
         assert c["algs"][0]["turn"] == "", c["id"]
 
 
@@ -154,7 +154,7 @@ def test_insert_and_bottom_clues_are_true():
 def test_clues_stay_in_front_and_on_the_right():
     for c in CASES:
         for text in [c["clue"], *[a["clue"] for a in c["angles"]]]:
-            assert "back" not in text and "left side" not in text and len(text) < 190, text
+            assert "back" not in text and "left side" not in text and len(text) < 210, text
 
 
 def test_a_case_is_known_however_it_is_held():

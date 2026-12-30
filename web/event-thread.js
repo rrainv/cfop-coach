@@ -4,16 +4,18 @@ import { choose } from './event-drill.js';
 import { askIn, stopsIn } from './thread-rules.js';
 import { applyFocus } from './cases.js';
 
+const EXTRA = { mega: ['top'], fto: ['whole'], pyra: ['flip', 'vleft', 'vfront'] };          // large sets for later: not asked before you start one
+
 const KNOWN = ['learning', 'shaky', 'comfortable', 'mastered'];
 /** `p`: as in event-lib.js; `p.midway`: what its player needs besides for a puzzle that stands still. */
 export function threadDrill(el, p) {
-  const D = p.data, gen = S.gen, all = D.cases.filter(c => stopsIn(D.active(c).alg).length), known = all.filter(c => KNOWN.includes(D.state(c.id).status)), pool = known.length ? known : all;
+  const D = p.data, gen = S.gen, all = D.cases.filter(c => stopsIn(D.active(c).alg).length), known = all.filter(c => KNOWN.includes(D.state(c.id).status)), pool = known.length ? known : all.filter(c => !EXTRA[p.event]?.includes(c.set));
   let last = null;
   const next = () => {
     if (gen !== S.gen) return;
     const others = pool.filter(c => c !== last), c = last = (others.length ? others : pool)[Math.floor(Math.random() * (others.length || pool.length))], a = D.active(c), q = askIn(p.event, a.alg), setup = `${c.setup} ${a.turn || ''}`.trim();
     if (!q) return next();
-    el.innerHTML = `<p>The puzzle is in the middle of an alg you use. Which move comes next?</p><p class="muted">${known.length ? `${known.length} ${known.length === 1 ? 'case' : 'cases'} you know or are learning` : 'You have not started any of these cases, so all of them are asked'}</p>
+    el.innerHTML = `<p>The puzzle is in the middle of an alg you use. Which move comes next?</p><p class="muted">${known.length ? `${known.length} ${known.length === 1 ? 'case' : 'cases'} you know or are learning` : 'You have not started any of these cases, so all of them are asked' + (EXTRA[p.event] ? ', without the extra sets' : '')}</p>
       <h3>${esc(p.full?.(c) || c.name)}</h3><div class="thpic" data-pic></div><p class="thmoves alg" data-moves hidden></p><div class="rate quiz still" data-ans></div><div data-out aria-live="polite"></div>`;
     p.player(el.querySelector('[data-pic]'), { setup: `${setup} ${q.moves.slice(0, q.at).join(' ')}`, alg: '', size: 230, bare: true, step: c.set, ...p.midway?.(c) });
     choose(el.querySelector('[data-ans]'), q.options.map(m => [m, m]), q.next, ok => {

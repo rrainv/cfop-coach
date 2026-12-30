@@ -124,8 +124,9 @@ export function nameDrill(el, p) {
     el.innerHTML = `<div class="row center" ${groups.length > 1 ? '' : 'hidden'}><select data-set aria-label="Cases">${groups.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></div><p>${esc(typeof p.quiz.ask === 'function' ? p.quiz.ask(c) : p.quiz.ask)}</p><div data-pic></div>
       <div class="${p.quiz.words || p.quiz.wordy?.(c) ? 'twoans' : 'kinds'}" data-ans></div><div data-out aria-live="polite"></div>`;
     // with `few`, only some of the others are offered, in the order of the list
+    const few = typeof p.quiz.few === 'function' ? p.quiz.few(c) : p.quiz.few;
     const others = list.filter(x => x !== c && !p.quiz.clash?.(c, x)).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])
-      .reduce((out, x) => out.length + 1 < (p.quiz.few || Infinity) && !out.some(y => p.quiz.clash?.(x, y)) ? [...out, x] : out, []), shown = list.filter(x => x === c || others.includes(x));
+      .reduce((out, x) => out.length + 1 < (few || Infinity) && !out.some(y => p.quiz.clash?.(x, y)) ? [...out, x] : out, []), shown = list.filter(x => x === c || others.includes(x));
     const sel = el.querySelector('[data-set]'); sel.value = at[0]; sel.onchange = () => { store.setItem(key, sel.value); last = null; ask(); };
     const view = p.player(el.querySelector('[data-pic]'), { setup: `${before} ${c.setup} ${after}`.trim(), alg: '', size: 230, bare: true, case: c });
     choose(el.querySelector('[data-ans]'), shown.map(x => [x.id, x]), c.id, ok => {

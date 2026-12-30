@@ -36,7 +36,7 @@ def test_the_modules_parse_and_the_pictures_draw():
 
 
 def test_the_case_data_is_what_the_pages_expect():
-    assert {x["set"] for x in CASES} <= set(fto_cases.SETS)
+    assert {x["set"] for x in CASES} <= {*fto_cases.SETS, "whole"}
     for x in CASES:
         assert len(x["pic"]) == 72 and x["view"] in ("net", "flat") and x["clue"] and x["name"] and x["algs"], x["id"]
 
@@ -49,7 +49,7 @@ def test_the_finder_finds_every_case_of_the_top():
         for turn in fto_cases.TURNS:
             alg = x["algs"][0]
             s = fto.play(fto.undo(fto_cases.join(turn, alg["turn"], alg["alg"], alg["last"], fto.undo(turn))))
-            given = {i: s[i] for i in fto_cases.FREE_TOP if (fto.KEYS[i][0][0] == "corner") == (mode == "formed")}
+            given = {i: s[i] for i in fto_cases.FREE_TOP if mode == "whole" or (fto.KEYS[i][0][0] == "corner") == (mode == "formed")}
             r = c.post("/api/fto/finder", json={"mode": mode, "stickers": given}).json()
             hit = next((h for h in r["cases"] if h["case"] == x["id"]), None)
             assert hit and not r["solved"], (x["id"], turn)

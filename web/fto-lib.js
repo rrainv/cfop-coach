@@ -13,7 +13,7 @@ export const M = {
   start: 'Start from a solved FTO, a corner towards you, white on top and green below it.',
   task: c => ({ insert: 'Put the last bottom triple into the slot, the bottom corner on the right. The rest below the top has to stay.',
     join: 'Join the last triangle to its corner and put the triple into the slot.', centre3: 'Finish the white and green centres. The top and the whole last bottom triple, the corner with both its triangles, may be mixed.',
-    triple: 'The top triples are formed. Bring them home.', tri3: 'Three top triangles are wrong. Bring them home.', tri: 'The corners are solved. Bring the top triangles home.' }[c.set]),
+    triple: 'The top triples are formed. Bring them home.', tri3: 'Three top triangles are wrong. Bring them home.', tri: 'The corners are solved. Bring the top triangles home.', whole: 'Neither the top corners nor their triangles are home. One alg brings all of them home.' }[c.set]),
 };
 const lib = libraryOf(M);
 export const { render: renderLibrary, open: openFto, view } = lib;
