@@ -1,4 +1,4 @@
-"""The themes: every tone can be read, and only greys and warm or cool greys are used, because colour belongs to the cube."""
+"""The themes: every tone can be read, and the grounds stay dull, because colour belongs to the cube."""
 import re
 from pathlib import Path
 
@@ -46,13 +46,13 @@ def test_text_can_be_read_in_every_tone(theme, tone, strong):
         assert ratio(v["line"], v["bg"]) >= 3
 
 
-def test_the_grounds_are_greys():
+def test_the_grounds_are_dull():
     for theme, tone in TONES:
         for name, c in block(f"[data-theme={theme}][data-tone={tone}]").items():
-            if name in ("warn", "k-sune"):
+            if name in ("ok", "warn", "bad", "k-sune"):
                 continue
             rgb = [int(c[i:i + 2], 16) for i in (1, 3, 5)] if len(c) == 7 else [int(x * 2, 16) for x in c[1:]]
-            assert max(rgb) - min(rgb) <= 34, (tone, name)
+            assert max(rgb) - min(rgb) <= (56 if name.startswith("solid") else 34), (tone, name)          # the main button may carry the tone
 
 
 def test_the_choices_and_the_style_sheet_name_the_same_tones():

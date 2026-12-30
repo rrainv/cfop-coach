@@ -1,7 +1,7 @@
 // The theme: dark, light or whatever Windows uses, a tone for each of the two, and strong contrast. The tones are in themes.css.
 import { store } from './store.js';
 
-export const TONES = { dark: [['', 'Grey'], ['black', 'Black'], ['slate', 'Slate'], ['attic', 'Attic']], light: [['', 'Light grey'], ['paper', 'Paper'], ['marble', 'Marble']] };
+export const TONES = { dark: [['', 'Grey'], ['black', 'Black'], ['slate', 'Slate'], ['forest', 'Forest'], ['dusk', 'Dusk'], ['attic', 'Attic']], light: [['', 'Light grey'], ['paper', 'Paper'], ['marble', 'Marble'], ['mist', 'Mist']] };
 export const MODES = [['dark', 'Dark'], ['light', 'Light'], ['system', 'Like Windows']];
 const root = () => document.documentElement, dim = () => globalThis.matchMedia?.('(prefers-color-scheme: light)');
 export const modeNow = () => MODES.some(([m]) => m === store.getItem('theme')) ? store.getItem('theme') : 'dark';

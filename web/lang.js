@@ -3,10 +3,11 @@
 //
 // The list: { "English": "Translated" }. A number, also the one in 3x3 or F2L, stands for any number; both have as many, in the same order. {} is any other word, such as the name of a
 // case, and {0}, {1} are parts of a sentence with a look of their own, such as a bold word or a button; they may change places.
+// Russian counts in three ways: "5 [ход|хода|ходов]" picks the word that fits the number before it.
 import { request } from './net.js';
 import { store } from './store.js';
 
-export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, ajustes, glosario, las guías de Atlas, y las lecciones y pistas del 3x3, también a una mano, del 2x2, del Pyraminx, del Skewb, del Megaminx y del Square-1. Lo demás sigue en inglés.']];
+export const LANGS = [['en', 'English', ''], ['ru', 'Русский', 'Переведены меню, гиды Атласа, 3x3, 2x2 и Pyraminx. Другие дисциплины пока частично на английском.']];
 export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? store.getItem('lang') : 'en';
 const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
 const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
@@ -24,6 +25,11 @@ export function useWords(list) {
   open = [...(words || [])].filter(([k]) => k.includes('{}')).map(([k, v]) => [new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\}/g, '(.+?)')}$`), v]);
 }
 const fill = (text, sign, values) => { let i = 0; return text.replaceAll(sign, () => values[i++] ?? ''); };
+/** "5 [ход|хода|ходов]": the word that goes with the last number before the brackets. */
+const counted = text => !text.includes('|') ? text : text.replace(/(\d+(?:[.:,]\d+)*)([^\d[\]]*)\[([^|[\]]+)\|([^|[\]]+)\|([^|[\]]+)\]/g, (_, n, gap, one, few, many) => {
+  const a = n % 10, b = n % 100;
+  return n + gap + (/\D/.test(n) ? few : a === 1 && b !== 11 ? one : a > 1 && a < 5 && (b < 12 || b > 14) ? few : many);
+});
 /** A sentence of the list in which {} stands for a name, or null. */
 function named(core) {
   const nums = core.match(NUM) || [], key = core.replace(NUM, '#');
@@ -36,7 +42,7 @@ function named(core) {
     const parts = at.slice(1); if (!parts.every(p => NAME.test(p))) continue;
     const inside = parts.flatMap(p => p.match(NUM) || []);
     for (const x of nums) if (x === inside[n]) n++; else own.push(x);
-    return fill(fill(v, '#', own), '{}', parts.map(p => t(p)));
+    return fill(counted(fill(v, '#', own)), '{}', parts.map(p => t(p)));
   }
   return null;
 }
@@ -45,10 +51,10 @@ export function t(text) {
   if (!words || !WORD.test(text)) return text;
   if (known.has(text)) return known.get(text);
   const core = text.trim().replace(/\s+/g, ' '), nums = core.match(NUM) || [], key = core.replace(NUM, '#');
-  let to = words.has(key) ? fill(words.get(key), '#', nums) : null;
-  // a lesson with its number: "4. The last corners", "Next: 5. The seven tops"
-  const h = to === null && core.match(/^(Next: )?(\d+\. )(\S[^]*)$/);
-  if (h && (words.has(h[3].replace(NUM, '#')) || named(h[3]) !== null)) to = `${h[1] ? `${t('Next:')} ` : ''}${h[2]}${t(h[3])}`;
+  let to = words.has(key) ? counted(fill(words.get(key), '#', nums)) : null;
+  // a lesson with its number: "4. The last corners", "Next: 5. The seven tops", "Pyraminx: 9. Find the yellow edge first"
+  const h = to === null && core.match(/^([^.:]{2,30}: )?(\d+\. )(\S[^]*)$/);
+  if (h && (words.has(h[3].replace(NUM, '#')) || named(h[3]) !== null)) to = `${h[1] ? h[1] === 'Next: ' ? `${t('Next:')} ` : `${t(h[1].slice(0, -2))}: ` : ''}${h[2]}${t(h[3])}`;
   // a button of the cube you turn: the move, then the move in words
   const b = to === null && core.match(/^((?:\d?[A-Z]{1,2}w?|[a-z]|[-\d,]+|\/)[2']{0,2}\. )(\S[^]*)$/);
   if (b && words.has(b[2].replace(NUM, '#'))) to = b[1] + t(b[2]);
@@ -88,7 +94,7 @@ function sentence(el) {
   let i = 0; const text = kids.map(n => n.nodeType === 3 ? n.data : `{${i++}}`).join('').trim().replace(/\s+/g, ' ');
   const nums = text.replace(/\{\d\}/g, '').match(NUM) || [], key = text.replace(/\{\d\}|\d+(?:[.:,]\d+)*/g, m => m[0] === '{' ? m : '#'), to = words.get(key) ?? bySentence(key);
   if (!to) return void missing.add(key);
-  const parts = [...el.children], pieces = fill(to, '#', nums).split(/(\{\d\})/).filter(Boolean);
+  const parts = [...el.children], pieces = counted(fill(to, '#', nums)).split(/(\{\d\})/).filter(Boolean);
   el.replaceChildren(...pieces.map(p => { const m = p.match(/^\{(\d)\}$/); if (m) return parts[+m[1]]; const n = document.createTextNode(p); was.set(n, { en: text, now: p }); return n; }));
 }
 const attributes = el => ATTRS.forEach(a => { const v = el.getAttribute(a); if (v) { const to = t(v); if (to !== v) el.setAttribute(a, to); } });

@@ -44,7 +44,7 @@ function picture(c, lead) {
     ${c.marks ? `<div class="tmarks" role="img" aria-label="${c.marks.filter(Boolean).length} right, ${c.marks.filter(m => !m).length} wrong, latest last">${c.marks.map(m => `<i class="${m ? 'yes' : 'no'}"></i>`).join('')}</div>` : ''}
     ${c.bars ? `<div class="tbars">${c.bars.map((b, i) => `<span>${esc(b.label)}</span><div><i class="${i ? '' : 'you'}" style="width:${Math.max(3, 100 * b.value / top)}%"></i></div><b>${b.value.toFixed(1)} s</b>`).join('')}</div>` : ''}`;
 }
-const card = (c, i) => `<article class="panel tcard ${i ? '' : 'lead'}" data-card="${esc(c.id)}"><div class="tshow">${picture(c, !i)}</div>
+const card = (c, i) => `<article class="panel tcard ${i ? '' : 'lead'}" data-card="${esc(c.id)}"><div class="tshow">${picture(c, !i).trim()}</div>
   <div class="ttext"><h2>${esc(c.title)}</h2>${c.why.map(w => `<p>${esc(w)}</p>`).join('')}
     <div class="row"><button class="${i ? '' : 'primary'}" data-start="${i}">${GO[c.action.type]}</button><button class="ghost" data-no="${i}" aria-expanded="false">Not this</button><span class="muted tmin">About ${c.minutes} min</span></div>
     <div data-why="${i}"></div></div></article>`;
