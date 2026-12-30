@@ -105,9 +105,11 @@ export const LESSONS = [
     doit: [['plan', 'Open the study plan', 'Add the cases you want to learn.']] },
   { id: 'reading', level: 'Fewer moves', title: 'How to read a case quickly', about: 'Corners first, then two or three centres.', text: [
     'First the corners: Pi or Peanut, and where the yellow stickers are. This tells you how to hold the puzzle. The library shows every case held that way.',
-    'Then the centres. The names stand for the way they move. In a U Perm or an O Perm three of them go around. In a Z Perm, an H Perm or a Triple Sledge they change places in pairs. In a Swirl, a Wat Perm or an X Perm all five move.',
+    'Then the centres. After a layer three of them go round, or two pairs trade places, or all five but the one of your layer move. The three centres you see are enough to tell which, because there is no other way for them to lie:',
+    ['Two that you see trade places: two pairs.', 'Only one you see is wrong: three go round.', 'Two you see are wrong, and one belongs where the other is: three go round. If both belong to hidden sides, it is two pairs.', 'All three are wrong and belong to each other\'s sides: three go round. If one of them belongs to a hidden side and no two trade places, all five move.'],
+    'The names stand for these ways. In a U Perm or an O Perm three of them go around. In a Z Perm, an H Perm or a Triple Sledge they change places in pairs. In a Swirl, a Wat Perm or an X Perm all five move.',
     'Say to yourself where the front centre belongs, then the top one. That leaves very few cases, and the right centre decides. Practise it with one group at a time.'],
-    doit: [['practice:name', 'Practise naming the cases', 'Say the name before you turn.']] },
+    doit: [['atlas:read-skewb', 'Read them with Atlas', 'Pi or Peanut, then the three centres. About six minutes.'], ['practice:name', 'Practise naming the cases', 'Say the name before you turn.']] },
   { id: 'look', level: 'Before you start', title: 'Seeing the corners before you start', about: 'Pi, Peanut or right already: known before the first move.', text: [
     'A layer has about four moves, so there is time during the inspection to look further. The first goal is to know whether you will get a Pi, a Peanut or right corners.',
     'You do not need to follow all four corners. They are two pairs, each with two corners that end across from each other. When one of a pair is right, the other is right too, and when one is turned, the other is turned the other way. So follow one corner of each pair and watch where its yellow goes.',

@@ -12,6 +12,7 @@ import { startReadPll } from './read-pll.js';
 import { startReadOll } from './read-oll.js';
 import { startReadPyra } from './read-pyra.js';
 import { startReadTwo } from './read-two.js';
+import { startReadSkewb } from './read-skewb.js';
 import { EVENT_NAMES, startEvent } from './event-names.js';
 import { PAGE_GUIDES, seenGuide, startPageGuide } from './page-guides.js';
 
@@ -29,6 +30,7 @@ export const LEARNING = [
 ];
 /** What follows the first guide of an event. */
 const MORE = { two: [['read-two', 'Which 2x2 case is it?', 'The seven tops of Ortega, then the bars from two sides. About six minutes.', o => startReadTwo(o), 'recognition recognise ortega pbl oll bars top sune pi']],
+  skewb: [['read-skewb', 'Which Skewb case is it?', 'Pi or Peanut, then the kind of centre case from three sides. About six minutes.', o => startReadSkewb(o), 'recognition recognise pi peanut centres centers u perm swirl triple sledge']],
   pyra: [['read-pyra', 'Which Pyraminx case is it?', 'Where the yellow edge is, then the bars. About five minutes.', o => startReadPyra(o), 'recognition recognise l4e last four edges bar yellow edge v']] };
 /** The first guide of each other event, in the same form. */
 export const EVENTS = Object.entries(EVENT_NAMES).flatMap(([id, e]) => [[`event-${id}`, e.name, e.about, () => startEvent(id), e.words], ...MORE[id] || []]);

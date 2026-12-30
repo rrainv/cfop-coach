@@ -206,7 +206,7 @@ def test_the_steps_of_the_first_layer_work_for_every_corner():
 def test_first_solve_lessons_say_what_went_wrong_and_link_real_pages():
     """Every lesson of the first solve has `slips` and `doit`, no lesson keeps a second kind of link, every page exists."""
     lessons = node("const g = await import(web + '/skewb-text.js'); console.log(JSON.stringify(g.LESSONS))", None)
-    pages = {"solver", "plan", "lesson:whole", *(f"library:{c['set']}" for c in sc.load()["cases"]), *(f"practice:{m}" for m in ("alg", "name", *st.KINDS))}
+    pages = {"atlas:read-skewb", "solver", "plan", "lesson:whole", *(f"library:{c['set']}" for c in sc.load()["cases"]), *(f"practice:{m}" for m in ("alg", "name", *st.KINDS))}
     for x in lessons:
         assert "link" not in x and all(d[0] in pages for d in x.get("doit", [])), x["id"]
         if x["level"] == "Your first solve":
