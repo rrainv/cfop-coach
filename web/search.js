@@ -4,6 +4,7 @@ import { EVENT_NAMES } from './event-names.js';
 import { EVENTS, LEARNING, startLearning } from './guide-list.js';
 import { PAGE_GUIDES, startPageGuide } from './page-guides.js';
 import { $, esc, api, S, toast } from './core.js';
+import { t } from './lang.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { openSetting } from './settings.js';
@@ -15,7 +16,7 @@ import { prepare, search, group, ALIASES, SETTINGS } from './search-index.js';
 const RECENT = 'searchRecent', KEPT = 8;
 const EVENT = { oh: 'One-handed', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'Pyraminx', skewb: 'Skewb', mega: 'Megaminx', sq: 'Square-1', fto: 'FTO', bld: 'Blindfolded', fmc: 'Fewest moves', fourbld: '4x4 blindfolded', fivebld: '5x5 blindfolded', mbld: 'Multi-blind' };
 const words = (event, ...more) => [event, ...ALIASES[event] || [], ...more].filter(Boolean);
-const entry = (kind, key, title, sub, go, o = {}) => ({ kind, key, title, sub, go, ...o, names: [title, ...o.names || []] });
+const entry = (kind, key, title, sub, go, o = {}) => ({ kind, key, title, sub, go, ...o, names: [...new Set([title, t(title), ...o.names || []])] });
 
 // ---------- where the entries come from ----------
 /** The menu says which pages there are, so a new page or event is found without a change here. */

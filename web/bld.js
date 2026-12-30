@@ -26,7 +26,7 @@ const conditions = () => { try { return JSON.parse(store.getItem('bldCond') || '
 export const bldScrambleUrl = () => '/api/bld/scramble?' + new URLSearchParams(conditions());
 export function mountConditions(root, apply) {
   const c = conditions(), n = Object.keys(c).length;
-  const num = (k, end, max) => `<select data-c="${k}_${end}" aria-label="${k} ${end}"><option value="">${end === 'min' ? 'any' : 'any'}</option>${Array.from({ length: max + 1 }, (_, i) => `<option ${String(c[`${k}_${end}`]) === String(i) ? 'selected' : ''}>${i}</option>`).join('')}</select>`;
+  const num = (k, end, max) => `<select data-c="${k}_${end}" aria-label="${CONDITIONS.find(x => x[0] === k)[1]}, ${end === 'min' ? 'at least' : 'at most'}"><option value="">any</option>${Array.from({ length: max + 1 }, (_, i) => `<option ${String(c[`${k}_${end}`]) === String(i) ? 'selected' : ''}>${i}</option>`).join('')}</select>`;
   const pick = (k, opts) => `<select data-c="${k}">${opts.map(([v, l]) => `<option value="${v}" ${(c[k] || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   root.innerHTML = `<details class="panel cond" ${root.dataset.open ? 'open' : ''}><summary><b>Scramble conditions</b> <span class="muted">${n ? n + ' set' : 'none'}</span></summary>
     <div class="cgrid"><span>Pieces</span>${pick('pieces', [['', 'Corners and edges'], ['corners', 'Corners only'], ['edges', 'Edges only']])}<span></span>

@@ -6,6 +6,8 @@ import { startFirstCase } from './first-case.js';
 import { startFirstSolve } from './first-solve.js';
 import { startReadPicture } from './read-picture.js';
 import { startLearnAlg } from './learn-alg.js';
+import { startFirstPair } from './first-pair.js';
+import { startPlanCross } from './plan-cross.js';
 import { EVENT_NAMES, startEvent } from './event-names.js';
 import { PAGE_GUIDES, seenGuide, startPageGuide } from './page-guides.js';
 
@@ -15,6 +17,8 @@ export const LEARNING = [
   ['first-solve', 'Your first solve', 'One mixed cube from the first piece to the last, turned by you on the screen. About ten minutes.', startFirstSolve, 'beginner solve cube how to layer by layer'],
   ['first-case', 'Your first case', 'One alg, step by step, on your own cube or on the screen. About five minutes.', startFirstCase, 'beginner learn alg'],
   ['read-picture', 'Reading a picture', 'What the flat pictures of the cases show. About three minutes.', startReadPicture, 'diagram case bars top'],
+  ['first-pair', 'Your first pair', 'A corner and an edge go in together, from every way they can lie. About eight minutes.', startFirstPair, 'f2l pairs slot insert corner edge intuitive'],
+  ['plan-cross', 'Planning a cross', 'One cross thought through before the first turn. About five minutes.', startPlanCross, 'inspection plan cross order offset'],
   ['learn-alg', 'How to learn an alg', 'In groups, then covered, then again later. About five minutes.', startLearnAlg, 'memorise remember by heart algorithm'],
 ];
 /** The first guide of each other event, in the same form. */

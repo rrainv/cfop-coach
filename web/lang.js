@@ -1,0 +1,88 @@
+// The language of the app. The pages are written in English; with another language on, every text that appears is looked up in
+// lang/<code>.json and replaced. What the list does not have stays English. Algs, letters and what you typed are never touched.
+//
+// The list: { "English": "Translated" }. A number, also the one in 3x3 or F2L, stands for any number; both have as many, in the same order. {} is any other word, such as the name of a
+// case, and {0}, {1} are parts of a sentence with a look of their own, such as a bold word or a button; they may change places.
+import { request } from './net.js';
+import { store } from './store.js';
+
+export const LANGS = [['en', 'English', ''], ['es', 'Español', 'Menús, botones y ajustes. Las lecciones siguen en inglés.']];
+export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? store.getItem('lang') : 'en';
+const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
+const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
+const NAME = /^[A-Z\d](?!.*[.!?] )[^]{0,29}$/;                   // what {} may be: a name such as T perm or OLL 45, never half a sentence
+const was = new WeakMap();                 // text node: { en, now }
+/** Texts that were met and are not in the list, for whoever writes one. */
+export const missing = new Set();
+
+let words = null, open = [], known = new Map();
+/** Reads a list, for the page and for the tests. */
+export function useWords(list) {
+  const plain = s => s.replace(/\{\d\}|\d+(?:[.:,]\d+)*/g, m => m[0] === '{' ? m : '#');
+  words = list && new Map(Object.entries(list).map(([k, v]) => [plain(k), plain(v)])); known = new Map();
+  open = [...(words || [])].filter(([k]) => k.includes('{}')).map(([k, v]) => [new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\}/g, '(.+?)')}$`), v]);
+}
+const fill = (text, sign, values) => { let i = 0; return text.replaceAll(sign, () => values[i++] ?? ''); };
+/** One text in the language that is on. Unknown texts come back as they are. */
+export function t(text) {
+  if (!words || !WORD.test(text)) return text;
+  if (known.has(text)) return known.get(text);
+  const core = text.trim().replace(/\s+/g, ' '), nums = core.match(NUM) || [], key = core.replace(NUM, '#');
+  let to = words.has(key) ? fill(words.get(key), '#', nums) : null;
+  for (const [re, v] of to === null ? open : []) {
+    const m = key.match(re); if (!m) continue;
+    // the numbers inside the open words come back first, then those of the sentence itself
+    let n = 0; const parts = [], own = [];
+    const at = core.match(new RegExp(re.source.replace(/#/g, '(?:\\d+(?:[.:,]\\d+)*)')));
+    if (!at) continue;
+    parts.push(...at.slice(1)); if (!parts.every(p => NAME.test(p))) continue;
+    const inside = parts.flatMap(p => p.match(NUM) || []);
+    for (const x of nums) if (x === inside[n]) n++; else own.push(x);
+    to = fill(fill(v, '#', own), '{}', parts.map(p => t(p))); break;
+  }
+  if (to === null) missing.add(key);
+  const out = to === null ? text : text.replace(/^(\s*)[\s\S]*?(\s*)$/, (_, a, b) => a + to + b);
+  if (known.size > 20000) known.clear();
+  known.set(text, out); return out;
+}
+/** The English behind a text on the page, for code that looks for one. */
+export const english = el => [...el.childNodes].map(n => n.nodeType === 3 ? was.get(n)?.now === n.data ? was.get(n).en : n.data : english(n)).join('');
+
+function textNode(n) {
+  if (was.get(n)?.now === n.data) return;
+  const to = t(n.data); if (to === n.data) return;
+  was.set(n, { en: n.data, now: to }); n.data = to;
+}
+/** A sentence with bold words or buttons in it is one text: "Turn {0} once." */
+function sentence(el) {
+  if (el.children.length === 0 || el.children.length > 4) return;
+  const kids = [...el.childNodes], own = kids.filter(n => n.nodeType === 3 && WORD.test(n.data)); if (!own.length || own.some(n => was.get(n)?.now === n.data)) return;
+  let i = 0; const text = kids.map(n => n.nodeType === 3 ? n.data : `{${i++}}`).join('').trim().replace(/\s+/g, ' ');
+  const nums = text.replace(/\{\d\}/g, '').match(NUM) || [], key = text.replace(/\{\d\}|\d+(?:[.:,]\d+)*/g, m => m[0] === '{' ? m : '#'), to = words.get(key);
+  if (!to) return void missing.add(key);
+  const parts = [...el.children], pieces = fill(to, '#', nums).split(/(\{\d\})/).filter(Boolean);
+  el.replaceChildren(...pieces.map(p => { const m = p.match(/^\{(\d)\}$/); if (m) return parts[+m[1]]; const n = document.createTextNode(p); was.set(n, { en: text, now: p }); return n; }));
+}
+const attributes = el => ATTRS.forEach(a => { const v = el.getAttribute(a); if (v) { const to = t(v); if (to !== v) el.setAttribute(a, to); } });
+function walk(node) {
+  if (node.nodeType === 3) return node.parentElement && !node.parentElement.closest(SKIP) ? textNode(node) : undefined;
+  if (node.nodeType !== 1 || node.closest('svg')) return;
+  if (!node.closest(SKIP)) { sentence(node); }
+  attributes(node);
+  if (node.matches(SKIP)) return;
+  for (const n of [...node.childNodes]) n.nodeType === 3 ? textNode(n) : walk(n);
+}
+let watching = null;
+/** Turns the chosen language on. English needs nothing at all. */
+export async function applyLang() {
+  const lang = langNow(); document.documentElement.lang = lang;
+  if (lang === 'en') return;
+  try { const r = await request(`lang/${lang}.json`); useWords(await r.json()); } catch { return; }
+  walk(document.body);
+  watching?.disconnect();
+  watching = new MutationObserver(list => {
+    for (const m of list) if (m.type === 'childList') m.addedNodes.forEach(n => n.isConnected && walk(n)); else if (m.type === 'characterData') walk(m.target); else attributes(m.target);
+  });
+  watching.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}
+export function setLang(lang) { store.setItem('lang', lang); location.reload(); }

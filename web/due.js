@@ -2,6 +2,7 @@
 // come event by event, in the drill each event already has. Nothing here changes a plan or an alg.
 import { $, esc, api, S, head } from './core.js';
 import { store } from './store.js';
+import { english } from './lang.js';
 import { switchTab } from './app.js';
 import { startDrill } from './practice-screens.js';
 import { EVENT, placeOf } from './progress.js';
@@ -49,7 +50,7 @@ function plan(events) {
   return { steps, seconds: used };
 }
 
-const isDone = () => [...document.querySelectorAll('#view h3')].some(h => h.textContent === 'Done' || h.textContent === 'That was the last pair');
+const isDone = () => [...document.querySelectorAll('#view h3')].some(h => ['Done', 'That was the last pair'].includes(english(h)));
 
 /** Watches the drill of an event, and puts a way back under its last screen. */
 function watch(step, tab, back = REVIEWS) {
@@ -60,7 +61,7 @@ function watch(step, tab, back = REVIEWS) {
     if (!isDone()) return;
     step.done = true;
     if (view.querySelector('[data-dueback]') || step.event === '333') return;       // the 3x3 drill has its own button back
-    const h = [...view.querySelectorAll('h3')].find(x => x.textContent === 'Done' || x.textContent === 'That was the last pair');
+    const h = [...view.querySelectorAll('h3')].find(x => ['Done', 'That was the last pair'].includes(english(x)));
     h.parentElement.insertAdjacentHTML('beforeend', '<p class="row center"><button class="primary" data-dueback>${back[0]}</button></p>');
     h.parentElement.querySelectorAll('button.primary:not([data-dueback])').forEach(b => b.classList.remove('primary'));
     view.querySelector('[data-dueback]').onclick = e => { e.stopPropagation(); watcher.disconnect(); back[1](); };

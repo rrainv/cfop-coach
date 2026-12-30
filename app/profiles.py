@@ -34,6 +34,8 @@ MAIN_NAME = "Main"
 NAME_MOST = 40
 WAIT = 5.0                  # seconds a switch waits for running requests; new ones are held meanwhile, so it is short
 _ID = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")                   # a file name and nothing else: no dots, no slashes
+_GONE = re.compile(r"([A-Za-z0-9_-]{1,64}?)-(\d{14})-[0-9a-f]{4}\Z")        # a deleted one: id, when, and something random
+ENDS = (".db", ".db-wal", ".db-shm", ".name")                # the files of one profile
 _BIDI = set(range(0x202A, 0x202F)) | set(range(0x2066, 0x206A))
 STALE = "Another profile has been opened since this page was loaded, so nothing was done. Reload the page."
 RESTORED = "This profile was restored from a backup since this page was loaded, so nothing was done. Reload the page."
@@ -212,7 +214,7 @@ class Profiles:
             data = self.read()
             rows = [{"id": i, "name": self.name(i, data), "main": i == MAIN, "solves": self._count(i),
                      "last": data["profiles"].get(i, {}).get("last")} for i in self.ids()]
-            return {"open": self.open_id, "profiles": rows}
+            return {"open": self.open_id, "profiles": rows, "removed": self.removed()}
 
     def create(self, name) -> str:
         name = clean_name(name)
@@ -262,7 +264,7 @@ class Profiles:
             new = f"{pid}-{datetime.now():%Y%m%d%H%M%S}-{secrets.token_hex(2)}"
             moved = []
             try:
-                for end in (".db", ".db-wal", ".db-shm", ".name"):
+                for end in ENDS:
                     old = self.folder / (pid + end)
                     if old.exists():
                         os.replace(old, away / (new + end))
@@ -275,6 +277,60 @@ class Profiles:
             data["profiles"].pop(pid, None)
             self.write(data)
             return new
+
+    def _gone(self) -> dict[str, Path]:
+        """The deleted profiles: file name without its ending -> database. A link is not one of ours."""
+        try:
+            found = sorted((self.folder / "removed").glob("*.db"), reverse=True)
+        except OSError:
+            found = []
+        return {f.stem: f for f in found if _GONE.match(f.stem) and f.is_file() and not f.is_symlink()}
+
+    def removed(self) -> list[dict]:
+        """What can be brought back, the newest first."""
+        with self.lock:
+            out = []
+            for key, file in self._gone().items():
+                try:
+                    name = clean_name(file.with_suffix(".name").read_text("utf-8"))
+                except (OSError, ValueError, HTTPException):
+                    name = f"Found profile {key.partition('-')[0][-4:]}"
+                stamp = _GONE.match(key)[2]
+                try:
+                    when = datetime.strptime(stamp, "%Y%m%d%H%M%S").isoformat()
+                except ValueError:
+                    when = None
+                out.append({"key": key, "name": name, "when": when})
+            return sorted(out, key=lambda x: x["when"] or "", reverse=True)
+
+    def bring_back(self, key: str) -> str:
+        """Moves a deleted profile's files to where they were. Its name gets a number if another one has it by now."""
+        with self.lock:
+            if key not in self._gone():
+                raise HTTPException(404, "there is no such deleted profile")
+            name = next(x["name"] for x in self.removed() if x["key"] == key)
+            pid, away = _GONE.match(key)[1], self.folder / "removed"
+            if any((self.folder / (pid + end)).exists() for end in ENDS):
+                pid = "p" + secrets.token_hex(6)
+            data, plain, n = self.read(), name[:NAME_MOST - 4], 2
+            taken = {self.name(i, data).casefold() for i in self.ids()}
+            while name.casefold() in taken:
+                name, n = f"{plain} {n}", n + 1
+            moved = []
+            try:
+                for end in ENDS:
+                    old = away / (key + end)
+                    if old.exists():
+                        os.replace(old, self.folder / (pid + end))
+                        moved.append((old, self.folder / (pid + end)))
+            except OSError:
+                for old, there in reversed(moved):
+                    os.replace(there, old)
+                raise HTTPException(409, "the file is in use, so nothing was changed")
+            (self.folder / f"{pid}.name").write_text(name, "utf-8")
+            data["profiles"][pid] = {"name": name, "last": None}
+            self.write(data)
+            return pid
 
     def _known(self, pid: str) -> None:
         if pid not in self.ids():
@@ -409,6 +465,11 @@ def _router(p: Profiles) -> APIRouter:
         own_page(request)
         p.open(pid)
         return {"open": p.open_id}
+
+    @api.post("/api/profiles/removed/{key}")
+    def bring_back(key: str):
+        p.bring_back(key)
+        return p.listed()
 
     @api.delete("/api/profiles/{pid}")
     def remove(pid: str):

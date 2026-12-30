@@ -20,3 +20,16 @@
 .tpic>span>i{background:var(--fg);border-radius:3px;width:60%}
 .tpic>span>span{background:var(--surface);border-radius:4px;display:flex;align-items:center;gap:4px;padding:0 6px}
 .tpic>span>span>i{width:9px;height:9px;border-radius:2px;background:var(--tile-off)}.tpic>span>span>i:nth-child(2){background:var(--yellow)}
+html:not([lang=en]) .bar .filters select{max-width:158px}
+a.btn{display:inline-block;padding:6px 12px;border-radius:8px;background:var(--raised);color:var(--fg);text-decoration:none}a.btn:hover{background:var(--hover)}
+.gone{margin-top:16px}.gone>summary{color:var(--muted)}
+/* ---------- a part that folds open and shut, and the mark of a row of choices that moves over ---------- */
+@supports selector(::details-content){
+details:not(.menu){interpolate-size:allow-keywords}
+details:not(.menu)::details-content{height:0;overflow:clip;overflow-clip-margin:8px;opacity:0;transition:height var(--t-mid) var(--ease-move),opacity var(--t-mid) var(--ease),content-visibility var(--t-mid) allow-discrete}
+details:not(.menu)[open]::details-content{height:auto;opacity:1}
+html[data-motion=off] details::details-content{transition:none !important}
+}
+@media (prefers-reduced-motion:reduce){details::details-content{transition:none !important}}
+.seg{position:relative}.segmark{position:absolute;left:0;top:0;border-radius:6px;background:var(--raised);pointer-events:none}[data-theme=light] .segmark{background:var(--surface)}
+.seg.moving button{position:relative;z-index:1}.seg.moving button.on{background:none}

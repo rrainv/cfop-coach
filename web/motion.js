@@ -148,3 +148,25 @@ export function watchValues(view) {
     });
   }).observe(view, { childList: true, subtree: true });
 }
+
+// ---------- rows of choices ----------
+/** The mark of a row of choices moves from the old choice to the new one, also when the click draws the row again. */
+export function watchChoices(root = document) {
+  root.addEventListener('click', e => {
+    const seg = e.target.closest?.('.seg'), from = seg?.querySelector('button.on'), to = e.target.closest?.('.seg button');
+    if (!to || !from || from === to || still()) return;
+    const a = from.getBoundingClientRect(), box = seg.getBoundingClientRect(), text = to.textContent, name = seg.getAttribute('aria-label');
+    setTimeout(() => {
+      const now = seg.isConnected ? seg : [...document.querySelectorAll('.seg')].find(s => s.getAttribute('aria-label') === name && [...s.children].some(b => b.classList.contains('on') && b.textContent === text));
+      const on = now?.querySelector('button.on'); if (!on || on.textContent !== text) return;
+      const home = now.getBoundingClientRect(), b = on.getBoundingClientRect(), z = zoom(); if (!b.width || Math.abs(home.width - box.width) > 40) return;
+      now.querySelector('.segmark')?.remove();
+      const mark = document.createElement('i'); mark.className = 'segmark'; mark.setAttribute('aria-hidden', 'true');
+      Object.assign(mark.style, { width: `${b.width / z}px`, height: `${b.height / z}px` });
+      const at = (r, o) => `translate(${(r.left - o.left - now.clientLeft) / z}px,${(r.top - o.top - now.clientTop) / z}px)`;
+      now.classList.add('moving'); now.append(mark);
+      const run = mark.animate([{ transform: at(a, box), width: `${a.width / z}px` }, { transform: at(b, home), width: `${b.width / z}px` }], { duration: DUR.mid, easing: EASE_MOVE, fill: 'forwards' });
+      run.onfinish = run.oncancel = () => { mark.remove(); if (!now.querySelector('.segmark')) now.classList.remove('moving'); };
+    }, 0);
+  }, true);
+}

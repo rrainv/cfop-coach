@@ -5,6 +5,7 @@
 //   slips: what usually went wrong, a sentence or two each, the way back first
 import { esc } from './core.js';
 import { store } from './store.js';
+import { english } from './lang.js';
 
 const cells = (row, tag) => `<tr>${row.map(x => `<${tag}>${esc(x)}</${tag}>`).join('')}</tr>`;
 const entry = p => Array.isArray(p) ? `<ol class="lsteps">${p.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`
@@ -18,7 +19,7 @@ export function introHtml(l) {
 }
 document.addEventListener('click', e => {
   const t = e.target.closest?.('[data-jump]')?.dataset.jump; if (!t) return;
-  const h = [...document.querySelectorAll('#view .gstep h2')].find(x => x.textContent === t); if (!h) return;
+  const h = [...document.querySelectorAll('#view .gstep h2')].find(x => english(x) === t); if (!h) return;
   h.tabIndex = -1; h.focus({ preventScroll: true }); h.closest('.gstep').scrollIntoView({ block: 'start' });
 });
 /** The words of a lesson as one list of strings, for tests and for changes that go over every sentence. */

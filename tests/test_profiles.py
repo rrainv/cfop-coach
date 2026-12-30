@@ -303,3 +303,21 @@ def test_a_switch_that_cannot_get_its_turn_gives_up():
         with gate.alone(.05):
             pass
     assert gate.enter()                                     # and lets people in again
+
+
+def test_a_deleted_profile_can_be_brought_back(fresh):
+    p = fresh
+    pid = make("Anna")
+    switch(pid)
+    solve(8000)
+    switch("main")
+    c.delete(f"/api/profiles/{pid}")
+    assert set(names()) == {"Main"}
+    [gone] = c.get("/api/profiles").json()["removed"]
+    assert gone["name"] == "Anna" and gone["when"]
+    make("anna")                                                  # the name is taken by now
+    out = c.post(f"/api/profiles/removed/{gone['key']}").json()
+    assert out["removed"] == [] and sorted(x["name"] for x in out["profiles"]) == ["Anna 2", "Main", "anna"]
+    assert next(x["solves"] for x in out["profiles"] if x["name"] == "Anna 2") == 1
+    for key in (gone["key"], "nothing", "..%2F..%2Fuser", "main"):
+        assert c.post(f"/api/profiles/removed/{key}").status_code in (404, 405)

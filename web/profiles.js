@@ -37,7 +37,8 @@ const when = p => p.last ? `last used ${new Date(p.last).toLocaleDateString()}` 
 export function profilesHtml(data) {
   return `${data.profiles.map(p => `<div class="field" data-profile="${esc(p.id)}"><span>${esc(p.name)}<small>${count(p.solves)}, ${p.id === data.open ? 'open now' : when(p)}</small></span>
     <span class="row">${p.id === data.open ? '' : '<button class="sm" data-do="open">Switch</button>'}<button class="ghost sm" data-do="rename">Rename</button>${p.main || p.id === data.open ? '' : '<button class="ghost sm" data-do="delete">Delete</button>'}</span></div>`).join('')}
-    <div class="row" style="margin-top:8px"><button data-do="new">New profile</button></div>`;
+    <div class="row" style="margin-top:8px"><button data-do="new">New profile</button></div>${data.removed?.length ? `<details class="gone"><summary>Deleted profiles</summary>
+    ${data.removed.map(p => `<div class="field" data-gone="${esc(p.key)}"><span>${esc(p.name)}<small>${p.when ? `deleted ${new Date(p.when).toLocaleDateString()}` : 'deleted'}</small></span><button class="ghost sm" data-do="back">Bring back</button></div>`).join('')}</details>` : ''}`;
 }
 
 const switchTo = async (id, name) => {
@@ -54,12 +55,13 @@ export function wireProfiles(host, data) {
       if (act === 'new') {
         const name = await ask({ title: 'Name of the new profile', input: '', actions: [{ label: 'Create and switch', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
         if (name) await switchTo((await post('/api/profiles', { name })).id, name);
+      } else if (act === 'back') { draw(await post(`/api/profiles/removed/${encodeURIComponent(b.closest('[data-gone]').dataset.gone)}`, {})); toast('The profile is back');
       } else if (act === 'open') await switchTo(p.id, p.name);
       else if (act === 'rename') {
         const name = await ask({ title: `New name for ${p.name}`, input: p.name });
         if (name) draw(await put(`/api/profiles/${encodeURIComponent(p.id)}`, { name }));
       } else if (await ask({ title: `Delete the profile ${p.name}?`,
-        body: `<p>Lost from the app: ${p.solves === null ? 'its solves' : esc(count(p.solves))}, its progress and reviews, its own algs and words, its plan and its settings.</p><p>The file is not erased. It is moved to the folder <code>profiles/removed</code> beside your data.</p>`,
+        body: `<p>Lost from the app: ${p.solves === null ? 'its solves' : esc(count(p.solves))}, its progress and reviews, its own algs and words, its plan and its settings.</p><p>Nothing is erased. You can bring the profile back from the list under Deleted profiles.</p>`,
         actions: [{ label: 'Delete', value: true }, { label: 'Keep it', value: null }] })) {
         draw(await api(`/api/profiles/${encodeURIComponent(p.id)}`, { method: 'DELETE' })); toast('Deleted');
       }

@@ -4,7 +4,7 @@ import { renderLevels } from './levels.js';
 import { store, loadStore } from './store.js';
 import { setTriggers, triggers } from './triggers.js';
 import { onConnection, connected } from './net.js';
-import { arrive, watchValues } from './motion.js';
+import { arrive, watchValues, watchChoices } from './motion.js';
 import { $, api, S, cancelTimers, toast } from './core.js';
 import { renderBrowse, updateCounts } from './browse.js';
 import { modal, box, stepCase, showModal, closeModal, CLOSE } from './modal.js';
@@ -15,6 +15,7 @@ import { applyColours } from './colours.js';
 import { applyIcons } from './icon-style.js';
 import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
 import { renderLookalikes } from './lookalikes.js';
+import { applyLang } from './lang.js';
 import { applyTheme } from './theme.js';
 import { renderBld, bldSub } from './bld.js';
 import { renderFmc, fmcSub } from './fmc.js';
@@ -196,9 +197,9 @@ document.addEventListener('visibilitychange', () => document.hidden && [...S.tim
 (async function init() {
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
   await loadStore();
-  applyTheme(); applyColours(); applyIcons(); applyTextSize(); applyMenu();
+  applyTheme(); await applyLang(); applyColours(); applyIcons(); applyTextSize(); applyMenu();
   initProfiles(() => S.data && switchTab('settings', 'profiles'));
-  document.documentElement.dataset.motion = store.getItem('motion') || ''; watchValues($('#view'));
+  document.documentElement.dataset.motion = store.getItem('motion') || ''; watchValues($('#view')); watchChoices();
   try { Object.assign(S.views, JSON.parse(store.getItem('views') || '{}')); } catch { } S.physical = !!store.getItem('physical');
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);

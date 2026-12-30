@@ -13,8 +13,10 @@ import { enter } from './motion.js';
 import { setOffers } from './atlas-prefs.js';
 import { PALETTES, FACE_NAMES, coloursNow, setColours, setScheme } from './colours.js';
 import { SCHEMES, schemeOf } from './schemes.js';
+import { LANGS, langNow, setLang } from './lang.js';
 import { themeHtml, wireTheme } from './theme.js';
 import { iconPicker, wireIconPicker } from './icon-style.js';
+import { supportHtml } from './support.js';
 import { listProfiles, openName, profilesHtml, wireProfiles } from './profiles.js';
 import { mountMyEvents } from './myevents.js';
 import { startTour } from './tour.js';
@@ -46,7 +48,7 @@ const TABS = {
       seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target));
     });
   }],
-  look: ['Appearance', 'Theme, size and how cases are drawn.', () => { return `${themeHtml()}
+  look: ['Appearance', 'Theme, size and how cases are drawn.', () => { return `${langHtml()}${themeHtml()}
       <div class="field"><span>Motion<small>Reduced turns every animation into a plain cut</small></span><div class="seg" data-seg="motion">${[['', 'Full'], ['off', 'Reduced']].map(([v, l]) => `<button data-v="${v || 'on'}" class="${(store.getItem('motion') || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="field"><span>Text size<small>Makes the whole app smaller or larger</small></span><div class="seg" data-seg="textsize">${SIZES.map(([v, l]) => `<button data-v="${v}" class="${v === sizeNow()[0] ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       ${['oll', 'pll', 'f2l'].map(st => `<div class="field">${st.toUpperCase()} diagrams<div class="seg" data-seg="${st}">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.views[st] ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')}
@@ -76,7 +78,7 @@ const TABS = {
   about: ['About', 'Where things come from.', () => `<div class="plate">${PLATE}<div><h3>Cubing Atlas</h3><p class="muted">Atlas was the Titan who held up the sky. An atlas is also a book of maps, to look things up in and to find your way. This app was called CFOP Coach before.</p></div></div>
       <p>The PLL and F2L algs, and the order they are listed in, come from <a href="https://speedcubedb.com" target="_blank" rel="noopener">SpeedCubeDB</a>. The F2L case finder also has algs from <a href="http://algs.expertcuber.by/" target="_blank" rel="noopener">Expert F2L</a> by Viktor Danilov and from the ZZ sheet by Brant Holbein. Every case links to its page there, where you find more algs, videos and votes. Thank you to the people who run it and to everyone who submits algs.</p>
       <p class="muted">The event icons are from <a href="https://github.com/cubing/icons" target="_blank" rel="noopener">cubing/icons</a>, the set used at competitions (MIT licence).</p>
-      <p class="muted">This app is not affiliated with SpeedCubeDB. Every alg is checked again by the app's own cube simulator, so mistakes in what is shown here are ours. Scrambles use Herbert Kociemba's two-phase method. The app is free software under GPL-3.0.</p>`],
+      <p class="muted">This app is not affiliated with SpeedCubeDB. Every alg is checked again by the app's own cube simulator, so mistakes in what is shown here are ours. Scrambles use Herbert Kociemba's two-phase method. The app is free software under GPL-3.0.</p>${supportHtml()}`],
 };
 const GROUPS = [['The app', ['look', 'events', 'atlas']], ['Practice', ['practice', 'timer', 'triggers']], ['System', ['profiles', 'data', 'updates', 'help', 'about']]];
 let at = 'look';                                               // the tab you had open, until the app closes
@@ -125,6 +127,7 @@ function showSetting(where) {
 export async function openSetting(where, name) { await switchTab('settings', tabOf(name)); showSetting(where); }
 
 // ---------- what the tabs do ----------
+const langHtml = () => { const now = langNow(); return `<div class="field"><span>Language<small>${LANGS.find(l => l[0] === now)[2] || 'Another language is new here: it covers menus, buttons and settings. Lessons stay English'}</small></span><select id="lang" data-raw aria-label="Language">${LANGS.map(([k, name]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${name}</option>`).join('')}</select></div>`; };
 function wireLook() {
   $('#setpanel').querySelectorAll('[data-seg]:not(#iconstyles)').forEach(seg => seg.onclick = e => {
     const v = e.target.dataset.v; if (!v) return;
@@ -134,7 +137,7 @@ function wireLook() {
     else if (seg.dataset.seg.endsWith('-scheme')) setScheme(seg.dataset.seg.split('-')[0], v);
     else if (seg.dataset.seg === 'palette') { setColours(PALETTES[v].colours); paintColours(); } else setView(seg.dataset.seg, v);
   });
-  wireTheme($('#setpanel')); wireIconPicker($('#iconstyles'));
+  $('#lang').onchange = e => setLang(e.target.value); wireTheme($('#setpanel')); wireIconPicker($('#iconstyles'));
   const paintColours = () => { const now = coloursNow(); document.querySelectorAll('#stickers .swatch').forEach(b => { b.style.background = now[b.dataset.face]; });
     document.querySelectorAll('[data-seg=palette] button').forEach(b => b.classList.toggle('on', JSON.stringify(PALETTES[b.dataset.v].colours) === JSON.stringify(now))); };
   paintColours();
