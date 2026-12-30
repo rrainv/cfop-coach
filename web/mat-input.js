@@ -6,7 +6,10 @@ import { esc } from './html.js';
 
 const KEY = 'stackmat', QUIET = 1500;                       // a timer that is on sends about ten lines a second
 const saved = () => { try { return JSON.parse(store.getItem(KEY)); } catch { return null; } };
-export const wantsMat = () => !!saved();
+export const hasMat = () => !!saved();
+/** How you time: 'space', 'type' or 'mat'. One choice for every timer in the app. */
+export const timeBy = () => { const v = store.getItem('timeBy'); return v === 'mat' && !hasMat() ? 'space' : ['space', 'type', 'mat'].includes(v) ? v : hasMat() ? 'mat' : 'space'; };
+export const wantsMat = () => timeBy() === 'mat';
 const WHY = { NotAllowedError: 'The app may not use the microphone. Allow it when Windows or the browser asks.', NotFoundError: 'There is no microphone input on this computer.', NotReadableError: 'Another program is using this input.',
   OverconstrainedError: 'The input you chose is not there any more. Choose another one.' };
 
@@ -66,7 +69,7 @@ export async function chooseMat() {
   const answer = ask({ title: 'Stackmat', body: `<p>Connect the data port of the timer to the microphone input of the computer with an audio cable, and switch the timer on. The app then starts, stops and saves with the timer. Space goes on working.</p>
       <p><label>Input <select data-mat-in><option value="">Looking for inputs</option></select></label></p><p role="status" data-mat-say>Waiting for the microphone.</p>
       <p class="muted">The sound is only read on this computer, and only while a timer is open. Nothing is recorded.</p>`,
-    actions: [{ label: 'Use the Stackmat', value: 'on', kind: 'primary' }, ...(wantsMat() ? [{ label: 'Turn it off', value: 'off' }] : []), { label: 'Cancel', value: null }] });
+    actions: [{ label: 'Use the Stackmat', value: 'on', kind: 'primary' }, ...(hasMat() ? [{ label: 'Turn it off', value: 'off' }] : []), { label: 'Cancel', value: null }] });
   const box = document.querySelector('dialog.ask'), select = box.querySelector('[data-mat-in]'), say = t => { box.querySelector('[data-mat-say]').textContent = t; };
   async function open() {
     const mine = ++turn; line?.stop(); line = null; heard = ''; say('Waiting for the microphone.');
@@ -84,6 +87,7 @@ export async function chooseMat() {
   open();
   const did = await answer;
   turn++; clearInterval(clock); line?.stop();
-  if (did === 'on') store.setItem(KEY, JSON.stringify(device)); else if (did === 'off') store.removeItem(KEY);
+  if (did === 'on') { store.setItem(KEY, JSON.stringify(device)); store.setItem('timeBy', 'mat'); }
+  else if (did === 'off') { store.removeItem(KEY); if (store.getItem('timeBy') === 'mat') store.setItem('timeBy', 'space'); }
   return did;
 }

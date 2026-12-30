@@ -4,6 +4,7 @@ import { $, S } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { closeModal, openCase } from './modal.js';
+import { showPart } from './case-tabs.js';
 import { findAny, focusPage, guiding, leftAt, startGuide } from './atlas-guide.js';
 import { answered, offers } from './atlas-prefs.js';
 import { guideFor, startEvent } from './event-names.js';
@@ -14,7 +15,8 @@ const step = (id, pose, targets, title, say, more) => ({ id, pose, targets, titl
 const withCase = async () => { if (open()) return; const id = $('#grid .case-card')?.dataset.id; await (id ? openCase(S.tab, id) : openCase('oll', '45')); };
 const CASE = [
   step('alg', 'look', ['.phero'], 'The case and its alg', 'On the left you see the case, on the right the alg. Watch plays it on a cube. The first button starts practice: a new case is shown to you before you are timed.', { later: true, enter: withCase }),
-  step('see', 'look', ['.precog'], 'How to recognise it', 'What to look for, in words. Read this before you learn the moves: seeing the case is half of the work.', { later: true, enter: withCase }),
+  step('see', 'look', ['.precog'], 'How to recognise it', 'What to look for, in words. Read this before you learn the moves: seeing the case is half of the work.', { later: true, enter: async () => { await withCase(); showPart('read'); } }),
+  step('parts', 'speak', ['.ctabs'], 'More about the case', 'Under Algs you find other ways to do it and can add your own. Under You are your times and help when it does not stay.', { later: true, enter: withCase }),
 ];
 let was = false;                                              // a case was open before the guide began
 const tidy = { begin: () => { was = open(); }, leave: () => { if (!was && open()) closeModal(); } };

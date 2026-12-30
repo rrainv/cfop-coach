@@ -1,4 +1,5 @@
 // The library of one event: every case to look up, and the panel of one case. Shared by the events that keep to the common shape.
+import { caseTabs, firstOf, wireTabs } from './case-tabs.js';
 import { $, esc, api, post, S, STATUSES, head, toast } from './core.js';
 import { t } from './lang.js';
 import { store } from './store.js';
@@ -126,19 +127,22 @@ export function libraryOf(p) {
         <label class="pstatus"><span class="dot st-${st.status}"></span><select id="tst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
         <div class="grow"></div><button class="ghost ic" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" data-step="1" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
       ${heldText(st) ? `<p class="muted pplan">${heldText(st)}</p>` : ''}${p.warn?.(c) || ''}<section class="panel phero"><div class="pfigs">${[...new Set(p.views.map(v => p.pic(c, 170, v[0])))].join('')}</div>
-        <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${p.algHtml(a)}</div><div class="muted">${esc(meta(a))}${a.last ? `. Then ${esc(a.last)}` : ''}</div>
-          <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div>${twoLines([], st.telemetry?.exec_ms)}</div>
-        <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div></section>
+        <div class="pmain"><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<div class="muted">Then ${esc(a.last)}</div>` : ''}<p class="oneclue">${esc(firstOf(c.clue))}</p>
+          <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div></section>
       <div data-under="${use}"></div>
-      <h3>How to recognise it</h3><dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>${c.check ? `<div><dt>What to check</dt><dd>${esc(c.check)}</dd></div>` : ''}${c.way ? `<div><dt>Without its own alg</dt><dd>${esc(c.way)}</dd></div>` : ''}${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
+      ${caseTabs([['read', 'Recognise', `<dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}${firstOf(c.clue) === c.clue && !main.length ? '' : `<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>`}${c.check ? `<div><dt>What to check</dt><dd>${esc(c.check)}</dd></div>` : ''}${c.way ? `<div><dt>Without its own alg</dt><dd>${esc(c.way)}</dd></div>` : ''}${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
       ${c.angles?.length ? `<details class="sides"><summary>${p.sides?.title || 'The same case with the top turned'}</summary><div class="twins">${c.angles.map((x, i) => `<div class="twin flat">${p.angle(x.net, 84, c)}<span><b>${esc(p.sides?.label(x, i) || `After ${x.turn}`)}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div>${more.length ? `<p class="muted">${esc(more.join(' '))}</p>` : ''}</details>` : ''}
-      ${does ? `<h3>What your alg does</h3>${does}` : ''}
+      ${other ? `<h3>${esc(other[0])}</h3><div class="twins">${other[1].map(x => mini(x, full(x), '')).join('')}</div>` : ''}
+      ${group.length ? `<h3>${esc(p.others?.(c) || 'The others of this group')}</h3><div class="twins">${group.map(x => mini(x)).join('')}</div>` : ''}`],
+      ['algs', `Algs (${algs.length})`, `<div class="yalg"><h3>Your alg</h3><span class="muted">${esc(meta(a))}</span></div>
+      <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div>
+      ${does ? `<h3>What it does</h3>${does}` : ''}
       <h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
       ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${p.algHtml(x)}<div class="muted same">${esc(meta(x))}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
-      <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example ${esc(p.ownExample)}" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>
-      ${other ? `<h3>${esc(other[0])}</h3><div class="twins">${other[1].map(x => mini(x, full(x), '')).join('')}</div>` : ''}
-      ${group.length ? `<h3>${esc(p.others?.(c) || 'The others of this group')}</h3><div class="twins">${group.map(x => mini(x)).join('')}</div>` : ''}
+      <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example ${esc(p.ownExample)}" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`],
+      ['you', 'You', (st.telemetry?.exec_ms || []).length > 1 ? `<div class="yalg"><h3>Your times</h3><span class="muted">The last ${st.telemetry.exec_ms.length} average ${(st.telemetry.exec_ms.reduce((x, y) => x + y, 0) / st.telemetry.exec_ms.length / 1000).toFixed(2)} s.</span></div>${twoLines([], st.telemetry.exec_ms)}` : '<p class="muted">Drill this case a few times, and your times for it show here.</p>']], (st.telemetry?.exec_ms || []).length > 1 && D.known(id) ? 'you' : 'read')}
       <p class="muted credit">${p.credit}</p>`;
+    wireTabs(box);
     $('#tst').onchange = async e => { await D.save(id, { status: e.target.value }); redo(); };
     $('#tdo').onclick = () => { closeModal(); drill([id]); };
     $('#tsetup').onclick = e => copyText(c.setup, e.target);

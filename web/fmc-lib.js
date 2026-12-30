@@ -1,4 +1,5 @@
 // The fewest moves library: all cases to browse and search, a lookup for the cube in your hand, and the panel of one case.
+import { caseTabs, wireTabs } from './case-tabs.js';
 import { $, esc, api, post, S, STATUSES, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -133,12 +134,12 @@ async function panel(id) {
       <div class="pmain"><div class="muted">Your alg</div><div class="bigalg"><span class="alg">${esc(a.alg)}</span></div><div class="muted">${movesOf(a.length)}${a.custom ? ', yours' : ''}</div>
         <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div></section>
     <div data-under="${use}"></div>
-    <h3>How to see it</h3><p>${esc(c.clue)}${c.group === c.name ? '' : ` ${esc(c.group)}.`}</p><h3>What it does</h3><p>${DOES[c.set]} <button class="ghost sm" id="tlesson">Lesson</button></p>
-    ${cycle ? `<h3>The other way round</h3><p>When 1 has to go to 3 instead, do the moves backwards: <span class="alg">${esc(undo(a.alg))}</span></p>` : ''}
-    <h3>Other algs</h3>${algs.length > 1 ? cycle ? '<p class="muted">They all do the same. What counts is how each one begins and ends, because that is where turns cancel.</p>' : '' : '<p class="muted">None yet.</p>'}
+    ${caseTabs([['read', 'How it works', `<h3>How to see it</h3><p>${esc(c.clue)}${c.group === c.name ? '' : ` ${esc(c.group)}.`}</p><h3>What it does</h3><p>${DOES[c.set]} <button class="ghost sm" id="tlesson">Lesson</button></p>
+    ${cycle ? `<h3>The other way round</h3><p>When 1 has to go to 3 instead, do the moves backwards: <span class="alg">${esc(undo(a.alg))}</span></p>` : ''}`], ['algs', `Algs (${algs.length})`, `<h3>Other algs</h3>${algs.length > 1 ? cycle ? '<p class="muted">They all do the same. What counts is how each one begins and ends, because that is where turns cancel.</p>' : '' : '<p class="muted">None yet.</p>'}
     ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg"><span class="alg">${esc(x.alg)}</span><div class="muted same">${movesOf(x.length)}${x.custom ? ', yours' : ''}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
-    <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="${esc(c.algs[0].alg)}" aria-label="Your own alg" autocomplete="off" spellcheck="false"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>
+    <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="${esc(c.algs[0].alg)}" aria-label="Your own alg" autocomplete="off" spellcheck="false"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`]], 'read')}
     <p class="muted credit">Found by the app's own search and checked on the simulator. White on top, green in front.</p>`;
+  wireTabs(box);
   $('#tst').onchange = async e => { await saveFmc(id, { status: e.target.value }); redo(); };
   $('#tdo').onclick = () => { closeModal(); drillFmc([id]); };
   $('#tlesson').onclick = () => { closeModal(); switchTab('fmc', `lesson:${LESSON[c.set]}`); };

@@ -1,4 +1,5 @@
 // The library of 4x4 and 5x5 blindfolded: letters and pairs as a list and a table, one part at a time, and the panel of a case.
+import { caseTabs, wireTabs } from './case-tabs.js';
 import { setPicture } from './printsheet.js';
 import { $, esc, api, post, put, S, STATUSES, head, onViewKey, toast } from './core.js';
 import { store } from './store.js';
@@ -155,11 +156,11 @@ async function panel(event, id) {
       <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${written(a)}</div>${a.notation ? `<div class="alg muted">${esc(a.alg)}</div>` : ''}<div class="muted">${movesWord(a.length)}${a.custom ? ', yours' : ''}</div>
         <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy the moves</button></div></div></section>
     <div data-under="${use}"></div>
-    <h3>What it does</h3><p>${esc(does(event, c))}</p>
-    ${a.a ? `<h3>Its parts</h3><p class="muted">A commutator, written [A, B], is A, then B, then A undone, then B undone.${a.setup ? ' Written [S: [A, B]], the setup S comes before it and is undone after it.' : ''}</p>${partsHtml(a)}` : ''}
-    <h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${written(x)}<div class="muted same">${x.notation ? `<span class="alg">${esc(x.alg)}</span>, ` : ''}${movesWord(x.length)}${x.custom ? ', yours' : ''}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
-    <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example [2R U 2R', D2] or the plain moves" aria-label="Your own alg"><button id="tadd">Check and add</button></div><p class="muted">Write the second layer as 2R. A small r is read as Rw, two layers.</p><div class="bad" id="tmsg" role="alert"></div></details>
+    ${caseTabs([['read', 'How it works', `<h3>What it does</h3><p>${esc(does(event, c))}</p>
+    ${a.a ? `<h3>Its parts</h3><p class="muted">A commutator, written [A, B], is A, then B, then A undone, then B undone.${a.setup ? ' Written [S: [A, B]], the setup S comes before it and is undone after it.' : ''}</p>${partsHtml(a)}` : ''}`], ['algs', `Algs (${algs.length})`, `<h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${written(x)}<div class="muted same">${x.notation ? `<span class="alg">${esc(x.alg)}</span>, ` : ''}${movesWord(x.length)}${x.custom ? ', yours' : ''}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
+    <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example [2R U 2R', D2] or the plain moves" aria-label="Your own alg"><button id="tadd">Check and add</button></div><p class="muted">Write the second layer as 2R. A small r is read as Rw, two layers.</p><div class="bad" id="tmsg" role="alert"></div></details>`]], 'read')}
     ${back ? `<h3>The other way round</h3><div class="twins"><button class="twin" data-to="${back.id}"><span><b>${esc(back.name)}</b><span class="muted">The same moves backwards do this one: <span class="alg">${esc(invert(a.alg))}</span></span></span></button></div>` : ''}`;
+  wireTabs(box);
   $('#tst').onchange = async e => { try { await save(event, c, { status: e.target.value }); } catch (err) { toast(`That did not work: ${err.message}`); } redo(); };
   $('#tdo').onclick = () => { closeModal(); drillBig(event, [id]); };
   const goTo = next => { S.modalKey = ['bigbld', next]; panel(event, next); box.scrollTop = 0; };

@@ -7,7 +7,8 @@ import { pulse, settle, fade } from './motion.js';
 import { ask, blocked } from './dialog.js';
 import { effective, possible } from './solve-stats.js';
 import { timerKeys } from './timer-keys.js';
-import { matFor } from './mat-input.js';
+import { chooseMat, hasMat, matFor, timeBy } from './mat-input.js';
+import { typedTime } from './typed-time.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(new Error(typeof e.detail === 'string' ? e.detail : `the request failed (${r.status})`))));
 const send = (m, u, b) => api(u, { method: m, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
@@ -22,17 +23,25 @@ const solveStr = s => s.penalty === 'DNF' ? 'DNF' : fmt(s.time_ms + (s.penalty =
 
 /** Mounts a timer in `root`. opts: {event, steps({kind, names}|null: press Space after each), inspection(bool), scramble: async()=>({scramble,extra,html}), after: async(solve)=>html}
  *  Returns {destroy()}; destroy cancels every rAF loop and key listener. */
+const WAYS = { space: 'Space bar', type: 'Typing', mat: 'Stackmat' };
+
 export function mountTimer(root, opts) {
   const names = opts.steps?.names || [], more = () => st.splits.length < names.length - 1;       // is another step still to come?
   const st = { state: 'idle', raf: 0, t0: 0, splits: [], cur: null, insp0: 0, armTimer: 0, holdAt: 0, dead: false, dropped: 0, session: opts.session || 'main' };
-  root.innerHTML = `<div class="timer">
+  let by = timeBy();
+  root.innerHTML = `<div class="timer by-${by}">
+    <div class="tcol tmid">
+    <div class="thow"><div class="seg" id="tBy" role="group" aria-label="How you time">${Object.entries(WAYS).map(([k, l]) => `<button data-by="${k}" class="${k === by ? 'on' : ''}" aria-pressed="${k === by}">${l}</button>`).join('')}</div>
+      <label class="tinsp"><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label>${opts.how || ''}</div>
     <div class="scr alg" id="tScr">…</div><div class="muted" id="tExtra"></div>
     <div class="row center scr-nav"><button class="ghost sm" id="tPrev">Previous</button><button class="ghost sm" id="tCopy">Copy</button><button class="ghost sm" id="tNew">Next scramble</button></div>
     <div class="clock" id="tClock" tabindex="0" role="button" aria-label="timer">0.00</div>
-    <div id="tSteps"></div><div class="muted" id="tHint"></div><div class="muted" id="tMat"></div>
-    <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel" class="danger">Delete</button><button id="tType" class="ghost">Type a time</button>
-    <label><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label></div>
-    <div id="tMissed"></div><div id="tAfter"></div><div id="tStats" class="tstats"></div><div id="tNext" class="muted" style="text-align:center"></div><div id="tList" class="tlist"></div><div id="tTools" class="tools"></div></div>`;
+    <div class="tfield"><input id="tField" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Your time" placeholder="0.00"><p class="muted" id="tRead" aria-live="polite"></p></div>
+    <div id="tSteps"></div><div class="muted" id="tHint"></div><div class="tcable"><span class="muted" id="tMat"></span> <button class="ghost sm" id="tMatSet">Stackmat input</button></div>
+    <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel" class="danger">Delete</button></div>
+    <div id="tMissed"></div><div id="tAfter"></div></div>
+    <div class="tcol tleft"><h2>Times</h2><div id="tStats" class="tstats"></div><div id="tNext" class="muted"></div><div id="tList" class="tlist"></div></div>
+    <div class="tcol tright"><h2>Tools</h2><div id="tTools" class="tools"></div></div></div>`;
   const $ = s => root.querySelector(s);
   const clock = $('#tClock'), hint = $('#tHint');
   const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
@@ -42,8 +51,8 @@ export function mountTimer(root, opts) {
   /** The clock does not jump when the next scramble has a line less: the place for it only grows. */
   let tall = 0, broad = 0;
   const steady = () => { const box = $('#tScr'), w = box.clientWidth; box.style.minHeight = ''; tall = w === broad ? Math.max(tall, box.offsetHeight) : box.offsetHeight; broad = w; box.style.minHeight = `${tall}px`; };
-  const setHint = () => hint.textContent = ({
-    idle: `Hold Space until green, release to start. ${names.length ? `Press Space after each step${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
+  const setHint = () => hint.textContent = by === 'type' ? '' : ({
+    idle: by === 'mat' ? 'Start with the Stackmat. Space works too.' : `Hold Space until green, release to start. ${names.length ? `Press Space after each step${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection. Hold Space and release to start',
     running: more() ? `${names[st.splits.length]}. Press Space when it is done` : st.mat ? `${names.length ? `${names.at(-1)}. ` : ''}Stop with the Stackmat` : names.length ? `${names.at(-1)}. Press Space to stop` : 'Press Space to stop', done: ''
   })[st.state] || '';
@@ -151,13 +160,13 @@ export function mountTimer(root, opts) {
     st.usual = r.count >= 5 ? r.usual : null;                 // fewer than that is not "usual" yet
   }
   async function refreshList() {
-    const r = await api(`/api/solves?event=${opts.event}&session=${encodeURIComponent(st.session)}&limit=12`), s = r.stats;
+    const r = await api(`/api/solves?event=${opts.event}&session=${encodeURIComponent(st.session)}&limit=30`), s = r.stats;
     if (st.dead) return;
     $('#tStats').innerHTML = !s.count ? '' : [['best', s.best], ['ao5', s.ao5], ['ao12', s.ao12], ['ao100', s.ao100], ['mean', s.mean]].filter(x => x[1] != null).map(([k, v]) => `<span><b>${k}</b> ${fmt(v)}</span>`).join('') + `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>`;
     const times = r.solves.map(effective).reverse(), show = v => v == null ? 'DNF' : fmt(v);
     $('#tNext').textContent = [5, 12].map(n => { const p = possible(times, n); return p ? `Next ao${n}: ${show(p.best)} to ${show(p.worst)}.` : ''; }).filter(Boolean).join(' ');
     ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = !st.last; });      // they act on the solve you just did
-    $('#tList').innerHTML = r.solves.map(x => `<button class="tchip ${x.penalty === 'DNF' ? 'bad' : ''}" data-solve="${x.id}" title="${x.note ? 'Details, has a comment' : 'Details'}">${solveStr(x)}${x.note ? '<sup>*</sup>' : ''}${x.splits.length === 2 ? ` <i>(${fmt(x.splits[0])}/${fmt(x.splits[1])})</i>` : ''}</button>`).join('');
+    $('#tList').innerHTML = r.solves.map((x, i) => `<button class="tchip ${x.penalty === 'DNF' ? 'bad' : ''}" data-solve="${x.id}" title="${x.note ? 'Details, has a comment' : 'Details'}"><small>${s.count - i}</small>${solveStr(x)}${x.note ? '<sup>*</sup>' : ''}${x.splits.length === 2 ? ` <i>(${fmt(x.splits[0])}/${fmt(x.splits[1])})</i>` : ''}</button>`).join('');
     st.rows = r.solves; await loadUsual();
     const looked = $('.lookback');                          // the solve being looked at may just have been deleted or given a penalty
     if (looked) { const row = r.solves.find(x => x.id === +looked.dataset.id); if (row) looked.querySelector('[data-time]').textContent = solveStr(row); else looked.remove(); }
@@ -208,7 +217,7 @@ export function mountTimer(root, opts) {
   const kd = e => {
     if (blocked()) return;
     if (e.key === 'Escape' && (st.state === 'running' || st.state === 'inspecting')) { e.preventDefault(); abort(); return; }     // cancel: nothing is saved
-    if (e.code !== 'Space' || e.repeat || ownSpace(e)) return; e.preventDefault(); down();
+    if (by === 'type' || e.code !== 'Space' || e.repeat || ownSpace(e)) return; e.preventDefault(); down();
   };
   // click a time to see its scramble, change its penalty or delete it
   $('#tList').onclick = async e => {
@@ -239,22 +248,51 @@ export function mountTimer(root, opts) {
   $('#tNew').onclick = () => { if (!free()) return; if (st.state === 'inspecting') abort(); newScramble(); };
   $('#tPrev').onclick = () => { if (free() && history.length) { wanted++; stopLoop(); st.insp0 = 0; show(history.pop()); } };
   $('#tCopy').onclick = () => st.cur && navigator.clipboard?.writeText(st.cur.scramble).catch(() => {});
-  $('#tType').onclick = async () => {
-    if (st.state === 'running' || st.state === 'saving') return;
-    const v = await ask({ title: 'Add a time', body: 'Seconds, or m:ss.cc', input: '' }); if (!v) return;
-    const m = v.trim().replace(',', '.').match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); if (!m || (m[1] && +m[2] >= 60) || !(+m[2] || +m[1])) return ask({ title: 'That is not a time', body: 'Use something like 14.52 or 1:02.30.', actions: [{ label: 'OK', value: true, kind: 'primary' }] });
-    const ms = Math.round(((+(m[1] || 0)) * 60 + +m[2]) * 1000);
-    stopLoop(); clearTimeout(st.armTimer); st.insp0 = 0; st.state = 'idle';       // an inspection that was running is over
-    const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: ms, penalty: '', splits: [], extra: { typed: true } };
-    let r; st.state = 'saving';                              // a Stackmat that starts now has to wait
-    try { r = await send('POST', '/api/solves', body); }
-    catch (e) { st.state = 'idle'; dropLast(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
-    st.last = { id: r.id, ...body };
-    clock.textContent = fmt(ms); $('#tAfter').innerHTML = ''; if (opts.lookBack) lookBack(st.last, 'The solve you just did');
-    await refreshList(); if (!st.dead) newScramble(true);
+  // ---- a time you type: Enter saves it, and the field waits for the next one
+  const field = $('#tField'), read = $('#tRead');
+  const SAYS = 'Type your time and press Enter.';
+  const wake = () => { if (by === 'type' && !blocked()) field.focus({ preventScroll: true }); };
+  field.oninput = () => {
+    const t = typedTime(field.value); read.classList.remove('bad');
+    read.textContent = !field.value.trim() ? SAYS : t ? `Reads as ${solveStr({ time_ms: t.ms, penalty: t.penalty })}` : '';
   };
+  field.onkeydown = async e => {
+    if (e.key === 'Escape') { field.value = ''; field.oninput(); return; }
+    if (e.key !== 'Enter' || e.repeat) return;
+    e.preventDefault(); if (st.state === 'running' || st.state === 'saving') return;
+    const t = typedTime(field.value);
+    if (!t) { read.classList.add('bad'); read.textContent = 'Use something like 14.52, 1:02.30, 14.52+ or DNF.'; return; }
+    stopLoop(); clearTimeout(st.armTimer); st.insp0 = 0;                          // an inspection that was running is over
+    const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: t.ms, penalty: t.penalty, splits: [], extra: { ...st.cur?.extra, typed: true } };
+    let r; st.state = 'saving'; wanted++;                       // a Stackmat that starts now has to wait
+    try { r = await send('POST', '/api/solves', body); }
+    catch (err) { st.state = 'idle'; dropLast(); read.classList.add('bad'); read.textContent = `That time was not saved: ${err.message}`; return; }
+    st.last = { id: r.id, ...body }; field.value = ''; field.placeholder = clock.textContent = solveStr(body);
+    $('#tMissed').innerHTML = ''; $('#tAfter').innerHTML = ''; if (opts.lookBack && t.ms) lookBack(st.last, 'The solve you just did');
+    const more = opts.after && st.cur ? await Promise.resolve(opts.after(st.last, st.cur)).catch(() => '') : '';
+    if (more && st.last?.id === r.id) $('#tAfter').innerHTML += more;
+    await refreshList(); if (!st.dead) { await newScramble(true); read.textContent = SAYS; }
+  };
+  /** Another way of timing. It counts for every event until you change it. */
+  const chooseWay = async way => {
+    if (way === by || !free()) return;
+    if (st.state === 'inspecting') abort();
+    if (way === 'mat') { mat.pause(); if (!hasMat() && await chooseMat() !== 'on') return st.dead || mat.open(); }
+    if (st.dead) return;
+    by = way; store.setItem('timeBy', way);
+    const box = root.querySelector('.timer'); Object.keys(WAYS).forEach(k => box.classList.toggle(`by-${k}`, k === way));
+    root.querySelectorAll('[data-by]').forEach(b => { b.classList.toggle('on', b.dataset.by === way); b.setAttribute('aria-pressed', String(b.dataset.by === way)); });
+    setHint(); mat.open(); wake();
+  };
+  $('#tBy').onclick = e => { const b = e.target.closest('[data-by]'); if (b) chooseWay(b.dataset.by); };
+  $('#tMatSet').onclick = async () => {
+    if (!free()) return;
+    mat.pause(); const did = await chooseMat(); if (st.dead) return;
+    if (did === 'off') await chooseWay('space'); mat.open();
+  };
+  read.textContent = SAYS; wake();
   // a clicked button must not keep the keyboard, or the next Space presses it instead of starting the timer
-  const letGo = e => { if (e.detail) e.target.closest?.('button,input[type=checkbox]')?.blur(); };
+  const letGo = e => { if (e.detail && !e.target.closest?.('#tTools,#tAfter')) { e.target.closest?.('button,input[type=checkbox]')?.blur(); wake(); } else if (e.detail) e.target.closest?.('button,input[type=checkbox]')?.blur(); };
   root.addEventListener('click', letGo);
   newScramble(); refreshList();
   // what the keys and the additions around the clock work with

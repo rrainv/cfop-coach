@@ -15,6 +15,7 @@ import { startLookalikes } from './lookalikes.js';
 import { startSpeedRound } from './speed-round.js';
 import { heldText } from './event-data.js';
 import { mountPlayer, playback } from './cube3d.js';
+import { caseTabs, wireTabs } from './case-tabs.js';
 import { term } from './glossary.js';
 import { mountForget, cueOf } from './forget.js';
 import { mountByHand } from './f2l.js';
@@ -61,36 +62,36 @@ function renderModal() {
     ${stage === 'f2l' ? `<div class="seg pslots" id="mslots" aria-label="Slot">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotOf(c) ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
     <section class="panel phero">
       <div class="pfigs">${diagram(stage, c, act, 150, 'top')}${stage === 'f2l' && slotOf(c) !== 'FR' ? '' : diagram(stage, c, act, 150, 'held')}</div>
-      <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${pre(act)}${chunksHtml(act)}</div>${same(act)}
-        <div class="muted">${meta(act)}${times.length > 1 ? `. Your last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}` : ''}</div>
-        <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button>${['comfortable', 'mastered'].includes(st.status) ? '<button id="mspeed" title="Slow, then fast, then timed among other cases">Speed round</button>' : ''}<button id="mtype">Type the alg</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button><button class="ghost" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost" data-remove="${use}">Remove</button>` : ''}</div>
-        ${twoLines(recog, st.telemetry?.exec_ms) || (times.length > 1 ? spark(times) : '')}</div>
-      <div class="psetup"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="ghost sm" id="msetup">Copy</button></div>
+      <div class="pmain"><div class="bigalg">${pre(act)}${chunksHtml(act)}</div><p class="oneclue">${tokenize(rec.rows[0][1])}</p>
+        <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>
     </section>
     <div data-under="${use}"></div>
-    <h3>How to recognise it</h3>
-    <dl class="recog precog">${rec.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${tokenize(v)}</dd></div>`).join('')}
+    ${caseTabs([['read', 'Recognise', `<dl class="recog precog">${rec.rows.slice(1).map(([k, v]) => `<div><dt>${k}</dt><dd>${tokenize(v)}</dd></div>`).join('')}
       ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}${cueOf(stage, id) ? `<div><dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd></div>` : ''}</dl>
-    ${landings(stage, c, act, rec)}
-    ${stage === 'f2l' ? '' : '<div id="mangles"></div>'}
-    <h3>What your alg does</h3>
-    ${storyHtml(stage, `${setupOf(stage, c)} ${turnOf(stage, c, act)}`, act.alg)}
-    ${stage === 'f2l' && st.status === 'unseen' && st.comfort > 2 ? '' : '<h3>When it goes wrong</h3>'}
+      ${landings(stage, c, act, rec)}${stage === 'f2l' ? '' : '<div id="mangles"></div>'}`],
+    ['algs', `Algs (${algs.length})`, `<div class="yalg"><h3>Your alg</h3><span class="muted">${meta(act)}</span>${same(act)}<div class="grow"></div><button class="ghost sm" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost sm" data-remove="${use}">Remove</button>` : ''}</div>
+      <div class="psetup"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="ghost sm" id="msetup">Copy</button></div>
+      <h3>What it does</h3>
+      ${storyHtml(stage, `${setupOf(stage, c)} ${turnOf(stage, c, act)}`, act.alg)}
+      <h3>Other algs</h3>
+      ${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
+      ${algs.map((a, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${pre(a)}${chunksHtml(a)}${same(a)}</div>
+        <span class="acts">${a.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button class="ghost sm" data-copy="${i}">Copy</button></span><span class="meta">${meta(a)}</span>
+        <button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
+      <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
+        <div id="algprev"></div><div class="bad" id="algmsg"></div></details>
+      ${stage === 'f2l' ? '<div id="mhand"></div>' : '<div id="mkin"></div>'}`],
+    ['you', 'You', `${times.length > 1 ? `<div class="yalg"><h3>Your times</h3><span class="muted">The last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}.</span></div>${twoLines(recog, st.telemetry?.exec_ms) || spark(times)}` : '<p class="muted">Drill this case a few times, and your times for it show here.</p>'}
+      <h3>Practise it another way</h3>
+      <div class="row">${['comfortable', 'mastered'].includes(st.status) ? '<button id="mspeed" title="Slow, then fast, then timed among other cases">Speed round</button>' : ''}<button id="mtype">Type the alg</button></div>
+      ${stage === 'f2l' && st.status === 'unseen' && st.comfort > 2 ? '' : '<h3>When it goes wrong</h3>'}
     ${stage === 'f2l' ? '' : '<p class="muted" id="mline"></p>'}
     <div class="row pforget">${stage === 'f2l' ? '' : '<button class="sm" id="mwrong" aria-expanded="false">It came out wrong</button>'}${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>
-    <div id="wentwrong"></div><div id="forget"></div>
-    ${stage === 'f2l' ? '<div id="mhand"></div>' : ''}
-    <h3>Other algs</h3>
-    ${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
-    ${algs.map((a, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${pre(a)}${chunksHtml(a)}${same(a)}</div>
-      <span class="acts">${a.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button class="ghost sm" data-copy="${i}">Copy</button></span><span class="meta">${meta(a)}</span>
-      <button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
-    <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
-      <div id="algprev"></div><div class="bad" id="algmsg"></div></details>
-    ${stage === 'f2l' ? '' : '<div id="mkin"></div>'}
+    <div id="wentwrong"></div><div id="forget"></div>`]], times.length > 1 && !fresh ? 'you' : 'read')}
     <p class="muted credit">${stage === 'oll' ? 'More algs, videos and votes for this case on' : 'Algs and their order from'} <a href="${esc(c.scdb_url)}" target="_blank" rel="noopener">SpeedCubeDB</a>. Every alg here is checked by this app's own cube simulator.</p>`;
   if (was) $('#' + was)?.focus({ preventScroll: true });
   if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you
+  wireTabs(box);
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; slide(body(), -1); });
   $('#mtype').onclick = () => { closeModal(false); switchTab('type', `333:${stage}:${id}`); };
   if (stage !== 'f2l') { mountAngles($('#mangles'), stage, c); mountKin($('#mkin'), stage, c, act, { open: to => openCase(stage, to, true), changed: () => { renderModal(); refresh(); } }); }
