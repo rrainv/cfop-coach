@@ -5,6 +5,7 @@ import { store } from './store.js';
 import { fmt } from './timer.js';
 import { needed } from './solve-stats.js';
 import { parseTime, goalText } from './solve-list.js';
+import { chooseMat } from './mat-input.js';
 import { askOwn, dropList, inUse, rewind } from './own-scrambles.js';
 
 // [key in the statistics, solves it needs]
@@ -75,11 +76,12 @@ export function timerMore(event, session) {
     opts: { listed },
     attach(mount, mounted) {
       root = mount; timer = mounted.timer;
-      $('.scr-nav').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tOwn">Your scrambles</button><button class="ghost sm" id="tBig" aria-pressed="false" title="Only the scramble, the clock and the averages (L)">Large timer</button>');
+      $('.scr-nav').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tOwn">Your scrambles</button><button class="ghost sm" id="tBig" aria-pressed="false" title="Only the scramble, the clock and the averages (L)">Large timer</button><button class="ghost sm" id="tMatSet" title="Start and stop with a Stackmat">Stackmat</button>');
       $('#tStats').insertAdjacentHTML('afterend', '<div class="tgoal muted" id="tGoal" aria-live="polite"></div><div class="row center tset"><button class="ghost sm" id="tGoalSet">Set a goal time</button><button class="ghost sm" id="tAvgSet">Averages</button></div>');
       $('.timer').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tLeave">Leave large timer (Esc)</button>');
       $('#tBig').onclick = () => large(!isLarge()); $('#tLeave').onclick = () => large(false);
       $('#tGoalSet').onclick = setGoal; $('#tAvgSet').onclick = setAverages;
+      $('#tMatSet').onclick = async () => { if (!['idle', 'inspecting'].includes(timer.state())) return; timer.mat.pause(); await chooseMat(); if (!dead) timer.mat.open(); };
       $('#tOwn').onclick = async () => { if (await askOwn(event) && !dead) fresh(); };
       $('#tExtra').onclick = e => { if (e.target.dataset?.ownStop === undefined || !inUse(event)) return; dropList(event); fresh(); };
       document.addEventListener('keydown', escape);

@@ -7,6 +7,7 @@ import { pulse, settle, fade } from './motion.js';
 import { ask, blocked } from './dialog.js';
 import { effective, possible } from './solve-stats.js';
 import { timerKeys } from './timer-keys.js';
+import { matFor } from './mat-input.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(new Error(typeof e.detail === 'string' ? e.detail : `the request failed (${r.status})`))));
 const send = (m, u, b) => api(u, { method: m, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
@@ -28,7 +29,7 @@ export function mountTimer(root, opts) {
     <div class="scr alg" id="tScr">…</div><div class="muted" id="tExtra"></div>
     <div class="row center scr-nav"><button class="ghost sm" id="tPrev">Previous</button><button class="ghost sm" id="tCopy">Copy</button><button class="ghost sm" id="tNew">Next scramble</button></div>
     <div class="clock" id="tClock" tabindex="0" role="button" aria-label="timer">0.00</div>
-    <div id="tSteps"></div><div class="muted" id="tHint"></div>
+    <div id="tSteps"></div><div class="muted" id="tHint"></div><div class="muted" id="tMat"></div>
     <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel" class="danger">Delete</button><button id="tType" class="ghost">Type a time</button>
     <label><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label></div>
     <div id="tAfter"></div><div id="tStats" class="tstats"></div><div id="tNext" class="muted" style="text-align:center"></div><div id="tList" class="tlist"></div><div id="tTools" class="tools"></div></div>`;
@@ -81,14 +82,16 @@ export function mountTimer(root, opts) {
   }
   // after a cancelled run or a failed save there is no "solve you just did": the one before must not be changed for it
   const dropLast = () => { st.last = null; st.dropped++; ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = true; }); };
-  async function finish() {
-    const total = performance.now() - st.t0; stopLoop(); st.state = 'saving'; st.stopped = st.t0 + total;
+  /** `given`: the time on a Stackmat. It counts, not the clock of the page. */
+  async function finish(given) {
+    const total = given ?? performance.now() - st.t0, whole = given === undefined || !names.length || !more();      // its stop may come before every step was pressed
+    stopLoop(); st.state = 'saving'; st.stopped = st.t0 + total;
     let penalty = '';
     if (st.insp0) { const over = (st.t0 - st.insp0) / 1000 - 15; penalty = over > 2 ? 'DNF' : over > 0 ? '+2' : ''; }
     st.insp0 = 0; clock.textContent = fmt(total); clock.className = 'clock'; settle(clock);
     st.splits.push(total);
-    const at = st.splits.map(Math.round), splits = names.length ? at.map((v, i) => i ? v - at[i - 1] : v) : [];
-    const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: Math.round(total), penalty, splits, extra: { ...st.cur?.extra, ...(opts.steps?.kind ? { steps: opts.steps.kind } : {}) } };
+    const at = st.splits.map(Math.round), splits = names.length && whole ? at.map((v, i) => i ? v - at[i - 1] : v) : [];
+    const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: Math.round(total), penalty, splits, extra: { ...st.cur?.extra, ...(opts.steps?.kind && whole ? { steps: opts.steps.kind } : {}) } };
     let r;
     try { r = await send('POST', '/api/solves', body); }
     catch (e) { st.state = 'idle'; st.splits = []; dropLast(); setHint(); strip(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
@@ -179,6 +182,19 @@ export function mountTimer(root, opts) {
     else if (st.state === 'arming') { st.state = st.prev; clock.className = 'clock' + (st.prev === 'inspecting' ? ' insp' : ''); setHint(); sayCall(); }
   };
   const abort = () => { stopLoop(); dropLast(); st.state = 'idle'; st.insp0 = 0; st.splits = []; clock.textContent = '0.00'; clock.className = 'clock'; setHint(); strip(); };
+  // --- a Stackmat: it starts and stops by itself, and its time is the one that is saved ---
+  let left = false;                                        // a run you gave up here: the mat goes on, and is not listened to before it is back at zero
+  const open = () => st.state === 'idle' || st.state === 'inspecting' || st.state === 'arming' || st.state === 'ready';
+  const mat = matFor({
+    run(ms) {
+      if (st.mat && st.state !== 'running') { st.mat = false; left = true; }
+      if (st.mat || left || !st.cur || !open() || blocked()) return;
+      clearTimeout(st.armTimer); startRun(); st.t0 -= ms; st.mat = true;
+    },
+    stop(ms) { if (st.mat && st.state === 'running') { st.mat = false; finish(ms); } },
+    hands() { left = false; if (open() && !blocked()) clock.className = 'clock go'; },
+    reset() { left = false; if (st.mat) { st.mat = false; if (st.state === 'running') abort(); } else if (st.state === 'idle' && clock.className === 'clock go') clock.className = 'clock'; },
+  }, text => { $('#tMat').textContent = text; });
   // on these, Space keeps its usual job
   const ownSpace = e => e.target.matches?.('input,select,textarea,summary,button:not(.tchip)');
   const kd = e => {
@@ -234,7 +250,7 @@ export function mountTimer(root, opts) {
   root.addEventListener('click', letGo);
   newScramble(); refreshList();
   // what the keys and the additions around the clock work with
-  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, forget, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList };
+  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, forget, mat, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList };
   const noKeys = timerKeys(timer, root, opts);
-  return { timer, destroy() { noKeys(); tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  return { timer, destroy() { noKeys(); mat.destroy(); tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }
