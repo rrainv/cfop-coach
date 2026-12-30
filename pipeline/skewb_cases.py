@@ -299,6 +299,18 @@ def _learn(alg: str) -> tuple:
     return (0, n, length(alg)) if n else (1, 0, length(alg))
 
 
+def _way(s: tuple, alg: str) -> tuple:
+    """The positions an alg goes through, however the puzzle is held: two algs with the same way are one alg written twice."""
+    out, last = [], None
+    for m in alg.split():
+        s = play(m, s)
+        seen = min(skewb.play(r, s) if r else s for r, _ in skewb.rotations())
+        if seen != last:                                     # turning the whole puzzle is no step
+            out.append(seen)
+            last = seen
+    return tuple(out)
+
+
 def _algs(c: dict, s: tuple, listed: list[str]) -> list[dict]:
     least, quick = _solver(s)
     out = []
@@ -310,6 +322,13 @@ def _algs(c: dict, s: tuple, listed: list[str]) -> list[dict]:
     if not any(a["shortest"] for a in out):
         for alg in quick[:2]:
             out.append({"alg": alg, "turn": fits(s, alg), "last": "", "moves": least, "shortest": True, "from": "solver"})
+    if len(out) == 1:                                        # somebody who does not like the only one gets another way, as short as it can be
+        ways = {_way(s, join(out[0]["turn"], out[0]["alg"]))}
+        for alg in quick:
+            way = _way(s, join(fits(s, alg), alg))
+            if way not in ways and len(ways) < 3:
+                ways.add(way)
+                out.append({"alg": alg, "turn": fits(s, alg), "last": "", "moves": least, "shortest": True, "from": "solver"})
     return out
 
 
