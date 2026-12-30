@@ -6,7 +6,7 @@ import { turnsTo } from './reading.js';
 import { activeAlg, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, diagram, practiceDiagram, recognition } from './cases.js';
 import { label } from './browse.js';
 import { switchTab } from './app.js';
-import { angleOf } from './angles.js';
+import { angleOf, loadSlow, pickTurn } from './angles.js';
 import { mountPlayer, playback } from './cube3d.js';
 import { comesBack, comeAgain } from './event-data.js';
 
@@ -24,7 +24,7 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
   const leave = back ? back[1] : () => switchTab(S.tab);
   withAuf = withAuf && stage === 'oll';
   cancelTimers();
-  let done = 0, right = 0;
+  let done = 0, right = 0; loadSlow();
   const score = () => done ? `${right} of ${done} correct` : 'Which case is this?';
   const next = () => {
     const c = forcedPair ? caseOf(stage, forcedPair[Math.floor(Math.random() * 2)]) : pickQuizCase(stage, ids);
@@ -33,7 +33,7 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
     const pool = forcedPair ? [caseOf(stage, forcedPair.find(i => String(i) !== String(c.id)))] : [];
     const distract = [...pool, ...sameGroup.sort(() => Math.random() - .5), ...others].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
     const choices = [c, ...distract].sort(() => Math.random() - .5);
-    const a = activeAlg(stage, c), rot = Math.floor(Math.random() * 4);
+    const a = activeAlg(stage, c), rot = pickTurn(stage, c, a);
     const svg = practiceDiagram(stage, c, a, 190, rot, Math.floor(Math.random() * 4));
     $('#view').innerHTML = `<div class="drill"><div class="muted"><span id="qscore">${score()}</span></div>${svg}
       <div class="clock" style="font-size:34px;padding:6px" id="qclock">0.00</div>
@@ -104,6 +104,7 @@ export function startDrill(items, back = null) {      // back = [label, function
   cancelTimers();
   const queue = items.filter(i => i.stage !== 'cross'), warm = items.some(i => i.stage === 'cross'); let idx = 0; const reviewed = new Map(), returns = new Map();
   if (!queue.length) return warm ? switchTab('cross') : toast('Nothing to drill right now.');
+  loadSlow();
   const step = async () => {
     if (idx >= queue.length) {
       const cases = [...reviewed.values()], done = cases.length, first = cases.map(([st, id]) => S.user[`${st}:${id}`]?.due).filter(Boolean).sort()[0], name = ([st, id]) => `${st.toUpperCase()} ${id}`;
@@ -117,7 +118,7 @@ export function startDrill(items, back = null) {      // back = [label, function
     const slot = stage !== 'f2l' ? undefined : slotOf(c, store.getItem('f2lAny') === '1' ? SLOTS[Math.floor(Math.random() * 4)][0] : slotNow());
     const a = activeAlg(stage, c, slot), spin = Math.floor(Math.random() * 4);
     const scrambleUrl = `/api/scramble?event=${stage}&case=${encodeURIComponent(c.id)}${slot ? '&turn=' + c.slots[slot].k : ''}`;
-    const rot = Math.floor(Math.random() * 4);
+    const rot = pickTurn(stage, c, a);
     const physical = !!S.physical && ['oll', 'pll', 'f2l'].includes(stage), study = it.kind === 'new' && !st.reps;
     const gen = S.gen;
     const scr = physical ? await api(scrambleUrl).catch(() => null) : null;

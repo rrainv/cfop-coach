@@ -107,3 +107,15 @@ def test_what_is_kept_fits_the_preference_store():
     small = {"c": {"1": [900, 2, 0, 1]}, "m": {"1~2": [1, 1]}}
     assert js("m.unpack(m.pack(data))", small) == small
     assert js("m.unpack(['not json'])") == {"c": {}, "m": {}}
+
+
+def test_a_case_you_name_slowly_is_asked_more_often():
+    got = node("""const m = await import(web + '/flash-rules.js');
+      let c = m.newCase(); const old = m.step(c, true); c = m.timed(old, 4000); const kept = m.step(c, false), odd = m.timed(c, 60000);
+      const cases = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => [id, [900, 5, 0, 1, [1000, 1000, 1000, 2000, 9000][i]]]));
+      let seed = 1; const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647, slow = m.slowness(cases), out = {}; let last = null;
+      for (let i = 0; i < 6000; i++) { last = m.nextCase(Object.keys(cases), {}, Object.fromEntries(Object.keys(cases).map(k => [k, 1])), last, rnd, slow); out[last] = (out[last] || 0) + 1; }
+      console.log(JSON.stringify([old.length, c[4], kept[4], odd[4], m.timed(c, 2000)[4], slow, out, m.slowness({ a: cases.a, b: cases.e, x: undefined })]))""", None)
+    assert got[:5] == [4, 4000, 4000, 4000, 3400]                      # an old record has no time, a wrong answer and a long pause change none
+    assert got[5] == {"a": 1, "b": 1, "c": 1, "d": 2, "e": 3} and got[7] == {}
+    assert got[6]["e"] > got[6]["d"] > 1.3 * got[6]["a"] and got[6]["f"] > 500

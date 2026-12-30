@@ -105,3 +105,31 @@ def test_an_older_database_gets_the_angle_column(tmp_path):
     old.commit()
     old.close()
     assert [r["angle"] for r in connect(path).execute("SELECT angle FROM review_log")] == [None]
+
+
+def test_the_slow_angle_is_named_for_the_drills():
+    def answer(cid, angle, ms):
+        assert c.post("/api/review", json={"quiz": True, "stage": "pll", "case_id": cid, "rating": 3, "recog_ms": ms, "angle": angle}).status_code == 200
+    for angle in range(4):
+        for _ in range(3):
+            answer("Rb", angle, 2600 if angle == 2 else 1000)              # clearly slower
+            answer("Gd", angle, 1100 if angle == 2 else 1000)              # hardly slower
+    same = {"Rb": "0123", "Gd": "0123", "H": "0000"}
+    assert c.post("/api/angles/slow", json={"stage": "pll", "same": same}).json() == {"Rb": 2}
+    assert c.post("/api/angles/slow", json={"stage": "pll", "same": {"Rb": "0101"}}).json() == {"Rb": 0}      # 0 and 2 look alike and are one angle
+    assert c.post("/api/angles/slow", json={"stage": "pll", "same": {"Rb": "0000"}}).json() == {}
+    assert c.post("/api/angles/slow", json={"stage": "oll", "same": {}}).json() == {}
+    for bad in ({"stage": "f2l", "same": {}}, {"stage": "pll"}, {"stage": "pll", "same": {"Rb": "9999"}}):
+        assert c.post("/api/angles/slow", json=bad).status_code == 422
+
+
+def test_the_slow_angle_comes_up_more_often():
+    import json
+    from pathlib import Path
+    from tests.test_player import node
+    cases = json.loads((Path(__file__).resolve().parent.parent / "data/cfop_dataset.json").read_text(encoding="utf-8"))["stages"]["pll"]
+    got = node("""await import(web + '/../tests/page_stub.mjs');
+      const a = await import(web + '/angles.js'); let seed = 7; const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+      const count = known => { const n = [0, 0, 0, 0]; for (let i = 0; i < 4000; i++) n[a.pickTurn('pll', data, {}, rnd, known)]++; return n; };
+      console.log(JSON.stringify([count(undefined), count(2)])); process.exit(0)""", next(x for x in cases if x["id"] == "Rb"))
+    assert all(850 < n < 1150 for n in got[0]) and 2000 < got[1][2] < 2400 and min(got[1]) > 480

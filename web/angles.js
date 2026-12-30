@@ -1,5 +1,5 @@
 // The angle a case takes you longest to recognise, on the case panel.
-import { api } from './core.js';
+import { api, post, S } from './core.js';
 import { diagram } from './cases.js';
 import { rotateMask, topSvg } from './svg.js';
 import { turnFace } from './practice.js';
@@ -22,6 +22,21 @@ export function sameAngles(stage, c) {
     return [0, 1, 2, 3].map(s => [...all].map(x => ring.includes(x) ? ring[(ring.indexOf(x) + s) % 4] : x).join('')).sort()[0];
   });
   return looks.map(x => looks.indexOf(x)).join('');
+}
+// ---- the angle you are slowest from comes up more often
+const OFTEN = .4, slow = {};
+/** Looks up the slow angles of all OLL and PLL cases, once per round. The round does not wait for it. */
+export const loadSlow = () => Promise.all(['oll', 'pll'].map(async stage => {
+  const cases = S.data?.stages?.[stage] || [];
+  slow[stage] = await post('/api/angles/slow', { stage, same: Object.fromEntries(cases.map(c => [c.id, sameAngles(stage, c)])) }).catch(() => ({}));
+}));
+/** How far the top is turned for the next picture: any of the four ways, and the slow one in four of ten. */
+export function pickTurn(stage, c, alg, rnd = Math.random, known = slow[stage]?.[c.id]) {
+  if (known !== undefined && rnd() < OFTEN) {
+    const same = sameAngles(stage, c), ways = [0, 1, 2, 3].filter(r => same[angleOf(stage, c, alg, r)] === String(known));
+    if (ways.length) return ways[Math.floor(rnd() * ways.length)];
+  }
+  return Math.floor(rnd() * 4);
 }
 export function anglesHtml(data, picture) {
   if (data.angles.length < 2 || !data.counts.some(n => n)) return '';

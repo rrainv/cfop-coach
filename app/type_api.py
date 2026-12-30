@@ -165,3 +165,27 @@ def angles(stage: str, case_id: str, same: str = Query("0123", pattern="^[0-3]{4
     rows = main.con.execute("SELECT angle,recog_ms FROM review_log WHERE stage=? AND case_id=? AND angle IS NOT NULL "
                             "AND recog_ms>0 AND rating>1 ORDER BY id DESC LIMIT 200", (stage, case_id)).fetchall()
     return by_angle([(r["angle"], r["recog_ms"]) for r in rows], same)
+
+
+MUCH_SLOWER = 1.25         # an angle counts as slow when it takes this many times the usual time of the case
+
+
+@router.post("/api/angles/slow")
+def slow_angles(body: dict = Body(...)):
+    """{case id: angle} for the cases with one angle you are clearly slower from. ``same``: {case id: which angles look alike}."""
+    from app import main
+    stage, same = body.get("stage"), body.get("same")
+    if stage not in ("oll", "pll") or not isinstance(same, dict) or not all(isinstance(v, str) and re.fullmatch("[0-3]{4}", v) for v in same.values()):
+        raise HTTPException(422, "need a stage, oll or pll, and same")
+    seen = {}
+    for r in main.con.execute("SELECT case_id,angle,recog_ms FROM review_log WHERE stage=? AND angle IS NOT NULL AND recog_ms>0 AND rating>1 "
+                              "ORDER BY id DESC LIMIT 5000", (stage,)):
+        rows = seen.setdefault(r["case_id"], [])
+        if len(rows) < 200:
+            rows.append((r["angle"], r["recog_ms"]))
+    out = {}
+    for cid, rows in seen.items():
+        if cid in same and (got := by_angle(rows, same[cid]))["slowest"] is not None:
+            if got["times"][got["slowest"]] >= MUCH_SLOWER * median(ms for _, ms in rows):
+                out[cid] = got["angles"][got["slowest"]]
+    return out

@@ -8,14 +8,23 @@ const clamp = t => Math.round(Math.max(MIN, Math.min(MAX, t)));
 
 // ---------- how long ----------
 // A weighted staircase: a right answer shortens the time by one step, a wrong one lengthens it by four. It stands still
-// where four answers in five are right. A case is [time now, times asked, estimate, direction of the last step].
+// where four answers in five are right. A case is [time now, times asked, estimate, direction of the last step, usual answer time].
 export const newCase = (t = START) => [clamp(t), 0, 0, 0];
 export const stepSize = n => Math.max(.07, .2 * .9 ** n);
-export function step([t, n, est, last], ok) {
+export function step([t, n, est, last, ms], ok) {
   const dir = ok ? -1 : 1;
   // the estimate is taken where the staircase changes direction
   if (last && dir !== last) est = est ? Math.round(Math.sqrt(est * t)) : t;
-  return [clamp(t * Math.exp(dir * stepSize(n) * (ok ? 1 : 4))), n + 1, est, dir];
+  return [clamp(t * Math.exp(dir * stepSize(n) * (ok ? 1 : 4))), n + 1, est, dir, ...(ms ? [ms] : [])];
+}
+// How long you took to say the right name, evened out over the last few. A long pause away from the screen is no answer time.
+export const LONGEST = 15000;
+export const timed = (c, ms) => ms > 0 && ms <= LONGEST ? [...c.slice(0, 4), Math.round(c[4] ? c[4] * .7 + ms * .3 : ms)] : c;
+/** { case: how much more often it is asked, 1 to 3 }: a case that takes twice your usual time comes twice as often. */
+export function slowness(cases) {
+  const known = Object.entries(cases).filter(([, c]) => c?.[4]); if (known.length < 4) return {};
+  const all = known.map(([, c]) => c[4]).sort((a, b) => a - b), usual = (all[(all.length - 1) >> 1] + all[all.length >> 1]) / 2;
+  return Object.fromEntries(known.map(([id, c]) => [id, Math.max(1, Math.min(3, c[4] / usual))]));
 }
 /** The time this case needs, as well as it is known. */
 export const need = c => c[2] || c[0];
@@ -34,10 +43,10 @@ export const settle = (m, id) => Object.fromEntries(Object.entries(m).map(([k, [
 export const partners = (m, id) => Object.entries(m).filter(([k, v]) => v[1] > 0 && k.split('~').includes(String(id))).sort((a, b) => b[1][1] - a[1][1]).map(([k]) => k.split('~').find(x => x !== String(id)));
 export const weight = (m, id) => 1 + 2 * Math.min(3, Object.entries(m).reduce((s, [k, v]) => k.split('~').includes(String(id)) ? s + v[1] : s, 0));
 
-/** The next case: never the last one again, ones not yet asked in this round sooner, mixed-up ones more often. */
-export function nextCase(ids, m, asked = {}, last = null, rnd = Math.random) {
+/** The next case: never the last one again, ones not yet asked in this round sooner, mixed-up and slow ones more often. */
+export function nextCase(ids, m, asked = {}, last = null, rnd = Math.random, slow = {}) {
   const list = ids.length > 1 ? ids.filter(id => id !== last) : ids;
-  const w = list.map(id => weight(m, id) * (asked[id] ? 1 / asked[id] : 4));
+  const w = list.map(id => weight(m, id) * (slow[id] || 1) * (asked[id] ? 1 / asked[id] : 4));
   let at = rnd() * w.reduce((s, x) => s + x, 0);
   for (let i = 0; i < list.length; i++) if ((at -= w[i]) < 0) return list[i];
   return list[list.length - 1];

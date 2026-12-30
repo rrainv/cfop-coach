@@ -191,7 +191,8 @@ function play(round) {
     if (log.length >= length) return finish(round, log, kept, by, recOf);
     const gen = S.gen;
     const mixed = Object.assign({}, ...Object.entries(kept).map(([s, d]) => Object.fromEntries(Object.entries(d.m).map(([k, v]) => [k.split('~').map(id => `${s}|${id}`).join('~'), v]))));
-    const key = R.nextCase(pool.map(x => x.key), mixed, asked, last), x = by[key]; last = key; asked[key] = (asked[key] || 0) + 1;
+    const slow = R.slowness(Object.fromEntries(pool.map(y => [y.key, recOf(y)])));
+    const key = R.nextCase(pool.map(x => x.key), mixed, asked, last, Math.random, slow), x = by[key]; last = key; asked[key] = (asked[key] || 0) + 1;
     const rec = recOf(x) || R.newCase(fresh()), shownFor = rec[0], pose = poseOf(ev, x);
     // the buttons come from the set of the case: from what you practise, and from the whole set where that is too few
     // what shows exactly this picture counts as right, and none of it is offered beside the case
@@ -208,12 +209,13 @@ function play(round) {
       <div id="qres" class="panel" hidden></div><p class="row center"><button class="ghost" id="fend">End the round</button></p></div>`;
     draw($('#fpic'), ev, x, pose, all, false, view);
     // the time counts from the moment the picture is on screen
-    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { hide = setTimeout(() => { if (gen !== S.gen) return; $('#fpic').style.visibility = 'hidden'; $('#fsay').textContent = 'Which case was it?'; }, shownFor); }); });
+    let seen = 0;
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { seen = performance.now(); hide = setTimeout(() => { if (gen !== S.gen) return; $('#fpic').style.visibility = 'hidden'; $('#fsay').textContent = 'Which case was it?'; }, shownFor); }); });
     let done = false, waiting = false;
     const answer = said => {
       if (done) return; done = true; stopClock(); $('#fname').blur();
-      const ok = fits.includes(said), data = kept[x.set], other = said ? by[said] : null;
-      delete data.c[x.id]; data.c[x.id] = R.step(rec, ok);                       // the case asked now goes last
+      const took = seen ? performance.now() - seen : 0, ok = fits.includes(said), data = kept[x.set], other = said ? by[said] : null;
+      delete data.c[x.id]; data.c[x.id] = ok ? R.timed(R.step(rec, ok), took) : R.step(rec, ok);                       // the case asked now goes last
       if (ok) data.m = R.settle(data.m, x.id);
       else if (other && other.set === x.set) data.m = R.confuse(data.m, x.id, other.id);
       write(storeAs(ev, view), x.set, data); log.push({ key, said, ok, shownFor });
@@ -263,7 +265,7 @@ function finish(round, log, kept, by, recOf) {
   cancelTimers();
   if (!log.length) return renderFlash('');
   const { ev } = round, E = EVENTS[ev];
-  const rows = [...new Set(log.map(l => l.key))].map(key => { const x = by[key], mine = log.filter(l => l.key === key); return { x, need: R.need(recOf(x)), right: mine.filter(l => l.ok).length, of: mine.length, tried: recOf(x)[1] }; })
+  const rows = [...new Set(log.map(l => l.key))].map(key => { const x = by[key], mine = log.filter(l => l.key === key); return { x, need: R.need(recOf(x)), took: recOf(x)[4], right: mine.filter(l => l.ok).length, of: mine.length, tried: recOf(x)[1] }; })
     .sort((a, b) => b.need - a.need);
   const pairs = {};
   log.filter(l => !l.ok && l.said).forEach(l => { const k = R.pairKey(l.key, l.said); pairs[k] = (pairs[k] || 0) + 1; });
@@ -275,8 +277,8 @@ function finish(round, log, kept, by, recOf) {
   $('#view').innerHTML = `<div class="page">${head('Flash recognition')}
     <p>${right} of ${log.length} right. Usual time needed for the cases of this round: <b>${secs(R.typical(rows.map(r => r.need)))}</b>.</p>
     <h3>Time needed for each case, slowest first</h3>
-    <p class="muted">The shortest time at which you are right about four times out of five. It is rough until a case has been asked a few times.</p>
-    <div class="tablebox"><table class="table"><tr><th>Case</th><th>Time needed</th><th>Right in this round</th><th>Asked in all</th></tr>${rows.map(r => `<tr><td><button class="ghost sm" data-open="${esc(r.x.key)}">${esc(r.x.label)}</button></td><td>${secs(r.need)}</td><td>${r.right} of ${r.of}</td><td>${times(r.tried)}${r.tried < 4 ? ', rough' : ''}</td></tr>`).join('')}</table></div>
+    <p class="muted">The shortest time at which you are right about four times out of five. It is rough until a case has been asked a few times. Answered after is the time until you gave the right name. A case that takes you longer than the others is asked more often.</p>
+    <div class="tablebox"><table class="table"><tr><th>Case</th><th>Time needed</th><th>Answered after</th><th>Right in this round</th><th>Asked in all</th></tr>${rows.map(r => `<tr><td><button class="ghost sm" data-open="${esc(r.x.key)}">${esc(r.x.label)}</button></td><td>${secs(r.need)}</td><td>${r.took ? secs(r.took) : ''}</td><td>${r.right} of ${r.of}</td><td>${times(r.tried)}${r.tried < 4 ? ', rough' : ''}</td></tr>`).join('')}</table></div>
     <h3>Mixed up</h3>${pairRows ? `<div class="tablebox"><table class="table"><tr><th>Cases</th><th>How often</th><th></th></tr>${pairRows}</table></div>` : '<p class="muted">No two cases were taken for each other in this round.</p>'}
     <p class="row"><button class="primary" id="fagain">Another round <kbd>Space</kbd></button><button id="fback">Change the cases</button></p></div>`;
   const again = () => play(round);
