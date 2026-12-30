@@ -5,6 +5,8 @@ import { store } from './store.js';
 import { ask, blocked } from './dialog.js';
 import { fmt } from './timer.js';
 import { switchTab } from './app.js';
+import { compare, lineOf, readLine, written } from './round-share.js';
+import { copyText } from './browse.js';
 import { EVENTS, SESSION, DEFAULT_LIMIT, countOf, cutoffAttempts, inspectionPenalty, truncate, attempt, standing, possible, parseTime, usual, againstPractice } from './round-rules.js';
 
 const FORMAT = { ao5: 'Average of 5', mo3: 'Mean of 3', bo5: 'Best of 5', bo3: 'Best of 3' };
@@ -37,7 +39,7 @@ export function mountRound(root) {
   const q = s => root.querySelector(s);
 
   // ---------- the form before a round ----------
-  function setup(problem = '') {
+  function setup(problem = '', code = '') {
     stop(); clockState = 'off';
     const all = read('roundCfg', {}), ev = EVENTS[all.event] ? all.event : '3x3';
     root.innerHTML = `<div class="timer">
@@ -49,6 +51,10 @@ export function mountRound(root) {
       <div class="filters center"><label>Time limit for each attempt <input id="rLimit" size="7"></label>
         <label>Seconds of waiting between attempts <input id="rWait" type="number" min="0" max="1800" style="width:90px"></label></div>
       <p class="muted">Times are in seconds or m:ss. A cutoff left empty means none. An attempt can be taken once, and there is no skipping the wait.</p>
+      <details class="roundshare"${code ? ' open' : ''}><summary>The same scrambles as a friend</summary>
+        <p class="muted">A code gives the same scrambles on every computer with this app. Make one and send it, or type the one you got. Nothing goes over the internet.</p>
+        <div class="filters center"><label>Code <input id="rCode" size="10" maxlength="12" placeholder="none" autocomplete="off" spellcheck="false" value="${esc(code)}"></label>
+          <button id="rMake">Make a code</button><button id="rCopy"${code ? '' : ' hidden'}>Copy</button></div></details>
       <div class="row center"><button class="primary" id="rStart">Start the round</button></div>
       <p class="bad" id="rErr">${esc(problem)}</p></section><div id="rPast"></div></div>`;
     const fill = () => {
@@ -61,7 +67,18 @@ export function mountRound(root) {
       q('#rWait').value = c.wait ?? 60;
       past(k);
     };
-    q('#rEvent').onchange = fill;
+    q('#rEvent').onchange = () => { fill(); q('#rCode').value = ''; q('#rCopy').hidden = true; };          // a code belongs to one event
+    q('#rMake').onclick = async () => {
+      try { const got = await api('/api/shared-round/new?event=' + q('#rEvent').value); if (dead || !q('#rCode')) return; q('#rCode').value = written(got.code); q('#rCopy').hidden = false; q('#rErr').textContent = ''; }
+      catch (e) { if (!dead && q('#rErr')) q('#rErr').textContent = e.message; }
+    };
+    q('#rCopy').onclick = e => copyText(q('#rCode').value.trim(), e.target);
+    q('#rCode').oninput = e => { q('#rCopy').hidden = !e.target.value.trim(); };
+    q('#rCode').onchange = async e => {                                     // the code knows its event
+      const typed = e.target.value.trim(); if (!typed) return;
+      try { const got = await api('/api/shared-round?code=' + encodeURIComponent(typed)); if (dead || q('#rCode')?.value.trim() !== typed) return; q('#rEvent').value = got.event; fill(); q('#rCode').value = written(got.code); q('#rErr').textContent = ''; }
+      catch (err) { if (!dead && q('#rErr')) q('#rErr').textContent = err.message; }
+    };
     q('#rStart').onclick = start;
     fill();
   }
@@ -70,6 +87,12 @@ export function mountRound(root) {
     q('#rPast').innerHTML = rows.length ? `<h3>Your last rounds</h3><table class="table"><tr><th>Date</th><th>Result</th><th>Usual in practice then</th></tr>${rows.slice(-5).reverse().map(r => `<tr><td>${esc(r.at)}</td><td>${r.average === undefined || ['bo3', 'bo5'].includes(EVENTS[r.event].format) ? `best ${show(r.best)}` : show(r.average)}</td><td>${r.usual == null ? 'not known' : fmt(r.usual)}</td></tr>`).join('')}</table>` : '';
   }
   async function start() {
+    const typed = q('#rCode').value.trim(); let shared = null;
+    if (typed) {
+      try { shared = await api('/api/shared-round?code=' + encodeURIComponent(typed)); } catch (e) { if (!dead) q('#rErr').textContent = e.message; return; }
+      if (dead || !q('#rEvent')) return;
+      if (q('#rEvent').value !== shared.event) { q('#rEvent').value = shared.event; q('#rEvent').onchange(); q('#rCode').value = written(shared.code); }
+    }
     const event = q('#rEvent').value, cut = q('#rCut').value.trim(), limit = q('#rLimit').value.trim(), cutN = +q('#rCutN').value, wait = Math.min(1800, Math.max(0, Math.round(+q('#rWait').value || 0)));
     const cutMs = parseTime(cut), limitMs = limit ? parseTime(limit) : EVENTS[event].noLimit ? 0 : DEFAULT_LIMIT;
     if (Number.isNaN(cutMs) || Number.isNaN(limitMs)) { q('#rErr').textContent = 'That is not a time. Use something like 45, 1:30 or 10:00.'; return; }
@@ -77,11 +100,11 @@ export function mountRound(root) {
     const button = q('#rStart'); button.disabled = true; button.textContent = 'Making the scrambles…';
     let scrambles;
     try {
-      scrambles = [];
-      for (let i = 0; i < countOf(event); i++) scrambles.push((await api('/api/scramble?event=' + event)).scramble);
-    } catch (e) { if (!dead) setup(e.message); return; }
+      scrambles = shared ? shared.scrambles : [];
+      for (let i = scrambles.length; i < countOf(event); i++) scrambles.push((await api('/api/scramble?event=' + event)).scramble);
+    } catch (e) { if (!dead) setup(e.message, typed); return; }
     if (dead) return;
-    round = { id: Date.now().toString(36), event, limit: limitMs, wait, cutoff: cutMs ? { attempts: cutN, time: cutMs } : null, results: [], phase: 'ready', until: 0, scrambles };
+    round = { ...(shared ? { code: shared.code } : {}), id: Date.now().toString(36), event, limit: limitMs, wait, cutoff: cutMs ? { attempts: cutN, time: cutMs } : null, results: [], phase: 'ready', until: 0, scrambles };
     scrambles.forEach((s, i) => store.setItem('roundScr' + i, s));
     saveRound(round); draw();
   }
@@ -227,6 +250,16 @@ export function mountRound(root) {
     }
     return usually;
   }
+  function bothHtml(done, text) {
+    if (!text.trim()) return '';
+    const got = readLine(text);
+    if (!got) return '<p class="bad">There are no results in this text. Paste the whole line that begins with Cubing Atlas.</p>';
+    if (got.code !== done.code) return `<p class="bad">These results belong to the round ${written(got.code)}, with other scrambles.</p>`;
+    const c = compare(done.event, done.results, got.results), last = c.byBest ? 'Best' : FORMAT[EVENTS[done.event].format];
+    return `<table class="table"><tr><th>Attempt</th><th>You</th><th>Your friend</th></tr>${c.rows.map(([a, b], i) => `<tr><td>${i + 1}</td><td class="alg">${a}</td><td class="alg">${b}</td></tr>`).join('')}
+      ${c.totals ? `<tr><td><b>${last}</b></td><td class="alg"><b>${c.totals[0]}</b></td><td class="alg"><b>${c.totals[1]}</b></td></tr>` : ''}</table>
+      <p>${{ me: 'Your result is the better one.', them: 'Your friend has the better result.', same: 'Both results are the same.', '': 'One of you did not finish all attempts, so only the single times can be compared.' }[c.ahead]}</p>`;
+  }
   async function finished() {
     const done = round, s = stands(done), format = EVENTS[done.event].format, word = ['mo3', 'bo3'].includes(format) ? 'Mean' : 'Average';
     let headline;
@@ -243,7 +276,14 @@ export function mountRound(root) {
       <p class="alg">${list}</p>
       <p class="muted">${s.cutoff === 'missed' ? `The cutoff of ${fmt(done.cutoff.time)} was not made, so there is no ${word.toLowerCase()}.` : format === 'bo3' ? `Mean of 3: ${show(s.average)}. The round is ranked by the best; the mean is shown beside it.` : format === 'bo5' ? `Average of 5: ${show(s.average)}. The round is ranked by the best; the average is recorded beside it.${trimmed.length ? ' The times in brackets are not in the average.' : ''}` : s.average === null ? `The ${word.toLowerCase()} is DNF: ${format === 'ao5' ? 'two or more attempts' : 'one attempt or more'} did not finish.` : format === 'ao5' ? 'The times in brackets do not count.' : `Best single ${show(s.best)}.`}</p>
       <p id="rCompare" class="muted">Looking at your practice times…</p>${table()}
+      ${done.code ? `<section class="panel roundfriend"><h3>With your friend</h3><p class="muted">Round ${written(done.code)}. Send your results, and paste the line you get back.</p>
+        <div class="row center"><button id="rSend">Copy my results</button><label>Their results <input id="rTheirs" size="30" autocomplete="off" spellcheck="false" placeholder="Paste the line here"></label></div>
+        <div id="rBoth" aria-live="polite"></div></section>` : ''}
       <div class="row center"><button class="primary" id="rAgain">New round</button></div></div>`;
+    if (done.code) {
+      q('#rSend').onclick = e => copyText(lineOf(done), e.target);
+      q('#rTheirs').oninput = e => { q('#rBoth').innerHTML = bothHtml(done, e.target.value); };
+    }
     q('#rAgain').onclick = () => { dropRound(); round = null; setup(); };
     const usually = await close(done);
     if (dead || round !== done || !q('#rCompare')) return;

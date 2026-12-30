@@ -14,7 +14,6 @@ the big sources are asked for permission before a wide release.
 
 **Timer and input**
 - Smart cube and Stackmat input.
-- Shared seeds, to compare the same scrambles on two devices.
 
 **Languages**
 - Spanish covers menus, buttons, settings, pages, the glossary, the welcome, all guides of Atlas, and the lessons and clues of the 3x3, the 2x2, the Pyraminx, the Skewb and the Megaminx. The other events are still English, and somebody who speaks Spanish has to read it all once. Other languages need only a file in `web/lang/`.
@@ -31,7 +30,7 @@ the big sources are asked for permission before a wide release.
 - **More 3x3 sets:** COLL, Winter and Summer Variation, CLS, ZBLL, VLS, ELL, CMLL, EO4a and OLLCP.
 - **Roux:** lessons, a study plan, levels, exercises and a look-up for the last six edges.
 - **Multi-blind:** attempts, saved routes with a rest between uses, notes on your results, lessons, plan and practice.
-- **Reviews** over all events, a recognition trainer, search over everything, and competition rounds.
+- **Reviews** over all events, a recognition trainer, search over everything, and competition rounds, also with the same scrambles as a friend by a short code.
 - **Cross:** shortest cross, cross plus one pair (XCross), a trainer by number of moves.
 - **Blindfolded:** memo trainer with your own buffers and letters, move lists, commutator finder and library, letter pairs, a full 3-style course for the buffers UR, UF, LUB and UFR, algs against the clock, 24 lessons.
 - **4x4 and 5x5 blindfolded:** library, study plan, lessons, finder and practice.

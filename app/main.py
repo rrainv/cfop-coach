@@ -42,7 +42,7 @@ from pipeline import big_cases, big_tasks, nxn, oh_cases
 from pipeline import sq1_solver
 from pipeline import fto as fto_mod
 from pipeline import bigbld as bigbld_mod
-from app import bigbld_api, due_api, fto_api, roux_api, scrambles_api, sets_api, solves_api, type_api
+from app import bigbld_api, due_api, fto_api, roux_api, scrambles_api, shared_round, sets_api, solves_api, type_api
 from app import openings_api
 from app import my_solve_api
 from app import inspect_api
@@ -3187,6 +3187,7 @@ app.include_router(roux_api.router)
 app.include_router(solves_api.router)
 app.include_router(openings_api.router)
 app.include_router(scrambles_api.router)
+app.include_router(shared_round.router)
 bigbld_router = bigbld_api.make_router(con, _now)
 app.include_router(bigbld_router)
 app.include_router(fto_api.router)
