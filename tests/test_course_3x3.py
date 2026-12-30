@@ -299,5 +299,5 @@ def test_every_button_leads_somewhere(route, guides):
     for to in buttons:
         kind, _, arg = to.partition(":")
         ok = {"route": arg in ids, "guide": arg in gids, "lesson": arg in {l["id"] for l in lessons.LESSONS}, "cross": arg in modes,
-              "flash": arg == "333:pll", "lookalikes": arg == "pll", "ahead": arg in ("follow", "stays")}.get(kind, to in plain)
+              "flash": arg == "333:pll", "lookalikes": arg == "pll", "ahead": arg in ("follow", "stays"), "atlas": arg in ("first-pair", "plan-cross")}.get(kind, to in plain)
         assert ok, to

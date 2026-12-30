@@ -118,7 +118,7 @@ export const THEN = [
       { t: 'Two edges', p: 'Next, the white and green edge, on the right of the top with white up. U brings it above the front, and F2 takes it down. Neither turn touches the orange edge.', setup: PLANNED, alg: 'D U F2', stage: 'cross', check: ['O', 'G'] },
       { t: 'All four', p: 'Blue: after those moves it is on the left of the bottom with white on the side. L lifts it to the back, and B turns it down. Red: it is now in the middle layer at the back left, and L\' turns it down. L\' also takes back the L.', setup: PLANNED, alg: "D U F2 L B L'", stage: 'cross', check: ['O', 'G', 'B', 'R'] }],
     slips: ['You forget the moves halfway: plan fewer edges and do them well.', 'The first edge is gone at the end: a later turn took it along. A turn moves only the pieces in its own layer, so follow the first edge through your later moves.'],
-    doit: [['cross:inspect', 'Open the Inspection planner', 'Read the moves, follow the pieces in your head, then say where they end up.'], ['cross', 'Open the Cross trainer', 'Choose few moves, and plan the whole cross before the first turn.']] },
+    doit: [['atlas:plan-cross', 'Plan one with Atlas', 'He asks, you look and answer, and then you do the whole cross without a stop.'], ['cross:inspect', 'Open the Inspection planner', 'Read the moves, follow the pieces in your head, then say where they end up.'], ['cross', 'Open the Cross trainer', 'Choose few moves, and plan the whole cross before the first turn.']] },
   { id: 'cross-edges', title: 'Good and bad edges', about: 'See which edges can reach their place without a quarter turn of the front or back.', text: [
     'R, L, U, D, F2 and B2 never turn an edge over. A quarter turn of F or B turns four edges over. An edge that needs such a turn is called bad. Knowing that in advance tells you which cross edge will cost an F or a B.',
     ['Hold green in front.',
@@ -164,7 +164,7 @@ export const THEN = [
       { t: 'Apart, and they meet on the way', p: 'Opening the slot joins them.', ...from("R U R'", { ends: 'done', stage: 'middle' }) },
       { t: 'The same on the left', p: 'The mirror image, into the front left slot.', ...from("L' U' L", { ends: 'done', stage: 'middle' }) },
       { t: 'White on top', p: 'First turn the white to a side, then put the pair in.', ...from("R U2 R' U' R U R'", { ends: 'done', stage: 'middle' }) }],
-    links: [['f2l', 'Find a solution for any pair'], ['lessons', 'All F2L lessons']] },
+    links: [['atlas:first-pair', 'Do it with Atlas'], ['f2l', 'Find a solution for any pair'], ['lessons', 'All F2L lessons']] },
   { id: 'f2l-colours', title: 'The two top colours', about: 'Look at two stickers and know whether the pair can be joined as it is.', text: [
     'Hold yellow on top, green in front and orange on the right. Every picture here uses the pair for the front right slot: the green and orange corner and edge.',
     'With both pieces in the top layer and white on a side of the corner, look at the sticker each has on top. Turning the top never changes which colour that is.',

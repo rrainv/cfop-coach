@@ -78,7 +78,7 @@ def test_the_averages_in_the_text(text):
     stuck = [short(e) for s, ks in FINDER.items() for k, e in ks.items() if ff.stuck(s, k)]
     avg = lambda f: f"{mean(n for s, k, n in both if f(s, k)):.1f}"
     up = lambda k: k.split(".")[0].endswith("-U")
-    words = {g["id"]: " ".join(s["p"] for s in g["steps"]) for g in text["F2L_GUIDES"]}
+    words = {g["id"]: " ".join(s["p"] if isinstance(s["p"], str) else " ".join(s["p"]) for s in g["steps"]) for g in text["F2L_GUIDES"]}
     for a, b in ((avg(lambda s, k: True), f"{mean(stuck):.1f}"), (avg(lambda s, k: not up(k)), avg(lambda s, k: up(k))),
                  (avg(lambda s, k: s[0] == "B" and right_way(k)), avg(lambda s, k: s[0] == "B" and not right_way(k)))):
         assert f"{a} moves" in words["next-pair"] and f"{b}" in words["next-pair"], (a, b)
@@ -164,3 +164,51 @@ def test_the_turn_really_saves_what_it_says(text):
         slot, alg, _ = min(now.values(), key=lambda v: (len(v[1].split()), v[0][0] != "B"))
         moves += len(alg.split()); cube = cube.apply(alg)
     assert moves == 31 and "31" in g["about"]
+
+
+def test_the_cost_of_a_stuck_piece(text):
+    """The averages in "A piece in the wrong slot", over every position with one or both pieces in another slot."""
+    kinds = {"top": [], "edge": [], "corner": [], "apart": [], "same": []}
+    for slot, ks in FINDER.items():
+        for k, e in ks.items():
+            c, d = (p.split("-")[0] for p in k.split("."))
+            other = lambda p: p[0] != "U" and set(p[-2:]) != set(slot)
+            up = lambda p: p[0] == "U"
+            kind = ("top" if up(c) and up(d) else "edge" if up(c) and other(d) else "corner" if other(c) and up(d)
+                    else None if not (other(c) and other(d)) else "same" if set(c[-2:]) == set(d) else "apart")
+            if kind:
+                kinds[kind].append(short(e))
+    words = step(text, "wrong-slot", "An edge costs")["p"]
+    assert re.findall(r"\d\.\d", words) == [f"{mean(kinds[k]):.1f}" for k in ("top", "edge", "corner", "apart", "same")]
+
+
+def test_the_stuck_pieces_are_where_the_text_says(text):
+    at = lambda s, slot="FR": ff.position(Cube.solved().apply(s["setup"]), slot).split(".")
+    corner, edge = at(step(text, "wrong-slot", "Bring it out"))
+    assert corner.startswith("DBL") and edge[0] == "U"
+    corner, edge = at(step(text, "wrong-slot", "Out and in"))
+    assert corner[0] == "U" and edge.startswith("BR")
+    assert at(step(text, "wrong-slot", "Both in"))[0][:3] == "DBL" and at(step(text, "wrong-slot", "Both in"))[1][:2] == "BL"
+
+
+def test_the_back_inserts_are_the_front_ones_in_a_mirror(text):
+    mirror = lambda alg: " ".join({"R": "R'", "R'": "R", "U": "U'", "U'": "U"}[m] for m in alg.split())
+    assert step(text, "back-slots", "The joined pair")["alg"] == mirror("U R U' R'")
+    s = step(text, "back-slots", "The pair that joins")
+    assert s["alg"] == mirror("R U R'")
+    for cube, piece in ((Cube.solved().apply(s["setup"]), "BR"), (Cube.solved().apply(inverse("R U R'")), "FR")):
+        assert ff.position(cube, piece).split(".")[0].endswith("-R")                  # white looks to the right in both
+
+
+def test_keyhole_leaves_the_half_that_is_in(text):
+    usual = {"The edge": [], "The corner": []}
+    for k, e in FINDER["FR"].items():
+        c, d = k.split(".")
+        if c == "DFR-D" and d[0] == "U":
+            usual["The edge"].append(short(e))
+    assert set(usual["The edge"]) == {7, 8} and "7 or 8 moves" in step(text, "keyhole", "The problem")["p"]
+    for start, half, place in (("The edge", 0, "DFR-D"), ("The corner", 1, "FR-F")):
+        s = step(text, "keyhole", start)
+        cube = Cube.solved().apply(s["setup"])
+        assert ff.position(cube, "FR").split(".")[half] == place and len(s["alg"].split()) == 5
+        assert set(open_pairs(cube)) == {"GO", "BO"}

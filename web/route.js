@@ -61,6 +61,7 @@ const LINKS = { timer: ['timer', '3x3'], cross: ['cross'], f2l: ['f2l'], lessons
 export function open(to) {
   const [kind, arg] = to.split(':');
   if (kind === 'guide' || kind === 'route') return go('lessons', to);
+  if (kind === 'atlas') return import('./guide-list.js').then(m => m.startLearning(arg));
   if (kind === 'lesson') return go('lessons', arg);
   if (kind === 'flash' || kind === 'lookalikes') return go(kind, to.slice(kind.length + 1));
   if (kind === 'cross') {   // the Cross page keeps the mode that was last open, so say which
