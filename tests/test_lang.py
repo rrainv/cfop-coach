@@ -51,3 +51,13 @@ def test_numbers_names_and_unknown_texts():
 
 def test_english_needs_no_list():
     assert node(START + "console.log(JSON.stringify([L.t('Close'), L.langNow()])); process.exit(0)", None) == ["Close", "en"]
+
+
+def test_words_and_settings_are_found_in_the_language_of_the_app():
+    page = """globalThis.matchMedia = () => ({ matches: true, addEventListener() {} }); globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+      globalThis.window = globalThis; Object.assign(globalThis.document, { querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, body: {} });"""
+    got = node("""globalThis.document = { documentElement: { dataset: {}, style: {} } }; globalThis.addEventListener = () => {};""" + page + """
+      const L = await import(web + '/lang.js'), p = await import(web + '/words-page.js');
+      const ask = () => [p.fits('slot', 'hueco'), p.fits('auf', 'ultimo giro'), p.fits('slot', 'slot')];
+      const en = ask(); L.useWords(data); console.log(JSON.stringify([en, ask()])); process.exit(0)""", words("es"))
+    assert got == [[False, False, True], [True, True, True]]

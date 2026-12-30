@@ -2,6 +2,7 @@
 import { $, esc, head } from './core.js';
 import { WORDS } from './glossary.js';
 import { PICTURES } from './word-pictures.js';
+import { t } from './lang.js';
 
 export const TOPICS = [
   ['The parts of a solve', ['cfop', 'cross', 'xcross', 'f2l', 'pair', 'slot', 'keyhole', 'oll', 'pll', 'twolook', 'auf', 'preauf', 'inspection', 'lookahead', 'neutral']],
@@ -11,8 +12,9 @@ export const TOPICS = [
   ['Blindfolded', ['memo', 'tracing', 'buffer', 'cycle', 'setupmoves', 'commutator', 'parity']],
   ['Big cubes and fewest moves', ['reduction', 'wing', 'centrepiece', 'skeleton', 'domino', 'conjugate', 'niss']],
 ];
-/** Whether every word typed is somewhere in the entry. */
-export const fits = (id, text) => { const all = WORDS[id].join(' ').toLowerCase(); return text.toLowerCase().split(/\s+/).filter(Boolean).every(t => all.includes(t)); };
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** Whether every word typed is somewhere in the entry, in English or in the language of the app. */
+export const fits = (id, text) => { const all = plain([...WORDS[id], ...WORDS[id].map(x => t(x || ''))].join(' ')); return plain(text).split(/\s+/).filter(Boolean).every(x => all.includes(x)); };
 const card = id => { const [name, what, use, slip] = WORDS[id]; return `<article class="word" data-word="${id}"><div class="wpic">${PICTURES[id]?.() || ''}</div><div><h3>${esc(name)}</h3><p>${esc(what)}</p><p class="muted">${esc(use)}</p>${slip ? `<p class="wmiss"><b>Usual slip</b> ${esc(slip)}</p>` : ''}</div></article>`; };
 
 export function renderWords(back, done) {

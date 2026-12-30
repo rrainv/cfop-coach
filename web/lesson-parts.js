@@ -17,7 +17,8 @@ const SLIPS = 'It does not look like the picture?', DOIT = 'Now do it';
 /** The top of a lesson: its text, and next to it what the page holds, to jump to. */
 export function introHtml(l) {
   const parts = [...(l.cases || []).map(c => c.t), ...(l.slips ? [l.slipsName || SLIPS] : []), ...(l.doit ? [DOIT] : [])];
-  return `<div class="ltop${parts.length > 1 ? '' : ' alone'}"><div class="ltext">${textHtml(l.text)}</div>${parts.length > 1 ? `<nav class="lnav" aria-label="On this page"><b>On this page</b>${parts.map(t => `<button class="ghost" data-jump="${esc(t)}">${esc(t)}</button>`).join('')}</nav>` : ''}</div>`;
+  const brief = l.text.length < 2 && !Array.isArray(l.text[0]) && !l.text[0]?.table;            // one sentence beside a long list would leave a hole
+  return `<div class="ltop${parts.length > 1 ? '' : ' alone'}${brief ? ' brief' : ''}"><div class="ltext">${textHtml(l.text)}</div>${parts.length > 1 ? `<nav class="lnav" aria-label="On this page"><b>On this page</b>${parts.map(t => `<button class="ghost" data-jump="${esc(t)}">${esc(t)}</button>`).join('')}</nav>` : ''}</div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest?.('[data-jump]')?.dataset.jump; if (!t) return;

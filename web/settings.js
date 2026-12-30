@@ -13,7 +13,7 @@ import { enter } from './motion.js';
 import { setOffers } from './atlas-prefs.js';
 import { PALETTES, FACE_NAMES, coloursNow, setColours, setScheme } from './colours.js';
 import { SCHEMES, schemeOf } from './schemes.js';
-import { LANGS, langNow, setLang } from './lang.js';
+import { LANGS, langNow, setLang, t } from './lang.js';
 import { themeHtml, wireTheme } from './theme.js';
 import { iconPicker, wireIconPicker } from './icon-style.js';
 import { supportHtml } from './support.js';
@@ -82,7 +82,9 @@ const TABS = {
 };
 const GROUPS = [['The app', ['look', 'events', 'atlas']], ['Practice', ['practice', 'timer', 'triggers']], ['System', ['profiles', 'data', 'updates', 'help', 'about']]];
 let at = 'look';                                               // the tab you had open, until the app closes
-const places = prepare(SETTINGS.map(([where, title, name, more]) => ({ kind: 'setting', key: where, title, where, name, names: [title], words: [name, more] })));
+// made on first use: when this file loads, the words of another language are not here yet
+let made = null;
+const places = () => made ||= prepare(SETTINGS.map(([where, title, name, more]) => ({ kind: 'setting', key: where, title, where, name, names: [...new Set([title, t(title)])], words: [name, t(name), more] })));
 
 export async function renderSettings(want) {
   cancelTimers(); const gen = S.gen;
@@ -106,7 +108,7 @@ export async function renderSettings(want) {
   const jump = place => { show(tabOf(place.name)); showSetting(place.where); };
   $('#setfind').oninput = e => {
     const q = e.target.value.trim(); if (!q) return show(at, true);
-    const found = search(places, q).slice(0, 12).map(r => r.entry); mark('');
+    const found = search(places(), q).slice(0, 12).map(r => r.entry); mark('');
     panel.removeAttribute('aria-labelledby');
     panel.innerHTML = `<header><h2>${found.length ? 'Found' : 'No setting has that name'}</h2></header>${found.map((f, i) => `<button class="lesson-row bare" data-found="${i}"><span class="t"><b>${esc(f.title)}</b></span><span class="muted">${esc(f.name)}</span></button>`).join('') || '<button class="ghost" data-clear>Clear the search</button>'}`;
     panel.onclick = ev => { const b = ev.target.closest('[data-found],[data-clear]'); if (!b) return; panel.onclick = null; if ('clear' in b.dataset) { show(at, true); $('#setfind').focus(); } else jump(found[+b.dataset.found]); };

@@ -335,6 +335,7 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 /* the top of a lesson: its text and what the page holds */
 .ltop{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:36px;align-items:start;margin-bottom:20px}.ltop.alone{grid-template-columns:minmax(0,1fr)}.ltext>:first-child{margin-top:0}.ltext>:last-child{margin-bottom:0}
 .lnav{display:grid;gap:2px;border-left:1px solid var(--line);padding:2px 0 2px 14px}.lnav b{font-size:12px;font-weight:600;color:var(--muted);padding:0 8px 4px}.lnav button{text-align:left;padding:5px 8px;font-size:13px;white-space:normal}
+.ltop.brief{grid-template-columns:minmax(0,1fr);gap:16px}.ltop.brief .lnav{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));align-items:start}.ltop.brief .lnav b{grid-column:1/-1}
 @media(max-width:900px){.ltop{grid-template-columns:minmax(0,1fr)}.lnav{display:none}}
 .doits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-top:10px}.doit{display:grid;gap:4px;align-content:start;text-align:left;background:var(--raised);padding:14px 38px 14px 16px;border-radius:10px;position:relative;white-space:normal}.doit:hover{background:var(--hover)}.doit span{color:var(--muted);font-weight:400;line-height:1.45}
 .doit::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;border:solid var(--muted);border-width:1.8px 1.8px 0 0;transform:translateY(-50%) rotate(45deg)}
