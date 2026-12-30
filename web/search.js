@@ -65,8 +65,9 @@ const SOURCES_LESSONS = {
   f2l: async () => (await api('/api/lessons')).lessons.map(l => lessonOf('3x3', { id: l.id, title: l.title, about: l.look, level: 'F2L' }, () => switchTab('lessons', l.id))),
   oh: async () => { const [t, d] = await Promise.all([import('./oh-text.js'), import('./oh-data.js')]); return () => t.LESSONS.map(d.forHand).map(l => lessonOf('One-handed', l, () => switchTab('oh', `lesson:${l.id}`))); },
   ...Object.fromEntries(['two', 'pyra', 'skewb', 'mega', 'sq', 'fto', 'bld', 'fmc'].map(e => [e, async () => { const { LESSONS } = await import(`./${e}-text.js`); return () => LESSONS.map(l => lessonOf(EVENT[e], l, () => switchTab(e, `lesson:${l.id}`))); }])),
-  sets: async () => Object.entries((await import('./sets-text.js')).PACKS).map(([id, p]) =>
-    entry('lesson', `lesson:sets:${id}`, `${p.name} lesson`, '3x3, More sets', () => switchTab('sets', `lesson:${id}`), { names: [p.name], words: words('3x3', 'more sets', p.short, p.about, 'lesson guide') })),
+  sets: async () => Object.entries((await import('./sets-text.js')).PACKS).flatMap(([id, p]) => [
+    entry('page', `page:sets:${id}`, p.name, '3x3, More sets', () => switchTab('sets', `pack:${id}`), { names: [id, p.short].filter(Boolean), words: words('3x3', 'more sets', 'library', 'cases', p.about) }),
+    entry('lesson', `lesson:sets:${id}`, `${p.name} lesson`, '3x3, More sets', () => switchTab('sets', `lesson:${id}`), { names: [p.name], words: words('3x3', 'more sets', p.short, p.about, 'lesson guide') })]),
   bigbld: async () => Object.entries((await import('./bigbld-text.js')).LESSONS).flatMap(([e, list]) => list.map(l => lessonOf(e === 'fourbld' ? '4x4 blindfolded' : '5x5 blindfolded', l, () => switchTab(e, `lesson:${l.id}`)))),
   roux: async () => (await import('./roux-text.js')).LESSONS.map(l => lessonOf('Roux', l, () => switchTab('roux', `lesson:${l.id}`))),
   mbld: async () => (await import('./mbld-text.js')).LESSONS.map(l => lessonOf('Multi-blind', l, () => switchTab('mbld', `lesson:${l.id}`))),

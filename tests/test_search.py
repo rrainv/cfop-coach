@@ -71,6 +71,12 @@ def test_typing_slips_event_names_and_nothing():
     assert r["zzzz"] == r[""] == r["  "] == []
 
 
+def test_a_name_that_could_be_moves_is_found_by_its_name():
+    got = node("""const ix = s.prepare([{ kind: 'page', key: 'a', title: '1LLL' }, { kind: 'case', key: 'b', title: 'Sune', algs: ["R U R' U R U2 R'"] }]);
+        console.log(JSON.stringify(['1lll', "R U R'"].map(q => s.search(ix, q).map(x => x.entry.key))))""")
+    assert got == [["a"], ["b"]]
+
+
 def test_search_by_moves():
     r = found("R U R' U R U2 R'", "R U R' U R U2", "(r U R' U) R U2 r'", "RUR'URU2R'", "R' F R2 U'", "r u r' u r u2 r'", "R U’ R’", "3,0/-1,2", "M2 U M2")
     assert r["R U R' U R U2 R'"][0] == r["R U R' U R U2"][0] == r["RUR'URU2R'"][0] == "oll27"

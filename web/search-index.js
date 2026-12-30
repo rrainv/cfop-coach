@@ -103,7 +103,8 @@ export function search(index, query) {
   const found = q && !strict ? q.split(' ').map(w => hits(w, index.vocab)) : [];
   const want = ` ${moves}`, low = want.toLowerCase(), out = [];
   for (const item of index.list) {
-    let score = q && !strict ? nameScore(item, q, tight, found) : 0, alg = null, size = 0;
+    // "1LLL" is letters of moves as well, so what is called exactly that is always found
+    let score = !q ? 0 : !strict ? nameScore(item, q, tight, found) : item.names.includes(q) ? 1000 : 0, alg = null, size = 0;
     if (asMoves && score < 300) for (const a of item.algs) {
       const s = slash ? (a.tight.startsWith(slash) ? 220 : a.tight.includes(slash) ? 200 : 0)
         : a.text === `${want} ` ? 260 : a.text.startsWith(want) ? 230 : a.text.includes(want) ? 210 : a.low.startsWith(low) ? 190 : a.low.includes(low) ? 170 : 0;

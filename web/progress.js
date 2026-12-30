@@ -11,7 +11,6 @@ export const only4 = () => isMine('fourbld') && !isMine('fivebld');
 export const on5only = id => /^(t|midge)-/.test(id);
 /** Where the chosen cases of an event are repeated. Of big blindfolded only the 5x5 has t-centres and only the 4x4 the corner parity alg. */
 export const placeOf = (event, ids) => event === 'bigbld' && (ids.includes('cpar-4') || only4()) && !ids.some(on5only) ? { ...EVENT.bigbld, tab: 'fourbld', ids: 'fourbldIds' } : EVENT[event];
-/** The same events as a table, for Statistics. */
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const list = keys => keys.map(k => `<span class="ref" tabindex="0" data-ref="${esc(k.split(':')[0].toUpperCase() + ':' + k.split(':')[1])}">${esc(keyName(k))}</span>`).join(' ');
 export function weekHtml(w) {
