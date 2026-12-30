@@ -44,14 +44,26 @@ export function algDrill(el, p) {
   };
   if (!p.sets.some(x => x[0] === from)) from = p.sets[0][0];
   /** The chosen cases still to do, for a page that has to be drawn again. */
-  p.left = () => queue && shown && el.isConnected ? [shown, ...queue] : null;
-  const next = async () => {
+  p.left = () => queue && shown && el.isConnected ? [...new Set([shown, ...queue])] : null;
+  let loading = false;
+  /** Every case of a small set may be waiting to come back: then the one that waits least is next. */
+  const soonest = list => {
+    const l = later.filter(x => later.length === 1 || D.by[x.id] !== last).sort((a, b) => a.wait - b.wait)[0]; if (!l) return [list.find(x => x !== last) || list[0]];
+    later.splice(later.indexOf(l), 1); return [D.by[l.id]];
+  };
+  const next = async (other = false) => {
+    if (loading && !other) return;                             // a second click while the next case is on its way
+    const mine = el.drillTurn = (el.drillTurn || 0) + 1, gone = () => el.drillTurn !== mine;       // buttons of a case that was left do nothing more
     off?.(); shown = null;
     if (queue && !queue.length) return finish();
-    const list = D.cases.filter(c => c.set === from), due = list.filter(c => D.due(c.id)), back = !queue && later.findIndex(x => x.wait <= 0);
-    const c = last = queue ? D.by[queue.shift()] : back >= 0 ? D.by[later.splice(back, 1)[0].id] : pick((due.length > 1 ? due : list).filter(x => x !== last && !later.some(l => l.id === x.id)));
+    const list = D.cases.filter(c => c.set === from), free = l => l.filter(x => x !== last && !later.some(y => y.id === x.id)), back = !queue && later.findIndex(x => x.wait <= 0);
+    const c = last = queue ? D.by[queue.shift()] : back >= 0 ? D.by[later.splice(back, 1)[0].id] : pick([free(list.filter(x => D.due(x.id))), free(list)].find(l => l.length) || soonest(list));
     shown = c.id; asked++; later.forEach(x => x.wait--);
-    const { scramble } = await api(`/api/${p.event}/drill?case=${c.id}${p.query?.() || ''}`); if (gen !== S.gen) return;
+    let scramble; loading = true;
+    try { ({ scramble } = await api(`/api/${p.event}/drill?case=${c.id}${p.query?.() || ''}`)); }
+    catch (e) { if (gen === S.gen && !gone()) { loading = false; queue?.unshift(c.id); asked--; toast(`That did not work: ${e.message}`); } return; }
+    if (gen !== S.gen || gone()) return;
+    loading = false;
     const a = D.active(c), st = D.state(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     const playIt = host => p.player(host, { setup: `${c.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), step: c.set, size: 200 });
     const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
@@ -60,7 +72,7 @@ export function algDrill(el, p) {
       el.innerHTML = `<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><p class="muted">Do the alg until it goes three times without looking.</p><div class="row center teach">${p.pic(c, 170, p.view())}<div data-player></div></div>${about()}
         <p class="row center"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p>`;
       playIt(el.querySelector('[data-player]'));
-      el.querySelector('[data-try]').onclick = () => { off(); ask(); }; el.querySelector('[data-skip]').onclick = next; el.querySelector('[data-open]').onclick = () => p.open(c.id);
+      el.querySelector('[data-try]').onclick = () => { if (gone()) return; off(); ask(); }; el.querySelector('[data-skip]').onclick = () => next(); el.querySelector('[data-open]').onclick = () => p.open(c.id);
       off = onViewKey(e => { if (!typing(e) && e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); off(); ask(); } });
       applyFocus(el);
     };
@@ -87,15 +99,15 @@ export function algDrill(el, p) {
       applyFocus(out);
     };
     let saving = false;
-    const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r, ...(took !== null && r > 1 ? { exec_ms: Math.round(took) } : {}) }); rated.set(c.id, D.states[c.id].due); if (took !== null && r > 1) times.set(c.id, [took, usualMs(st)]); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen !== S.gen) return;
+    const rate = async r => { if (saving || gone()) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r, ...(took !== null && r > 1 ? { exec_ms: Math.round(took) } : {}) }); rated.set(c.id, D.states[c.id].due); if (took !== null && r > 1) times.set(c.id, [took, usualMs(st)]); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen !== S.gen) return;
       const more = oncemore(r, fresh, queue ? queue.length : list.length - 1);
       if (more && queue) added += comeAgain(queue, c.id, returns, c.id);
       else if (more && (returns.get(c.id) || 0) < 2) { returns.set(c.id, (returns.get(c.id) || 0) + 1); later.push({ id: c.id, wait: 3 }); }
       next(); };
-    el.querySelector('[data-timed]').onchange = e => { store.setItem('drillClock', e.target.checked ? '1' : '0'); off(); ask(); };
+    el.querySelector('[data-timed]').onchange = e => { store.setItem('drillClock', e.target.checked ? '1' : '0'); if (gone()) return; off(); ask(); };
     if (timing) el.querySelector('[data-clock]').onclick = e => { e.currentTarget.blur(); clock(); };
-    el.querySelector('[data-show]').onclick = show; el.querySelector('[data-skip]').onclick = next;
-    el.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { store.setItem(key, from = b.dataset.from); last = null; later.length = 0; next(); }; });
+    el.querySelector('[data-show]').onclick = show; el.querySelector('[data-skip]').onclick = () => next();
+    el.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { store.setItem(key, from = b.dataset.from); last = null; later.length = 0; next(true); }; });
     off = onViewKey(e => { if (typing(e)) return; if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); if (timing && took === null && el.querySelector('[data-clock]')) { if (!e.repeat) clock(); } else show(); } else if (el.querySelector('[data-rate]') && '1234'.includes(e.key)) { e.preventDefault(); rate(+e.key); } });
     };
     return fresh ? teach() : ask();

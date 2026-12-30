@@ -77,3 +77,13 @@ def test_spellings_of_one_turn():
     got = node("const m = await import(web + '/thread-rules.js'); console.log(JSON.stringify(data.map(([e, a, b]) => m.meaning(a, e) === m.meaning(b, e))))",
                [["four", "R2", "R2'"], ["mega", "R2", "R2'"], ["pyra", "R2", "R'"], ["sq", "6,0", "-6,0"], ["four", "Rw", "R"], ["five", "3Rw2", "3Rw2'"]])
     assert got == [True, False, True, True, False, True]
+
+
+def test_a_move_that_may_come_first_as_well_is_no_wrong_answer():
+    """After Lw, Lw' U' has Rw next to it: turns around one axis may be done in either order."""
+    got = node("""const { askIn, ask, eitherOrder } = await import(web + '/thread-rules.js'), out = [];
+      for (let i = 0; i < 40; i++) { const q = askIn('four', "Lw' U' Lw Rw U' Rw'", () => (i % 10) / 10); if (q.at === 2) out.push(q.options); }
+      for (let i = 0; i < 40; i++) { const q = ask('', "R U L R' U' L'", () => (i % 10) / 10); if (q.at === 2) out.push(q.options); }
+      console.log(JSON.stringify([out, eitherOrder(['U', 'R', 'x', 'L'], 1), eitherOrder(['3Rw', "L'", 'R2', 'U'], 0)]))""", None)
+    assert got[0] and not any("Rw" in o for o in got[0]) and not any("R'" in o and "L" in o for o in got[0])
+    assert got[1] == [] and got[2] == ["L'", "R2"]

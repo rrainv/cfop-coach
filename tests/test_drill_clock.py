@@ -60,3 +60,32 @@ def test_the_slowest_cases_go_by_the_time_for_a_move():
       const rows = [['long', 20, 20000], ['short', 4, 4000], ['stuck', 5, 9000], ['quick', 10, 5000], ['fair', 10, 11000], ['away', 5, 50000, 'suspended'], ['plain', 10, 10000]];
       console.log(JSON.stringify([slowest(make(rows.slice(0, 4))), slowest(make(rows)), slowest(make(rows), 1)]))""", None)
     assert few == [] and [x[0] for x in got] == ["stuck", "fair", "long"] and none == [["stuck", 9000]]
+
+
+RANDOM = """const { oncemore } = await import(web + '/event-data.js');
+  const make = (n, due = () => false) => { const ids = 'ABCDEFGH'.slice(0, n).split(''), states = {}, asked = [], cases = ids.map(id => ({ ...c, id, name: id }));
+    const el = new El('host'), rates = ['1', '2', '3', '4'].map(k => { const b = new El('rate'); b.dataset.rate = k; return b; });
+    el.isConnected = true; el.querySelectorAll = s => s === '[data-rate]' ? rates : []; store.setItem('drillClock', '0'); S.xIds = null;
+    const D = { cases, by: Object.fromEntries(cases.map(x => [x.id, x])), states, due: id => due(id, asked), known: () => false, state: id => states[id] || { status: 'unseen', reps: 0 }, active: () => ({ alg: 'R', turn: '', last: '' }) };
+    return { el, rates, asked, run: () => algDrill(el, { event: 'x', data: D, sets: [['s', 'S']], pic: () => '', player() {}, algHtml: () => 'R', view: () => '', start: '', task: x => { asked.push(x.id); return 'Do it.'; }, open() {} }) }; };
+  const press = { currentTarget: new El('b') };
+"""
+
+
+def test_a_small_set_never_runs_out():
+    """One, two or three cases in random practice, each rated Good or missed: there is always a next one."""
+    got = node(PAGE + RANDOM + """const out = [];
+      for (const [n, rating] of [[1, 3], [1, 1], [2, 3], [3, 3], [3, 1]]) {
+        const d = make(n); await d.run();
+        for (let i = 0; i < 9; i++) { await wait(8); if (d.el.innerHTML.includes('New case')) d.el.querySelector('[data-try]').onclick(press); d.el.querySelector('[data-show]').onclick(press); d.rates[rating - 1].onclick(press); }
+        await wait(8); out.push(d.asked.length);
+      }
+      console.log(JSON.stringify(out)); process.exit(0)""", None)
+    assert all(n >= 9 for n in got), got
+
+
+def test_two_quick_clicks_on_skip_leave_out_one_case():
+    got = node(PAGE + RANDOM + """const d = make(4); S.xIds = ['A', 'B', 'C', 'D']; await d.run(); await wait(8);
+      const skip = d.el.querySelector('[data-skip]').onclick; skip(press); skip(press); await wait(20);
+      const second = d.el.innerHTML.match(/New case, (\\d) of (\\d)/).slice(1); console.log(JSON.stringify(second)); process.exit(0)""", None)
+    assert got == ["2", "4"]

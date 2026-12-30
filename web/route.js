@@ -10,7 +10,7 @@ import { switchTab } from './app.js';
 import { introHtml, textHtml, partsHtml } from './lesson-parts.js';
 
 const go = (tab, arg) => switchTab(tab, arg), route = (id = '') => go('lessons', id ? `route:${id}` : 'route');
-const ticked = () => (store.getItem('routeDone') || '').split(',').filter(Boolean);
+export const ticked = () => (store.getItem('routeDone') || '').split(',').filter(Boolean);
 const tick = (id, on) => store.setItem('routeDone', (on ? [...new Set([...ticked(), id])] : ticked().filter(x => x !== id)).join(','));
 const upNext = () => LESSONS.find(l => !ticked().includes(l.id));
 const gentle = () => store.getItem('routeGentle') === '1';

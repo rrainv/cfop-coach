@@ -194,14 +194,16 @@ export async function renderDrill(event) {
   const d = await load(event); if (gen !== S.gen) return;
   const n = EVENT[event].n, el = $('#bbdr');
   const queue = (picked || d.cases.filter(c => isDue(event, c.id)).map(c => c.id)).filter(i => d.by[i]).sort(() => Math.random() - .5), total = queue.length;
-  let off = null;
+  let off = null, turnNo = 0;
   if (!total) { el.innerHTML = '<p>No case is due. Choose cases in the library or the study plan, then drill them.</p>'; return; }
+  let loading = false;
   const next = async () => {
-    off?.();
+    if (loading) return;                                       // a second click while the next case is on its way
+    off?.(); turnNo++;
     if (!queue.length) { el.innerHTML = `<h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.</p>`; return; }
     const c = d.by[queue.shift()];
-    let r; try { r = await api(`/api/${event}/drill?case=${c.id}`); } catch (e) { if (gen === S.gen) el.innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
-    if (gen !== S.gen) return;
+    const mine = turnNo; let r; loading = true; try { r = await api(`/api/${event}/drill?case=${c.id}`); } catch (e) { if (gen === S.gen) el.innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
+    loading = false; if (gen !== S.gen) return;
     // the clock is the same choice as in the other events, off unless you turn it on
     const ask = () => {
     const timing = store.getItem('drillClock') === '1', usual = usualMs(state(event, c.id)); let began = 0, took = null;
@@ -225,14 +227,14 @@ export async function renderDrill(event) {
       el.querySelector('[data-open]').onclick = () => openCase(event, c.id);
     };
     const rate = async v => {
-      if (saving) return; saving = true;
+      if (saving || mine !== turnNo) return; saving = true;
       try { await post('/api/review', { stage: c.stage, case_id: c.id, rating: v, ...(took !== null && v > 1 ? { exec_ms: Math.round(took) } : {}) }); d.states = await api(`/api/${event}/states`); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); }
       if (gen !== S.gen) return;
       if (v === 1) queue.push(c.id);
       next();
     };
     el.querySelector('[data-show]').onclick = show; el.querySelector('[data-skip]').onclick = next;
-    el.querySelector('[data-timed]').onchange = e => { store.setItem('drillClock', e.target.checked ? '1' : '0'); off(); ask(); };
+    el.querySelector('[data-timed]').onchange = e => { store.setItem('drillClock', e.target.checked ? '1' : '0'); if (mine !== turnNo) return; off(); ask(); };
     if (timing) el.querySelector('[data-clock]').onclick = e => { e.currentTarget.blur(); clock(); };
     off = onViewKey(e => {
       if (e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
