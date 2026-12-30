@@ -129,6 +129,7 @@ function renderReading(g, back, done) {
   const shapes = S.data.shapes, alone = shapes.filter(s => !s.rule), rest = shapes.filter(s => s.rule);
   const top = s => ollSvg((activeAlg('oll', caseOf('oll', s.ids[0])).exec_mask || caseOf('oll', s.ids[0]).canonical_mask).slice(0, 9) + '0'.repeat(12), 72);   // only the top: the sides differ per case
   $('#view').innerHTML = `<div class="page">${head(esc(g.title), back)}<p>You hold the cube at an angle, so you see the top, the front and the right. That is always enough. No two cases look the same from there, whichever way they land, so you never need to turn the top just to look.</p>
+    <p class="row"><button data-go="atlas:read-oll">Practise it with Atlas</button></p>
     <section class="gstep"><h2>Start with the shape on top</h2><p>The 57 cases have only ${shapes.length} different tops. These five belong to one case each and look like nothing else, so a name is all you need.</p>
       <div class="looks">${alone.map(s => `<button class="look" data-open="oll:${s.ids[0]}">${top(s)}<b>${esc(s.name)}, OLL ${s.ids[0]}</b><span class="muted">${esc(s.look)}</span></button>`).join('')}</div></section>
     <section class="gstep"><h2>First question: is a side lopsided?</h2><p>A side is lopsided when its yellow sits to one half: a block of two, or a single tile at a corner. A full bar, headlights, a middle tile and an empty side are balanced.</p>
@@ -141,7 +142,8 @@ function renderReading(g, back, done) {
       <button class="sm" data-shape-at="${i}">${s.ids.length > 1 ? 'Compare them' : 'Open'}</button>${s.ids.length > 1 ? `<button class="sm" data-drill-at="${i}">Drill them</button>` : ''}</div></article>`).join('')}</div></section></div>`;
   done();
   $('#view').onclick = e => {
-    const b = e.target.closest('[data-open]'), s = rest[e.target.dataset.shapeAt];
+    const b = e.target.closest('[data-open]'), s = rest[e.target.dataset.shapeAt], to = e.target.closest('[data-go]')?.dataset.go;
+    if (to) return openPage(to);
     const d = rest[e.target.dataset.drillAt];
     if (b) openCase(...b.dataset.open.split(':'));
     else if (d) startLookalikes('oll', d.ids, d.name, ['Back to the lesson', () => switchTab('lessons', 'guide:reading')]);

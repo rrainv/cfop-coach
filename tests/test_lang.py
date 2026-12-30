@@ -94,7 +94,7 @@ def test_every_clue_of_the_3x3_and_the_2x2_is_there_in_spanish():
     assert len(clues) > 200 and not missing, missing[:20]
 
 
-GUIDES = ("first-solve", "first-case", "read-picture", "learn-alg", "first-pair", "plan-cross", "read-pll", "event-guide-text")
+GUIDES = ("first-solve", "first-case", "read-picture", "learn-alg", "first-pair", "plan-cross", "read-pll", "read-oll", "event-guide-text")
 
 
 @pytest.mark.parametrize("name", GUIDES)

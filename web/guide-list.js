@@ -9,6 +9,7 @@ import { startLearnAlg } from './learn-alg.js';
 import { startFirstPair } from './first-pair.js';
 import { startPlanCross } from './plan-cross.js';
 import { startReadPll } from './read-pll.js';
+import { startReadOll } from './read-oll.js';
 import { EVENT_NAMES, startEvent } from './event-names.js';
 import { PAGE_GUIDES, seenGuide, startPageGuide } from './page-guides.js';
 
@@ -20,6 +21,7 @@ export const LEARNING = [
   ['read-picture', 'Reading a picture', 'What the flat pictures of the cases show. About three minutes.', startReadPicture, 'diagram case bars top'],
   ['first-pair', 'Your first pair', 'A corner and an edge go in together, from every way they can lie. About eight minutes.', startFirstPair, 'f2l pairs slot insert corner edge intuitive'],
   ['plan-cross', 'Planning a cross', 'One cross thought through before the first turn. About five minutes.', startPlanCross, 'inspection plan cross order offset'],
+  ['read-oll', 'Which OLL is it?', 'The edges, the shape, the front: three looks instead of 57 pictures. About six minutes.', startReadOll, 'recognition recognise oll dot line cross shape yellow'],
   ['read-pll', 'Which PLL is it?', 'Three shapes on two sides tell the cases apart. About six minutes.', startReadPll, 'recognition recognise pll headlights bar block last step'],
   ['learn-alg', 'How to learn an alg', 'In groups, then covered, then again later. About five minutes.', startLearnAlg, 'memorise remember by heart algorithm'],
 ];
