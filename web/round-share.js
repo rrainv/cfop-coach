@@ -2,15 +2,16 @@
 import { EVENTS, average, best, countOf, parseTime } from './round-rules.js';
 
 const clock = ms => { const s = Math.round(ms / 10) / 100; return s < 60 ? s.toFixed(2) : `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`; };
-export const written = code => `${code.slice(0, 3)}-${code.slice(3)}`;
+export const written = code => `${code.slice(0, 4)}-${code.slice(4)}`;
 const one = r => r.result == null ? 'DNF' : clock(r.result) + '+'.repeat(r.pluses || 0);
 
 /** A code of its own reads back into the same results, so the line can be compared on the other computer. */
 export const lineOf = r => `Cubing Atlas, round ${written(r.code)}, ${EVENTS[r.event].name}: ${r.results.map(one).join(', ')}.`;
 
-/** { code, results } from a text with such a line in it, or null. */
-export function readLine(text) {
-  const m = String(text ?? '').match(/round\s+([0-9A-Z]{3})-?([0-9A-Z]{4}),[^:\n]*:\s*((?:(?:DNF|[\d:.]*\d\+*)(?:,\s*)?)+)/i);
+/** { code, results } from a text with such a line in it, or null. A copied chat may hold your own line too: `own` is left out while there is another. */
+export function readLine(text, own = '') {
+  const all = [...String(text ?? '').matchAll(/round\s+([0-9A-Z]{4})-?([0-9A-Z]{4}),[^:\n]*:\s*((?:(?:DNF|[\d:.]*\d\+*)(?:,\s*)?)+)/gi)];
+  const m = all.filter(x => !own.includes(x[0])).at(-1) || all.at(-1);
   if (!m) return null;
   const results = m[3].split(/,\s*/).filter(Boolean).map(t => {
     const pluses = t.length - t.replace(/\++$/, '').length, ms = parseTime(t.slice(0, t.length - pluses));

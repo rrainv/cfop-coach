@@ -1,6 +1,6 @@
 """A competition round with the same scrambles on two computers. A short code holds the event and a seed, and every computer
-makes the same scrambles from it, so nothing is sent anywhere. These scrambles are random moves also where the timer gives a
-random position: a position is written by a search that may end differently on a slower computer."""
+makes the same scrambles from it, so nothing is sent anywhere. The 3x3, blindfolded and Square-1 get random moves here where
+the timer gives a random position: that is written by a search that may end differently on a slower computer."""
 from __future__ import annotations
 
 import hashlib
@@ -15,14 +15,15 @@ from pipeline import bigbld, cross, fto, mega, nxn, pyra, skewb, sq1, two
 router = APIRouter(prefix="/api/shared-round")
 LETTERS = "23456789ABCDEFGHJKMNPQRSTVWXYZ"                 # none that is easily read as another one
 RECIPE = 1                                                 # raise it when a scrambler changes: an old code is then refused and not answered with other scrambles
-SEED = 5
+SEED = 5                                                   # letters of the seed, and after them two that check the code and the recipe
+CHECK = 2
 # the place in this list is part of the code, so new events go to the end
 EVENTS = ("3x3", "2x2", "4x4", "5x5", "6x6", "7x7", "3x3-oh", "3bld", "pyra", "skewb", "4bld", "5bld", "megaminx", "square1", "fto")
 MEAN_OF_3 = ("6x6", "7x7", "4bld", "5bld")
 
 
 def _check(body: str) -> str:
-    return LETTERS[hashlib.sha256(f"{RECIPE}:{body}".encode()).digest()[0] % len(LETTERS)]
+    return "".join(LETTERS[b % len(LETTERS)] for b in hashlib.sha256(f"{RECIPE}:{body}".encode()).digest()[:CHECK])
 
 
 def new_code(event: str) -> str:
@@ -33,9 +34,9 @@ def new_code(event: str) -> str:
 def read_code(text: str) -> tuple[str, str]:
     """(event, code as it is written). ValueError says what is wrong."""
     code = re.sub(r"[\s-]", "", str(text)).upper()
-    if len(code) != SEED + 2 or any(c not in LETTERS for c in code):
-        raise ValueError(f"A code has {SEED + 2} letters and digits")
-    if _check(code[:-1]) != code[-1] or LETTERS.index(code[0]) >= len(EVENTS):
+    if len(code) != 1 + SEED + CHECK or any(c not in LETTERS for c in code):
+        raise ValueError(f"A code has {1 + SEED + CHECK} letters and digits")
+    if _check(code[:-CHECK]) != code[-CHECK:] or LETTERS.index(code[0]) >= len(EVENTS):
         raise ValueError("This code is not right. Compare it with the one you got, and check that both of you have the same version of the app")
     return EVENTS[LETTERS.index(code[0])], code
 

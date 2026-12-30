@@ -52,7 +52,7 @@ export function mountRound(root) {
         <label>Seconds of waiting between attempts <input id="rWait" type="number" min="0" max="1800" style="width:90px"></label></div>
       <p class="muted">Times are in seconds or m:ss. A cutoff left empty means none. An attempt can be taken once, and there is no skipping the wait.</p>
       <details class="roundshare"${code ? ' open' : ''}><summary>The same scrambles as a friend</summary>
-        <p class="muted">A code gives the same scrambles on every computer with this app. Make one and send it, or type the one you got. Nothing goes over the internet.</p>
+        <p class="muted">A code gives the same scrambles on every computer with this app. Make one and send it, or type the one you got. Nothing goes over the internet. The 3x3, blindfolded and Square-1 get random moves here instead of a random position.</p>
         <div class="filters center"><label>Code <input id="rCode" size="10" maxlength="12" placeholder="none" autocomplete="off" spellcheck="false" value="${esc(code)}"></label>
           <button id="rMake">Make a code</button><button id="rCopy"${code ? '' : ' hidden'}>Copy</button></div></details>
       <div class="row center"><button class="primary" id="rStart">Start the round</button></div>
@@ -69,14 +69,14 @@ export function mountRound(root) {
     };
     q('#rEvent').onchange = () => { fill(); q('#rCode').value = ''; q('#rCopy').hidden = true; };          // a code belongs to one event
     q('#rMake').onclick = async () => {
-      try { const got = await api('/api/shared-round/new?event=' + q('#rEvent').value); if (dead || !q('#rCode')) return; q('#rCode').value = written(got.code); q('#rCopy').hidden = false; q('#rErr').textContent = ''; }
+      try { const got = await api('/api/shared-round/new?event=' + q('#rEvent').value); if (dead || q('#rEvent')?.value !== got.event) return; q('#rCode').value = written(got.code); q('#rCopy').hidden = false; q('#rErr').textContent = ''; }
       catch (e) { if (!dead && q('#rErr')) q('#rErr').textContent = e.message; }
     };
     q('#rCopy').onclick = e => copyText(q('#rCode').value.trim(), e.target);
     q('#rCode').oninput = e => { q('#rCopy').hidden = !e.target.value.trim(); };
     q('#rCode').onchange = async e => {                                     // the code knows its event
       const typed = e.target.value.trim(); if (!typed) return;
-      try { const got = await api('/api/shared-round?code=' + encodeURIComponent(typed)); if (dead || q('#rCode')?.value.trim() !== typed) return; q('#rEvent').value = got.event; fill(); q('#rCode').value = written(got.code); q('#rErr').textContent = ''; }
+      try { const got = await api('/api/shared-round?code=' + encodeURIComponent(typed)); if (dead || q('#rCode')?.value.trim() !== typed) return; if (q('#rEvent').value !== got.event) { q('#rEvent').value = got.event; fill(); } q('#rCode').value = written(got.code); q('#rErr').textContent = ''; }
       catch (err) { if (!dead && q('#rErr')) q('#rErr').textContent = err.message; }
     };
     q('#rStart').onclick = start;
@@ -252,7 +252,7 @@ export function mountRound(root) {
   }
   function bothHtml(done, text) {
     if (!text.trim()) return '';
-    const got = readLine(text);
+    const got = readLine(text, lineOf(done));
     if (!got) return '<p class="bad">There are no results in this text. Paste the whole line that begins with Cubing Atlas.</p>';
     if (got.code !== done.code) return `<p class="bad">These results belong to the round ${written(got.code)}, with other scrambles.</p>`;
     const c = compare(done.event, done.results, got.results), last = c.byBest ? 'Best' : FORMAT[EVENTS[done.event].format];

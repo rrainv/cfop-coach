@@ -5728,11 +5728,11 @@
 "Comes up 2 times in 15 when you get to this step.": "Sale 2 veces de cada 15 cuando llegas a este paso.",
 "Comes up once in 15 when you get to this step.": "Sale una vez de cada 15 cuando llegas a este paso.",
 "The same scrambles as a friend": "Las mismas mezclas que un amigo",
-"A code gives the same scrambles on every computer with this app. Make one and send it, or type the one you got. Nothing goes over the internet.": "Un código da las mismas mezclas en cualquier ordenador con esta aplicación. Crea uno y envíalo, o escribe el que te han dado. No pasa nada por internet.",
+"A code gives the same scrambles on every computer with this app. Make one and send it, or type the one you got. Nothing goes over the internet. The 3x3, blindfolded and Square-1 get random moves here instead of a random position.": "Un código da las mismas mezclas en cualquier ordenador con esta aplicación. Crea uno y envíalo, o escribe el que te han dado. No pasa nada por internet. El 3x3, a ciegas y el Square-1 usan aquí movimientos al azar en lugar de una posición al azar.",
 "Code": "Código",
 "Make a code": "Crear un código",
 "With your friend": "Con tu amigo",
-"Round 27K-2QXZ. Send your results, and paste the line you get back.": "Ronda 27K-2QXZ. Envía tus resultados, y pega la línea que recibas.",
+"Round {}. Send your results, and paste the line you get back.": "Ronda {}. Envía tus resultados, y pega la línea que recibas.",
 "Copy my results": "Copiar mis resultados",
 "Their results": "Sus resultados",
 "Paste the line here": "Pega la línea aquí",
@@ -6068,5 +6068,6 @@
 "OLL: W-Shape": "OLL: Forma de W",
 "OLL: Big Lightning": "OLL: Rayo grande",
 "OLL: Small L": "OLL: L pequeña",
-"OLL: Line": "OLL: Línea"
+"OLL: Line": "OLL: Línea",
+"These results belong to the round {}, with other scrambles.": "Estos resultados son de la ronda {}, con otras mezclas."
 }

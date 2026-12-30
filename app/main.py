@@ -1266,9 +1266,10 @@ def put_settings(body: dict = Body(...)):
                 raise HTTPException(422, "colour must be one of W Y G B R O")
             if k == "bld_setups":
                 try:
+                    v = {key: _moves_only(setup) for key, setup in v.items()}
                     for key, setup in v.items():
                         kind, letter = key.split(":")
-                        bld_moves.check_setup(kind, letter, _moves_only(setup))
+                        bld_moves.check_setup(kind, letter, setup)
                 except (ValueError, KeyError, TypeError, AttributeError):
                     raise HTTPException(422, "a setup is saved per target, like corner:B, as moves")
             con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, json.dumps(v)))
@@ -2919,7 +2920,7 @@ def bld_memo(scramble: str, method: str | None = None):
     """Memo in YOUR letters, using your saved buffers/scheme/orientation (or a named preset's buffers)."""
     cfg = _bld_cfg(method)
     try:
-        cube = bld_mod.bld_cube(scramble, cfg["top"], cfg["front"])
+        cube = bld_mod.bld_cube(_moves_only(scramble), cfg["top"], cfg["front"])
         m = bld_mod.memo_for(cube, cfg["top"], cfg["front"], buffers=cfg["buffers"])
     except (ValueError, KeyError) as e:
         raise HTTPException(422, f"bad scramble or orientation: {e}")
