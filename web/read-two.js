@@ -67,6 +67,6 @@ export const READ_TWO = { id: 'read-two', name: 'Which 2x2 case is it?', steps: 
     stage: askOne([['At the back', 'Yes. The front shows opposite colours, so the bar is behind it.', true], ['On the left', 'It would be there if the right side showed opposite colours.'], ['There is none', 'For that the right side would need opposite colours too.']], host => full(host, LAYERS[1][0])) },
   { id: 'layers', pose: 'think', waits: true, title: 'One layer', say: 'Four cubes. Look at the front and at the right side, and only at the top layer. What do you know about it?', stage: layers },
   { id: 'both', pose: 'think', waits: true, title: 'Both layers', say: 'Now the whole case. Read the top layer, then the bottom layer the same way. You never have to turn the cube to see it.', stage: both },
-  { id: 'end', pose: 'done', big: true, title: 'You can read a 2x2.', say: 'In a solve you can read the bottom layer before you do the top alg, because that alg keeps the bottom as it is. Then there is less to look at when the top is done.', stage: goOn },
+  { id: 'end', pose: 'done', big: true, title: 'You can read a 2x2.', say: 'In a solve you can read the bottom layer before you do the top alg. The first alg of every top in the library keeps the bottom as it is. Then there is less to look at when the top is done.', stage: goOn },
 ] };
 export const startReadTwo = o => startGuide(READ_TWO, o);

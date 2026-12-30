@@ -42,23 +42,26 @@ export class Decoder {
   push(samples) {
     for (const x of samples) {
       const at = this.n++ % this.half, jump = x - this.ring[at]; this.ring[at] = x;
-      this.loud = Math.max(Math.abs(jump), this.loud * .99999);
+      this.loud = Math.max(Math.abs(jump), this.loud * .99997);
       if (Math.abs(jump) > .005 && Math.abs(jump) > this.loud * .45) this.level = jump > 0 ? 1 : 0;       // silence keeps the level it had
       for (const s of this.both) s.push(this.level);
     }
   }
 }
 
-/** What the lines mean for a clock: 'reset', 'hands' (both hands down at zero), 'run', 'stop'. Told from the time, because timers differ in their letters. */
+/** What the lines mean for a clock: 'reset', 'hands' (ready at zero), 'run', 'tick' (still running), 'stop'. Told from the time, because timers
+ *  differ in their letters. A run only counts when the timer was seen at zero before it: a time that stood there already, a run from before
+ *  this page and a misread line after the stop are no solves. */
 export class Watch {
-  constructor(tell) { this.tell = tell; this.was = null; this.now = ''; }
+  constructor(tell) { this.tell = tell; this.was = null; this.now = ''; this.zero = false; }
   see({ state, ms }) {
     const before = this.was; this.was = ms;
     let to = this.now;
-    if (!ms) to = state === 'A' || state === 'C' ? 'hands' : 'reset';
-    else if (state === 'S') to = this.now === 'run' ? 'stop' : this.now;
-    else if (before !== null && ms > before) to = 'run';
-    else if (ms === before && this.now === 'run') to = 'stop';
+    if (!ms) { this.zero = true; to = state === 'A' ? 'hands' : 'reset'; }
+    else if (!this.zero) return;
+    else if (this.now === 'run' && (ms === before || (state === 'S' && this.letter !== 'S'))) to = 'stop';      // some timers send S all the time
+    else if (ms > before) { if (this.now !== 'run') this.letter = state; to = 'run'; }
+    if (to === 'stop') this.zero = false;
     if (to !== this.now) { this.now = to; this.tell(to, ms); }
     else if (to === 'run') this.tell('tick', ms);
   }

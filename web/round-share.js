@@ -9,9 +9,9 @@ const one = r => r.result == null ? 'DNF' : clock(r.result) + '+'.repeat(r.pluse
 export const lineOf = r => `Cubing Atlas, round ${written(r.code)}, ${EVENTS[r.event].name}: ${r.results.map(one).join(', ')}.`;
 
 /** { code, results } from a text with such a line in it, or null. A copied chat may hold your own line too: `own` is left out while there is another. */
-export function readLine(text, own = '') {
+export function readLine(text, own = '', code = '') {
   const all = [...String(text ?? '').matchAll(/round\s+([0-9A-Z]{4})-?([0-9A-Z]{4}),[^:\n]*:\s*((?:(?:DNF|[\d:.]*\d\+*)(?:,\s*)?)+)/gi)];
-  const m = all.filter(x => !own.includes(x[0])).at(-1) || all.at(-1);
+  const theirs = all.filter(x => !own.includes(x[0])), m = theirs.filter(x => (x[1] + x[2]).toUpperCase() === code).at(-1) || theirs.at(-1) || all.at(-1);
   if (!m) return null;
   const results = m[3].split(/,\s*/).filter(Boolean).map(t => {
     const pluses = t.length - t.replace(/\++$/, '').length, ms = parseTime(t.slice(0, t.length - pluses));

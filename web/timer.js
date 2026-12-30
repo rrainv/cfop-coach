@@ -32,7 +32,7 @@ export function mountTimer(root, opts) {
     <div id="tSteps"></div><div class="muted" id="tHint"></div><div class="muted" id="tMat"></div>
     <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel" class="danger">Delete</button><button id="tType" class="ghost">Type a time</button>
     <label><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label></div>
-    <div id="tAfter"></div><div id="tStats" class="tstats"></div><div id="tNext" class="muted" style="text-align:center"></div><div id="tList" class="tlist"></div><div id="tTools" class="tools"></div></div>`;
+    <div id="tMissed"></div><div id="tAfter"></div><div id="tStats" class="tstats"></div><div id="tNext" class="muted" style="text-align:center"></div><div id="tList" class="tlist"></div><div id="tTools" class="tools"></div></div>`;
   const $ = s => root.querySelector(s);
   const clock = $('#tClock'), hint = $('#tHint');
   const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
@@ -45,7 +45,7 @@ export function mountTimer(root, opts) {
   const setHint = () => hint.textContent = ({
     idle: `Hold Space until green, release to start. ${names.length ? `Press Space after each step${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection. Hold Space and release to start',
-    running: more() ? `${names[st.splits.length]}. Press Space when it is done` : names.length ? `${names.at(-1)}. Press Space to stop` : 'Press Space to stop', done: ''
+    running: more() ? `${names[st.splits.length]}. Press Space when it is done` : st.mat ? `${names.length ? `${names.at(-1)}. ` : ''}Stop with the Stackmat` : names.length ? `${names.at(-1)}. Press Space to stop` : 'Press Space to stop', done: ''
   })[st.state] || '';
   const sayCall = () => { if (st.call && st.insp0) hint.textContent = `${st.call} seconds. ${hint.textContent}`; };
   let audio = null;
@@ -66,7 +66,7 @@ export function mountTimer(root, opts) {
   const loop = fn => { const tick = () => { if (st.dead) return; fn(); st.raf = requestAnimationFrame(tick); }; tick(); };
   const stopLoop = () => cancelAnimationFrame(st.raf);
 
-  function startRun() {
+  function startRun() { $('#tMissed').innerHTML = '';
     wanted++; stopLoop(); st.state = 'running'; st.t0 = performance.now(); st.splits = []; clock.className = 'clock run'; setHint(); strip();
     if (opts.hideRunning) clock.textContent = 'solve';
     loop(() => { if (!opts.hideRunning) clock.textContent = fmt(performance.now() - st.t0).replace(/(\.\d)\d$/, '$1'); });
@@ -84,6 +84,7 @@ export function mountTimer(root, opts) {
   const dropLast = () => { st.last = null; st.dropped++; ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = true; }); };
   /** `given`: the time on a Stackmat. It counts, not the clock of the page. */
   async function finish(given) {
+    if (st.mat) { st.mat = false; left = true; }              // stopped by hand while the Stackmat gave no sign: its time comes too late
     const total = given ?? performance.now() - st.t0, whole = given === undefined || !names.length || !more();      // its stop may come before every step was pressed
     stopLoop(); st.state = 'saving'; st.stopped = st.t0 + total;
     let penalty = '';
@@ -166,6 +167,7 @@ export function mountTimer(root, opts) {
     if (!st.cur && st.state === 'idle') return;
     if (st.state === 'running') {
       if (more()) { st.splits.push(performance.now() - st.t0); setHint(); strip(); return; }
+      if (st.mat && mat.alive()) { hint.textContent = 'The Stackmat stops the clock.'; return; }
       finish(); return;
     }
     if (st.state === 'idle' || st.state === 'inspecting' || st.state === 'done') {
@@ -181,17 +183,21 @@ export function mountTimer(root, opts) {
     if (st.state === 'ready') { startRun(); pulse(clock); }
     else if (st.state === 'arming') { st.state = st.prev; clock.className = 'clock' + (st.prev === 'inspecting' ? ' insp' : ''); setHint(); sayCall(); }
   };
-  const abort = () => { stopLoop(); dropLast(); st.state = 'idle'; st.insp0 = 0; st.splits = []; clock.textContent = '0.00'; clock.className = 'clock'; setHint(); strip(); };
+  const abort = () => { if (st.mat) { st.mat = false; left = true; } stopLoop(); dropLast(); st.state = 'idle'; st.insp0 = 0; st.splits = []; clock.textContent = '0.00'; clock.className = 'clock'; setHint(); strip(); };
   // --- a Stackmat: it starts and stops by itself, and its time is the one that is saved ---
   let left = false;                                        // a run you gave up here: the mat goes on, and is not listened to before it is back at zero
   const open = () => st.state === 'idle' || st.state === 'inspecting' || st.state === 'arming' || st.state === 'ready';
   const mat = matFor({
     run(ms) {
-      if (st.mat && st.state !== 'running') { st.mat = false; left = true; }
-      if (st.mat || left || !st.cur || !open() || blocked()) return;
-      clearTimeout(st.armTimer); startRun(); st.t0 -= ms; st.mat = true;
+      if (st.mat || left) return;
+      if (st.state === 'running') { left = true; return; }                       // the same solve, started with the keyboard: one of the two counts
+      if (!st.cur || !open() || blocked()) return;
+      clearTimeout(st.armTimer); st.mat = true; startRun(); st.t0 -= ms;
     },
-    stop(ms) { if (st.mat && st.state === 'running') { st.mat = false; finish(ms); } },
+    stop(ms) {
+      if (st.mat && st.state === 'running') { st.mat = false; finish(ms); }
+      else if (!left) $('#tMissed').innerHTML = `<p class="bad">The Stackmat shows ${fmt(ms)}. This time was not saved, because the timer was not free when the solve began. You can type it in.</p>`;
+    },
     hands() { left = false; if (open() && !blocked()) clock.className = 'clock go'; },
     reset() { left = false; if (st.mat) { st.mat = false; if (st.state === 'running') abort(); } else if (st.state === 'idle' && clock.className === 'clock go') clock.className = 'clock'; },
   }, text => { $('#tMat').textContent = text; });
@@ -238,9 +244,9 @@ export function mountTimer(root, opts) {
     const ms = Math.round(((+(m[1] || 0)) * 60 + +m[2]) * 1000);
     stopLoop(); clearTimeout(st.armTimer); st.insp0 = 0; st.state = 'idle';       // an inspection that was running is over
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: ms, penalty: '', splits: [], extra: { typed: true } };
-    let r;
+    let r; st.state = 'saving';                              // a Stackmat that starts now has to wait
     try { r = await send('POST', '/api/solves', body); }
-    catch (e) { dropLast(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
+    catch (e) { st.state = 'idle'; dropLast(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
     st.last = { id: r.id, ...body };
     clock.textContent = fmt(ms); $('#tAfter').innerHTML = ''; if (opts.lookBack) lookBack(st.last, 'The solve you just did');
     await refreshList(); if (!st.dead) newScramble(true);

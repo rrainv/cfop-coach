@@ -6850,5 +6850,11 @@
 "front, back and left": "delante, detrás y a la izquierda",
 "right, back and left": "a la derecha, detrás y a la izquierda",
 "Added to OLL 27": "Añadido a OLL 27",
-"Input 1": "Entrada 1"
+"Input 1": "Entrada 1",
+"The Stackmat stops the clock.": "El Stackmat para el reloj.",
+"Stop with the Stackmat": "Para con el Stackmat",
+"Memo. Stop with the Stackmat": "Memo. Para con el Stackmat",
+"The Stackmat shows 1.50. This time was not saved, because the timer was not free when the solve began. You can type it in.": "El Stackmat marca 1.50. Este tiempo no se ha guardado, porque el cronómetro no estaba libre cuando empezó la resolución. Puedes escribirlo.",
+"In a solve you can read the bottom layer before you do the top alg.": "En una resolución puedes leer la capa de abajo antes de hacer el algoritmo de arriba.",
+"The first alg of every top in the library keeps the bottom as it is.": "El primer algoritmo de cada cara de arriba en la biblioteca deja la de abajo como está."
 }

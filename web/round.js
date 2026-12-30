@@ -252,7 +252,7 @@ export function mountRound(root) {
   }
   function bothHtml(done, text) {
     if (!text.trim()) return '';
-    const got = readLine(text, lineOf(done));
+    const got = readLine(text, lineOf(done), done.code);
     if (!got) return '<p class="bad">There are no results in this text. Paste the whole line that begins with Cubing Atlas.</p>';
     if (got.code !== done.code) return `<p class="bad">These results belong to the round ${written(got.code)}, with other scrambles.</p>`;
     const c = compare(done.event, done.results, got.results), last = c.byBest ? 'Best' : FORMAT[EVENTS[done.event].format];

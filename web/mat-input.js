@@ -23,35 +23,40 @@ async function openInput({ id, name }) {
     return take(same.deviceId);
   }
 }
-/** Listens to one input. `tell(what, ms)` as in stackmat.js, `seen()` for every line. Answers { alive(), stop() }, or throws an Error with words for the page. */
-async function listen(want, tell, seen) {
+/** Listens to one input and calls `seen({ state, ms })` for every line. Answers { alive(), live(), stop() }, or throws an Error with words for the page. */
+async function listen(want, seen) {
   let stream;
   try { stream = await openInput(want); }
   catch (e) { throw new Error(WHY[e.name] || 'The microphone input could not be opened.'); }
-  const sound = new AudioContext(), end = () => { stream.getTracks().forEach(t => t.stop()); sound.close().catch(() => {}); };
-  try { await sound.audioWorklet.addModule('/stackmat-worklet.js'); } catch { end(); throw new Error('The microphone input could not be opened.'); }
+  let sound, node; const end = () => { stream.getTracks().forEach(t => t.stop()); sound?.close().catch(() => {}); };
+  try {
+    sound = new AudioContext(); await sound.audioWorklet.addModule('/stackmat-worklet.js'); node = new AudioWorkletNode(sound, 'stackmat');
+    const mute = sound.createGain(); mute.gain.value = 0; sound.createMediaStreamSource(stream).connect(node).connect(mute).connect(sound.destination);
+  } catch { end(); throw new Error('The microphone input could not be opened.'); }
   const wake = () => sound.resume().catch(() => {});             // a page that was just opened may have to wait for the first click or key
-  const watch = new Watch(tell), node = new AudioWorkletNode(sound, 'stackmat'), mute = sound.createGain(); let last = -1e9;
-  const decoder = new Decoder(sound.sampleRate, line => { last = performance.now(); watch.see(line); seen?.(line); });
+  let last = -1e9;
+  const decoder = new Decoder(sound.sampleRate, line => { last = performance.now(); seen(line); });
   node.port.onmessage = e => decoder.push(e.data);
-  mute.gain.value = 0; sound.createMediaStreamSource(stream).connect(node).connect(mute).connect(sound.destination);
   if (sound.state !== 'running') { wake(); document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake); }
-  return { alive: () => performance.now() - last < QUIET, stop() { document.removeEventListener('pointerdown', wake); document.removeEventListener('keydown', wake); node.port.onmessage = null; end(); } };
+  return { alive: () => performance.now() - last < QUIET, live: () => stream.getTracks().every(t => t.readyState === 'live'), stop() { document.removeEventListener('pointerdown', wake); document.removeEventListener('keydown', wake); node.port.onmessage = null; end(); } };
 }
 
 /** For a timer on the page. `on.run(ms)`, `on.stop(ms)`, `on.hands()`, `on.reset()`; `say(text)` puts the state of the cable on the page. */
 export function matFor(on, say) {
   let line = null, dead = false, turn = 0, clock = 0;
+  const watch = new Watch((what, ms) => on[what === 'tick' ? 'run' : what]?.(ms));         // kept when the input is opened again in the middle of a solve
   const show = () => say(line ? line.alive() ? 'Stackmat connected' : 'Stackmat: no signal. Is the timer on and the cable plugged in?' : '');
   const close = () => { line?.stop(); line = null; };
   async function open() {
     const mine = ++turn; close(); clearInterval(clock);
     if (!wantsMat()) return say('');
-    try { const got = await listen(saved(), (what, ms) => on[what === 'tick' ? 'run' : what]?.(ms)); if (dead || mine !== turn) return got.stop(); line = got; clock = setInterval(show, 1000); setTimeout(() => { if (line === got) show(); }, 400); }
+    try { const got = await listen(saved(), l => watch.see(l)); if (dead || mine !== turn) return got.stop(); line = got; clock = setInterval(show, 1000); setTimeout(() => { if (line === got) show(); }, 400); }
     catch (e) { if (!dead && mine === turn) say(`Stackmat: ${e.message}`); }
   }
+  const plugged = () => { if (wantsMat() && !line?.live()) open(); };                     // a sound adapter was put back
+  navigator.mediaDevices?.addEventListener?.('devicechange', plugged);
   open();
-  return { open, pause() { turn++; close(); clearInterval(clock); say(''); }, destroy() { dead = true; turn++; clearInterval(clock); close(); } };
+  return { open, see: l => watch.see(l), alive: () => !!line?.alive(), pause() { turn++; close(); clearInterval(clock); say(''); }, destroy() { dead = true; turn++; navigator.mediaDevices?.removeEventListener?.('devicechange', plugged); clearInterval(clock); close(); } };
 }
 
 const plain = ms => `${ms >= 60000 ? `${Math.floor(ms / 60000)}:` : ''}${(ms % 60000 / 1000).toFixed(2).padStart(ms >= 60000 ? 5 : 4, '0')}`;
@@ -66,7 +71,7 @@ export async function chooseMat() {
   async function open() {
     const mine = ++turn; line?.stop(); line = null; heard = ''; say('Waiting for the microphone.');
     try {
-      const got = await listen(device, () => {}, x => { heard = plain(x.ms); });
+      const got = await listen(device, x => { heard = plain(x.ms); });
       if (mine !== turn) return got.stop();
       line = got;
       const all = await inputs(); if (mine !== turn || !all.length) return;
