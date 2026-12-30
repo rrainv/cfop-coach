@@ -12,7 +12,8 @@ import { renderParity } from './sq-parity.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
 import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
-import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
+import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { mountLessonCases } from './lesson-cases.js';
 
 const go = (arg = '') => switchTab('sq', arg);
 const opened = () => (store.getItem('sqOpened') || '').split(',').filter(Boolean);
@@ -42,7 +43,7 @@ function renderLessons(el) {
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('sqOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">Square-1 lessons</button>')}${textHtml(l.text)}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">Square-1 lessons</button>')}${introHtml(l)}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.list ? '<div id="llist"></div>' : ''}${l.tail ? `<p>${esc(l.tail)}</p>` : ''}
     ${partsHtml(l)}
@@ -51,7 +52,7 @@ async function renderLesson(l) {
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'), c = e.target.closest('[data-open]'); if (b) go(b.dataset.go); else if (c) openSq(c.dataset.open); };
   if (!l.list) return;
   await SQ.load(); if (gen !== S.gen) return;
-  $('#llist').innerHTML = l.list.map(id => SQ.by[id]).map(c => `<section class="twocase"><div>${picOf(c, 140)}</div><div><h3>${esc(c.name)}</h3><p>${esc(c.clue)}</p><div class="algrow"><div class="ralg">${algHtml(SQ.active(c))}</div><span class="meta">${slicesWord(SQ.active(c).moves)}</span><button class="sm" data-open="${c.id}">Open the case</button></div></div></section>`).join('');
+  mountLessonCases($('#llist'), { event: 'sq', cases: l.list.map(id => SQ.by[id]), pic: picOf, alg: algHtml, active: SQ.active, count: slicesWord, views: [['flat', 'Both layers'], ['3d', '3D']], home: 'flat' });
 }
 
 // ---- practice

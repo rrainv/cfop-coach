@@ -83,7 +83,7 @@ function draw(canvas, net, cam, moving) {
     if (!s.colour) { g.strokeStyle = '#111113'; g.lineWidth = 1; g.stroke(); }
   }
 }
-const PUZZLE = { label: 'Pyraminx', start: solved, parse, turn, apply, draw, hide: net => only(net, () => false), cam: { yaw: 0, tilt: 1.3 },
+export const PUZZLE = { label: 'Pyraminx', start: solved, parse, turn, apply, draw, hide: net => only(net, () => false), cam: { yaw: 0, tilt: 1.3 },
   move: (m, on) => { const way = (m[1] ? -1 : 1) * (on ? 1 : -1); return { turns: 1, at: t => ({ m: m[0], c: m[0] === 'y' ? 'U' : m[0].toUpperCase(), angle: way * t * Math.PI * 2 / 3 }) }; } };
 /** The player of cube3d.js with a Pyraminx in it. `net` gives it other colours than a solved one. */
 export const mountPyra = (host, o) => mountPlayer(host, { ...o, puzzle: { ...PUZZLE, ...(o.net ? { start: () => o.net } : {}) } });

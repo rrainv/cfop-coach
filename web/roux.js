@@ -8,7 +8,7 @@ import { TASKS, renderTask } from './roux-tasks.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { renderRouxPlan } from './roux-plan.js';
-import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
+import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 
 const go = (arg = '') => switchTab('roux', arg);
 const opened = () => (store.getItem('rouxOpened') || '').split(',').filter(Boolean);
@@ -34,7 +34,7 @@ function renderLessons(el) {
 function renderLesson(l) {
   const n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('rouxOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">All lessons</button>')}${textHtml(l.text)}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">All lessons</button>')}${introHtml(l)}
     ${l.link ? `<p><button class="sm" data-to="${l.link[0]}">${esc(l.link[1])}</button></p>` : ''}
     ${l.cases.map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${partsHtml(l)}

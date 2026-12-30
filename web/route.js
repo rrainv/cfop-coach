@@ -7,7 +7,7 @@ import { chunksHtml } from './cases.js';
 import { mountOwnCube } from './own-cube.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { textHtml, partsHtml } from './lesson-parts.js';
+import { introHtml, textHtml, partsHtml } from './lesson-parts.js';
 
 const go = (tab, arg) => switchTab(tab, arg), route = (id = '') => go('lessons', id ? `route:${id}` : 'route');
 const ticked = () => (store.getItem('routeDone') || '').split(',').filter(Boolean);
@@ -79,8 +79,8 @@ export const onlyPair = pair => stickers => {
 function renderLesson(l) {
   const next = LESSONS[LESSONS.indexOf(l) + 1];
   $('#view').innerHTML = `<div class="page rlesson">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, '<button id="rback">The whole route</button>')}
-    <div class="${l.goal ? 'rtop' : ''}"><div><p>${esc(l.about)}</p>${textHtml(l.text)}</div>
-      ${l.goal ? `<figure class="panel"><div id="rgoal"></div><figcaption><b>When this step is done</b><br>${esc(l.goal)}</figcaption></figure>` : ''}</div>
+    ${l.goal ? `<div class="rtop"><div><p>${esc(l.about)}</p>${textHtml(l.text)}</div>
+      <figure class="panel"><div id="rgoal"></div><figcaption><b>When this step is done</b><br>${esc(l.goal)}</figcaption></figure></div>` : introHtml({ ...l, text: [l.about, ...l.text] })}
     ${l.sheet ? sheet() : ''}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${partsHtml(l)}
@@ -93,7 +93,7 @@ function renderLesson(l) {
   $('#rback').onclick = () => route();
   $('#rdone').onchange = e => tick(l.id, e.target.checked);
   if (next) $('#rnext').onclick = () => route(next.id);
-  $('#view').onclick = e => { const to = e.target.dataset.to || e.target.dataset.go; if (to) open(to); };
+  $('#view').onclick = e => { const b = e.target.closest('[data-to],[data-go]'), to = b?.dataset.to || b?.dataset.go; if (to) open(to); };
   if (l.stage) $('#rpractise').onclick = practise.bind(null, l);
 }
 const sheet = () => `<div class="wide"><table class="table"><tr><th>Step</th><th>When</th><th>Moves</th></tr>${SHEET.map(([n, w, a, extra]) => `<tr><td>${esc(n)}</td><td class="muted">${esc(w)}${extra ? '. You can do without it' : ''}</td><td>${chunksHtml({ alg: a })}</td></tr>`).join('')}</table></div>`;

@@ -1,6 +1,7 @@
 // One search over the whole app: cases of every event, lessons, pages, settings and the words cubers use.
 // Opened with Ctrl+K or the Search button. The matching itself is in search-index.js.
-import { LEARNING, startLearning } from './guide-list.js';
+import { EVENT_NAMES } from './event-names.js';
+import { EVENTS, LEARNING, startLearning } from './guide-list.js';
 import { PAGE_GUIDES, startPageGuide } from './page-guides.js';
 import { $, esc, api, S, toast } from './core.js';
 import { store } from './store.js';
@@ -12,7 +13,7 @@ import { LIBRARY } from './places.js';
 import { prepare, search, group, ALIASES, SETTINGS } from './search-index.js';
 
 const RECENT = 'searchRecent', KEPT = 8;
-const EVENT = { oh: 'One-handed', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'Pyraminx', skewb: 'Skewb', mega: 'Megaminx', sq: 'Square-1', fto: 'FTO', bld: 'Blindfolded', fmc: 'Fewest moves', fourbld: '4x4 blindfolded', fivebld: '5x5 blindfolded' };
+const EVENT = { oh: 'One-handed', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'Pyraminx', skewb: 'Skewb', mega: 'Megaminx', sq: 'Square-1', fto: 'FTO', bld: 'Blindfolded', fmc: 'Fewest moves', fourbld: '4x4 blindfolded', fivebld: '5x5 blindfolded', mbld: 'Multi-blind' };
 const words = (event, ...more) => [event, ...ALIASES[event] || [], ...more].filter(Boolean);
 const entry = (kind, key, title, sub, go, o = {}) => ({ kind, key, title, sub, go, ...o, names: [title, ...o.names || []] });
 
@@ -33,7 +34,7 @@ function pages() {
   out.push(entry('page', 'page:mysolve', 'My solve', '3x3', () => { store.setItem('crossPage', 'solve'); switchTab('cross'); }, { names: ['solve step by step'], words: words('3x3', 'reconstruction', 'turns', 'cross') }));
   out.push(entry('page', 'page:type', 'Type the alg', 'Practice', () => switchTab('type'), { words: ['recall', 'check', 'alg'] }));
   out.push(entry('page', 'page:guides', 'Guides with Atlas', '3x3', () => switchTab('lessons', 'atlas'), { words: ['teacher', 'walkthrough', 'help', 'tutorial', 'tour'] }));
-  LEARNING.forEach(([id, name, , , more]) => out.push(entry('lesson', `guide:${id}`, `${name}, with Atlas`, '3x3', () => startLearning(id), { words: ['guide', ...more.split(' ')] })));
+  [...LEARNING, ...EVENTS].forEach(([id, name, , , more]) => out.push(entry('lesson', `guide:${id}`, `${name}, with Atlas`, EVENT[EVENT_NAMES[id.replace('event-', '')]?.tab] || '3x3', () => startLearning(id), { words: ['guide', ...more.split(' ')] })));
   Object.entries(PAGE_GUIDES).forEach(([id, p]) => out.push(entry('lesson', `guide:${id}`, `Guide: ${p.name}`, 'Atlas', () => startPageGuide(id), { words: ['show me', 'help', 'page'] })));
   out.push(entry('page', 'page:timecost', 'What usually costs time', '3x3', () => switchTab('lessons', 'time'), { words: ['plateau', 'faster', 'average', 'improve'] }));
   if (!document.querySelector('#tabs button[data-tab="flash"]')) out.push(entry('page', 'page:flash', 'Recognition trainer', 'Practice', () => switchTab('flash'), { words: ['flash', 'recognise', 'cases'] }));
@@ -43,7 +44,7 @@ function pages() {
 const settings = () => SETTINGS.map(([where, name, section, more]) => entry('setting', `setting:${where}`, name, `Settings, ${section}`, () => openSetting(where, section), { words: ['settings', section, more] }));
 const glossary = () => Object.entries(WORDS).map(([id, [name, what]]) => entry('word', `word:${id}`, name, what, async () => {
   await switchTab('lessons', 'guide:words');
-  const dt = [...document.querySelectorAll('.words dt')].find(x => x.textContent === name); if (!dt) return;
+  const dt = document.querySelector(`#view [data-word="${id}"] h3`); if (!dt) return;
   dt.tabIndex = -1; dt.scrollIntoView({ block: 'center' }); dt.focus({ preventScroll: true });
 }, { names: [id] }));
 

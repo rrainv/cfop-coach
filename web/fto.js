@@ -13,7 +13,8 @@ import { algDrill, nameDrill, pick } from './event-drill.js';
 import { movesWord } from './event-data.js';
 import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
-import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
+import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { mountLessonCases } from './lesson-cases.js';
 
 const go = (arg = '') => switchTab('fto', arg);
 const opened = () => (store.getItem('ftoOpened') || '').split(',').filter(Boolean);
@@ -42,7 +43,7 @@ function renderLessons(el) {
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('ftoOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">FTO lessons</button>')}${textHtml(l.text)}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">FTO lessons</button>')}${introHtml(l)}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.set ? '<div id="llist"></div>' : ''}
     ${partsHtml(l)}
@@ -51,7 +52,7 @@ async function renderLesson(l) {
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'), c = e.target.closest('[data-open]'); if (b) go(b.dataset.go); else if (c) openFto(c.dataset.open); };
   if (!l.set) return;
   await FT.load(); if (gen !== S.gen) return;
-  $('#llist').innerHTML = FT.cases.filter(c => c.set === l.set).map(c => `<section class="twocase"><div>${picOf(c, 140)}</div><div><h3>${esc(c.name)}</h3><p>${esc(c.clue)}</p><div class="algrow"><div class="ralg">${algHtml(FT.active(c))}</div><span class="meta">${movesWord(FT.active(c).moves)}</span><button class="sm" data-open="${c.id}">Open the case</button></div></div></section>`).join('');
+  const list = FT.cases.filter(c => c.set === l.set); mountLessonCases($('#llist'), { event: 'fto', cases: list, pic: picOf, alg: algHtml, active: FT.active, count: movesWord, views: [['flat', 'Top'], ['3d', '3D'], ['net', 'Unfolded']], home: list[0].view });
 }
 
 // ---- practice

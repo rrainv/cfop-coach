@@ -86,7 +86,7 @@ function draw(canvas, net, cam, moving) {
   }
 }
 const CAM = { yaw: .6, tilt: .62 };
-const PUZZLE = { label: 'Skewb', start: solved, parse, turn, apply, draw, hide: net => only(net, () => false), cam: CAM,
+export const PUZZLE = { label: 'Skewb', start: solved, parse, turn, apply, draw, hide: net => only(net, () => false), cam: CAM,
   move: (m, on) => { const two = m[1] === '2', full = 'xyz'.includes(m[0]) ? Math.PI / 2 * (two ? 2 : 1) : Math.PI * 2 / 3, way = (m[1] === "'" ? -1 : 1) * (on ? 1 : -1); return { turns: two ? 2 : 1, at: t => ({ m: m[0], angle: way * t * full }) }; } };
 /** The player of cube3d.js with a Skewb in it. `net` gives it other colours than a solved one, `left` shows it from the left. */
 export const mountSkewb = (host, o) => mountPlayer(host, { ...o, puzzle: { ...PUZZLE, ...(o.left ? { cam: { ...CAM, yaw: -CAM.yaw } } : {}), ...(o.net ? { start: () => o.net } : {}) } });

@@ -3,6 +3,7 @@
 import { esc, post, toast } from './core.js';
 import { store } from './store.js';
 import { levelFor } from './level-text.js';
+import { guideRow } from './event-names.js';
 
 // [id, what you say, what follows, the lesson that comes next, sets or cases marked as known]
 export const STARTS = {
@@ -92,7 +93,7 @@ export const choicesHtml = event => `<div class="choices">${STARTS[event].levels
 /** One quiet line on a lesson list that opens the question. `done` redraws the page. */
 export function mountStart(host, event, done) {
   const said = levelOf(event);
-  host.innerHTML = `<details class="startat"><summary class="muted">${said ? `You said: ${esc(said[1])}. Change it` : 'Not new to this? Choose where you start'}</summary>${choicesHtml(event)}</details>`;
+  host.innerHTML = `<details class="startat"><summary class="muted">${said ? `You said: ${esc(said[1])}. Change it` : 'Not new to this? Choose where you start'}</summary>${choicesHtml(event)}</details>${guideRow(event)}`;
   host.onclick = async e => {
     const b = e.target.closest('[data-start-at]'); if (!b) return;
     e.stopPropagation(); host.querySelectorAll('button').forEach(x => { x.disabled = true; });

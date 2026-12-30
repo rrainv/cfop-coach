@@ -10,11 +10,22 @@ const cells = (row, tag) => `<tr>${row.map(x => `<${tag}>${esc(x)}</${tag}>`).jo
 const entry = p => Array.isArray(p) ? `<ol class="lsteps">${p.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`
   : p.table ? `<div class="tablebox"><table class="table">${cells(p.table[0], 'th')}${p.table.slice(1).map(r => cells(r, 'td')).join('')}</table></div>` : `<p>${esc(p)}</p>`;
 export const textHtml = text => text.map(entry).join('');
+const SLIPS = 'It does not look like the picture?', DOIT = 'Now do it';
+/** The top of a lesson: its text, and next to it what the page holds, to jump to. */
+export function introHtml(l) {
+  const parts = [...(l.cases || []).map(c => c.t), ...(l.slips ? [SLIPS] : []), ...(l.doit ? [DOIT] : [])];
+  return `<div class="ltop${parts.length > 1 ? '' : ' alone'}"><div class="ltext">${textHtml(l.text)}</div>${parts.length > 1 ? `<nav class="lnav" aria-label="On this page"><b>On this page</b>${parts.map(t => `<button class="ghost" data-jump="${esc(t)}">${esc(t)}</button>`).join('')}</nav>` : ''}</div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('[data-jump]')?.dataset.jump; if (!t) return;
+  const h = [...document.querySelectorAll('#view .gstep h2')].find(x => x.textContent === t); if (!h) return;
+  h.tabIndex = -1; h.focus({ preventScroll: true }); h.closest('.gstep').scrollIntoView({ block: 'start' });
+});
 /** The words of a lesson as one list of strings, for tests and for changes that go over every sentence. */
 export const mapText = (text, f) => text.map(p => Array.isArray(p) ? p.map(f) : p.table ? { table: p.table.map(r => r.map(f)) } : f(p));
 
-export const partsHtml = l => `${l.slips ? `<section class="gstep"><h2>It does not look like the picture?</h2>${l.slips.map(s => `<p>${esc(s)}</p>`).join('')}</section>` : ''}
-  ${l.doit ? `<section class="gstep"><h2>Now do it</h2>${l.doit.map(([to, words, what]) => `<p>${esc(what)}</p><p><button data-go="${esc(to)}">${esc(words)}</button></p>`).join('')}</section>` : ''}`;
+export const partsHtml = l => `${l.slips ? `<section class="gstep slips"><h2>${SLIPS}</h2>${l.slips.map(s => `<p>${esc(s)}</p>`).join('')}</section>` : ''}
+  ${l.doit ? `<section class="gstep todo"><h2>${DOIT}</h2><div class="doits">${l.doit.map(([to, words, what]) => `<button class="doit" data-go="${esc(to)}"><b>${esc(words)}</b><span>${esc(what)}</span></button>`).join('')}</div></section>` : ''}`;
 
 const read = event => (store.getItem(`${event}LessonsDone`) || '').split(',').filter(Boolean);
 export const isDone = (event, id) => read(event).includes(id);

@@ -5,6 +5,7 @@ import { switchTab } from './app.js';
 import { applyFocus } from './cases.js';
 import { mountPlayer, apply, solved } from './cube3d.js';
 import { LESSONS } from './two-text.js';
+import { TOP_3D, lessonView, onView, viewSwitch } from './lesson-cases.js';
 import { mountTwoCube, twoNet } from './two-cube.js';
 import { T, renderLibrary, openTwo } from './two-lib.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
@@ -14,7 +15,7 @@ import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
 import { S2, SETS, algHtml, picOf, fullName, onlyYellow } from './two-data.js';
 import { TASKS, renderTask } from './two-tasks.js';
-import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
+import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 
 const go = (arg = '') => switchTab('two', arg);
 const opened = () => (store.getItem('twoOpened') || '').split(',').filter(Boolean);
@@ -56,7 +57,7 @@ function renderLessons(el) {
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('twoOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">2x2 lessons</button>')}${textHtml(l.text)}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">2x2 lessons</button>')}${introHtml(l)}
     ${l.link ? `<p><button class="sm" data-to="${l.link[0]}">${esc(l.link[1])}</button></p>` : ''}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.list ? '<div id="llist"></div>' : ''}${l.tail ? `<p>${esc(l.tail)}</p>` : ''}
@@ -72,12 +73,12 @@ async function renderLesson(l) {
 
 // ---- cases
 function mountCases(el, list) {
-  el.innerHTML = list.map(c => `<section class="twocase" data-id="${c.id}"><div data-pic></div><div><h3>${esc(c.name)}</h3><p>${esc(c.clue)}</p><p class="muted">${esc(c.hold)}</p>
+  const views = TOP_3D;
+  el.innerHTML = viewSwitch(views, lessonView('two', '3d', views)) + list.map(c => `<section class="twocase" data-id="${c.id}"><div data-pic></div><div><h3>${esc(c.name)}</h3><p>${esc(c.clue)}</p><p class="muted">${esc(c.hold)}</p>
     ${c.algs.map((a, i) => `<div class="algrow"><div class="ralg">${algHtml(a)}</div><span class="meta">${count(a.moves)}</span><button class="sm" data-watch="${i}">Watch</button></div>`).join('')}
     <div data-under></div></div></section>`).join('');
   el.querySelectorAll('.twocase').forEach(box => {
     const c = list.find(x => x.id === box.dataset.id), under = box.querySelector('[data-under]');
-    cube(box.querySelector('[data-pic]'), c.setup, { grey: c.kind === 'top' });
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-watch]'); if (!b) return;
       const again = under.dataset.at === b.dataset.watch; under.innerHTML = ''; under.className = ''; under.dataset.at = '';
@@ -87,6 +88,14 @@ function mountCases(el, list) {
       under.scrollIntoView({ block: 'nearest' });
     });
   });
+  const draw = (view = lessonView('two', '3d', views)) => {
+    el.querySelectorAll('[data-pics]').forEach(b => { b.classList.toggle('on', b.dataset.pics === view); b.setAttribute('aria-pressed', b.dataset.pics === view); });
+    el.querySelectorAll('.twocase').forEach(box => {
+      const c = list.find(x => x.id === box.dataset.id), pic = box.querySelector('[data-pic]');
+      if (view === '3d') cube(pic, c.setup, { grey: c.kind === 'top' }); else pic.innerHTML = picOf(c, 130, 'top');
+    });
+  };
+  onView(el, 'two', draw); draw();
   applyFocus(el);
 }
 // ---- practice

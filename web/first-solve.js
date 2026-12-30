@@ -11,8 +11,8 @@ export const SCRAMBLE = "B' D2 L' U2 F' L2 U2 R U R B R' U2 B L R2 F2 L2 D' F";
 // [part, how Atlas turns the whole cube first, your moves, title, what he says, what he says when it is done]
 export const SOLVE = [
   ['cross', 'z2 y\'', "F'", 'White and orange', 'White is on top now. The white and orange edge is in the middle layer, on the right of the front. Its orange side already matches. One turn brings it up.', 'White is on top and orange meets orange. That edge is home.'],
-  ['cross', "y'", 'F2', 'White and blue', 'I turned the cube so that blue is in front. The white and blue edge is at the bottom, right below its place. Turn the front twice.', 'Two of the four edges are in.'],
-  ['cross', "y'", 'D2 F2', 'White and red', 'Red is in front. The white and red edge is at the bottom too, but on the other side. Bring it below red first, then turn the front twice.', 'The white and green edge was right already. So the white cross is finished, and every edge matches its side.'],
+  ['cross', "y'", 'F2', 'White and blue', 'I turned the cube so that blue is in front. The white and blue edge is at the bottom, right below its place. Turn the front twice.', 'Three of the four edges are in. White and green was right from the start.'],
+  ['cross', "y'", 'D2 F2', 'White and red', 'Red is in front. The white and red edge is at the bottom too, but on the other side. Bring it below red first, then turn the front twice.', 'The white cross is finished, and every edge matches its side.'],
   ['corners', 'z2 y', "U R U R' U'", 'The first corner', 'White is at the bottom from now on. The white, green and orange corner is on top. The first move brings it above its place. The other four put it in.', "The corner is in, with white underneath. Remember R U R' U'. You need these four moves again and again."],
   ['corners', 'y2', "U' R U R' U' R U R' U' R U R' U'", 'The same four moves, three times', "Bring the next corner above its place. Then do R U R' U' three times. It goes in and out and turns a little each time, until white is underneath.", 'It looked worse on the way and came right at the end. That is normal for these four moves.'],
   ['corners', "y'", "U R U R' U'", 'The last white corner', 'One turn of the top, then the four moves once.', 'The fourth corner was right from the start. The whole white layer is finished.'],
@@ -27,7 +27,7 @@ export const SOLVE = [
 export const before = n => [SCRAMBLE, ...SOLVE.slice(0, n).flatMap(s => [s[1], s[2]]), SOLVE[n][1]].filter(Boolean).join(' ');
 
 const PARTS = {
-  cross: ['The white cross', 'It starts with four white edges around the white middle. Each one also has to match the middle of its side. So the colours tell you where a piece goes. The grey stickers do not matter yet.'],
+  cross: ['The white cross', 'It starts with four white edges around the white centre. Each one also has to match the centre of its side. So the colours tell you where a piece goes. The grey stickers do not matter yet.'],
   corners: ['The white corners', 'Now the four corners of the white layer. The cube is turned over for this: white is at the bottom and stays there.'],
   middle: ['The middle layer', 'Four edges without any yellow go into the middle layer. There are two ways in, to the right and to the left. This time one edge is missing.'],
   'top-cross': ['The last layer', 'From here you use fixed moves, called algs. Each one changes only the top and puts everything else back. The first makes a yellow cross.'],
@@ -45,7 +45,7 @@ function goOn(host, g) {
 }
 export const FIRST_SOLVE = { id: 'first-solve', name: 'Your first solve', steps: [
   { id: 'hello', pose: 'speak', big: true, title: 'A whole solve', next: 'Start', say: 'We solve one mixed cube together, from the first piece to the last. You turn it here on the screen, and I tell you what to look for. It takes about ten minutes. You can stop at any time, and I keep your place.' },
-  { id: 'middles', pose: 'look', title: 'The middles never move', say: 'Look at the middle of each side. However you turn the cube, the six middles stay where they are. White is always opposite yellow. So the middle tells you which colour its side will have.',
+  { id: 'centres', pose: 'look', title: 'The centres never move', say: 'Look at the sticker in the middle of each side, the centre. However you turn the cube, the six centres stay where they are. White is always opposite yellow. So the centre tells you which colour its side will have.',
     stage: host => { mountPlayer(host, { setup: '', alg: 'R U F L D B', size: 190 }); } },
   ...SOLVE.flatMap(([part, , alg, title, say], n) => [
     ...(PARTS[part] && SOLVE.findIndex(s => s[0] === part) === n ? [{ id: `part-${part}`, pose: 'look', title: PARTS[part][0], say: PARTS[part][1], stage: goal(part) }] : []),

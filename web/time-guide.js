@@ -43,7 +43,7 @@ export async function renderTimeGuide() {
     <p>These are the things coaches commonly point at for each average. They are a place to start, not a measurement of you.</p>
     <p class="muted">${mine ? `The middle of your latest 3x3 solves is ${profile.current} s.` : 'Save some 3x3 solves on the timer and the page for your average opens first.'}${note ? ` ${note.title}.` : ''}</p>
     <div class="seg" id="tranges" role="group" aria-label="Average">${PAGES.map(p => `<button data-range="${p.id}" class="${p === page ? 'on' : ''}" aria-pressed="${p === page}">${p.name}</button>`).join('')}</div>
-    ${page.steps.map(([title, text, action], i) => `<section class="gstep"><h2>${i + 1}. ${title}</h2><p>${text}</p><p><button data-step="${i}">${action.label}</button></p></section>`).join('')}</div>`;
+    ${page.steps.map(([title, text, action], i) => `<section class="gstep ranked"><span class="rank">${i + 1}</span><div><h2>${title}</h2><p>${text}</p></div><button data-step="${i}">${action.label}</button></section>`).join('')}</div>`;
   $('#gback').onclick = () => switchTab('lessons');
   $('#view').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;

@@ -8,11 +8,12 @@ import { showMemo } from './bld-suggest.js';
 import { netSvg } from './tools.js';
 import { planOf } from './event-plan.js';
 import { STARTS } from './events.js';
+import { guideRow } from './event-names.js';
 import { LESSONS } from './mbld-text.js';
 import { mountAttempt, clockText, scoreText } from './mbld-attempt.js';
 import { nextCount, perCube, weakPart } from './mbld-rules.js';
 import { mountPlaces } from './mbld-places.js';
-import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
+import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 
 const TITLES = { attempt: 'attempt', lessons: 'lessons', plan: 'study plan', practice: 'practice', results: 'results' };
 export const mbldSub = arg => { const t = (arg || S.mbldSub || 'attempt').split(':')[0]; return t === 'lesson' ? 'lessons' : TITLES[t] ? t : 'attempt'; };
@@ -34,14 +35,14 @@ const opened = () => { try { return JSON.parse(store.getItem('mbldCourse') || '{
 function lessons(body) {
   const done = opened(), next = LESSONS.find(l => !done[l.id]);
   let level = '';
-  body.innerHTML = LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('mbld', l.id) ? 'Done' : done[l.id] ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
+  body.innerHTML = guideRow('mbld') + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('mbld', l.id) ? 'Done' : done[l.id] ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
   body.onclick = e => { const b = e.target.closest('[data-l]'); if (b) switchTab('mbld', `lesson:${b.dataset.l}`); };
 }
 function lesson(body, id) {
   const i = Math.max(0, LESSONS.findIndex(l => l.id === id)), l = LESSONS[i], next = LESSONS[i + 1];
   store.setItem('mbldCourse', JSON.stringify({ ...opened(), [l.id]: true }));
   $('#main').scrollTop = 0;
-  body.innerHTML = `<div class="rlesson"><h2>${i + 1}. ${esc(l.title)}</h2>${textHtml(l.text)}
+  body.innerHTML = `<div class="rlesson"><h2>${i + 1}. ${esc(l.title)}</h2>${introHtml(l)}
     ${partsHtml(l)}
     <p class="row rfoot">${doneBox('mbld', l.id)}<button data-all>All lessons</button><span class="grow"></span><button class="primary" data-next>${next ? `Next: ${esc(next.title)}` : 'Try an attempt'}</button></p></div>`;
   body.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) switchTab('mbld', b.dataset.go); };   // an exercise button has an empty data-go

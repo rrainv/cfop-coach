@@ -63,7 +63,7 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
   if (sub === 'library' && more) store.setItem('bldSet', more); if (sub === 'algs' && more) store.setItem('bldDrill', more);
   S.bldSub = sub; S.sub = bldSub(sub); SB.redraw = null; $('#view').onclick = null; if (S.tab === 'bld') markTab('bld');
   if (sub === 'levels') { cancelTimers(); return renderLevels('bld'); }
-  cancelTimers(); forgetWords(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded')}</div>`;
+  cancelTimers(); forgetWords(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded: ' + (BLD_PAGES[sub] || 'study plan'))}</div>`;
   const ms = await api('/api/bld/methods'), cfg = ms.setup;
   if (gen !== S.gen) return;
   const L = (kind, k) => k === 'corner' ? cfg.bld_corner_scheme : cfg.bld_edge_scheme;

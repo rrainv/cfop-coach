@@ -7,7 +7,7 @@ for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('id="grid"')); i+
 await wait(300);
 const until = async f => { for (let i = 0; i < 200 && !f(); i++) await wait(25); return !!f(); };
 const route = await import(web + 'route-text.js'), guides = await import(web + 'guide-text.js'), out = { route: {}, guides: {} };
-const click = data => view.onclick({ target: { dataset: data, closest: () => null } });
+const click = data => { const t = { dataset: data, closest: s => Object.keys(data).some(k => s.includes(`[data-${k}]`)) ? t : null }; return view.onclick({ target: t }); };
 
 await app.switchTab('lessons'); await until(() => view.innerHTML.includes('Putting it together'));
 out.list = view.innerHTML;

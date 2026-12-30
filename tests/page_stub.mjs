@@ -6,6 +6,7 @@ export class El {
     const c=new Set(); this.classList={add:(...x)=>x.forEach(y=>c.add(y)),remove:(...x)=>x.forEach(y=>c.delete(y)),toggle:(x,v)=>{(v??!c.has(x))?c.add(x):c.delete(x)},contains:x=>c.has(x)}; }
   set innerHTML(v){ this._h=String(v); this.kids.forEach(k=>{k.isConnected=false}); this.kids=new Map(); this.sets=(this.sets||0)+1; this.onset?.(this._h); }
   get innerHTML(){ return this._h; }
+  get childNodes(){ return []; } replaceChildren(...k){ this.innerHTML=k.map(x=>x.innerHTML??'').join(''); }
   querySelector(s){ if (this.missing?.(s)) return null; if(!this.kids.has(s)) this.kids.set(s,new El(s)); return this.kids.get(s); }
   querySelectorAll(){ return []; }
   addEventListener(t,f,o){ (this.ls[t]||=[]).push(f); o?.signal?.addEventListener('abort',()=>this.removeEventListener(t,f)); } removeEventListener(t,f){ this.ls[t]=(this.ls[t]||[]).filter(x=>x!==f); }

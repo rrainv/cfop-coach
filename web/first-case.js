@@ -62,12 +62,14 @@ function turnLine(host, g) {
 }
 
 /** What Atlas says about a turn of the cube on screen. `hidden`: the moves are covered, so he does not give the next one away. */
-export function reply({ kind, next, undone }, hidden, end) {
+export function reply({ kind, next, undone, words = SAY[next] }, hidden, end) {
+  if (kind === 'blocked') return ['It does not move: a wide corner lies across the cut. Turn that layer until the cut is free.', 'think'];
   if (kind === 'done') return [end, 'speak'];
-  const now = hidden ? 'What comes next?' : SAY[next];
+  const now = hidden ? 'What comes next?' : words;
   if (kind === 'way') return [hidden ? 'The layer is correct, but it went the other way. Take it back and try again.' : `The layer is correct, but it went the other way. Take it back first. Then: ${now}`, 'think'];
+  if (kind === 'amount') return [`The layer is correct, but it takes another number. Take it back first. Then: ${now}`, 'think'];
   if (kind === 'layer') return [hidden ? 'Another layer comes next. Take it back and try again, or look at the moves.' : `Another layer comes next. Take it back first. Then: ${now}`, 'think'];
-  if (kind === 'off') return ['The cube is off the way now. Take the moves back one by one, or go back to the start.', 'think'];
+  if (kind === 'off') return ['You are off the way now. Take the moves back one by one, or go back to the start.', 'think'];
   if (kind === 'half') return ['Once more in the same direction.', 'turn'];
   return [undone || kind === 'start' ? `You are back on the way. ${now}` : now, 'turn'];
 }

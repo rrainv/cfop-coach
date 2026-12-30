@@ -13,7 +13,8 @@ import { algDrill, nameDrill } from './event-drill.js';
 import { movesWord } from './event-data.js';
 import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
-import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
+import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { mountLessonCases } from './lesson-cases.js';
 
 const SUB = { case: 'library', lesson: 'lessons' };
 /** Which entry of the menu a page belongs to. */
@@ -41,7 +42,7 @@ function renderLessons(el, event, go) {
 async function renderLesson(event, l, go) {
   const gen = S.gen, b = BIG[event], list = LESSONS[event], n = list.indexOf(l), next = list[n + 1];
   if (!opened(event).includes(l.id)) store.setItem(`${event}Opened`, [...opened(event), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, `<button data-go="lessons">${b.name} lessons</button>`)}${textHtml(l.text)}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, `<button data-go="lessons">${b.name} lessons</button>`)}${introHtml(l)}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.list ? '<div id="llist"></div>' : ''}${(l.tail || []).map(p => `<p>${esc(p)}</p>`).join('')}
     ${partsHtml(l)}
@@ -53,7 +54,7 @@ async function renderLesson(event, l, go) {
   };
   if (!l.list) return;
   await b.D.load(); if (gen !== S.gen) return;
-  $('#llist').innerHTML = b.D.cases.filter(l.list).map(c => `<section class="twocase"><div>${picOf(c, 130)}</div><div><h3>${esc(c.name)}</h3><p>${esc(c.clue)}</p><div class="algrow"><div class="ralg">${algHtml(b.D.active(c))}</div><span class="meta">${movesWord(b.D.active(c).moves)}</span><button class="sm" data-open="${c.id}">Open the case</button></div></div></section>`).join('');
+  mountLessonCases($('#llist'), { event: event, cases: b.D.cases.filter(l.list), pic: picOf, alg: algHtml, active: b.D.active, count: movesWord, views: [['flat', 'Flat'], ['3d', '3D']], home: 'flat' });
 }
 
 async function renderPractice(el, event, want) {

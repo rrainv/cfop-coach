@@ -1,4 +1,5 @@
 // The case and compare panels.
+import { storyHtml } from './alg-story.js';
 import { store } from './store.js';
 import { appear, fly, slide, DUR } from './motion.js';
 import { mountPainter } from './painter.js';
@@ -71,6 +72,8 @@ function renderModal() {
       ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}${cueOf(stage, id) ? `<div><dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd></div>` : ''}</dl>
     ${landings(stage, c, act, rec)}
     ${stage === 'f2l' ? '' : '<div id="mangles"></div>'}
+    <h3>What your alg does</h3>
+    ${storyHtml(stage, `${setupOf(stage, c)} ${turnOf(stage, c, act)}`, act.alg)}
     ${stage === 'f2l' && st.status === 'unseen' && st.comfort > 2 ? '' : '<h3>When it goes wrong</h3>'}
     ${stage === 'f2l' ? '' : '<p class="muted" id="mline"></p>'}
     <div class="row pforget">${stage === 'f2l' ? '' : '<button class="sm" id="mwrong" aria-expanded="false">It came out wrong</button>'}${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>

@@ -12,7 +12,8 @@ import { algDrill, nameDrill, pick } from './event-drill.js';
 import { movesWord } from './event-data.js';
 import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
-import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
+import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { mountLessonCases } from './lesson-cases.js';
 
 const go = (arg = '') => switchTab('mega', arg);
 const opened = () => (store.getItem('megaOpened') || '').split(',').filter(Boolean);
@@ -41,7 +42,7 @@ function renderLessons(el) {
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('megaOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">Megaminx lessons</button>')}${textHtml(l.text)}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">Megaminx lessons</button>')}${introHtml(l)}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.list ? '<div id="llist"></div>' : ''}${l.tail ? `<p>${esc(l.tail)}</p>` : ''}
     ${partsHtml(l)}
@@ -50,7 +51,7 @@ async function renderLesson(l) {
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'), c = e.target.closest('[data-open]'); if (b) go(b.dataset.go); else if (c) openMega(c.dataset.open); };
   if (!l.list) return;
   await MG.load(); if (gen !== S.gen) return;
-  $('#llist').innerHTML = l.list.map(id => MG.by[id]).map(c => `<section class="twocase"><div>${picOf(c, 140)}</div><div><h3>${esc(c.name)}</h3><p>${esc(c.clue)}</p><div class="algrow"><div class="ralg">${algHtml(MG.active(c))}</div><span class="meta">${movesWord(MG.active(c).moves)}</span><button class="sm" data-open="${c.id}">Open the case</button></div></div></section>`).join('');
+  mountLessonCases($('#llist'), { event: 'mega', cases: l.list.map(id => MG.by[id]), pic: picOf, alg: algHtml, active: MG.active, count: movesWord, views: [['flat', 'From above'], ['3d', '3D']], home: 'flat' });
 }
 
 // ---- practice

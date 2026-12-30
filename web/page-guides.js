@@ -6,6 +6,7 @@ import { switchTab } from './app.js';
 import { closeModal, openCase } from './modal.js';
 import { findAny, focusPage, guiding, leftAt, startGuide } from './atlas-guide.js';
 import { answered, offers } from './atlas-prefs.js';
+import { guideFor, startEvent } from './event-names.js';
 
 const open = () => { const m = $('#modal'); return !m.hidden && !m.classList.contains('closing'); };
 const step = (id, pose, targets, title, say, more) => ({ id, pose, targets, title, say, ...more });
@@ -104,6 +105,8 @@ export function offerPage(tab, fresh, below) {
 /** One place for the buttons of the pages and of the offer. */
 export function wirePageGuides() {
   document.addEventListener('click', e => {
+    const page = e.target.closest?.('[data-eventguide]')?.dataset.eventguide;
+    if (page) { e.stopPropagation(); return startEvent(guideFor(page), page); }
     if (e.target.closest?.('[data-notnow]')) return dropOffer(true);
     const id = e.target.closest?.('[data-pageguide]')?.dataset.pageguide; if (!id) return;
     e.stopPropagation(); if (line?.contains(e.target)) answered(true); startPageGuide(id);

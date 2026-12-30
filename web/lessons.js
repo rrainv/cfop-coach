@@ -13,6 +13,7 @@ import { startFirstCase } from './first-case.js';
 import { leftAt } from './atlas-guide.js';
 import { renderGuideList } from './guide-list.js';
 import { renderTimeGuide } from './time-guide.js';
+import { TOP_3D, lessonView, onView, viewSwitch } from './lesson-cases.js';
 
 // lessons of the route (route-text.js) that are listed here too, by the step of a solve
 export const CROSS = ['real-cross', 'cross-order', 'cross-plan', 'cross-edges', 'cross-pair', 'cross-mistakes'], PAIRS = ['pairs', 'f2l-colours', 'f2l-hide', 'f2l-white', 'f2l-stuck'];
@@ -51,15 +52,20 @@ async function renderLesson(id) {
   const gen = S.gen; $('#view').onclick = null;
   const l = await api(`/api/lessons/${id}`);
   if (gen !== S.gen) return;
+  const view = lessonView('f2l', S.views.f2l === 'top' ? 'top' : '3d', TOP_3D), pic = (s, v) => diagram('f2l', caseOf('f2l', s.case_id), null, v === '3d' ? 104 : 92, v, 0, 'FR');
   $('#view').innerHTML = `<div class="page">${head(esc(l.title), '<button id="lback">All lessons</button><button id="lquiz">Recognition quiz</button><button class="primary" id="lgo">Practise on my cube</button>')}
-    ${textHtml([l.how])}<p><button data-ideas>The ideas behind these</button></p><p class="muted">How to spot it: ${esc(l.look)} Hold the cube yellow on top with the slot at front-right.</p>
+    ${textHtml([l.how])}<p><button data-ideas>The ideas behind these</button></p><p class="muted">How to spot it: ${esc(l.look)} Hold the cube yellow on top with the slot at front-right.</p><div id="lsteps">${viewSwitch(TOP_3D, view)}
     ${l.steps.map(s => `<div class="step" data-case="${esc(s.case_id)}">
-      <button class="pic" title="Open the case">${diagram('f2l', caseOf('f2l', s.case_id), null, 92, S.views.f2l, 0, 'FR')}</button>
+      <button class="pic" title="Open the case">${pic(s, view)}</button>
       <div class="how"><b>F2L ${esc(s.case_id)}</b>
         <div><span class="muted">Make the pair</span>${s.pair ? chunksHtml({ alg: s.pair }) : '<span>already paired</span>'}</div>
         <div><span class="muted">Insert it</span>${chunksHtml({ alg: s.insert })}</div></div>
-      <span class="state ${s.state}">${STATE[s.state]}</span></div>`).join('')}</div>`;
+      <span class="state ${s.state}">${STATE[s.state]}</span></div>`).join('')}</div></div>`;
   applyFocus($('#view'));
+  onView($('#lsteps'), 'f2l', v => {
+    $('#lsteps').querySelectorAll('.pic').forEach((b, i) => { b.innerHTML = pic(l.steps[i], v); });
+    $('#lsteps').querySelectorAll('[data-pics]').forEach(b => { b.classList.toggle('on', b.dataset.pics === v); b.setAttribute('aria-pressed', b.dataset.pics === v); });
+  });
   $('#lback').onclick = () => { cancelTimers(); renderLessons(); };
   $('#lquiz').onclick = () => startQuiz('f2l', null, false, l.steps.map(s => String(s.case_id)));
   $('#lgo').onclick = async () => {

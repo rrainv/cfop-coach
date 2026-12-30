@@ -19,7 +19,7 @@ export const STEPS = {
   memo: { label: 'Memo, execution', names: ['Memo', 'Execution'] },
 };
 const CFOP = ['halves', 'cfop', 'pairs', 'roux'], BIGS = ['big', 'bigshort'];
-/** The kinds each event can be timed in. Blindfolded always takes the memo as a step, so there is nothing to choose there. */
+/** The kinds each event can be timed in. Off until you choose one. */
 export const EVENT_STEPS = { '3x3': CFOP, '3x3-oh': CFOP, '4x4': ['yau', 'bigshort'], '5x5': BIGS, '6x6': BIGS, '7x7': BIGS,
   '2x2': ['two'], pyra: ['pyra'], skewb: ['skewb'], megaminx: ['mega', 'megashort'], square1: ['square1'], fto: ['fto'], '3bld': ['memo'], '4bld': ['memo'], '5bld': ['memo'] };
 const BLIND = ['3bld', '4bld', '5bld'];
@@ -29,15 +29,15 @@ const read = (store, key) => { try { return JSON.parse(store.getItem(key) || '{}
 const chosen = (store, ev, session) => ev === '3x3' ? read(store, 'timerSteps')[session] : store.getItem(`steps:${ev}`);
 /** What mountTimer takes as `steps`. */
 export function timerSteps(store, ev, session) {
-  if (BLIND.includes(ev)) return { names: STEPS.memo.names };
   const kind = chosen(store, ev, session);
+  if (BLIND.includes(ev)) return kind === 'memo' ? { names: STEPS.memo.names } : null;       // saved without a name of its own, as it always was
   return EVENT_STEPS[ev]?.includes(kind) ? { kind, names: STEPS[kind].names } : null;
 }
 export function chooseSteps(store, ev, session, kind) {
   if (ev !== '3x3') return kind ? store.setItem(`steps:${ev}`, kind) : store.removeItem(`steps:${ev}`);
   const p = read(store, 'timerSteps'); if (kind) p[session] = kind; else delete p[session]; store.setItem('timerSteps', JSON.stringify(p));
 }
-export const stepSelect = (ev, now) => !EVENT_STEPS[ev] || BLIND.includes(ev) ? '' : `<label>Steps <select id="tsteps"><option value="">Off</option>${EVENT_STEPS[ev].map(k => `<option value="${k}" ${now === k ? 'selected' : ''}>${STEPS[k].label}</option>`).join('')}</select></label>`;
+export const stepSelect = (ev, now) => !EVENT_STEPS[ev] ? '' : `<label>Steps <select id="tsteps"><option value="">Off</option>${EVENT_STEPS[ev].map(k => `<option value="${k}" ${now === k ? 'selected' : ''}>${STEPS[k].label}</option>`).join('')}</select></label>`;
 const SKIP = 300;                                        // as in app/steps.py
 const sec = ms => (ms / 1000).toFixed(2);
 
@@ -93,7 +93,7 @@ function table(rows, whole) {
     ${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="grow">${r.n ? bar(r, most) : ''}</td>${[r.usual, r.slow, r.best].map(v => `<td>${v == null ? '' : sec(v)}</td>`).join('')}${whole ? `<td>${Math.round(100 * r.share)}%</td>` : ''}${change ? `<td>${r.change == null ? '' : `${r.change < 0 ? '−' : '+'}${sec(Math.abs(r.change))}`}</td>` : ''}${skips ? `<td>${r.skips || ''}</td>` : ''}</tr>`).join('')}</table></div>`;
 }
 export function stepsHtml(a, event = '3x3') {
-  if (!a.count) return `<h3>Where your time goes</h3><p class="muted">Time your solves in steps, and this shows how long ${event === '3x3' ? 'the cross, F2L, OLL and PLL take' : BLIND.includes(event) ? 'memorising and solving take' : 'each part of a solve takes'} you.${BLIND.includes(event) ? ' The timer takes both by itself.' : ' Turn it on under Steps in the timer.'}</p><p><button data-steps-on>Open the timer</button></p>`;
+  if (!a.count) return `<h3>Where your time goes</h3><p class="muted">Time your solves in steps, and this shows how long ${event === '3x3' ? 'the cross, F2L, OLL and PLL take' : BLIND.includes(event) ? 'memorising and solving take' : 'each part of a solve takes'} you. Turn it on under Steps in the timer.</p><p><button data-steps-on>Open the timer</button></p>`;
   const v = a.steps.find(s => s.name === a.varies), where = practiseAt(event, a.kind) || {};
   const button = name => { const w = where[name]; return w ? `<button class="sm" data-practise="${w[0]}|${w[1]}">${esc(w[2])}</button>` : ''; };
   return `<h3>Where your time goes</h3><p class="muted">From your last ${a.count} ${a.count === 1 ? 'solve' : 'solves'} with step times in this session. Solid is your usual time. The lighter part ends at Slow: one solve in four takes that long or longer.${a.steps.some(s => s.change != null) ? ' Change compares your last 12 solves with the 12 before.' : ''}${a.other ? ` ${a.other} ${a.other === 1 ? 'solve' : 'solves'} timed in other steps ${a.other === 1 ? 'is' : 'are'} not counted here.` : ''}</p>

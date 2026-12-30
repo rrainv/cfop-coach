@@ -13,7 +13,8 @@ import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
 import { fromWca, mountSkewb, skewbNet } from './skewb3d.js';
 import { mountSkewbNet } from './skewb-net.js';
-import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
+import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { mountLessonCases } from './lesson-cases.js';
 
 const go = (arg = '') => switchTab('skewb', arg);
 const opened = () => (store.getItem('skewbOpened') || '').split(',').filter(Boolean);
@@ -42,7 +43,7 @@ function renderLessons(el) {
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('skewbOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">Skewb lessons</button>')}${textHtml(l.text)}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">Skewb lessons</button>')}${introHtml(l)}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.list ? '<div id="llist"></div>' : ''}${l.tail ? `<p>${esc(l.tail)}</p>` : ''}
     ${partsHtml(l)}
@@ -51,7 +52,7 @@ async function renderLesson(l) {
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'), c = e.target.closest('[data-open]'); if (b) go(b.dataset.go); else if (c) openSkewb(c.dataset.open); };
   if (!l.list) return;
   await SK.load(); if (gen !== S.gen) return;
-  $('#llist').innerHTML = SK.cases.filter(c => c.set === l.list).map(c => `<section class="twocase"><div>${picOf(c, 140)}</div><div><h3>${esc(c.name)}</h3><p>${esc(c.clue)}</p><div class="algrow"><div class="ralg">${algHtml(SK.active(c))}</div><span class="meta">${movesWord(SK.active(c).moves)}</span><button class="sm" data-open="${c.id}">Open the case</button></div></div></section>`).join('');
+  mountLessonCases($('#llist'), { event: 'skewb', cases: SK.cases.filter(c => c.set === l.list), pic: picOf, alg: algHtml, active: SK.active, count: movesWord, views: [['flat', 'From above'], ['3d', '3D']], home: 'flat' });
 }
 
 // ---- practice

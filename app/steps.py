@@ -21,7 +21,7 @@ KINDS = {
     "memo": ["Memo", "Execution"],
 }
 CFOP = ["halves", "cfop", "pairs"]
-BLIND = ("3bld", "4bld", "5bld")     # the timer always takes their memo as a step, and stores no kind with it
+BLIND = ("3bld", "4bld", "5bld")     # memo and execution are saved as two times, without the name of a kind
 EVENTS = {                           # the kinds each event can be timed in, as in web/steps.js
     "3x3": [*CFOP, "roux"], "3x3-oh": [*CFOP, "roux"],
     "4x4": ["yau", "bigshort"], "5x5": ["big", "bigshort"], "6x6": ["big", "bigshort"], "7x7": ["big", "bigshort"],

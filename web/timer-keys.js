@@ -5,25 +5,27 @@ import { ask, blocked } from './dialog.js';
 const QUIET = 600;                 // ms after a stop: hands slamming the keyboard must not give a penalty or delete
 const typing = e => e.target.matches?.('input,select,textarea,[contenteditable]');
 
-/** timer: {state, stopped, last, setLast, rows, press, refresh}, from mountTimer. Returns a function that removes the keys. */
+/** timer: {state, stopped, last, setLast, forget, rows, press, refresh}, from mountTimer. Returns a function that removes the keys. */
 export function timerKeys(timer, root, opts) {
   const $ = s => root.querySelector(s);
   let pressed = 0;
 
-  async function remove() {
-    const x = timer.last(); if (!x) return;
-    timer.setLast(null);                                   // cleared first: a double press deletes once
+  async function remove(x = timer.last()) {
+    if (!x) return;
+    const newest = timer.last()?.id === x.id;              // an older one was picked from the list: the clock is not about it
+    if (newest) timer.setLast(null);                                   // cleared first: a double press deletes once
     const at = timer.dropped(), still = () => timer.dropped() === at;   // no run cancelled and no save failed since
     let gone;
     try { gone = (await post('/api/solve-list/delete', { ids: [x.id] })).deleted; }
-    catch (e) { if (still()) timer.setLast(x); return toast('Not deleted: ' + e.message); }
+    catch (e) { if (newest && still()) timer.setLast(x); return toast('Not deleted: ' + e.message); }
+    const putBack = newest && still() ? timer.forget(x.id) : () => {};
     await timer.refresh();
     const box = document.querySelector('#toast');
     box.setAttribute('role', 'status'); box.innerHTML = 'Solve deleted. <button class="sm" data-undo>Undo</button>'; box.hidden = false;
     clearTimeout(toast.t); toast.t = setTimeout(() => { box.hidden = true; }, 8000);
     box.querySelector('[data-undo]').onclick = async () => {
       try { await post('/api/solve-list/restore', { rows: gone }); } catch (e) { return toast('Not restored: ' + e.message); }
-      if (!timer.last() && still()) timer.setLast(x);
+      if (newest && !timer.last() && still()) { timer.setLast(x); putBack(); }
       toast('Solve restored'); await timer.refresh();
     };
   }
@@ -35,7 +37,7 @@ export function timerKeys(timer, root, opts) {
     await timer.refresh();
   }
 
-  const actions = { 2: () => $('#tPlus').onclick(), d: () => $('#tDnf').onclick(), delete: remove, backspace: remove, c: comment, n: () => $('#tNew').onclick(), l: () => $('#tBig')?.onclick?.() };
+  const actions = { 2: () => $('#tPlus').onclick(), d: () => $('#tDnf').onclick(), delete: () => remove(), backspace: () => remove(), c: comment, n: () => $('#tNew').onclick(), l: () => $('#tBig')?.onclick?.() };
   const key = e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented || typing(e) || blocked()) return;
     const state = timer.state(), act = actions[String(e.key).toLowerCase()];
@@ -50,6 +52,8 @@ export function timerKeys(timer, root, opts) {
     pressed = performance.now(); timer.press();
   };
   document.addEventListener('keydown', stop, true); document.addEventListener('keydown', key);
-  $('#tDel').onclick = remove;                                           // the button offers the same undo
-  return () => { document.removeEventListener('keydown', stop, true); document.removeEventListener('keydown', key); };
+  $('#tDel').onclick = () => remove();                                           // the button offers the same undo
+  const off = () => { document.removeEventListener('keydown', stop, true); document.removeEventListener('keydown', key); };
+  off.remove = remove;                                                   // the list of times deletes the same way
+  return off;
 }

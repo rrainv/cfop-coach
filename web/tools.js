@@ -45,25 +45,32 @@ export const pairRows = (r, color) => r.slots.map(s => `<div class="pairrow"><b>
   ${s.solutions.map(x => `<div class="alg">${esc(x) || '(already done)'}</div>`).join('')}</div>`).join('');
 
 const solve = (event, cur) => request(`/api/${event}/solve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scramble: cur.scramble }) }).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
+/** The colours after a scramble, without solving it: the pictures must not wait for a solver. */
+const net = (event, cur) => get(`/api/tools/net?event=${event}&scramble=${q(cur.scramble)}`);
 const two = cur => solve('two', cur), pyra = cur => solve('pyra', cur), skewb = cur => solve('skewb', cur);
+/** Waits for an answer with the button saying so. What went wrong is written on it. */
+async function shown(button, answer) {
+  button.disabled = true; button.blur(); button.textContent = 'Searching...';
+  try { return await answer; } catch (e) { button.disabled = false; button.textContent = e.message; return null; }
+}
 export const TOOLS = {
   pictureF: { label: 'Picture', async render(el, cur) { el.innerHTML = `${ftoNet(ftoAfter(ftoStart(), cur.scramble))}<div class="muted">White top, green below it</div>`; } },
-  pictureP: { label: 'Picture', async render(el, cur) { el.innerHTML = `${pyraNet((await pyra(cur)).net)}<div class="muted">Yellow at the bottom, green in front</div>`; } },
+  pictureP: { label: 'Picture', async render(el, cur) { el.innerHTML = `${pyraNet(await net('pyra', cur))}<div class="muted">Yellow at the bottom, green in front</div>`; } },
   shortP: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
-    el.firstChild.onclick = async () => { const r = await pyra(cur); el.innerHTML = `<p class="muted">${r.moves} moves${r.tips ? ' and the tips' : ''}. Yellow at the bottom, green in front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(`${s} ${r.tips}`.trim())}</div>`).join('')}</div>`; }; } },
+    el.firstChild.onclick = async e => { const r = await shown(e.currentTarget, pyra(cur)); if (r) el.innerHTML = `<p class="muted">${r.moves} moves${r.tips ? ' and the tips' : ''}. Yellow at the bottom, green in front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(`${s} ${r.tips}`.trim())}</div>`).join('')}</div>`; }; } },
   pictureM: { label: 'Picture', async render(el, cur) { el.innerHTML = `${megaNet(whiteTop(megaAfter(megaStart(), cur.scramble)))}<div class="muted">White top, green front. On the right is the bottom.</div>`; } },
   pictureS: { label: 'Picture', async render(el, cur) { el.innerHTML = `${sqLayers(sqAfter(sqStart(), cur.scramble), { size: 130 })}<div class="muted">${say('sq', 'Yellow top')}, red front. The second picture is the bottom, seen from below with the front up.</div>`; } },
-  pictureK: { label: 'Picture', async render(el, cur) { el.innerHTML = `${skewbNet((await skewb(cur)).net)}<div class="muted">White top, green front</div>`; } },
+  pictureK: { label: 'Picture', async render(el, cur) { el.innerHTML = `${skewbNet(await net('skewb', cur))}<div class="muted">White top, green front</div>`; } },
   shortK: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
-    el.firstChild.onclick = async () => { const r = await skewb(cur); el.innerHTML = `<p class="muted">${r.moves} moves in the letters of the algs. White top, green front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(s)}</div>`).join('')}</div>`; }; } },
+    el.firstChild.onclick = async e => { const r = await shown(e.currentTarget, skewb(cur)); if (r) el.innerHTML = `<p class="muted">${r.moves} moves in the letters of the algs. White top, green front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(s)}</div>`).join('')}</div>`; }; } },
   // the name of the event says how big the cube is
   pictureN: { label: 'Picture', async render(el, cur) { const n = +cur.event[0]; el.innerHTML = `${netPic(netOf(apply(solved(n), `z2 ${cur.scramble}`, n)))}<div class="muted">White top, green front</div>`; } },
-  picture2: { label: 'Picture', async render(el, cur) { el.innerHTML = `${twoNet((await two(cur)).net)}<div class="muted">White top, green front</div>`; } },
+  picture2: { label: 'Picture', async render(el, cur) { el.innerHTML = `${twoNet(await net('2x2', cur))}<div class="muted">White top, green front</div>`; } },
   short2: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
-    el.firstChild.onclick = async () => { const r = await two(cur); el.innerHTML = `<p class="muted">${r.moves} moves. White top, green front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(s)}</div>`).join('')}</div>`; }; } },
+    el.firstChild.onclick = async e => { const r = await shown(e.currentTarget, two(cur)); if (r) el.innerHTML = `<p class="muted">${r.moves} moves. White top, green front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(s)}</div>`).join('')}</div>`; }; } },
   picture: { label: 'Picture', async render(el, cur) {
     el.innerHTML = `${netSvg(await get(`/api/tools/draw?scramble=${q(cur.scramble)}&top=${cur.top}`))}<div class="muted">${{ W: 'White top, green front', BLD: 'Held the way you memorise' }[cur.top] || 'Yellow top, green front'}</div>`; } },
   cross: { label: 'Cross', async render(el, cur) {
@@ -84,7 +91,7 @@ export const TOOLS = {
       catch (err) { e.target.textContent = err.message; } }; } },
   memo: { label: 'Memo', async render(el, cur) {
     el.innerHTML = '<button data-show>Show memo</button>';
-    el.firstChild.onclick = async () => { const m = await get(`/api/bld/memo?scramble=${q(cur.scramble)}`);
+    el.firstChild.onclick = async e => { const m = await shown(e.currentTarget, get(`/api/bld/memo?scramble=${q(cur.scramble)}`)); if (!m) return;
       el.innerHTML = `<div class="muted">Corners</div><div class="memo" data-c></div><div class="muted">Edges</div><div class="memo" data-e></div><div class="muted">${m.parity ? 'Parity' : 'No parity'}</div>`;
       showMemo(el.querySelector('[data-c]'), m.corners.join(''), { empty: 'solved' }); showMemo(el.querySelector('[data-e]'), m.edges.join(''), { empty: 'solved' }); }; } },
   metronome: { label: 'Metronome', async render(el) {
@@ -98,18 +105,22 @@ export const TOOLS = {
 /** csTimer-style panel under the timer. Remembers which tool is open, per event. */
 export function mountTools(root, event, ids) {
   const key = 'tool:' + event;
-  let open = store.getItem(key) ?? ids[0], cur = null;
+  let open = store.getItem(key) ?? ids[0], cur = null, asked = 0;
   if (open && !ids.includes(open)) open = ids[0];
   root.innerHTML = `<div class="seg">${ids.map(i => `<button data-tool="${i}">${TOOLS[i].label}</button>`).join('')}<button data-tool="">Off</button></div><div class="tool-body"></div>`;
   const body = root.querySelector('.tool-body');
   async function draw(chosen) {
     root.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === open));
-    if (!open) { body.innerHTML = ''; return; }
-    if (!cur) return;
-    try { await TOOLS[open].render(body, cur); if (chosen) fade(body); }
-    catch (e) { body.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+    const mine = ++asked;                    // an answer for an older scramble or another tool that comes late is thrown away
+    if (!open) return body.replaceChildren();
+    if (!cur || open === 'metronome' && !chosen && body.firstChild) return;       // the metronome does not care about the scramble
+    const fresh = document.createElement('div'); fresh.className = 'tool-in';
+    try { await TOOLS[open].render(fresh, cur); }
+    catch (e) { fresh.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+    if (mine !== asked) return;
+    body.replaceChildren(fresh); if (chosen) fade(body);
   }
   root.querySelector('.seg').onclick = e => { if (e.target.dataset.tool === undefined) return; if (open === 'metronome') stopMetronome(); open = e.target.dataset.tool; store.setItem(key, open); draw(true); };
   draw();
-  return { update(scramble, top, extra) { cur = { scramble, top, event, extra }; draw(); }, destroy() { stopMetronome(); } };
+  return { update(scramble, top, extra) { cur = { scramble, top, event, extra }; draw(); }, destroy() { asked++; stopMetronome(); } };
 }

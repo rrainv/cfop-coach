@@ -37,7 +37,10 @@ export function mountTimer(root, opts) {
   const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
   const history = [];
   // `keep` leaves the last result on the clock while the next scramble is already up
-  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); fade($('#tScr')); tools?.update(cur.scramble, opts.top || 'W', cur.extra); };
+  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); steady(); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); fade($('#tScr')); tools?.update(cur.scramble, opts.top || 'W', cur.extra); };
+  /** The clock does not jump when the next scramble has a line less: the place for it only grows. */
+  let tall = 0, broad = 0;
+  const steady = () => { const box = $('#tScr'), w = box.clientWidth; box.style.minHeight = ''; tall = w === broad ? Math.max(tall, box.offsetHeight) : box.offsetHeight; broad = w; box.style.minHeight = `${tall}px`; };
   const setHint = () => hint.textContent = ({
     idle: `Hold Space until green, release to start. ${names.length ? `Press Space after each step${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection. Hold Space and release to start',
@@ -91,13 +94,25 @@ export function mountTimer(root, opts) {
     catch (e) { st.state = 'idle'; st.splits = []; dropLast(); setHint(); strip(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
     st.last = { id: r.id, ...body }; clock.textContent = solveStr(body);
     $('#tSteps').innerHTML = ''; $('#tAfter').innerHTML = '';
-    if (['3bld', '4bld', '5bld'].includes(opts.event)) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
+    if (['3bld', '4bld', '5bld'].includes(opts.event) && splits.length === 2) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
     if (opts.lookBack || opts.steps?.kind) lookBack(st.last, 'The solve you just did');       // in other events only the steps
     try {
-      if (opts.after && st.cur) $('#tAfter').innerHTML += await opts.after(st.last, st.cur);
+      const more = opts.after && st.cur ? await opts.after(st.last, st.cur) : '';
+      if (more && st.last?.id === r.id) $('#tAfter').innerHTML += more;          // not when it was deleted while this was worked out
       await refreshList();
     } catch (e) { if (!st.dead) $('#tAfter').innerHTML += `<p class="bad">The time is saved, but the list could not be loaded: ${esc(e.message)}</p>`; }
     if (!st.dead) await newScramble(true);            // the next scramble is ready before you reach for the cube
+  }
+  /** The solve you just did was deleted: the clock and everything about it go too. Answers what puts them back. */
+  function forget(id) {
+    const box = $('#tAfter'), about = box.querySelector('.lookback'), free = () => !st.dead && ['idle', 'done', 'saving'].includes(st.state);
+    if (st.dead) return () => {};
+    const time = clock.textContent, kept = about && +about.dataset.id !== id ? null : [...box.childNodes];     // an older solve you are looking at stays
+    if (kept) box.replaceChildren();
+    if (!free()) return () => {};                              // the clock belongs to the next solve already
+    clock.textContent = '0.00'; strip();
+    const cur = st.cur;
+    return () => { if (!free() || st.cur !== cur) return; clock.textContent = time; if (kept) box.replaceChildren(...kept); };
   }
   // ---- a solve that is over: its steps, and the shortest cross for its scramble. The scramble on top is already the next one.
   function lookBack(x, title) {
@@ -106,12 +121,15 @@ export function mountTimer(root, opts) {
     box.innerHTML = `<section class="panel lookback" data-id="${x.id}"><div class="row"><b>${esc(title)}</b><span class="alg" data-time>${solveStr(x)}</span><div class="grow"></div><button class="ghost sm" data-look="close">Close</button></div>
       ${kind && x.splits.length ? `${stripHtml(kind.names, x.splits, { usual: x.id === st.last?.id ? st.usual?.[x.extra.steps] : null })}<p class="muted">${x.id === st.last?.id && st.usual?.[x.extra.steps] ? 'The second line is the difference to your usual time. ' : ''}<button class="ghost sm" data-look="steps">I missed a press, remove the steps</button></p>` : ''}
       ${x.scramble && opts.lookBack ? `<div class="muted scrline">${esc(x.scramble)}</div><div class="seg">${[['cross', 'Shortest cross'], ['pairs', 'Cross with a pair'], ['', 'Off']].map(([v, l]) => `<button data-look-tool="${v}">${l}</button>`).join('')}</div><div class="tool-body"></div>` : ''}</section>`;
-    const body = box.querySelector('.tool-body');
+    const body = box.querySelector('.tool-body'); let asked = 0;
     const open = async tool => {
+      const mine = ++asked;
       box.querySelectorAll('[data-look-tool]').forEach(b => b.classList.toggle('on', b.dataset.lookTool === tool));
       if (!body) return;
       if (!tool) { body.innerHTML = ''; return; }
-      try { await TOOLS[tool].render(body, cur); } catch (e) { body.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+      const fresh = document.createElement('div');
+      try { await TOOLS[tool].render(fresh, cur); } catch (e) { fresh.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+      if (mine === asked) body.replaceChildren(fresh);
     };
     box.firstChild.onclick = async e => {
       const { look, lookTool } = e.target.dataset;
@@ -181,18 +199,18 @@ export function mountTimer(root, opts) {
       if (note === null || st.dead) return;
       await send('PATCH', `/api/solves/${x.id}`, { note: note.slice(0, 2000) });
     }
-    else if (pick === 'delete') { await send('DELETE', `/api/solves/${x.id}`); if (st.last?.id === x.id) st.last = null; }
+    else if (pick === 'delete') return noKeys.remove(x);
     else await send('PATCH', `/api/solves/${x.id}`, { penalty: x.penalty === pick ? '' : pick });
     await refreshList();
   };
   const ku = e => { if (e.code !== 'Space') return; up(); if (!blocked() && !ownSpace(e)) e.preventDefault(); };       // preventing it would stop a button being pressed
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
+  $('#tInsp').onchange = e => store.setItem(`inspect:${opts.event}`, e.target.checked ? '1' : '0');
   clock.addEventListener('pointerdown', e => { e.preventDefault(); down(); }); clock.addEventListener('pointerup', up);
 
   $('#tPlus').onclick = () => penal(st.last?.penalty === '+2' ? '' : '+2');
   $('#tDnf').onclick = () => penal(st.last?.penalty === 'DNF' ? '' : 'DNF');
   async function penal(p) { const x = st.last; if (!x) return; await send('PATCH', `/api/solves/${x.id}`, { penalty: p }); x.penalty = p; if (st.state !== 'running' && st.state !== 'inspecting') clock.textContent = solveStr(x); await refreshList(); }
-  $('#tDel').onclick = async () => { const x = st.last; if (!x) return; st.last = null; await send('DELETE', `/api/solves/${x.id}`); await refreshList(); };      // cleared first: a double click deletes once
   const free = () => st.state === 'idle' || st.state === 'inspecting';
   $('#tNew').onclick = () => { if (!free()) return; if (st.state === 'inspecting') abort(); newScramble(); };
   $('#tPrev').onclick = () => { if (free() && history.length) { wanted++; stopLoop(); st.insp0 = 0; show(history.pop()); } };
@@ -216,7 +234,7 @@ export function mountTimer(root, opts) {
   root.addEventListener('click', letGo);
   newScramble(); refreshList();
   // what the keys and the additions around the clock work with
-  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList };
+  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, forget, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList };
   const noKeys = timerKeys(timer, root, opts);
   return { timer, destroy() { noKeys(); tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

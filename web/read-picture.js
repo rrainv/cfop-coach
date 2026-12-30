@@ -30,7 +30,7 @@ const ROUNDS = 3;
 function match(host, g) {
   const tops = shuffle(TOPS); let n = 0;
   const ask = () => {
-    const setup = tops[n][0], mask = topOf(setup), all = shuffle([[mask, 'yes'], [rotateMask(mask, 1), 'turned'], [rotateMask(mask, 2), 'turned'], [topOf(tops[(n + 1) % tops.length][0]), 'other']]);
+    const setup = tops[n][0], mask = topOf(setup), all = shuffle([[mask, 'yes'], [rotateMask(mask, 1), 'turned'], [rotateMask(mask, 2), 'turned'], [topOf(tops.find(t => t[1] !== tops[n][1])[0]), 'other']]);
     host.innerHTML = `<div class="gturns"><div><div data-c></div><div class="muted">${n + 1} of ${ROUNDS}</div></div><div class="gpick two">${all.map(([m, kind], i) => `<button data-a="${kind}" aria-label="Picture ${i + 1}">${ollSvg(m, 92)}</button>`).join('')}</div></div>`;
     cube(host.querySelector('[data-c]'), setup);
     host.onclick = e => {

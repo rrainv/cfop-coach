@@ -112,7 +112,7 @@ for (const set of ['coll', 'zbll.1', 'vls.0']) {
 
 // what usually costs time: a step's button opens its drill
 await app.switchTab('lessons', 'time'); await wait(500);
-out.time = view.innerHTML.includes('1. ');
+out.time = view.innerHTML.includes('class="rank">1<');
 view.onclick({ target: btn({ range: '15' }) }); await wait(500);
 view.onclick({ target: btn({ step: '1' }) }); await wait(300); out.timeGo = S.tab;
 // My events, the home view on Today, the print sheet and "you are here" without a time

@@ -15,6 +15,22 @@ function play(el, frames, options) {
   const a = el.animate(frames, options); running.set(el, a); return a;
 }
 
+/** What moves when a page comes in: all of it but its title and the bar with the filters. Those stand still, or the top of
+ *  the window goes dark and comes back with every click. */
+export function moving(view) {
+  const page = view.children.length === 1 && view.firstElementChild.matches('.page') ? view.firstElementChild : view;
+  return [...page.children].filter(x => !x.matches('.head,.bar')).slice(0, 40);
+}
+function pageIn(view, done, dy) {
+  const settle = () => { view.classList.remove('waiting'); for (const el of moving(view)) play(el, [{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: 'none' }], { duration: DUR.mid, easing: EASE, fill: 'backwards' }); };
+  clearTimeout(pageIn.t); pageIn.now = done;
+  if (!done?.then) return settle();
+  view.classList.add('waiting');
+  const ready = () => { if (pageIn.now !== done) return; pageIn.now = null; clearTimeout(pageIn.t); settle(); };
+  pageIn.t = setTimeout(() => { if (pageIn.now !== done) return; if (moving(view).length) return ready(); view.classList.remove('waiting'); }, WAIT);
+  done.then(ready, ready);
+}
+
 /** Lets the content of `el` settle in from `dy` pixels away. */
 function settleIn(el, done, { dy = 6, duration = DUR.mid } = {}) {
   const settle = () => { play(el, [{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: 'none' }], { duration, easing: EASE, fill: 'backwards' }); };
@@ -50,8 +66,8 @@ export function wayBetween(from, to, drilling = false) {
 export function arrive(view, to, done, drilling) {
   const way = wayBetween(shown, to, drilling); shown = to;
   if (way) document.querySelectorAll('.flying').forEach(x => x.remove());
-  if (!way || still() || !view?.animate) return;
-  settleIn(view, done, { dy: 10 * way });
+  if (!way || still() || !view?.animate) return view?.classList?.remove('waiting');
+  pageIn(view, done, 10 * way);
 }
 
 /** FLIP: cards slide from where they were to where they are after `change`; new ones fade in, together. */

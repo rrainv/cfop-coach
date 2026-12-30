@@ -9,7 +9,8 @@ import { renderFinder } from './bigbld-find.js';
 import { LESSONS } from './bigbld-text.js';
 import { renderPractice } from './bigbld-solve.js';
 import { mountBig, PAINT } from './big3d.js';
-import { doneBox, isDone, partsHtml, textHtml } from './lesson-parts.js';
+import { guideRow } from './event-names.js';
+import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 
 const SUB = { case: 'library', lesson: 'lessons', drill: 'practice' }, PAGES = ['library', 'plan', 'lessons', 'practice', 'finder'];
 /** Which entry of the menu a page belongs to. */
@@ -34,13 +35,13 @@ export async function renderBigbld(event, arg = '') {
 
 function renderLessons(el, event, go) {
   const list = LESSONS[event], seen = opened(event), next = list.find(l => !seen.includes(l.id)); let level = '';
-  el.innerHTML = list.map((l, i) => `${l.level && l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about || '')}</span></span><span class="p muted">${isDone(event, l.id) ? 'Done' : seen.includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
+  el.innerHTML = guideRow(event) + list.map((l, i) => `${l.level && l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about || '')}</span></span><span class="p muted">${isDone(event, l.id) ? 'Done' : seen.includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
   el.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) go(b.dataset.go); };
 }
 function renderLesson(event, l, go) {
   const list = LESSONS[event], n = list.indexOf(l), next = list[n + 1];
   if (!opened(event).includes(l.id)) store.setItem(`${event}Opened`, [...opened(event), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, `<button data-go="lessons">${EVENT[event].name} lessons</button>`)}${textHtml(l.text)}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, `<button data-go="lessons">${EVENT[event].name} lessons</button>`)}${introHtml(l)}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${(l.tail || []).map(p => `<p>${esc(p)}</p>`).join('')}
     ${partsHtml(l)}

@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fsrs import Card, Rating, Scheduler
 
@@ -75,7 +75,29 @@ STATUSES = {"unseen", "learning", "shaky", "comfortable", "mastered", "suspended
 V4_STATUS = {"new": "unseen", "learning": "learning", "shaky": "shaky", "comfortable": "comfortable",
              "mastered": "mastered", "suspended": "suspended"}
 
-app = FastAPI(title="Cubing Atlas")
+app = FastAPI(title="Cubing Atlas", docs_url=None, redoc_url=None, openapi_url=None)       # the docs page would load scripts from the internet
+HOSTS = {"127.0.0.1", "localhost", "testserver"}
+# pywebview runs its own calls through eval, hence unsafe-eval; nothing else may come from outside or stand in the page itself
+POLICY = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+          "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
+
+@app.middleware("http")
+async def only_this_app(request: Request, call_next):
+    """The server listens on this computer only, yet any website open in a browser could still send it something. So a request must be
+    meant for this computer by name (a foreign name that points here is refused), and one that changes data must not come from another site."""
+    host = request.url.hostname
+    origin = request.headers.get("origin")
+    if host not in HOSTS:
+        return JSONResponse({"detail": "not allowed"}, 403)
+    if request.method not in ("GET", "HEAD") and (request.headers.get("sec-fetch-site") in ("cross-site", "same-site")
+                                                  or origin is not None and origin != f"{request.url.scheme}://{request.headers.get('host')}"):
+        return JSONResponse({"detail": "not allowed"}, 403)
+    r = await call_next(request)
+    r.headers["content-security-policy"] = POLICY
+    r.headers["x-content-type-options"] = "nosniff"
+    r.headers["referrer-policy"] = "no-referrer"
+    return r
 
 
 @app.on_event("startup")
@@ -2780,6 +2802,18 @@ def draw(scramble: str, top: str = "W"):
         return bld_mod.bld_cube(_moves_only(scramble), cfg["top"], cfg["front"]).net()
     base = Cube.solved().apply("z2") if top == "W" else Cube.solved()
     return base.apply(_moves_only(scramble)).net()
+
+
+@app.get("/api/tools/net")
+def tool_net(event: str, scramble: str):
+    """The colours of a scrambled 2x2, Pyraminx or Skewb, for the picture under the timer. Nothing is solved here."""
+    if event == "2x2":
+        return two_mod.net(f"z2 {_two_moves(scramble)}")
+    if event == "pyra":
+        return pyra_mod.net(_pyra_moves(scramble))
+    if event == "skewb":
+        return skewb_mod.net(_skewb_moves(scramble, "wca"))
+    raise HTTPException(404, "no picture for this event")
 
 
 @app.get("/api/tools/cross")

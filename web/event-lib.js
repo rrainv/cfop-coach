@@ -47,7 +47,7 @@ export function libraryOf(p) {
 
   async function render(open) {
     const gen = S.gen; thumbs.clear();
-    $('#view').innerHTML = `<div class="page">${head(p.title)}</div>`;
+    $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1></div></div>`;                // where the title will be once the cases are here
     await D.load(); if (gen !== S.gen) return;
     $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1><span class="muted" id="tcount"></span><div class="grow"></div>${p.extra?.() || ''}<button class="ghost" data-printsheet>Print</button><button class="ghost" id="tfind">${p.find || 'Find by colours'}</button>
         <div class="seg" id="tview">${p.views.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div><button class="ghost" id="tdrillall"></button><button class="primary" id="tdrill"></button></div>
