@@ -132,6 +132,8 @@ h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 .chunk.dim{opacity:.22}
 .ref{display:inline-flex;align-items:center;gap:6px;padding:0 8px;border-radius:5px;background:var(--raised);font-size:13px;line-height:1.6;cursor:pointer;white-space:nowrap;vertical-align:baseline}
 .ref:hover{background:var(--hover)}
+/* in running text a case is a word of the sentence */
+p .ref:not(.trig),li .ref:not(.trig){display:inline;padding:0;background:none;font-size:inherit;text-decoration:underline;text-decoration-color:var(--muted);text-decoration-thickness:1px;text-underline-offset:3px}p .ref:not(.trig):hover,li .ref:not(.trig):hover{text-decoration-color:currentColor}
 .ref.trig{background:color-mix(in srgb,var(--kc) 16%,var(--raised))}
 .ref.trig::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--kc)}
 .ref.trig:hover{background:color-mix(in srgb,var(--kc) 28%,var(--raised))}
