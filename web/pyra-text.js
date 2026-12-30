@@ -76,7 +76,7 @@ export const LESSONS = [
       { t: 'Look 2: a bar at the top', p: 'In front, the edge left of the top corner has the colour of the corner: a bar.', setup: "R U' R'", alg: "R U R'", ends: 'solved' },
       { t: 'Look 3: a bar pointing down', p: 'The bottom edge in front has the colour of the top corner above it.', setup: "R U R L R L'", alg: "L R' L' R' U' R'", ends: 'solved' },
       { t: 'Look 4: a block', p: 'The edge at the front right matches the top corner in front and on the right.', setup: "L' U L", alg: "L' U' L", ends: 'solved' }],
-    doit: [['practice:name', 'Practise naming the cases', 'Say the case aloud before you turn.']],
+    doit: [['atlas:read-pyra', 'Read them with Atlas', 'The yellow edge and the bars, on eight Pyraminxes. About five minutes.'], ['practice:name', 'Practise naming the cases', 'Say the case aloud before you turn.']],
     tail: 'To mirror an alg, swap R and L, and turn everything the other way: R\' L R L\' becomes L R\' L\' R.' },
   { id: 'families', level: 'Fewer moves', title: 'Algs that belong together', about: 'Six groups, and what their algs are made of.', text: [
     'Learn the short ones first. In the first group one edge is right already and three change places. Righty and Lefty are the ways into a layer that you know, Sexy and Left Sexy turn the top the other way, and Sledge and Hedge use only the two lower corners.',

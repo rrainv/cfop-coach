@@ -26,7 +26,7 @@ the big sources are asked for permission before a wide release.
 - A trademark check of the name, and permission from the people whose algs are used.
 
 ## Done
-- **Guides:** Atlas, a teacher, shows a newcomer their first case step by step, with a cube on the screen that you turn yourself. He also shows how to tell the OLL and PLL cases apart, and explains the main pages on request. A list of all guides is under Lessons, his settings are under Settings.
+- **Guides:** Atlas, a teacher, shows a newcomer their first case step by step, with a cube on the screen that you turn yourself. He also shows how to tell the OLL, PLL and Pyraminx cases apart, and explains the main pages on request. A list of all guides is under Lessons, his settings are under Settings.
 - **3x3:** case library, study plans, reviews, drills, lookalikes and quizzes, F2L finder and lessons, look-ahead drills, a beginner route.
 - **More 3x3 sets:** COLL, Winter and Summer Variation, CLS, ZBLL, VLS, ELL, CMLL, EO4a and OLLCP.
 - **Roux:** lessons, a study plan, levels, exercises and a look-up for the last six edges.

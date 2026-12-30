@@ -136,6 +136,7 @@ def test_first_solve_lessons_say_what_went_wrong_and_link_real_pages():
     from pipeline import pyra_tasks as pt
     lessons = node("const g = await import(web + '/pyra-text.js'); console.log(JSON.stringify(g.LESSONS))", None)
     pages = {"solver", "plan", *(f"library:{c['set']}" for c in pc.load()["cases"]), *(f"practice:{m}" for m in ("alg", "name", *pt.KINDS))}
+    pages |= {f"atlas:{i}" for i in node("await import(web + '/../tests/page_stub.mjs'); const g = await import(web + '/guide-list.js'); console.log(JSON.stringify([...g.LEARNING, ...g.EVENTS].map(l => l[0]))); process.exit(0)", None)}
     for x in lessons:
         assert "link" not in x and all(d[0] in pages for d in x.get("doit", [])), x["id"]
         if x["level"] == "Your first solve":

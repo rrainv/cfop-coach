@@ -18,7 +18,7 @@ import { mountPyraNet } from './pyra-net.js';
 import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 import { mountLessonCases } from './lesson-cases.js';
 
-const go = (arg = '') => switchTab('pyra', arg);
+const go = (arg = '') => arg.startsWith('atlas:') ? import('./guide-list.js').then(m => m.startLearning(arg.slice(6))) : switchTab('pyra', arg);
 const opened = () => (store.getItem('pyraOpened') || '').split(',').filter(Boolean);
 const SUB = { case: 'library', lesson: 'lessons' };
 /** Which entry of the menu a page of the Pyraminx belongs to. */

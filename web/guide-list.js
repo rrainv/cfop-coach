@@ -10,6 +10,7 @@ import { startFirstPair } from './first-pair.js';
 import { startPlanCross } from './plan-cross.js';
 import { startReadPll } from './read-pll.js';
 import { startReadOll } from './read-oll.js';
+import { startReadPyra } from './read-pyra.js';
 import { EVENT_NAMES, startEvent } from './event-names.js';
 import { PAGE_GUIDES, seenGuide, startPageGuide } from './page-guides.js';
 
@@ -25,8 +26,10 @@ export const LEARNING = [
   ['read-pll', 'Which PLL is it?', 'Three shapes on two sides tell the cases apart. About six minutes.', startReadPll, 'recognition recognise pll headlights bar block last step'],
   ['learn-alg', 'How to learn an alg', 'In groups, then covered, then again later. About five minutes.', startLearnAlg, 'memorise remember by heart algorithm'],
 ];
+/** What follows the first guide of an event. */
+const MORE = { pyra: [['read-pyra', 'Which Pyraminx case is it?', 'Where the yellow edge is, then the bars. About five minutes.', o => startReadPyra(o), 'recognition recognise l4e last four edges bar yellow edge v']] };
 /** The first guide of each other event, in the same form. */
-export const EVENTS = Object.entries(EVENT_NAMES).map(([id, e]) => [`event-${id}`, e.name, e.about, () => startEvent(id), e.words]);
+export const EVENTS = Object.entries(EVENT_NAMES).flatMap(([id, e]) => [[`event-${id}`, e.name, e.about, () => startEvent(id), e.words], ...MORE[id] || []]);
 export const startLearning = id => [...LEARNING, ...EVENTS].find(l => l[0] === id)?.[3]({ afresh: leftAt(id) === 'done' });
 const stateOf = id => { const at = leftAt(id); return at === 'done' ? 'done' : at ? 'go on' : ''; };
 export function renderGuideList() {

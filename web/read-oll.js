@@ -1,7 +1,7 @@
 // The guide "Which OLL is it?": first the yellow edges, then the shape on top, then the front.
 // tests/test_read_oll.py holds the cubes, the numbers and the words against the simulator.
 import { apply, mountPlayer, solved } from './cube3d.js';
-import { askOne } from './guide-ask.js';
+import { askOne, rounds, shuffle } from './guide-ask.js';
 import { esc } from './html.js';
 import { maskOfCube } from './read-picture.js';
 import { ollSvg } from './svg.js';
@@ -22,34 +22,14 @@ const yellow = stickers => stickers.map(([p, n, c]) => [p, n, c === 'Y' ? c : 'X
 const maskOf = setup => maskOfCube(apply(solved(), setup)), front = setup => FRONT[maskOf(setup).slice(15, 18)];
 const cube = (host, setup, size = 190) => mountPlayer(host, { setup, alg: '', bare: true, size, paint: yellow });
 const shown = setup => host => cube(host, setup);
-const shuffle = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
-/** Cubes one after the other. `tasks`: { setup, answers: [html, label, right, why], again }. */
-function rounds(host, g, tasks, look) {
-  let n = 0;
-  const ask = () => {
-    const t = tasks[n];
-    host.innerHTML = `<div class="gturns"><div><div data-c></div><div class="muted">${n + 1} of ${tasks.length}</div></div><div class="${t.pictures ? 'gpick two' : 'gopts'}">${t.answers.map(([html, label], i) => `<button data-a="${i}"${label ? ` aria-label="${esc(label)}"` : ''}>${html}</button>`).join('')}</div></div>`;
-    cube(host.querySelector('[data-c]'), t.setup);
-    host.onclick = e => {
-      if (e.target.closest('[data-more]')) { n++; ask(); return g.tell(look, 'turn'); }
-      const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
-      const [, , right, why] = t.answers[+b.dataset.a];
-      if (!right) { b.disabled = true; b.classList.add('no'); return g.tell(why, 'think'); }
-      host.querySelectorAll('[data-a]').forEach(x => { x.disabled = true; }); b.classList.add('yes'); g.tell(why, 'speak');
-      if (n + 1 === tasks.length) return g.done();
-      host.insertAdjacentHTML('beforeend', '<p class="row center"><button class="primary" data-more>Next one</button></p>'); host.querySelector('[data-more]').focus({ preventScroll: true });
-    };
-  };
-  ask();
-}
 const groups = (host, g) => rounds(host, g, shuffle(GROUPS).map(([, setup, name]) => ({ setup,
-  answers: NAMES.map(x => [esc(x), '', x === name, x === name ? `Yes. ${SAYS[name]}` : 'Count only the four edges around the middle. The corners do not matter yet.']) })), 'Which edges are yellow on top?');
+  answers: NAMES.map(x => [esc(x), '', x === name, x === name ? `Yes. ${SAYS[name]}` : 'Count only the four edges around the middle. The corners do not matter yet.']) })), 'Which edges are yellow on top?', cube);
 const pairs = (host, g) => rounds(host, g, shuffle(PAIRS).slice(0, TIMES).map(pair => {
   const [mine, other] = shuffle(pair), said = `In front there is ${front(mine[1])}.`;
   return { setup: mine[1], pictures: true, answers: shuffle([mine, other]).map(c => [`${ollSvg(maskOf(c[1]), 92)}<br>OLL ${c[0]}`, `Picture of OLL ${c[0]}`, c === mine,
     c === mine ? `Yes. ${said}` : `The top is the same. ${said} In this picture there is ${front(other[1])}.`]) };
-}), 'The tops are the same. Compare the front.');
+}), 'The tops are the same. Compare the front.', cube);
 function goOn(host, g) {
   host.innerHTML = `<div class="choices small"><button class="choice" data-to="lesson"><b>Go through every shape</b><span class="muted">All 57 cases, with what tells them apart.</span></button>
     <button class="choice" data-to="oll"><b>Open the OLL cases</b><span class="muted">Each with its picture and what to look for.</span></button></div>`;
