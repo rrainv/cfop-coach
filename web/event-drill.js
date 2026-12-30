@@ -2,7 +2,7 @@
 import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { applyFocus } from './cases.js';
-import { comesBack, comeAgain, oncemore, usualMs } from './event-data.js';
+import { comesBack, comeAgain, oncemore, usualMs, slowest } from './event-data.js';
 
 export const pick = list => list[Math.floor(Math.random() * list.length)];
 const typing = e => e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey;
@@ -31,14 +31,15 @@ export function algDrill(el, p) {
   const D = p.data, gen = S.gen, key = `${p.event}Drill`, ids = `${p.event}Ids`, picked = S[ids]; S[ids] = null;
   let shown = null, queue = picked ? [...picked].sort(() => Math.random() - .5) : null, from = store.getItem(key), last = null, off = null; const total = queue?.length, rated = new Map();
   // cases rated Again: how often each came back, how many tries that added, and in random practice how many others come first
-  const returns = new Map(), later = []; let asked = 0, added = 0;
+  const returns = new Map(), later = [], times = new Map(); let asked = 0, added = 0;
   // the end of a chosen round: when it comes back, and the next step as a button
   const finish = () => {
     const back = [...rated.values()].filter(Boolean).sort()[0], one = total === 1, only = D.by[[...rated.keys()][0]], name = c => p.full?.(c) || c.name;
     const due = D.cases.filter(c => D.due(c.id) && !rated.has(c.id)), sets = new Set((picked || []).map(id => D.by[id]?.set));
     const fresh = D.cases.filter(c => !rated.has(c.id) && !picked.includes(c.id) && D.state(c.id).status === 'unseen'), following = fresh.find(c => sets.has(c.set)) || fresh[0];
     const steps = [due.length ? [`${due.length} more ${due.length === 1 ? 'is' : 'are'} due`, due.slice(0, 10).map(c => c.id)] : following ? [`Next: ${name(following)}`, [following.id]] : null, one ? ['Same case again', [picked[0]]] : null].filter(Boolean);
-    el.innerHTML = `<h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.${back ? ` ${one ? `${esc(name(only))} comes` : 'The first of them comes'} back ${comesBack(back)}.` : ''}</p><p class="row center">${steps.map(([words], i) => `<button ${i ? '' : 'class="primary"'} data-step="${i}">${esc(words)}</button>`).join('')}${p.noPlan ? '<button data-go="library">The cases</button>' : '<button data-go="library">Library</button><button data-go="plan">Study plan</button>'}</p>`;
+    const timed = [...times].map(([id, [ms, usual]]) => `<tr><td>${esc(name(D.by[id]))}</td><td>${(ms / 1000).toFixed(2)} s</td><td>${usual ? `${(usual / 1000).toFixed(2)} s` : ''}</td></tr>`).join('');
+    el.innerHTML = `<h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.${back ? ` ${one ? `${esc(name(only))} comes` : 'The first of them comes'} back ${comesBack(back)}.` : ''}</p>${timed ? `<table class="table dtimes"><tr><th>Case</th><th>This time</th><th>Usually</th></tr>${timed}</table>` : ''}<p class="row center">${steps.map(([words], i) => `<button ${i ? '' : 'class="primary"'} data-step="${i}">${esc(words)}</button>`).join('')}${p.noPlan ? '<button data-go="library">The cases</button>' : '<button data-go="library">Library</button><button data-go="plan">Study plan</button>'}</p>`;
     el.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => { S[ids] = steps[+b.dataset.step][1]; algDrill(el, p); }; });
   };
   if (!p.sets.some(x => x[0] === from)) from = p.sets[0][0];
@@ -69,7 +70,8 @@ export function algDrill(el, p) {
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
       <p>${esc(p.task(c))}</p><div data-out></div>
       <p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p>
-      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label></div>`;
+      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label>${!queue && slowest(D).length ? ` <button class="ghost sm" data-slow>Practise your ${slowest(D).length} slowest</button>` : ''}</div>`;
+    const slow = el.querySelector('[data-slow]'); if (slow) slow.onclick = () => { off(); store.setItem('drillClock', '1'); S[ids] = slowest(D).map(x => x[0]); algDrill(el, p); };
     const clock = () => {
       if (!began) { began = performance.now(); el.querySelector('[data-clock]').textContent = 'Done'; el.querySelector('[data-clocksay]').textContent = 'The clock is running.'; return; }
       took = performance.now() - began; show();
@@ -85,7 +87,7 @@ export function algDrill(el, p) {
       applyFocus(out);
     };
     let saving = false;
-    const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r, ...(took !== null && r > 1 ? { exec_ms: Math.round(took) } : {}) }); rated.set(c.id, D.states[c.id].due); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen !== S.gen) return;
+    const rate = async r => { if (saving) return; saving = true; try { D.states[c.id] = await post('/api/review', { stage: p.event, case_id: c.id, rating: r, ...(took !== null && r > 1 ? { exec_ms: Math.round(took) } : {}) }); rated.set(c.id, D.states[c.id].due); if (took !== null && r > 1) times.set(c.id, [took, usualMs(st)]); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen !== S.gen) return;
       const more = oncemore(r, fresh, queue ? queue.length : list.length - 1);
       if (more && queue) added += comeAgain(queue, c.id, returns, c.id);
       else if (more && (returns.get(c.id) || 0) < 2) { returns.set(c.id, (returns.get(c.id) || 0) + 1); later.push({ id: c.id, wait: 3 }); }

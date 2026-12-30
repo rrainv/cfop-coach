@@ -50,3 +50,13 @@ def test_a_new_case_is_asked_once_more_in_the_same_round():
     assert rules == [True, True, False, False, False]
     assert order.count("A") == 1 and order.count("B") == 2 and order.count("C") == 2, order
     assert order.index("B") + 4 == len(order) - 1 - order[::-1].index("B"), order
+
+
+def test_the_slowest_cases_go_by_the_time_for_a_move():
+    """Six known cases of 1 s a move, but one: a long alg is not slow because it is long, and half of them at most are named."""
+    few, got, none = node("""const { slowest } = await import(web + '/event-data.js');
+      const make = rows => { const by = Object.fromEntries(rows.map(r => [r[0], r])); return { cases: rows.map(r => ({ id: r[0] })), active: c => ({ alg: 'R', moves: by[c.id][1] }),
+        state: id => ({ status: by[id][3] || 'shaky', telemetry: { exec_ms: Array(3).fill(by[id][2]) } }) }; };
+      const rows = [['long', 20, 20000], ['short', 4, 4000], ['stuck', 5, 9000], ['quick', 10, 5000], ['fair', 10, 11000], ['away', 5, 50000, 'suspended'], ['plain', 10, 10000]];
+      console.log(JSON.stringify([slowest(make(rows.slice(0, 4))), slowest(make(rows)), slowest(make(rows), 1)]))""", None)
+    assert few == [] and [x[0] for x in got] == ["stuck", "fair", "long"] and none == [["stuck", 9000]]

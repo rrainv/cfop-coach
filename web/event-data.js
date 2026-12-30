@@ -60,6 +60,11 @@ export function usualMs(st) {
   const t = (st.telemetry?.exec_ms || []).slice(-10).sort((a, b) => a - b), n = t.length;
   return n < 3 ? null : (t[(n - 1) >> 1] + t[n >> 1]) / 2;
 }
+/** The cases you know that take you longest for each move, slowest first: [id, ms]. Empty until five cases have a usual time. */
+export function slowest(D, n = 8) {
+  const all = D.cases.filter(c => D.state(c.id).status !== 'suspended').map(c => [c.id, usualMs(D.state(c.id)), Math.max(1, D.active(c).moves || D.active(c).alg.split(' ').length)]).filter(x => x[1]);
+  return all.length < 5 ? [] : all.sort((a, b) => b[1] / b[2] - a[1] / a[2]).slice(0, Math.min(n, Math.ceil(all.length / 2))).map(x => [x[0], x[1]]);
+}
 /** When a case comes back, from the date the review gave it. */
 export function comesBack(due, now = new Date()) {
   const d = new Date(due), mins = Math.round((d - now) / 60000), midnight = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), days = Math.round((midnight(d) - midnight(now)) / 86400000);
