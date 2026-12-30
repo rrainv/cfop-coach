@@ -14,7 +14,33 @@ has = lambda alg, t: any(alg[i:i + len(t)] == t for i in range(len(alg)))
 
 
 def test_the_starting_set_is_small_and_plain():
-    assert [t["name"] for t in default_triggers()] == ["Sexy", "Sledge", "Hedge", "Sune", "Anti-Sune", "F2L Insert", "F2L Insert"]
+    assert [t["name"] for t in default_triggers()] == ["Sexy", "Anti-Sexy", "Sledge", "Hedge", "Sune", "Anti-Sune", "F2L Insert", "F2L Insert"]
+
+
+def test_known_triggers_can_be_looked_through_and_added():
+    groups = c.get("/api/trigger_library").json()
+    rows = [t for g in groups for t in g["triggers"]]
+    moves = [t["moves"] for t in rows]
+    assert "r U R' U'" in moves and len(moves) == len(set(moves)) and sum(t["cases"] > 0 for t in rows) > 12
+    have = c.get("/api/triggers").json()
+    assert not {t["moves"] for t in have} & set(moves)
+    try:
+        c.put("/api/triggers", json=have + [{"name": "Wide Sexy", "moves": "r U R' U'", "color": "#888888"}])
+        assert "r U R' U'" not in [t["moves"] for g in c.get("/api/trigger_library").json() for t in g["triggers"]]
+    finally:
+        c.delete("/api/triggers")
+
+
+def test_a_wide_or_left_trigger_is_what_its_name_says():
+    from pipeline.triggers import MORE
+    by = {n: m for _, rows in MORE for n, m in rows if n not in ("Lefty Insert", "Wide Trigger", "Back Insert")}
+    turn = lambda s: [m[:-1] if m.endswith("'") else m if m.endswith("2") else m + "'" for m in s.split()]
+    left = lambda s: " ".join({"R": "L", "L": "R"}.get(m[0], m[0]) + m[1:] for m in turn(s))
+    plain = {t["name"]: t["moves"] for t in default_triggers()}
+    for name in ("Sexy", "Anti-Sexy", "Sledge", "Hedge", "Sune", "Anti-Sune"):
+        assert by[f"Lefty {name}"] == left(plain[name])
+    for name in ("Sexy", "Anti-Sexy", "Sledge", "Sune", "Anti-Sune"):
+        assert by[f"Wide {name}"].lower() == plain[name].lower() and by[f"Wide {name}"] != plain[name]
 
 
 def test_ideas_come_from_your_own_algs_and_are_not_ones_you_have():

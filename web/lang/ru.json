@@ -316,7 +316,7 @@
 "Your solve times, what you practised and which cases you know.": "Время сборок, что ты тренировал и какие случаи знаешь.",
 "Solve history": "История сборок",
 "Your cases": "Твои случаи",
-"OLL 0 of 57 known, PLL 0 of 21, F2L 0 of 41. 0 being learned, 0 to repeat.": "OLL: известно 0 из 57, PLL: 0 из 21, F2L: 0 из 41. Учишь: 0, повторить: 0.",
+"F2L 0 of 41 known, OLL 0 of 57, PLL 0 of 21. 0 being learned, 0 to repeat.": "F2L: известно 0 из 41, OLL: 0 из 57, PLL: 0 из 21. Учишь: 0, повторить: 0.",
 "Show all cases": "Показать все случаи",
 "The last 30 days": "Последние 30 дней",
 "You practised on 1 day and did 0 reviews.": "Дней с тренировкой: 1, повторений: 0.",
@@ -10121,5 +10121,17 @@
 "Left V, yellow edge on the left": "Левое V, жёлтое ребро слева",
 "Left V, yellow edge on the left 1": "Левое V, жёлтое ребро слева 1",
 "Left V, yellow edge on the right": "Левое V, жёлтое ребро справа",
-"Left V, yellow edge on the right 1": "Левое V, жёлтое ребро справа 1"
+"Left V, yellow edge on the right 1": "Левое V, жёлтое ребро справа 1",
+"More triggers": "Другие триггеры",
+"Groups that many people turn as one motion. Add those that feel like one to you.": "Группы ходов, которые многие крутят одним движением. Добавьте те, что и вам кажутся одним движением.",
+"Wide": "Широкие",
+"Sexy with something around it": "Sexy с ходами вокруг",
+"Others": "Остальные",
+"In 3 of the first algs for OLL, PLL and F2L": "В 3 первых алгоритмах OLL, PLL и F2L",
+"In none of the first algs, only in others": "Нет в первых алгоритмах, есть только в других",
+"Everything in the atlas": "Всё, что есть в атласе",
+"different algs": "разных алгоритмов",
+"Two algs for the same case count as two. The same turns count once, however many cases they solve.": "Два алгоритма для одного случая считаются за два. Одинаковые ходы считаются один раз, сколько бы случаев они ни решали.",
+"those of the 3x3": "те же, что у 3x3",
+"Some 3x3 algs are in more than one row. The total counts them once.": "Некоторые алгоритмы 3x3 есть в нескольких строках. В общей сумме они считаются один раз."
 }

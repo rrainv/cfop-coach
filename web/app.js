@@ -108,6 +108,7 @@ export function markTab(name, sub = S.sub) {
   document.querySelectorAll('#tabs .evhead').forEach(h => h.classList.toggle('on', h.parentElement === group && !group.classList.contains('open')));
   if (group && !group.classList.contains('open')) on = group.querySelector('.evhead');
   const m = $('#nav-mark'), foot = !on || !!on.closest('.navfoot'); m.classList.toggle('off', foot);      // the foot stays in view and marks its own buttons
+  m.classList.toggle('in', !foot && !!on.closest('.evbody'));
   if (!foot) { m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; if (Date.now() < followUntil) keepInView(on); }
 }
 // 4x4 and 5x5 blindfolded have their levels beside their own pages.
@@ -131,7 +132,7 @@ function drawSubtabs(tab) {
 }
 export function switchTab(tab, arg) {
   if (String(arg || '').startsWith('atlas:')) return import('./guide-list.js').then(m => m.startLearning(arg.slice(6)));      // a link in a lesson, of any event
-  if (tab === 'cases') tab = inLibrary(store.getItem('libraryAt')) ? store.getItem('libraryAt') : 'oll';       // the part you had open
+  if (tab === 'cases') tab = inLibrary(store.getItem('libraryAt')) ? store.getItem('libraryAt') : LIBRARY[0][0];       // the part you had open
   if (inLibrary(tab) && store.getItem('libraryAt') !== tab) store.setItem('libraryAt', tab);
   const drilling = !!document.querySelector('#view .drill');
   if (tab !== 'sets') S.setsFrom = '';                  // the way back that More sets offers ends when you leave it

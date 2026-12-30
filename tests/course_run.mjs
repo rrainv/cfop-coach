@@ -1,9 +1,11 @@
 // Draws the 3x3 course pages against a test server and prints what they showed as JSON. See tests/test_course_3x3_pages.py.
 import { El, wait, web } from './page_stub.mjs';
 document.documentElement.style.removeProperty = () => {};
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
+El.prototype.getContext = () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });      // the 3D player draws on a canvas
 const { S } = await import(web + 'core.js'), app = await import(web + 'app.js'), { store } = await import(web + 'store.js');
 const view = document.querySelector('#view');
-for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('id="grid"')); i++) await wait(25);
+for (let i = 0; i < 800 && !(S.data && /id="grid"|Due in your events|class="welcome"/.test(view.innerHTML)); i++) await wait(25);
 await wait(300);
 const until = async f => { for (let i = 0; i < 200 && !f(); i++) await wait(25); return !!f(); };
 const route = await import(web + 'route-text.js'), guides = await import(web + 'guide-text.js'), out = { route: {}, guides: {} };

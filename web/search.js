@@ -77,7 +77,7 @@ const SOURCES_LESSONS = {
 
 const caseEntry = (event, id, title, about, go, o) => entry('case', `case:${event}:${id}`, title, about, go, o);
 function cases333() {
-  return ['oll', 'pll', 'f2l'].flatMap(stage => S.data.stages[stage].map(c => {
+  return ['f2l', 'oll', 'pll'].flatMap(stage => S.data.stages[stage].map(c => {
     const id = String(c.id), up = stage.toUpperCase(), name = String(c.name) !== id ? String(c.name) : '';
     const title = stage === 'pll' ? `${id} perm` : `${up} ${id}${name && name !== `${up} ${id}` ? ` ${name}` : ''}`;
     const names = stage === 'pll' ? [`PLL ${id}`, `${id} PLL`] : [`${up} ${id}`, name].filter(Boolean);
@@ -149,7 +149,7 @@ async function fetchSources(sources, prefix) {
 function build() {
   const all = [...Object.values(loaded).flatMap(x => typeof x === 'function' ? x() : x), ...pages(), ...settings(), ...glossary()];
   // cases first, in the order of the app, so equal matches come out the same every time
-  const order = ['case:oll', 'case:pll', 'case:f2l', 'case:sets', 'case:oh', 'case:two', 'case:four', 'case:five', 'case:six', 'case:seven', 'case:pyra', 'case:skewb', 'case:mega', 'case:sq', 'case:fto', 'case:bld', 'case:fourbld', 'case:fivebld', 'case:fmc'];
+  const order = ['case:f2l', 'case:oll', 'case:pll', 'case:sets', 'case:oh', 'case:two', 'case:four', 'case:five', 'case:six', 'case:seven', 'case:pyra', 'case:skewb', 'case:mega', 'case:sq', 'case:fto', 'case:bld', 'case:fourbld', 'case:fivebld', 'case:fmc'];
   const rank = e => { if (e.key.startsWith('trainer:')) return order.length + 1;      // the pages of an event come before its exercises
     const n = order.findIndex(p => e.key.startsWith(p + ':')); return n < 0 ? order.length : n; };
   index = prepare(all.map(e => [rank(e), e]).sort((a, b) => a[0] - b[0]).map(x => x[1]));

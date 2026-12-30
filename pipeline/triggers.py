@@ -55,8 +55,19 @@ _META = {"sune": "#3ecf8e", "ru2r2": "#a78bfa", "sexy": "#6fa8ff", "antisexy": "
 
 
 # what everyone meets first; the rest is only offered once your own algs use it
-_STARTER = ["Sexy", "Sledge", "Hedge", "Sune", "Anti-Sune", "F2L Insert"]
-LIBRARY = [t for t in TRIGGERS if t[1] not in _STARTER] + [("widesexy", "Wide Sexy", "r U R' U'")]
+_STARTER = ["Sexy", "Anti-Sexy", "Sledge", "Hedge", "Sune", "Anti-Sune", "F2L Insert"]
+# More that many people turn as one motion. They are only offered: none of them is in the built data or highlighted until you add it.
+MORE = [
+    ("Wide", [("Wide Sexy", "r U R' U'"), ("Wide Anti-Sexy", "U R U' r'"), ("Wide Sledge", "r' F R F'"), ("Wide Sune", "r U R' U R U2 r'"),
+              ("Wide Anti-Sune", "r U2 R' U' R U' r'"), ("Wide Trigger", "r U r'"), ("Wide Trigger", "r U' r'")]),
+    ("Left hand", [("Lefty Sexy", "L' U' L U"), ("Lefty Anti-Sexy", "U' L' U L"), ("Lefty Sledge", "L F' L' F"), ("Lefty Hedge", "F' L F L'"),
+                   ("Lefty Sune", "L' U' L U' L' U2 L"), ("Lefty Anti-Sune", "L' U2 L U L' U L"), ("Lefty Insert", "L' U' L"), ("Lefty Insert", "L' U L")]),
+    ("Sexy with something around it", [("F Sexy F'", "F R U R' U' F'"), ("f Sexy f'", "f R U R' U' f'"), ("F Anti-Sexy F'", "F U R U' R' F'"),
+                                       ("Double Sexy", "R U R' U' R U R' U'"), ("Sexy Sledge", "R U R' U' R' F R F'")]),
+    ("Others", [("Back Sexy", "R' U' R U"), ("Back Anti-Sexy", "U' R' U R"), ("Back Insert", "R' U' R"), ("Back Insert", "R' U R"),
+                ("R U2 R2", "R U2 R2"), ("PLL Core", "R' F R2 U R' U' F'"), ("Down Sexy", "R' D' R D")]),
+]
+LIBRARY = [("more", name, moves) for _, group in MORE for name, moves in group]
 
 
 def default_triggers() -> list[dict]:

@@ -16,7 +16,7 @@ const { wait, web } = await import(process.env.STUB);
 document.documentElement.style.removeProperty = () => {};
 const { S } = await import(web + 'core.js'), app = await import(web + 'app.js');
 const view = document.querySelector('#view');
-for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('id="grid"')); i++) await wait(25);
+for (let i = 0; i < 800 && !(S.data && /id="grid"|Due in your events|class="welcome"/.test(view.innerHTML)); i++) await wait(25);
 await wait(300);
 const click = async (host, go) => {
   const t = { dataset: { go }, closest: s => s === '[data-go]' || s === 'button' ? t : null, blur() {} };

@@ -16,7 +16,7 @@ export function summaryLines(list, names = picked()) {
   const lines = [];
   if (isMine('333')) {
     const cases = ['oll', 'pll', 'f2l'].flatMap(st => S.data.stages[st].map(c => stateOf(st, c.id))), now = new Date();
-    lines.push(['3x3', `OLL ${of('oll')} known, PLL ${of('pll')}, F2L ${of('f2l')}. ${cases.filter(s => learning.includes(s.status)).length} being learned, ${cases.filter(s => s.due && !['unseen', 'suspended'].includes(s.status) && new Date(s.due) <= now).length} to repeat.`]);
+    lines.push(['3x3', `F2L ${of('f2l')} known, OLL ${of('oll')}, PLL ${of('pll')}. ${cases.filter(s => learning.includes(s.status)).length} being learned, ${cases.filter(s => s.due && !['unseen', 'suspended'].includes(s.status) && new Date(s.due) <= now).length} to repeat.`]);
     if (active(by.sets)) lines.push(['3x3, more sets', `${by.sets.known} known, ${counts(by.sets)}.`]);
   }
   const ids = names || list.flatMap(e => e.event === 'sets' ? [] : e.event === 'bigbld' ? ['fivebld'] : [e.event]), seen = new Set(['333']);

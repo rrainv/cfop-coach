@@ -40,7 +40,7 @@ powershell -File build_desktop.ps1 -OneFile # dist\CFOPCoach.exe (the file a rel
   sites, so run it only when they are missing.
 - The other data files have a builder each: `python -m pipeline.<name>` with `f2l_finder`, `f2l_pairs`, `two_cases`, `big_cases`,
   `pyra_cases`, `skewb_cases`, `mega_cases`, `sq1_cases`, `oh_cases`, `bld_moves`, `bld_library`, `fmc_library`,
-  `coll_cases`, `slot_cases` (Winter and Summer Variation), `zbll_cases` (needs `coll_cases` first), `more_sets` (VLS, ELL, Roux), `three_style`, `ollcp_cases`, `cls_cases`, `zbls_cases`, `sbls_cases`, `lll_cases` (1LLL), `sq1_parity`, `parity_join`, `fto_cases`, `bigbld_library` (5 minutes), `two_packs`, `small_packs` or `top_packs` (one alg for the last top of the Megaminx and the FTO).
+  `coll_cases`, `slot_cases` (Winter and Summer Variation), `zbll_cases` (needs `coll_cases` first), `more_sets` (VLS, ELL, Roux), `three_style`, `ollcp_cases`, `cls_cases`, `zbls_cases`, `sbls_cases`, `lll_cases` (1LLL), `sq1_parity`, `parity_join`, `fto_cases`, `bigbld_library` (5 minutes), `two_packs`, `small_packs`, `top_packs` (one alg for the last top of the Megaminx and the FTO) or `counts` (the numbers under Statistics; run it after any other builder).
 - A new data file must also be added to `build_desktop.ps1` and `CFOPCoach.spec`, or the exe will not have it.
 
 ## Core rule

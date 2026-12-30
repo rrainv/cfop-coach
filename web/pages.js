@@ -25,6 +25,14 @@ import { mountFinder } from './bld-solve.js';
 import { weekHtml } from './progress.js';
 import { casesHtml, wireCases, firstTimed } from './stats-cases.js';
 
+/** How much there is in the app, only for fun. The file is written by `python -m pipeline.counts`. */
+async function atlasCounts() {
+  const t = await api('/counts.json'), n = x => x.toLocaleString('en-US');
+  return `<h3>Everything in the atlas</h3><div class="atlascount"><div><b>${n(t.algs)}</b><span>different algs</span></div><div><b>${n(t.cases)}</b><span>cases</span></div></div>
+    <p class="muted">Two algs for the same case count as two. The same turns count once, however many cases they solve.</p>
+    <details class="fold"><summary><h3>By event</h3></summary><table class="table"><tr><th></th><th>Cases</th><th>Algs</th></tr>${t.events.map(([e, c, a]) => `<tr><th>${e}</th><td>${c ? n(c) : 'those of the 3x3'}</td><td>${n(a)}</td></tr>`).join('')}</table>
+    <p class="muted">Some 3x3 algs are in more than one row. The total counts them once.</p></details>`;
+}
 export async function renderStats() {
   const gen = S.gen; $('#view').innerHTML = head('Statistics');
   const [s, { week }, events] = await Promise.all([api('/api/stats'), api('/api/progress'), api('/api/events/overview')]);
@@ -34,6 +42,7 @@ export async function renderStats() {
     <h3>Cases you mix up</h3><div id="conf" class="muted">loading…</div>
     <h3>Where learning saves the most</h3><table class="table"><tr><th>Case</th><th>Saved per solve</th><th>Weight</th></tr>
     ${s.top_roi.map(r => `<tr><td><span class="ref" tabindex="0" data-ref="${r.stage.toUpperCase()}:${esc(r.case_id)}">${r.stage.toUpperCase()} ${esc(r.case_id)}</span></td><td>${(r.gain_ms / 1000).toFixed(2)} s</td><td>${r.priority}</td></tr>`).join('')}</table>`;
+  atlasCounts().then(html => { if (gen === S.gen) $('#view').insertAdjacentHTML('beforeend', html); }).catch(() => {});
   renderHistory($('#hist'), S.histEvent || firstTimed()); wireCases($('#view'));
   $('#view').onclick = e => { const b = e.target.closest('[data-case]'); if (b) openCase(...b.dataset.case.split(':')); };
   api('/api/confusions').then(rows => { if (gen !== S.gen) return; $('#conf').innerHTML = rows.length ? `<table class="table"><tr><th>Pair</th><th>Mix-ups</th><th></th></tr>${rows.map(r => `<tr><td>${r.stage.toUpperCase()} ${esc(r.a)} ↔ ${esc(r.b)}</td><td>${r.count}</td><td><button data-pair="${r.stage}|${esc(r.a)}|${esc(r.b)}">Drill these two</button></td></tr>`).join('')}</table>` : 'No mix-ups yet. The recognition quiz finds them.';

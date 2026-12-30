@@ -27,7 +27,7 @@ import { SETTINGS, prepare, search } from './search-index.js';
 
 // ---------- the tabs ----------
 const PRACTICE = [['new_per_day', 'New cases learned at once', 'int'], ['daily_goal', 'Daily review goal', 'int'], ['suggest', 'Suggest what to practise on the Today page', 'bool'], ['simple_mode', 'Simple mode (hides the Learn section and status line)', 'bool']];
-const TIMES = [['target_oll', 'OLL target', 'number'], ['target_pll', 'PLL target', 'number'], ['target_f2l', 'F2L pair target', 'number'], ['two_look_oll', 'Two-look OLL time', 'number'], ['two_look_pll', 'Two-look PLL time', 'number'], ['two_look_f2l', 'Unlearned F2L pair time', 'number']];
+const TIMES = [['target_f2l', 'F2L pair target', 'number'], ['target_oll', 'OLL target', 'number'], ['target_pll', 'PLL target', 'number'], ['two_look_f2l', 'Unlearned F2L pair time', 'number'], ['two_look_oll', 'Two-look OLL time', 'number'], ['two_look_pll', 'Two-look PLL time', 'number']];
 const TIMER = [['hold_to_start', 'Hold Space briefly before the timer arms', 'bool'], ['inspection_calls', 'Call 8 and 12 seconds of the inspection, with a short beep', 'bool'], ['hide_running', 'Hide the time while a solve is running', 'bool'], ['any_key_stop', 'Any key stops the timer (Esc still cancels)', 'bool']];
 const UPDATE_FIELD = ['auto_update', 'Install new versions automatically', 'bool'];
 const fieldHtml = (cfg, [k, l, t]) => `<div class="field"><label for="set-${k}">${l}</label>${t === 'bool' ? `<input id="set-${k}" type="checkbox" data-k="${k}" ${cfg[k] ? 'checked' : ''}>` : `<input id="set-${k}" data-k="${k}" data-t="${t}" type="number" min="0" step="${t === 'int' ? 1 : 0.1}" value="${cfg[k]}">`}</div>`;
@@ -51,7 +51,7 @@ const TABS = {
   look: ['Appearance', 'Theme, size and how cases are drawn.', () => { return `${langHtml()}${themeHtml()}
       <div class="field"><span>Motion<small>Reduced turns every animation into a plain cut</small></span><div class="seg" data-seg="motion">${[['', 'Full'], ['off', 'Reduced']].map(([v, l]) => `<button data-v="${v || 'on'}" class="${(store.getItem('motion') || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="field"><span>Text size<small>Makes the whole app smaller or larger</small></span><div class="seg" data-seg="textsize">${SIZES.map(([v, l]) => `<button data-v="${v}" class="${v === sizeNow()[0] ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      ${['oll', 'pll', 'f2l'].map(st => `<div class="field">${st.toUpperCase()} diagrams<div class="seg" data-seg="${st}">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.views[st] ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')}
+      ${['f2l', 'oll', 'pll'].map(st => `<div class="field">${st.toUpperCase()} diagrams<div class="seg" data-seg="${st}">${[['top', 'Top down'], ['3d', '3D']].map(([v, l]) => `<button data-v="${v}" class="${v === S.views[st] ? 'on' : ''}">${l}</button>`).join('')}</div></div>`).join('')}
       ${iconPicker()}
       <div class="field"><span>Cube colours<small>Colour-blind friendly keeps all six apart for the common kinds of colour blindness</small></span><div class="seg" data-seg="palette">${Object.entries(PALETTES).map(([k, p]) => `<button data-v="${k}">${p.name}</button>`).join('')}</div></div>
       <div class="field"><span>Or match your own stickers</span><span class="row" id="stickers">${FACE_NAMES.map(([k, n]) => `<button type="button" class="swatch" data-face="${k}" aria-label="${n}" title="${n}"></button>`).join('')}</span></div>
@@ -61,7 +61,7 @@ const TABS = {
   practice: ['Practice', 'What the daily queue asks of you.', () => `${fieldsHtml(PRACTICE)}<h3>Times</h3><p class="muted">In seconds. Used to rank which case saves you the most time.</p>${fieldsHtml(TIMES)}`],
   timer: ['Timer', 'How the timer starts, stops and counts.', () => fieldsHtml(TIMER)],
   triggers: ['Triggers', 'Move groups that are highlighted in every alg, including your own. The longest match wins.', () => `<div id="trows">${triggers().map(triggerRow).join('')}</div>
-      <div class="row" style="margin-top:10px"><button id="tadd">Add trigger</button><button class="primary" id="tsave">Save triggers</button><div class="grow"></div><button class="ghost" id="treset">Restore built-in triggers</button></div><p class="bad" id="terr"></p><div id="ideas"></div>
+      <div class="row" style="margin-top:10px"><button id="tadd">Add trigger</button><button class="primary" id="tsave">Save triggers</button><div class="grow"></div><button class="ghost" id="treset">Restore built-in triggers</button></div><p class="bad" id="terr"></p><div id="ideas"></div><div id="trigmore"></div>
       <h3>Or paint one from an alg</h3><input id="pfrom" class="mv" style="width:100%" placeholder="Paste or type an alg, for example R U R' U R U2 R'"><div id="spainter"></div>`, wireTriggers],
   profiles: ['Profiles', 'Separate data for each person on this computer. No password.', who => `<div id="plist">${profilesHtml(who)}</div>`, who => wireProfiles($('#plist'), who)],
   data: ['Your data', 'Everything is stored on this computer.', who => dataHtml(openName(who)), wireData],
@@ -168,13 +168,22 @@ function wireTriggers() {
       <span class="alg">${esc(i.moves)}</span><span class="muted">In ${i.cases.length} of your algs: ${i.cases.slice(0, 5).map(k => esc(k.replace(':', ' ').toUpperCase().replace(/^PLL .*/, () => 'PLL ' + k.slice(4)))).join(', ')}${i.cases.length > 5 ? ' and more' : ''}</span>
       <input class="nm" value="${esc(i.name)}" placeholder="Give it a name" maxlength="30" aria-label="Name for ${esc(i.moves)}"><button class="sm" data-idea="add">Add</button><button class="ghost sm" data-idea="no">No thanks</button></div>`).join('')}` : '';
   };
-  const showIdeas = () => api('/api/trigger_ideas').then(drawIdeas).catch(() => {});
+  const drawMore = groups => {
+    const host = $('#trigmore'); if (!host) return;
+    host.innerHTML = `<h3>More triggers</h3><p class="muted">Groups that many people turn as one motion. Add those that feel like one to you.</p>${groups.filter(g => g.triggers.length).map(g => `<h4>${g.group}</h4><div class="trigcards">${g.triggers.map(t => `<div data-moves="${esc(t.moves)}" data-name="${esc(t.name)}">
+      <b translate="no">${esc(t.name)}</b><span class="alg">${esc(t.moves)}</span><small class="muted">${t.cases ? `In ${t.cases} of the first algs for OLL, PLL and F2L` : 'In none of the first algs, only in others'}</small><button class="sm" data-more aria-label="Add ${esc(t.name)}, ${esc(t.moves)}">Add</button></div>`).join('')}</div>`).join('')}`;
+  };
+  const showIdeas = () => { api('/api/trigger_ideas').then(drawIdeas).catch(() => {}); api('/api/trigger_library').then(drawMore).catch(() => {}); };
+  const add = async (name, moves) => {
+    const used = triggers().map(t => t.color), color = ['#2dd4bf', '#a78bfa', '#f06ba8', '#ef6b6b', '#3cc5d6', '#9bd16b', '#c9a0dc'].find(c => !used.includes(c)) || '#8ab4a8';
+    try { saved(await put('/api/triggers', [...triggers(), { id: '', name, moves, color }]), 'Trigger added'); } catch (err) { $('#terr').textContent = err.message; }
+  };
+  $('#trigmore').onclick = e => { const row = e.target.closest('[data-more]')?.parentElement; if (row) add(row.dataset.name, row.dataset.moves); };
   $('#ideas').onclick = async e => {
     const b = e.target.closest('[data-idea]'), row = e.target.closest('.idea'); if (!b) return;
     if (b.dataset.idea === 'no') return drawIdeas(await post('/api/trigger_ideas/no', { moves: row.dataset.moves }));
     const name = row.querySelector('.nm').value.trim(); if (!name) return row.querySelector('.nm').focus();
-    const used = triggers().map(t => t.color), color = ['#2dd4bf', '#a78bfa', '#f06ba8', '#ef6b6b', '#3cc5d6', '#9bd16b', '#c9a0dc'].find(c => !used.includes(c)) || '#8ab4a8';
-    try { saved(await put('/api/triggers', [...triggers(), { id: '', name, moves: row.dataset.moves, color }]), 'Trigger added'); } catch (err) { $('#terr').textContent = err.message; }
+    add(name, row.dataset.moves);
   };
   showIdeas();
 }

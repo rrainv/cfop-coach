@@ -57,7 +57,7 @@ from pipeline import mistakes
 from pipeline.bld_scramble import RANGES, conditioned
 from pipeline.slots import slot_of_turn
 from pipeline.cube import Cube, parse_moves, straight, typed_moves
-from pipeline.triggers import default_triggers
+from pipeline.triggers import MORE as MORE_TRIGGERS, default_triggers
 from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
@@ -1753,6 +1753,18 @@ def _algs_in_use() -> dict[str, str]:
 @app.get("/api/trigger_ideas")
 def get_trigger_ideas():
     return trigger_ideas.suggest(_algs_in_use(), [t["moves"] for t in _triggers()], _setting("trigger_no") or [])
+
+
+@app.get("/api/trigger_library")
+def get_trigger_library():
+    """Known triggers you do not have, each with how many OLL, PLL and F2L cases have it in their first alg."""
+    have = {tuple(parse_moves(t["moves"])) for t in _triggers()}
+    firsts = [tuple(parse_moves(c["algs"][0]["alg"])) for c in CASES.values()]
+    def used(moves):
+        m = tuple(parse_moves(moves))
+        return sum(any(a[i:i + len(m)] == m for i in range(len(a) - len(m) + 1)) for a in firsts)
+    return [{"group": group, "triggers": [{"name": n, "moves": m, "cases": used(m)} for n, m in rows if tuple(parse_moves(m)) not in have]}
+            for group, rows in MORE_TRIGGERS]
 
 
 @app.post("/api/trigger_ideas/no")

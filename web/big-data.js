@@ -8,7 +8,7 @@ const SET = {
   oll: ['oll', 'OLL parity', 'The cube looks like a 3x3, but one edge on top is flipped.'],
   ollp: ['ollp', 'Parity and OLL', 'The side you start the parity alg from decides which OLL comes after it. Each picture shows the best one. This holds for the first three algs of "Front row" under OLL parity. Others can leave another case.'], pll: ['pll', 'PLL parity', 'The top is yellow, and no PLL of the 3x3 fits.'] };
 const cube = (event, n, ...sets) => ({ event, n, name: `${n}x${n}`, timer: `${n}x${n}`, D: dataOf(event), sets: sets.map(s => SET[s]) });
-export const BIG = { four: cube('four', 4, 'centres', 'edges', 'oll', 'pll', 'ollp'), five: cube('five', 5, 'centres', 'edges'), six: cube('six', 6, 'centres', 'edges', 'oll', 'pll'), seven: cube('seven', 7, 'centres', 'edges') };
+export const BIG = { four: cube('four', 4, 'centres', 'edges', 'oll', 'ollp', 'pll'), five: cube('five', 5, 'centres', 'edges'), six: cube('six', 6, 'centres', 'edges', 'oll', 'pll'), seven: cube('seven', 7, 'centres', 'edges') };
 
 /** Only what matters for a case has colours. */
 export const paintOf = c => ({ centres: PAINT.centres, edges: PAINT.edges, oll: PAINT.yellow, ollp: PAINT.yellow }[c.set] || PAINT.all);

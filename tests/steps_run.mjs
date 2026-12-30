@@ -10,7 +10,7 @@ Object.defineProperty(El.prototype, 'innerHTML', { get: html.get, set(v) { writt
 const $ = s => document.querySelector(s), t0 = Date.now();
 const { S } = await import(web + 'core.js'), app = await import(web + 'app.js'), steps = await import(web + 'steps.js'), { store } = await import(web + 'store.js');
 const view = document.querySelector('#view');
-for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('id="grid"')); i++) await wait(25);
+for (let i = 0; i < 800 && !(S.data && /id="grid"|Due in your events|class="welcome"/.test(view.innerHTML)); i++) await wait(25);
 await wait(300);
 document.missing = s => /dialog\[open\]|\.modal:not|evhead|\[data-tab="/.test(s);        // the case lists need their grid here
 const out = { targets: {} };
