@@ -1,5 +1,5 @@
 """The timer after 0.13: times to the thousandth, own averages, odd times, the trash, and the choices for the clock."""
-import json, random, statistics
+import json, random, statistics, time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -67,6 +67,9 @@ def test_what_the_next_solve_needs_in_thousandths_and_what_it_made_better():
       const better = S.newBests({ best: 9000, best_ao5: 10000, best_ao12: null, best_ao50: null }, { best: 9000, best_ao5: 9900, best_ao12: 9950, best_ao50: null });
       console.log(JSON.stringify([x, S.average([...t, x.ms], 1), S.average([...t, x.ms + 1], 1), better]));""", None)
     assert got[0]["ms"] % 10 and got[1] <= 11500 < got[2]
+    two = node("""const S = await import(web + '/solve-stats.js'), t = [9000, 10000, 10010, 11000], x = S.needed(t, 5, 9994.99, 10, true);
+      console.log(JSON.stringify([x.ms, S.average([...t, x.ms + 9], 1), S.average([...t, x.ms + 19], 1), S.newBests({ best: 9009, best_ao5: 10000 }, { best: 9001, best_ao5: 9996.3 }, 10)]));""", None)
+    assert two[0] % 10 == 0 and two[1] <= 9994.99 < two[2] and two[3] == []        # with two decimals: 9.97x has to do as well, and 10.00 is not better than 10.00
     assert got[3] == [{"name": "ao5", "was": 10000, "now": 9900}]              # a first ao12 is no record
 
 
@@ -79,9 +82,9 @@ def test_own_averages_agree_with_the_plain_way():
     def plain(part, trim):
         kept = sorted(float("inf") if v is None else v for v in part)[trim:len(part) - trim]
         return None if float("inf") in kept else sum(kept) / len(kept)
-    got = c.get(f"{API}/averages", params={"event": "3x3", "keys": "mo10,ao20,ao12x2,ao500"}).json()
+    got = c.get(f"{API}/averages", params={"event": "3x3", "keys": "mo10,ao20,ao12x2,ao3,ao60x20,ao500"}).json()
     records = c.get(f"{API}/records", params={"event": "3x3", "keys": "mo10,ao12x2"}).json()
-    for key, n, trim in (("mo10", 10, 0), ("ao20", 20, 1), ("ao12x2", 12, 2)):
+    for key, n, trim in (("mo10", 10, 0), ("ao20", 20, 1), ("ao12x2", 12, 2), ("ao3", 3, 1), ("ao60x20", 60, 20)):
         every = [plain(eff[i:i + n], trim) for i in range(len(eff) - n + 1)]
         best = min(v for v in every if v is not None)
         assert got[key]["now"] == (every[-1] if every[-1] is None else pytest.approx(every[-1])) and got[key]["best"] == pytest.approx(best)
@@ -96,9 +99,9 @@ def test_own_averages_agree_with_the_plain_way():
 def test_the_names_of_own_averages_and_the_sheet_to_copy():
     got = node("""await import(web + '/../tests/page_stub.mjs'); const O = await import(web + '/own-averages.js'), { S } = await import(web + '/core.js'), { sheetText } = await import(web + '/average-sheet.js'); S.settings = { time_digits: 3 };
       const row = (time_ms, penalty = '') => ({ time_ms, penalty, scramble: 'R U\\nF', ts: '2026-12-31T12:00:00Z' });
-      console.log(JSON.stringify([[O.keyOf(10, '0'), O.keyOf(200, ''), O.keyOf(12, '1'), O.keyOf(12, '2'), O.keyOf(4, '2'), O.keyOf(2.5, '')], O.readKey('ao5'), O.nameOf('ao12x2'),
+      console.log(JSON.stringify([[O.keyOf(10, '0'), O.keyOf(200, ''), O.keyOf(12, '1'), O.keyOf(12, '2'), O.keyOf(4, '2'), O.keyOf(2.5, '')], O.readKey('ao5'), O.readKey('ao3').trim + O.nameOf('ao12x2'),
         sheetText({ key: 'ao5', event: '3x3', session: 'main', rows: [row(10001), row(9000), row(11002), row(12003), row(5000, 'DNF')] })])); process.exit(0);""", None)
-    assert got[0] == ["mo10", "ao200", "ao12", "ao12x2", None, None] and got[1] == {"key": "ao5", "n": 5, "trim": 1} and got[2] == "ao12 \u22122"
+    assert got[0] == ["mo10", "ao200", "ao12", "ao12x2", None, None] and got[1] == {"key": "ao5", "n": 5, "trim": 1} and got[2] == "1ao12 \u22122"
     lines = got[3].split("\n")
     assert lines[0] == "ao5: 11.002" and lines[1] == "3x3, main, 2026-12-31" and lines[4:] == ["1. 10.001   R U F", "2. (9.000)   R U F", "3. 11.002   R U F", "4. 12.003   R U F", "5. (DNF)   R U F"]
 
@@ -129,8 +132,8 @@ def test_every_way_of_deleting_goes_through_the_trash():
     c.post(f"{API}/delete", json={"ids": [ids[0]]}); c.delete(f"/api/solves/{ids[1]}"); c.delete("/api/sessions/3x3/old")
     r = c.get(f"{API}/trash").json()
     assert r["total"] == 4 and [x["time_ms"] for x in r["rows"]] == [8001, 8000, 9002, 9001] and c.get(API, params={"event": "3x3"}).json()["trash"] == 4
-    assert c.post(f"{API}/trash/restore", json={"ids": [r["rows"][0]["id"]]}).json() == {"restored": 1}
-    assert c.post(f"{API}/trash/restore", json={"all": True}).json() == {"restored": 3}
+    assert c.post(f"{API}/trash/restore", json={"ids": [r["rows"][0]["id"]]}).json() == {"restored": 1, "left": 0}
+    assert c.post(f"{API}/trash/restore", json={"all": True}).json() == {"restored": 3, "left": 0}
     assert rows() == before and c.get(f"{API}/trash").json() == {"total": 0, "rows": []}
 
 
@@ -151,6 +154,44 @@ def test_a_backup_holds_the_trash():
     c.post(f"{API}/trash/empty", json={"all": True})
     assert c.post("/api/import/backup", json=saved).status_code == 200 and c.get(f"{API}/trash").json()["total"] == 1
     assert c.post("/api/import/backup", json={**saved, "trash": [{"id": 1, "solve": "[1]", "ts": None}]}).status_code == 422
+
+
+def test_a_large_session_comes_back_quickly_and_a_strange_time_blocks_nothing():
+    with main.con:
+        for i in range(6000):
+            main.con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,splits,extra,ts) VALUES('3x3','big','R',?,'','[]','{}','2026-01-01T00:00:00+00:00')", (9000 + i,))
+        main.con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,splits,extra,ts) VALUES('3x3','big','R',-5,'','[]','{}',NULL)")
+        main.con.execute("INSERT INTO trash(solve,ts) VALUES('{\"id\": 0}','2026-01-01T00:00:00+00:00')")
+    before = rows()
+    c.delete("/api/sessions/3x3/big")
+    t = time.perf_counter()
+    assert c.post(f"{API}/trash/restore", json={"all": True}).json() == {"restored": 6001, "left": 1}
+    assert time.perf_counter() - t < 5 and rows() == before and c.get(f"{API}/trash").json()["total"] == 1
+    gone = c.post(f"{API}/delete", json={"ids": [r["id"] for r in before]}).json()["deleted"]
+    t = time.perf_counter()
+    c.post(f"{API}/restore", json={"rows": gone})
+    assert time.perf_counter() - t < 5 and rows() == before
+
+
+def test_a_deleted_solve_goes_back_to_its_place_after_the_data_of_another_computer_came_in():
+    from app.joining import joined
+    day = lambda n: f"2026-01-{n:02}T00:00:00+00:00"
+    solve = lambda i, d, ms: {"id": i, "event": "3x3", "session": "main", "scramble": f"R U{ms}", "time_ms": ms, "penalty": "", "splits": "[]", "extra": "{}", "ts": day(d), "note": None}
+    mine = {"case_state": [], "solves": [solve(1, 1, 100), solve(2, 3, 200), solve(4, 7, 400)], "trash": [{"id": 1, "solve": json.dumps(solve(3, 5, 300)), "ts": day(9)}]}
+    out, came = joined(mine, {"case_state": [], "solves": [solve(1, 2, 150), solve(2, 5, 300)]})
+    assert came["solves"] == 1 and [r["time_ms"] for r in out["solves"]] == [100, 150, 200, 400]
+    back = json.loads(out["trash"][0]["solve"])
+    assert [r["time_ms"] for r in sorted([*out["solves"], back], key=lambda r: r["id"])] == [100, 150, 200, 300, 400] and len({r["id"] for r in [*out["solves"], back]}) == 5
+
+
+@needs_node
+def test_a_scramble_locked_while_the_next_is_on_its_way_stays():
+    got = node("""await import(web + '/../tests/page_stub.mjs'); const { El } = await import(web + '/../tests/page_stub.mjs'), { mountTimer } = await import(web + '/timer.js');
+      const w = ms => new Promise(r => setTimeout(r, ms)); let n = 0, slow = 0; globalThis.fetch = async () => ({ ok: true, headers: { get: () => null }, json: async () => ({ solves: [], stats: { count: 0 } }) });
+      const root = new El('t'); mountTimer(root, { event: '3x3', scramble: async () => { const s = 'S' + ++n; await w(slow); return { scramble: s, extra: {} }; } }); await w(30);
+      slow = 60; root.querySelector('#tNew').onclick(); root.querySelector('#tLock').onclick(); await w(120);
+      console.log(JSON.stringify(root.querySelector('#tScr').textContent)); process.exit(0);""", None)
+    assert got == "S1"
 
 
 # ---- the settings

@@ -699,6 +699,7 @@ body.sheetpage{overflow:auto;background:#fff}body.sheetpage #sheet{position:stat
   .scases{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .spic svg,.spic img{max-width:72px;max-height:72px}
 }
+.offstage{position:fixed;left:-4000px;top:0;visibility:hidden}dialog.ask.wide{width:min(720px,calc(94*var(--vw,1vw)));max-width:none}.rpic svg{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}.rpick{margin-top:14px;align-items:center}
 #setpanel .field select{min-width:176px}.timer.big .tstats{justify-content:center}
 /* ---------- timer: goal line, records table, large timer ---------- */
 .tgoal{margin:6px 0}.tgoal:empty{display:none}.tset{margin:6px 0 12px;gap:4px;justify-content:flex-start}
@@ -773,7 +774,9 @@ dialog.tour::backdrop{background:transparent}
 @media(max-width:700px){.sqp-two{grid-template-columns:minmax(0,1fr)}}
 /* My solve, step by step (my-solve.js) */
 .mys form{display:grid;gap:6px;max-width:900px}.mys textarea{width:100%;font:15px/1.6 var(--mono);resize:vertical}.mys label{margin-top:6px}
-#mys-out{display:grid;gap:12px;margin-top:14px}#mys-out:empty{display:none}
+#mys-out,.mys-out{display:grid;gap:12px;margin-top:14px}#mys-out:empty,.mys-out:empty{display:none}.mys-out>*{min-width:0}
+.solution label{display:grid;gap:6px}.solution textarea{width:100%;font:14px/1.7 var(--mono);resize:vertical}.solution .row{margin-top:8px;align-items:center}.solution [role=alert]:not(:empty){margin-top:8px}
+table.mys-times{width:auto;min-width:min(100%,460px);justify-self:start}.mys-times td:not(:first-child),.mys-times th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 .mys-remarks{margin:0;padding:0;list-style:none;display:grid;gap:8px}.mys-remarks li{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .mys-table td{vertical-align:top}.mys-table .alg{white-space:normal}.mys-table .row{margin-top:6px;gap:6px}.mys-table tr.mys-now td{background:var(--raised)}
 .mys-player .mys-first{margin-left:10px;border-left:2px solid var(--muted);padding-left:8px}

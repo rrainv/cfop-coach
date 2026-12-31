@@ -59,6 +59,14 @@ def _grown(table: str, mine: list, theirs: list) -> tuple[list, int]:
     return (_by_time(mine, new) if new else mine), len(new)
 
 
+def _with_trash(mine: dict, theirs: dict) -> tuple[list, int, list]:
+    """Solves you deleted here keep their place among the numbers, so that they can go back to it. They do not come in again."""
+    gone = [{**json.loads(r["solve"]), "in trash": n} for n, r in enumerate(mine["trash"])]
+    both, new = _grown("solves", [*(mine.get("solves") or []), *gone], theirs.get("solves") or [])
+    at = {r["in trash"]: {k: v for k, v in r.items() if k != "in trash"} for r in both if "in trash" in r}
+    return [r for r in both if "in trash" not in r], new, [{**r, "solve": json.dumps(at[n])} for n, r in enumerate(mine["trash"])]
+
+
 ALGS = ("active_alg", "custom_algs", "comfort")            # what you chose for a case; the rest of a row is what you know of it
 
 
@@ -107,6 +115,8 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
     out, came = dict(mine), {}
     for t in GROWING:
         out[t], came[t] = _grown(t, mine.get(t) or [], theirs.get(t) or [])
+    if came["solves"] and mine.get("trash"):
+        out["solves"], came["solves"], out["trash"] = _with_trash(mine, theirs)
 
     here, there = ({r.get("key"): r.get("value") for r in d.get("settings") or []} for d in (mine, theirs))
     same_wing = here.get(WING_BUFFER) == there.get(WING_BUFFER)

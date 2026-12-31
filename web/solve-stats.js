@@ -77,15 +77,18 @@ export function possible(times, n) {
   return { best: average([...w, 0], kindOf(n)), worst: average([...w, null], kindOf(n)) };
 }
 
-/** What a solve made better. `was` and `now`: the statistics of the session before and after it. A first value is no record. */
-export function newBests(was, now) {
-  return [['single', 'best'], ...[5, 12, 50, 100].map(n => [`ao${n}`, `best_ao${n}`])].filter(([, k]) => was[k] != null && now[k] != null && now[k] < was[k] - 1e-6)
+/** What a solve made better. `was` and `now`: the statistics of the session before and after it. A first value is no record,
+ *  and neither is one that reads the same: `step` is the smallest part on the screen, a single is cut off there and an average rounded. */
+export function newBests(was, now, step = 1) {
+  const read = (k, v) => k === 'best' ? Math.floor(v / step + 1e-6) : Math.round(v / step);
+  return [['single', 'best'], ...[5, 12, 50, 100].map(n => [`ao${n}`, `best_ao${n}`])].filter(([, k]) => was[k] != null && now[k] != null && read(k, now[k]) < read(k, was[k]))
     .map(([name, k]) => ({ name, was: was[k], now: now[k] }));
 }
 
 /** What the next solve has to be for the running average of n to end at `target` or under.
+ *  `cut`: the clock keeps more than it shows, so every time that reads as the answer has to do.
  *  {kind: 'any'} even a DNF will do, {kind: 'none'} no time will do, {kind: 'time', ms} that time or faster. */
-export function needed(times, n, target, step = 10) {
+export function needed(times, n, target, step = 10, cut = false) {
   const w = tail(times, n);
   if (!w) return null;
   const trim = kindOf(n), after = x => average([...w, x], trim);
@@ -93,7 +96,7 @@ export function needed(times, n, target, step = 10) {
   if (fits(after(null))) return { kind: 'any' };
   if (!fits(after(0))) return { kind: 'none' };
   let lo = 0, hi = Math.ceil((n - 2 * trim) * target / step) + 1;      // in whole steps, 10 for hundredths; the average only grows with the time
-  while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (fits(after(m * step))) lo = m; else hi = m - 1; }
+  while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (fits(after(m * step + (cut ? step - 1 : 0)))) lo = m; else hi = m - 1; }
   return { kind: 'time', ms: lo * step };
 }
 

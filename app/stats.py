@@ -74,6 +74,10 @@ def rolling(vals: list, n: int) -> list:
     return out
 
 
+def _num(v: float) -> float:
+    return 0 if v == math.inf else v
+
+
 def best_window(vals: list, n: int, trim: int | None = None):
     """Where the best single (n=1), mean of 3 or ``ao`` of n ends, or None. The sum runs along, so long windows stay quick.
     ``trim``: another number of solves left out at each end."""
@@ -85,24 +89,35 @@ def best_window(vals: list, n: int, trim: int | None = None):
     inf = math.inf
     key = [inf if v is DNF else v for v in vals]
     window, total, dnf, best, at = [], 0, 0, inf, None
+    low = high = 0                                              # the sums of the times left out at each end, DNFs as 0
     for i, v in enumerate(key):
-        insort(window, v)
+        p = bisect_left(window, v)
+        if trim and i >= n:                                     # the window holds n and gets one more
+            if p < trim:
+                low += _num(v) - _num(window[trim - 1])
+            if p > n - trim:
+                high += _num(v) - _num(window[n - trim])
+        window.insert(p, v)
         if v == inf:
             dnf += 1
         else:
             total += v
         if i >= n:
             old = key[i - n]
-            del window[bisect_left(window, old)]
+            q = bisect_left(window, old)
+            if trim and q < trim:
+                low += _num(window[trim]) - _num(old)
+            if trim and q > n - trim:
+                high += _num(window[n - trim]) - _num(old)
+            del window[q]
             if old == inf:
                 dnf -= 1
             else:
                 total -= old
+        if trim and i == n - 1:
+            low, high = sum(map(_num, window[:trim])), sum(map(_num, window[n - trim:]))
         if dnf <= trim and i >= n - 1:                          # total leaves the DNFs out, so they come off with the top
-            if trim == 1:
-                kept = total - window[0] - (0 if dnf else window[-1])
-            else:
-                kept = total - sum(window[:trim]) - sum(window[n - trim:n - dnf])
+            kept = total - low - high
             if kept < best - 1e-6:                              # the first of equals keeps the record
                 best, at = kept, i
     return at

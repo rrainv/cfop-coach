@@ -6,13 +6,11 @@ The goal is the most complete collection there is, also with sets of thousands o
 the big sources are asked for permission before a wide release.
 
 - The niche sets and other methods of the newer events.
-- Stackmat: a try with a real timer.
 - FTO: the whole top at once with more than ten moves (all cases up to ten are in).
 - Fingertricks for each alg (shelved for now).
 
 **Timer and input**
 - Smart cube input.
-- Stackmat input is built and reads signals made by its tests. It still has to be tried with a real timer.
 
 **Languages**
 - Russian covers the menus, the dialogs and messages, the guides of Atlas and the lessons, plans and clues of every event. Many case names stay English. Nobody who speaks Russian has read it yet. Hebrew comes after it and also needs the pages laid out from right to left. Other languages need only a file in `web/lang/`.

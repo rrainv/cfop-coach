@@ -30,7 +30,7 @@ export function barHtml(s, names = chosen(), mine = {}) {
 
 /** What the next solve has to be for the ao5 to read under the goal. `times`: oldest first, null for DNF. */
 export function neededText(times, goal) {
-  const r = needed(times, 5, goal - step() / 2 - .01, step());                 // under the goal as written
+  const r = needed(times, 5, goal - step() / 2 - .01, step(), true);                 // under the goal as written
   if (!r) return '';
   if (r.kind === 'any') return 'The next ao5 is under the goal whatever the next solve is.';
   if (r.kind === 'none') return 'The next ao5 cannot be under the goal.';

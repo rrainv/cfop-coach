@@ -116,7 +116,7 @@ button[data-use],[data-hand=use]{--ic:"";--i:var(--i-check)}
 [data-do=start]{--ic:"";--i:var(--i-start)}
 #tPrev{--ic:"";--i:var(--i-back)}
 #tNew,button[data-new],#snew,#mnew,#nrnd,#again,#lagain,#ragain,#upcheck{--ic:"";--i:var(--i-again)}
-#planshare{--ic:"";--i:var(--i-share)}
+#planshare,#tPic,[data-act=picture]{--ic:"";--i:var(--i-share)}
 #export{--ic:"";--i:var(--i-save)}
 #reportbug,#helpreport{--ic:"";--i:var(--i-note)}#reportidea{--ic:"";--i:var(--i-bulb)}
 #tadd,#planbuild{--ic:"";--i:var(--i-add)}

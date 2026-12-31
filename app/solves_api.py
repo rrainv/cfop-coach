@@ -23,6 +23,7 @@ from app.fast import answer
 router = APIRouter(prefix="/api/solve-list")
 PENALTIES = ("", "+2", "DNF")
 NAME_MOST, NOTE_MOST, SESSION_NOTE_MOST, PAGE_MOST = 40, 2000, 20000, 500
+SOLUTION_MOST = 4000                                        # as much as app/my_solve_api.py reads
 COLUMNS = ("id", "event", "session", "scramble", "time_ms", "penalty", "splits", "extra", "note", "ts")
 LISTED = "id IN (SELECT value FROM json_each(?))"          # any number of ids in one statement
 
@@ -237,19 +238,24 @@ def keep_dnf(time_ms: float, penalty) -> None:
 
 @router.patch("/solve/{sid}")
 def edit_solve(sid: int, body: dict = Body(...)):
-    """Penalty and comment. Unlike PATCH /api/solves it does not work out the statistics of the whole session."""
-    penalty, note = body.get("penalty"), body.get("note")
+    """Penalty, comment and the moves of your solution. Unlike PATCH /api/solves it does not work out the statistics of the whole session."""
+    penalty, note, solution = body.get("penalty"), body.get("note"), body.get("solution")
     if penalty is not None and penalty not in PENALTIES:
         raise HTTPException(422, "penalty '', '+2' or 'DNF'")
     if note is not None and (not isinstance(note, str) or len(note) > NOTE_MOST):
         raise HTTPException(422, f"a note is text of at most {NOTE_MOST} characters")
+    if solution is not None and (not isinstance(solution, str) or len(solution) > SOLUTION_MOST):
+        raise HTTPException(422, f"a solution is text of at most {SOLUTION_MOST} characters")
     con = _con()
     with con:
-        r = con.execute("SELECT time_ms FROM solves WHERE id=?", (sid,)).fetchone()
+        r = con.execute("SELECT time_ms,extra FROM solves WHERE id=?", (sid,)).fetchone()
         if r:
             keep_dnf(r["time_ms"], penalty)
         if not con.execute("UPDATE solves SET penalty=COALESCE(?,penalty), note=COALESCE(?,note) WHERE id=?", (penalty, note, sid)).rowcount:
             raise HTTPException(404, "no such solve")
+        if solution is not None:
+            extra = {k: v for k, v in json.loads(r["extra"]).items() if k != "solution"}
+            con.execute("UPDATE solves SET extra=? WHERE id=?", (json.dumps({**extra, **({"solution": solution} if solution.strip() else {})}), sid))
     return {"ok": True}
 
 
@@ -278,12 +284,24 @@ def _fits(r) -> bool:
     if not all(r[k] is None or isinstance(r[k], str) for k in ("scramble", "note", "ts")):
         return False
     t = r["time_ms"]
-    if type(t) not in (int, float) or not 0 <= t < 1e15:
+    if type(t) not in (int, float) or not abs(t) < 1e15:       # below zero passes: early versions could save one from a text import
         return False
     try:
         return isinstance(json.loads(r["splits"]), list) and isinstance(json.loads(r["extra"]), dict)
     except ValueError:
         return False
+
+
+def _put_back(rows: list) -> int:
+    con, put = _con(), 0
+    for r in rows:
+        there = con.execute("SELECT * FROM solves WHERE id=?", (r["id"],)).fetchone()
+        if there and dict(there) == r:
+            continue                                                # pressed twice
+        cols = [c for c in COLUMNS if not (there and c == "id")]      # a restored backup may have taken the number
+        con.execute(f"INSERT INTO solves({','.join(cols)}) VALUES({','.join('?' * len(cols))})", [r[c] for c in cols])
+        put += 1
+    return put
 
 
 @router.post("/restore")
@@ -292,18 +310,12 @@ def restore_solves(body: dict = Body(...)):
     rows, con = body.get("rows"), _con()
     if not isinstance(rows, list) or not all(_fits(r) for r in rows):
         raise HTTPException(422, "rows: solves as they were deleted")
-    put = 0
+    back = {(r["id"], r["time_ms"], r["ts"]) for r in rows}
     with con:
-        for r in rows:
-            con.execute("DELETE FROM trash WHERE json_extract(solve,'$.id')=? AND json_extract(solve,'$.time_ms')=? AND json_extract(solve,'$.ts') IS ?",
-                        (r["id"], r["time_ms"], r["ts"]))
-            there = con.execute("SELECT * FROM solves WHERE id=?", (r["id"],)).fetchone()
-            if there and dict(there) == r:
-                continue                                                # pressed twice
-            cols = [c for c in COLUMNS if not (there and c == "id")]      # a restored backup may have taken the number
-            con.execute(f"INSERT INTO solves({','.join(cols)}) VALUES({','.join('?' * len(cols))})", [r[c] for c in cols])
-            put += 1
-    return {"restored": put}
+        gone = [t["id"] for t in con.execute("SELECT id,json_extract(solve,'$.id') sid,json_extract(solve,'$.time_ms') ms,json_extract(solve,'$.ts') ts FROM trash")
+                if (t["sid"], t["ms"], t["ts"]) in back]
+        con.execute(f"DELETE FROM trash WHERE {LISTED}", (json.dumps(gone),))
+        return {"restored": _put_back(rows)}
 
 
 TRASH_MOST = 200                                            # rows on the page; the buttons for all of them reach every one
@@ -331,16 +343,14 @@ def _trash_part(body: dict) -> tuple[str, tuple]:
 
 @router.post("/trash/restore")
 def restore_from_trash(body: dict = Body(...)):
-    """{ids} of the trash, or {all: true}: the solves go back to their sessions, in their old places."""
+    """{ids} of the trash, or {all: true}: the solves go back to their sessions, in their old places. One that cannot be read stays."""
     (where, values), con = _trash_part(body), _con()
     with con:
-        rows = [json.loads(r["solve"]) for r in con.execute(f"SELECT solve FROM trash WHERE {where} ORDER BY id", values)]
-        good = [r for r in rows if _fits(r)]
-        if len(good) != len(rows):
-            raise HTTPException(422, "One of these solves cannot be read, so none was restored.")
-        put = restore_solves({"rows": good})["restored"]
-        con.execute(f"DELETE FROM trash WHERE {where}", values)
-    return {"restored": put}
+        rows = [(r["id"], json.loads(r["solve"])) for r in con.execute(f"SELECT id,solve FROM trash WHERE {where} ORDER BY id", values)]
+        good = [(tid, r) for tid, r in rows if _fits(r)]
+        put = _put_back([r for _, r in good])
+        con.execute(f"DELETE FROM trash WHERE {LISTED}", (json.dumps([tid for tid, _ in good]),))
+    return {"restored": put, "left": len(rows) - len(good)}
 
 
 @router.post("/trash/empty")

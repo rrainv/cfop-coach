@@ -39,7 +39,7 @@ export function mountTimer(root, opts) {
       <div class="tfield"><input id="tField" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Your time" placeholder="${zero()}"></div></div>
     <div class="tlast muted" id="tLast" aria-live="polite"></div>
     <div id="tSteps"></div><div class="tsay"><div class="muted" id="tHint"></div><div class="muted" id="tRead" aria-live="polite"></div></div>
-    <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel" class="danger">Delete</button></div>
+    <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tPic" title="A picture of this result, to save or to copy">Picture</button><button id="tDel" class="danger">Delete</button></div>
     <div class="tcable"><span class="muted" id="tMat"></span> <button class="ghost sm" id="tMatSet">Stackmat input</button></div>${opts.below || ''}
     <div id="tMissed"></div><div id="tAfter"></div></div>
     <div class="tcol tleft"><h2>Times</h2><div id="tStats" class="tstats"></div><div id="tNext" class="tstats tnext"></div><div id="tList" class="tlist"></div></div>
@@ -71,6 +71,7 @@ export function mountTimer(root, opts) {
     try { next = await opts.scramble(); }
     catch (e) { if (st.dead || mine !== wanted) return; st.cur = null; $('#tScr').textContent = e.message; $('#tScr').classList.remove('scrlines'); st.state = 'idle'; return; }
     if (st.dead || mine !== wanted) return;
+    if (st.lock && st.cur) { show(st.cur, keep); return; }                  // locked while the next one was on its way
     if (st.cur) history.push(st.cur);
     show(next, keep);
   }
@@ -91,7 +92,7 @@ export function mountTimer(root, opts) {
     });
   }
   // after a cancelled run or a failed save there is no "solve you just did": the one before must not be changed for it
-  const dropLast = () => { st.last = null; st.dropped++; ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = true; }); };
+  const dropLast = () => { st.last = null; st.dropped++; ['#tPlus', '#tDnf', '#tPic', '#tDel'].forEach(k => { $(k).disabled = true; }); };
   /** `given`: the time on a Stackmat. It counts, not the clock of the page. */
   async function finish(given) {
     if (st.mat) { st.mat = false; left = true; }              // stopped by hand while the Stackmat gave no sign: its time comes too late
@@ -138,7 +139,7 @@ export function mountTimer(root, opts) {
     const wanted = store.getItem('lookTool') || '';
     box.innerHTML = `<section class="panel lookback" data-id="${x.id}"><div class="row"><b>${esc(title)}</b><span class="alg" data-time>${solveStr(x)}</span><div class="grow"></div><button class="ghost sm" data-look="close">Close</button></div>
       ${kind && x.splits.length ? `${stripHtml(kind.names, x.splits, { usual: x.id === st.last?.id ? st.usual?.[x.extra.steps] : null })}<p class="muted">${x.id === st.last?.id && st.usual?.[x.extra.steps] ? 'The second line is the difference to your usual time. ' : ''}<button class="ghost sm" data-look="steps">I missed a press, remove the steps</button></p>` : ''}
-      ${x.scramble && opts.lookBack ? `<div class="muted scrline">${esc(x.scramble)}</div><div class="seg">${[['cross', 'Shortest cross'], ['pairs', 'Cross with a pair'], ['', 'Off']].map(([v, l]) => `<button data-look-tool="${v}">${l}</button>`).join('')}</div><div class="tool-body"></div>` : ''}</section>`;
+      ${x.scramble && opts.lookBack ? `<div class="muted scrline">${esc(x.scramble)}</div><div class="seg">${[['cross', 'Shortest cross'], ['pairs', 'Cross with a pair'], ['mine', 'Your moves'], ['', 'Off']].map(([v, l]) => `<button data-look-tool="${v}">${l}</button>`).join('')}</div><div class="tool-body"></div>` : ''}</section>`;
     const body = box.querySelector('.tool-body'); let asked = 0;
     const open = async tool => {
       const mine = ++asked;
@@ -146,6 +147,7 @@ export function mountTimer(root, opts) {
       if (!body) return;
       if (!tool) { body.innerHTML = ''; return; }
       const fresh = document.createElement('div');
+      if (tool === 'mine') { body.replaceChildren(fresh); (await import('./my-solve.js')).mountSolution(fresh, x); return; }
       try { await TOOLS[tool].render(fresh, cur); } catch (e) { fresh.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
       if (mine === asked) body.replaceChildren(fresh);
     };
@@ -162,7 +164,7 @@ export function mountTimer(root, opts) {
     if (!st.last || rows[0]?.id !== st.last.id) return '';
     const [now, was] = rows.map(effective), out = [];
     if (now != null && was != null) { const d = now - was; out.push(`<span>${d ? `${d < 0 ? '−' : '+'}${fmt(Math.abs(d))} to the solve before` : 'The same as the solve before'}</span>`); }
-    if (st.before && s.count === st.before.count + 1) for (const b of newBests(st.before, s)) out.push(`<span><b>New best ${b.name} ${(b.name === 'single' ? single : fmt)(b.now)}</b>, ${fmt(b.was - b.now)} faster</span>`);
+    if (st.before && s.count === st.before.count + 1) for (const b of newBests(st.before, s, step())) out.push(`<span><b>New best ${b.name} ${(b.name === 'single' ? single : fmt)(b.now)}</b>, ${fmt(b.was - b.now)} faster</span>`);
     return out.join(' ');
   }
   async function loadUsual() {
@@ -176,12 +178,12 @@ export function mountTimer(root, opts) {
     st.stats = s;
     $('#tStats').innerHTML = [['best', s.best], ['ao5', s.ao5], ['ao12', s.ao12], ['ao100', s.ao100], ['mean', s.mean]].map(([k, v]) => `<span><b>${k}</b> ${(k === 'best' ? single : fmt)(v)}</span>`).join('') + `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>`;
     const times = r.solves.map(effective).reverse(), show = v => v == null ? 'DNF' : fmt(v);
-    const ahead = [5, 12].map(n => [possible(times, n), s[`best_ao${n}`] == null ? null : needed(times, n, under(s[`best_ao${n}`]), step())]);
+    const ahead = [5, 12].map(n => [possible(times, n), s[`best_ao${n}`] == null ? null : needed(times, n, under(s[`best_ao${n}`]), step(), true)]);
     const row = (name, title, cell) => `<b title="${title}">${name}</b>${ahead.map(a => `<i title="${title}">${cell(a)}</i>`).join('')}`;
     $('#tNext').innerHTML = `<b>Next solve</b><span>ao5</span><span>ao12</span>${row('At best', 'The average if the next solve is as fast as it can be', ([p]) => p ? show(p.best) : '—')}${row('At worst', 'The average if the next solve is a DNF', ([p]) => p ? show(p.worst) : '—')}
       ${row('For a record', 'The time the next solve needs for a new best average', ([, x]) => !x || x.kind === 'none' ? '—' : x.kind === 'any' ? 'DNF' : single(x.ms))}`;
-    $('#tLast').innerHTML = lastLine(r.solves, s); holdLast();
-    ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = !st.last; });      // they act on the solve you just did
+    if (!['running', 'inspecting', 'arming', 'ready'].includes(st.state)) { $('#tLast').innerHTML = lastLine(r.solves, s); holdLast(); }
+    ['#tPlus', '#tDnf', '#tPic', '#tDel'].forEach(k => { $(k).disabled = !st.last; });      // they act on the solve you just did
     $('#tList').innerHTML = r.solves.map((x, i) => `<button class="tchip ${x.penalty === 'DNF' ? 'bad' : ''}" data-solve="${x.id}" title="${x.note ? 'Details, has a comment' : 'Details'}"><small>${s.count - i}</small>${solveStr(x)}${x.note ? '<sup>*</sup>' : ''}${x.splits.length === 2 ? ` <i>(${fmt(x.splits[0])}/${fmt(x.splits[1])})</i>` : ''}</button>`).join('');
     st.rows = r.solves; await loadUsual();
     const looked = $('.lookback');                          // the solve being looked at may just have been deleted or given a penalty
@@ -240,8 +242,9 @@ export function mountTimer(root, opts) {
     const id = e.target.closest('[data-solve]')?.dataset.solve, x = st.rows?.find(r => String(r.id) === id); if (!x) return;
     e.target.closest('button').blur();
     const pick = await ask({ title: solveStr(x), body: `<div${x.scramble?.includes('\n') ? ' class="scrbox"' : ''}><div class="alg${x.scramble?.includes('\n') ? ' scrlines' : ''}">${esc(x.scramble || 'typed time')}</div></div>${STEPS[x.extra.steps] && x.splits.length ? stripHtml(STEPS[x.extra.steps].names, x.splits) : ''}${x.note ? `<p class="scrlines">Comment: ${esc(x.note)}</p>` : ''}`,
-      actions: [...(opts.lookBack && x.scramble ? [{ label: 'Look back at it', value: 'look' }] : []), { label: x.penalty === '+2' ? 'Remove +2' : '+2', value: '+2' }, { label: x.penalty === 'DNF' ? 'Remove DNF' : 'DNF', value: 'DNF' }, { label: x.note ? 'Edit comment' : 'Comment', value: 'note' }, ...(x.note ? [{ label: 'Remove comment', value: 'nonote' }] : []), { label: 'Delete', value: 'delete', kind: 'danger' }, { label: 'Close', value: null, kind: 'primary' }] });
+      actions: [...(opts.lookBack && x.scramble ? [{ label: 'Look back at it', value: 'look' }] : []), { label: x.penalty === '+2' ? 'Remove +2' : '+2', value: '+2' }, { label: x.penalty === 'DNF' ? 'Remove DNF' : 'DNF', value: 'DNF' }, { label: x.note ? 'Edit comment' : 'Comment', value: 'note' }, ...(x.note ? [{ label: 'Remove comment', value: 'nonote' }] : []), { label: 'Picture', value: 'picture' }, { label: 'Delete', value: 'delete', kind: 'danger' }, { label: 'Close', value: null, kind: 'primary' }] });
     if (!pick || st.dead) return;
+    if (pick === 'picture') return picture(x);
     if (x.id !== st.last?.id) st.before = null;                  // what was best before the last solve may change now
     if (pick === 'look') { lookBack(x, 'Looking back'); $('#tAfter').scrollIntoView({ block: 'nearest' }); return; }
     if (pick === 'note' || pick === 'nonote') {
@@ -259,6 +262,8 @@ export function mountTimer(root, opts) {
   clock.addEventListener('pointerdown', e => { e.preventDefault(); down(); }); clock.addEventListener('pointerup', up);
 
   $('#tPlus').onclick = () => penal(st.last?.penalty === '+2' ? '' : '+2');
+  const picture = async x => (await import('./result-picture.js')).sharePicture({ event: opts.event, session: st.session, rows: [x] });
+  $('#tPic').onclick = () => { if (st.last && !['running', 'inspecting', 'saving'].includes(st.state)) picture(st.last); };
   $('#tDnf').onclick = () => penal(st.last?.penalty === 'DNF' ? '' : 'DNF');
   async function penal(p) { const x = st.last; if (!x) return; await send('PATCH', `/api/solves/${x.id}`, { penalty: p }); x.penalty = p; if (st.state !== 'running' && st.state !== 'inspecting') clock.textContent = solveStr(x); await refreshList(); }
   const free = () => st.state === 'idle' || st.state === 'inspecting';

@@ -21,7 +21,8 @@ export function sheetText({ key, event, session, rows }) {
 /** Opens the solves of an average. `rows`: oldest first. */
 export async function showSheet(info) {
   const text = sheetText(info), copy = await ask({ title: `The solves of this ${nameOf(info.key)}`, body: `<pre class="avgsheet" translate="no">${esc(text)}</pre>${readKey(info.key).trim ? '<p>Times in brackets are left out of the average.</p>' : ''}`,
-    actions: [{ label: 'Copy', value: true, kind: 'primary' }, { label: 'Close', value: null }] });
+    actions: [{ label: 'Copy', value: 'copy', kind: 'primary' }, { label: 'Picture', value: 'picture' }, { label: 'Close', value: null }] });
+  if (copy === 'picture') return (await import('./result-picture.js')).sharePicture(info);
   if (copy) navigator.clipboard?.writeText(text).then(() => toast('Copied'), () => toast('Could not copy'));
 }
 /** The latest average of this kind in a session. */

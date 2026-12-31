@@ -292,7 +292,8 @@ def split(scramble: str, solution: str, cases: dict, chosen=None) -> dict:
     (_, whole), col = ranked[0][0], COLOURS[ranked[0][1]]
     cross_end = next(i for i, h in enumerate(homes) if col.crossed(h))
     if turns(moves[:cross_end]) > max(16, .3 * base["turns"]):
-        return {**base, "solved": True, "cfop": False}
+        steps = _roux(states, moves)
+        return {**base, "solved": True, "cfop": False, **({"roux": True, "steps": steps, "remarks": []} if steps else {})}
 
     steps: list[dict] = []
 
@@ -404,6 +405,78 @@ def split(scramble: str, solution: str, cases: dict, chosen=None) -> dict:
     if closed(permuted) < n:
         add(_case_step("last", "Last turn" if turns(moves[permuted:]) else "Rotation at the end"), permuted, n)
     return {**base, "solved": True, "cfop": True, "colour": COLOUR[col.colour], "steps": steps, "remarks": remarks(steps, chosen)}
+
+
+# ---------------- Roux ----------------
+_REF = _centres(Cube.solved())
+_LEAST_FIRST = 24                               # a first block may take this many turns, or a third of the solve
+
+
+def _times(a: tuple, b: tuple) -> tuple:
+    return a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
+
+
+class Block:
+    """The block of three by two on the side ``side``, with the colour ``low`` at the bottom. Slices move the centres
+    during a Roux solve, so the block itself says which way the cube is held."""
+
+    def __init__(self, low: str, side: str):
+        self.low, self.side = low, side
+        self.key = frozenset({low, side})
+        ends = [c for c in "WYGBRO" if c not in (low, side, OPPOSITE[low], OPPOSITE[side])]
+        self.pieces = [self.key, *(frozenset({side, c}) for c in ends), *(frozenset({low, side, c}) for c in ends)]
+        self.corners = [frozenset({OPPOSITE[low], s, c}) for s in (side, OPPOSITE[side]) for c in ends]
+
+    def frame(self, pieces: dict) -> dict:
+        """Where each colour would face if the whole cube were solved around this block."""
+        at = pieces[self.key]
+        a, b = at[self.low][1], at[self.side][1]
+        third = next(c for c, n in _REF.items() if n == _times(_REF[self.low], _REF[self.side]))
+        out = {self.low: a, self.side: b, third: _times(a, b)}
+        return {**out, **{OPPOSITE[c]: tuple(-x for x in n) for c, n in out.items()}}
+
+    def there(self, pieces: dict, centre: dict) -> dict | None:
+        frame = self.frame(pieces)
+        ok = centre[self.side] == frame[self.side] and all(n == frame[c] for k in self.pieces for c, (_, n) in pieces[k].items())
+        return frame if ok else None
+
+
+def _roux(states: list, moves: list[str]) -> list[dict] | None:
+    """First block, second block, corners, last six edges, or None when the solve does not go that way."""
+    seen = [(_pieces(s), _centres(s)) for s in states]
+    blocks = {(low, side): Block(low, side) for low in OPPOSITE for side in OPPOSITE if side not in (low, OPPOSITE[low])}
+    first = {k: next((i for i, s in enumerate(seen) if b.there(*s)), len(seen)) for k, b in blocks.items()}
+
+    def second(low: str, side: str) -> int:
+        a, b = blocks[low, side], blocks[low, OPPOSITE[side]]
+        return next((i for i in range(first[low, side], len(seen)) if (f := a.there(*seen[i])) and b.there(*seen[i]) == f), len(seen))
+
+    both, one, key = min((second(*k), first[k], k) for k in blocks)
+    if both >= len(moves) or turns(moves[:one]) > max(_LEAST_FIRST, turns(moves) / 3):
+        return None
+    block, other = blocks[key], blocks[key[0], OPPOSITE[key[1]]]
+
+    def cornered(i: int) -> bool:
+        pieces, centre = seen[i]
+        frame = block.there(pieces, centre)
+        if not frame or other.there(pieces, centre) != frame:
+            return False
+        top = OPPOSITE[block.low]
+        for _ in range(4):
+            if all(n == frame[c] for k in block.corners for c, (_, n) in pieces[k].items()):
+                return True
+            frame = {c: n if c in (top, block.low) else _times(frame[top], n) for c, n in frame.items()}
+        return False
+
+    corners = next(i for i in range(both, len(seen)) if cornered(i))
+    names = [f"First block: {COLOUR[key[1]]} with {COLOUR[key[0]]}", f"Second block: {COLOUR[OPPOSITE[key[1]]]} with {COLOUR[key[0]]}", "Corners", "Last six edges"]
+    steps, at = [], 0
+    for kind, name, end in zip(("fb", "sb", "corners", "edges"), names, (one, both, corners, len(moves))):
+        part = moves[at:end]
+        steps.append({"kind": kind, "name": name if part else f"{name.split(':')[0]} skip", "from": at, "to": end, "moves": part,
+                      "turns": turns(part), "rotations": rotations(part), **({} if part else {"skip": True})})
+        at = end
+    return steps
 
 
 def remarks(steps: list[dict], chosen=None) -> list[dict]:

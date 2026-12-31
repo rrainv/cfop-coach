@@ -13,6 +13,7 @@ import { effective } from './solve-stats.js';
 import { download } from './download.js';
 
 const NO_TIMER = ['cross', 'bld-memo', 'free'];                          // the timer page has no such event
+const HAS_MOVES = ['3x3', '3x3-oh'];                                      // where a solution can be split into steps
 const NOTE_MOST = 2000;
 
 // kept while the app runs, so that leaving the page does not lose the way back
@@ -112,7 +113,7 @@ export async function renderSolves(arg) {
       ${x.note ? `<p class="scrlines">${esc(x.note)}</p>` : ''}
       <div class="row" style="margin-top:8px"><button class="sm" data-pen="">${x.penalty ? 'OK' : '<b>OK</b>'}</button><button class="sm" data-pen="+2">${x.penalty === '+2' ? '<b>+2</b>' : '+2'}</button><button class="sm" data-pen="DNF">${x.penalty === 'DNF' ? '<b>DNF</b>' : 'DNF'}</button>
       <button class="sm" data-act="note">${x.note ? 'Edit comment' : 'Comment'}</button>${x.scramble ? '<button class="sm" data-act="copy">Copy scramble</button>' : ''}${x.scramble && !NO_TIMER.includes(view.event) ? '<button class="sm" data-act="again">Scramble again</button>' : ''}
-      <button class="sm" data-act="split">Split from here</button><button class="sm danger" data-act="one">Delete</button></div>`;
+      ${HAS_MOVES.includes(view.event) && x.scramble ? `<button class="sm" data-act="moves">${x.extra?.solution ? 'Your moves' : 'Enter your moves'}</button>` : ''}<button class="sm" data-act="picture">Picture</button><button class="sm" data-act="split">Split the session here</button><button class="sm danger" data-act="one">Delete</button></div><div data-moves></div>`;
   };
 
   // ---- following a session that changes its name ----
@@ -194,6 +195,13 @@ export async function renderSolves(arg) {
       const r = await post('/api/solve-list/split', { event: view.event, session: view.session, from_id: x.id, name: name.slice(0, 40) });
       toast(`${solves(r.moved)} moved to ${r.session}`); await go(r.session);
     },
+    async moves() {
+      const x = data.rows.find(y => y.id === view.open), host = $('#slist [data-moves]');
+      if (host.childElementCount) return host.replaceChildren();
+      const { mountSolution } = await import('./my-solve.js');
+      if (gen === S.gen && host.isConnected) { mountSolution(host, x); if (!x.extra?.solution) host.querySelector('textarea').focus(); }
+    },
+    async picture() { const x = data.rows.find(y => y.id === view.open); (await import('./result-picture.js')).sharePicture({ event: view.event, session: view.session, rows: [x] }); },
     one() { return remove([view.open]); },
   };
 

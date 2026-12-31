@@ -8,7 +8,7 @@ export const MOST = 12, LONGEST = 10000;
 /** { key, n, trim } or null when it is no average. */
 export function readKey(key) {
   const m = String(key).match(/^(mo|ao)([1-9]\d{0,4})(?:x([1-9]\d{0,3}))?$/); if (!m || m[1] === 'mo' && m[3]) return null;
-  const n = +m[2], trim = m[1] === 'mo' ? 0 : m[3] ? +m[3] : n === 3 ? 0 : trimOf(n);
+  const n = +m[2], trim = m[1] === 'mo' ? 0 : m[3] ? +m[3] : trimOf(n);
   return n < 2 || n > LONGEST || n <= 2 * trim ? null : { key, n, trim };
 }
 /** `out`: '' for the usual 5%, or the number of solves left out at each end. */

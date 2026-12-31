@@ -102,6 +102,14 @@ export const TOOLS = {
     play.onclick = () => { if (beat) stopMetronome(); else startMetronome(+range.value); play.textContent = beat ? 'Stop' : 'Start'; }; } },
 };
 
+const OWN_PICTURE = { '2x2': 'picture2', pyra: 'pictureP', skewb: 'pictureK', megaminx: 'pictureM', square1: 'pictureS', fto: 'pictureF' };
+/** [the tool that draws a scramble of this event, how the cube is held for it]. Nothing for events without a scramble. */
+export function pictureOf(event) {
+  if (['free', 'bld-memo', 'mbld'].includes(event)) return [];
+  if (/^[4-7](x|bld)/.test(event)) return ['pictureN', 'W'];
+  return [OWN_PICTURE[event] || 'picture', event === '3bld' ? 'BLD' : ['3x3', '3x3-oh'].includes(event) ? 'W' : 'Y'];
+}
+
 /** csTimer-style panel under the timer. Remembers which tool is open, per event. */
 export function mountTools(root, event, ids) {
   const key = 'tool:' + event;
