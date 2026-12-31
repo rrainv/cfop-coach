@@ -8,13 +8,17 @@ import { label } from './browse.js';
 import { switchTab } from './app.js';
 import { angleOf, loadSlow, pickTurn } from './angles.js';
 import { mountPlayer, playback } from './cube3d.js';
+import { OFTEN, nextCase } from './case-choice.js';
 import { comesBack, comeAgain, oncemore } from './event-data.js';
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
 function caseLabel(stage, c) { return `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ' · ' + c.name : ''}`; }
+let quizLeft = [], quizLast = null;
 function pickQuizCase(stage, ids) {
   let pool = S.data.stages[stage].filter(c => stateOf(stage, c.id).status !== 'suspended' && (!ids || ids.includes(String(c.id))));
   if (pool.length < 4) pool = S.data.stages[stage].filter(c => stateOf(stage, c.id).status !== 'suspended');
+  const how = store.getItem('quizOften');
+  if (OFTEN.some(x => x[0] === how)) { const x = nextCase(pool.map(c => ({ id: String(c.id), weight: c.weight })), { how, left: quizLeft, last: quizLast }); quizLeft = x.left; quizLast = x.id; return pool.find(c => String(c.id) === x.id); }
   const w = pool.map(c => { const s = stateOf(stage, c.id).status; return (c.weight || 1) * ({ shaky: 4, learning: 3, unseen: 2, comfortable: 1, mastered: .5 }[s] || 1); });
   let r = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
@@ -38,8 +42,9 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
     $('#view').innerHTML = `<div class="drill"><div class="muted"><span id="qscore">${score()}</span></div>${svg}
       <div class="clock" style="font-size:34px;padding:6px" id="qclock">0.00</div>
       <div class="rate quiz" id="qch">${choices.map((x, i) => `<button data-id="${esc(x.id)}"><kbd>${i + 1}</kbd> ${esc(caseLabel(stage, x))}</button>`).join('')}</div>
-      <div class="dbar" id="qbar"><button class="ghost dend" id="qquit">${back ? esc(back[0]) : 'End quiz'}</button></div><div id="qres" class="panel" hidden></div></div>`;
+      <div class="dbar" id="qbar"><button class="ghost dend" id="qquit">${back ? esc(back[0]) : 'End quiz'}</button>${forcedPair ? '' : `<label class="muted">Cases come <select id="qoften"><option value="">Weak ones more often</option>${OFTEN.map(([v, l]) => `<option value="${v}" ${v === store.getItem('quizOften') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}</div><div id="qres" class="panel" hidden></div></div>`;
     fade($('#view .drill > svg'));
+    const often = $('#qoften'); if (often) often.onchange = () => { store.setItem('quizOften', often.value); quizLeft = []; often.blur(); };
     const timer = startTimer($('#qclock')); let answered = false;
     const AUFS = [['', 'none'], ['U', 'U'], ["U'", "U'"], ['U2', 'U2']];
     // the picture shows `rot` clockwise U turns, so undo them; a case that looks the same after a half turn has two right answers

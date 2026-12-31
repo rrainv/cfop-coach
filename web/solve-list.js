@@ -2,7 +2,7 @@
 import { effective, trimOf } from './solve-stats.js';
 
 /** Every event a solve can be saved under. The one list for Statistics and the page with all solves. */
-export const EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3x3-oh': 'One-handed', '3bld': '3BLD', '4bld': '4BLD', '5bld': '5BLD', 'bld-memo': 'BLD memo checks', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO', free: 'Other imported solves' };
+export const EVENTS = { '3x3': '3x3', cross: 'Cross', oll: 'OLL', pll: 'PLL', ll: 'OLL→PLL', f2l: 'F2L', '3x3-oh': 'One-handed', '3bld': '3BLD', '4bld': '4BLD', '5bld': '5BLD', 'bld-memo': 'BLD memo checks', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO', coll: 'COLL', zbll: 'ZBLL', cmll: 'CMLL', '2x2-ortega': '2x2 Ortega', '2x2-cll': '2x2 CLL', '2x2-eg1': '2x2 EG-1', '2x2-eg2': '2x2 EG-2', 'pyra-l4e': 'Pyraminx L4E', easycross: 'Easy cross', lsll: 'Last pair and last layer', corners: 'Corners only', edges: 'Edges only', rug: 'Only R and U', lse: 'Last six edges (Roux)', '4x4-edges': '4x4 with the centres done', '4x4-three': '4x4 from the 3x3 step on', '4x4-ll': '4x4 last layer', free: 'Other imported solves' };
 /** Seconds or m:ss.cc as milliseconds; null when it is no time above zero. */
 export function parseTime(text) {
   const m = String(text).trim().replace(',', '.').match(/^(?:(\d+):)?(\d+(?:\.\d*)?|\.\d+)$/);

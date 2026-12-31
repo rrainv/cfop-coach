@@ -41,7 +41,7 @@ function startMetronome(bpm) {
 export const PAIR_COLOURS = { white: { FR: 'green-orange', FL: 'green-red', BL: 'blue-red', BR: 'blue-orange' },
   yellow: { FR: 'green-red', FL: 'green-orange', BL: 'blue-orange', BR: 'blue-red' } };
 export const pairsUrl = (scramble, held, color, slot) => `/api/tools/pairs?scramble=${q(scramble)}&held=${held}&color=${color}${slot ? '&slot=' + slot : ''}`;
-export const pairRows = (r, color) => r.slots.map(s => `<div class="pairrow"><b>${PAIR_COLOURS[color][s.slot]} pair</b><span class="muted">${s.length === null ? 'none found in time' : s.length + ' moves, ' + s.slot}</span>
+export const pairRows = (r, color) => r.slots.map(s => `<div class="pairrow"><b>${s.colours || PAIR_COLOURS[color][s.slot]} pair</b><span class="muted">${s.length === null ? 'none found in time' : s.length + ' moves, ' + s.slot}</span>
   ${s.solutions.map(x => `<div class="alg">${esc(x) || '(already done)'}</div>`).join('')}</div>`).join('');
 
 const solve = (event, cur) => request(`/api/${event}/solve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scramble: cur.scramble }) }).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.detail); return b; });
@@ -53,6 +53,11 @@ async function shown(button, answer) {
   button.disabled = true; button.blur(); button.textContent = 'Searching...';
   try { return await answer; } catch (e) { button.disabled = false; button.textContent = e.message; return null; }
 }
+const CROSS = [['white', 'White', 'W'], ['yellow', 'Yellow', 'Y'], ['green', 'Green', 'G'], ['blue', 'Blue', 'B'], ['red', 'Red', 'R'], ['orange', 'Orange', 'O']];
+const crossColour = () => { const c = store.getItem('crossColor'); return CROSS.some(x => x[0] === c) ? c : 'white'; };
+/** Six buttons, one for each cross. `all`: how many moves each needs. */
+const coloursHtml = (now, all) => `<div class="seg crosses" role="group" aria-label="Colour of the cross">${CROSS.map(([c, name, letter]) => `<button data-c="${c}" class="${c === now ? 'on' : ''}" aria-pressed="${c === now}" title="${name} cross" aria-label="${name} cross${all ? `, ${all[c]} moves` : ''}"><i style="background:var(--c-${letter})"></i>${all ? all[c] : ''}</button>`).join('')}</div>`;
+const wireColours = (el, again) => { el.querySelector('.crosses').onclick = e => { const c = e.target.closest('[data-c]')?.dataset.c; if (c) { store.setItem('crossColor', c); again(); } }; };
 export const TOOLS = {
   pictureF: { label: 'Picture', async render(el, cur) { el.innerHTML = `${ftoNet(ftoAfter(ftoStart(), cur.scramble))}<div class="muted">White top, green below it</div>`; } },
   pictureP: { label: 'Picture', async render(el, cur) { el.innerHTML = `${pyraNet(await net('pyra', cur))}<div class="muted">Yellow at the bottom, green in front</div>`; } },
@@ -66,24 +71,24 @@ export const TOOLS = {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
     el.firstChild.onclick = async e => { const r = await shown(e.currentTarget, skewb(cur)); if (r) el.innerHTML = `<p class="muted">${r.moves} moves in the letters of the algs. White top, green front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(s)}</div>`).join('')}</div>`; }; } },
   // the name of the event says how big the cube is
-  pictureN: { label: 'Picture', async render(el, cur) { const n = +cur.event[0]; el.innerHTML = `${netPic(netOf(apply(solved(n), `z2 ${cur.scramble}`, n)))}<div class="muted">White top, green front</div>`; } },
-  picture2: { label: 'Picture', async render(el, cur) { el.innerHTML = `${twoNet(await net('2x2', cur))}<div class="muted">White top, green front</div>`; } },
+  pictureN: { label: 'Picture', async render(el, cur) { const n = +cur.event[0]; el.innerHTML = `${netPic(netOf(apply(solved(n), `${cur.top === 'Y' ? '' : 'z2 '}${cur.scramble}`, n)))}<div class="muted">${cur.top === 'Y' ? 'Yellow' : 'White'} top, green front</div>`; } },
+  picture2: { label: 'Picture', async render(el, cur) { el.innerHTML = `${twoNet(cur.top === 'Y' ? netOf(apply(solved(2), cur.scramble, 2)) : await net('2x2', cur))}<div class="muted">${cur.top === 'Y' ? 'Yellow' : 'White'} top, green front</div>`; } },
   short2: { label: 'Shortest', async render(el, cur) {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
     el.firstChild.onclick = async e => { const r = await shown(e.currentTarget, two(cur)); if (r) el.innerHTML = `<p class="muted">${r.moves} moves. White top, green front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(s)}</div>`).join('')}</div>`; }; } },
   picture: { label: 'Picture', async render(el, cur) {
     el.innerHTML = `${netSvg(await get(`/api/tools/draw?scramble=${q(cur.scramble)}&top=${cur.top}`))}<div class="muted">${{ W: 'White top, green front', BLD: 'Held the way you memorise' }[cur.top] || 'Yellow top, green front'}</div>`; } },
   cross: { label: 'Cross', async render(el, cur) {
-    const color = store.getItem('crossColor') || 'white', r = await get(`/api/tools/cross?scramble=${q(cur.scramble)}&color=${color}`);
-    el.innerHTML = `<div class="seg">${['white', 'yellow'].map(c => `<button data-c="${c}" class="${c === color ? 'on' : ''}">${c === 'white' ? 'White' : 'Yellow'} cross</button>`).join('')}</div>
-      <p class="muted">${r.length} moves. ${esc(r.hold)}.</p><details ${cur.open ? 'open' : ''}><summary>Show solutions</summary><div class="sols">${r.solutions.map(s => `<div>${esc(s) || '(already solved)'}</div>`).join('')}</div></details>`;
-    el.querySelector('.seg').onclick = e => { const c = e.target.dataset.c; if (c) { store.setItem('crossColor', c); this.render(el, cur); } }; } },
+    const color = crossColour(), r = await get(`/api/tools/cross?scramble=${q(cur.scramble)}&color=${color}&held=${cur.top === 'Y' ? 'Y' : 'W'}`);
+    el.innerHTML = `${coloursHtml(color, r.all)}
+      <p class="muted">${esc(r.hold)}.</p><details ${cur.open || el.dataset.open ? 'open' : ''}><summary>Show solutions</summary><div class="sols">${r.solutions.map(s => `<div>${esc(s) || '(already solved)'}</div>`).join('')}</div></details>`;
+    wireColours(el, () => { if (el.querySelector('details').open) el.dataset.open = '1'; this.render(el, cur); }); } },
   pairs: { label: 'Cross + pair', async render(el, cur) {
-    const color = store.getItem('crossColor') || 'white', box = document.createElement('div');
-    box.innerHTML = `<div class="seg">${['white', 'yellow'].map(c => `<button data-c="${c}" class="${c === color ? 'on' : ''}">${c === 'white' ? 'White' : 'Yellow'} cross</button>`).join('')}</div>
+    const color = crossColour(), box = document.createElement('div');
+    box.innerHTML = `${coloursHtml(color)}
       <p class="muted">The shortest way to build the cross and a first pair together.</p><button data-find>Find them</button><div class="found"></div>`;
     el.replaceChildren(box);                  // a slow answer for an old scramble lands in a box that is no longer shown
-    box.querySelector('.seg').onclick = e => { const c = e.target.dataset.c; if (c) { store.setItem('crossColor', c); this.render(el, cur); } };
+    wireColours(box, () => this.render(el, cur));
     box.querySelector('[data-find]').onclick = async e => {
       e.target.disabled = true; e.target.blur(); e.target.textContent = 'Searching...';
       try { const r = await get(pairsUrl(cur.scramble, cur.top, color));
@@ -106,8 +111,8 @@ const OWN_PICTURE = { '2x2': 'picture2', pyra: 'pictureP', skewb: 'pictureK', me
 /** [the tool that draws a scramble of this event, how the cube is held for it]. Nothing for events without a scramble. */
 export function pictureOf(event) {
   if (['free', 'bld-memo', 'mbld'].includes(event)) return [];
-  if (/^[4-7](x|bld)/.test(event)) return ['pictureN', 'W'];
-  return [OWN_PICTURE[event] || 'picture', event === '3bld' ? 'BLD' : ['3x3', '3x3-oh'].includes(event) ? 'W' : 'Y'];
+  if (/^[4-7](x|bld)/.test(event)) return ['pictureN', event === '4x4-ll' ? 'Y' : 'W'];
+  return [OWN_PICTURE[event] || (event.startsWith('2x2-') ? 'picture2' : event.startsWith('pyra-') ? 'pictureP' : 'picture'), event === '3bld' ? 'BLD' : ['3x3', '3x3-oh', 'easycross', 'corners', 'edges'].includes(event) ? 'W' : 'Y'];
 }
 
 /** csTimer-style panel under the timer. Remembers which tool is open, per event. */

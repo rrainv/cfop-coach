@@ -1,6 +1,7 @@
 // Practice with the cases of one event: do the alg on your own puzzle, or name the case on screen.
 import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
+import { OFTEN, often, nextCase } from './case-choice.js';
 import { applyFocus } from './cases.js';
 import { comesBack, comeAgain, oncemore, usualMs, slowest } from './event-data.js';
 
@@ -49,7 +50,11 @@ export function algDrill(el, p) {
   if (!p.sets.some(x => x[0] === from)) from = p.sets[0][0];
   /** The chosen cases still to do, for a page that has to be drawn again. */
   p.left = () => queue && shown && el.isConnected ? [...new Set([shown, ...queue])] : null;
-  let loading = false;
+  let loading = false, left = [];
+  // how cases come in random practice: what is due first, or one of the ways of case-choice.js
+  const how = () => { const v = store.getItem('drillOften'); return OFTEN.some(x => x[0] === v) ? v : ''; };
+  const weightOf = c => Array.isArray(c.odds) ? c.odds[0] : +c.odds || 1;
+  const chosen = list => { const x = nextCase(list.map(c => ({ id: c.id, weight: weightOf(c) })), { how: often(how()), left, last: last?.id }); left = x.left; return D.by[x.id]; };
   /** Every case of a small set may be waiting to come back: then the one that waits least is next. */
   const soonest = list => {
     const l = later.filter(x => later.length === 1 || D.by[x.id] !== last).sort((a, b) => a.wait - b.wait)[0]; if (!l) return [list.find(x => x !== last) || list[0]];
@@ -61,7 +66,7 @@ export function algDrill(el, p) {
     off?.(); shown = null;
     if (queue && !queue.length) return finish();
     const list = D.cases.filter(c => c.set === from), free = l => l.filter(x => x !== last && !later.some(y => y.id === x.id)), back = !queue && later.findIndex(x => x.wait <= 0);
-    const c = last = queue ? D.by[queue.shift()] : back >= 0 ? D.by[later.splice(back, 1)[0].id] : pick([free(list.filter(x => D.due(x.id))), free(list)].find(l => l.length) || soonest(list));
+    const c = last = queue ? D.by[queue.shift()] : back >= 0 ? D.by[later.splice(back, 1)[0].id] : how() ? chosen(list) : pick([free(list.filter(x => D.due(x.id))), free(list)].find(l => l.length) || soonest(list));
     shown = c.id; asked++; later.forEach(x => x.wait--);
     let scramble, got; loading = true;
     try { ({ scramble } = got = await api(`/api/${p.event}/drill?case=${c.id}${p.query?.() || ''}`)); }
@@ -85,8 +90,9 @@ export function algDrill(el, p) {
     el.innerHTML = `${queue ? `<p class="muted">${asked} of ${total + added}</p>` : `<div class="seg wrapseg">${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
       <p>${esc(p.task(c))}</p><p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>
-      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label>${!queue && slowest(D).length ? ` <button class="ghost sm" data-slow>Practise your ${slowest(D).length} slowest</button>` : ''}</div>
+      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label>${!queue && slowest(D).length ? ` <button class="ghost sm" data-slow>Practise your ${slowest(D).length} slowest</button>` : ''}${queue ? '' : ` <label>Cases come <select data-often><option value="">What is due first</option>${OFTEN.map(([v, l]) => `<option value="${v}" ${v === how() ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>
       `;
+    const rate2 = el.querySelector('[data-often]'); if (rate2) rate2.onchange = () => { store.setItem('drillOften', rate2.value); left = []; rate2.blur(); };
     const slow = el.querySelector('[data-slow]'); if (slow) slow.onclick = () => { off(); store.setItem('drillClock', '1'); S[ids] = slowest(D).map(x => x[0]); algDrill(el, p); };
     const clock = () => {
       if (!began) { began = performance.now(); el.querySelector('[data-clock]').textContent = 'Done'; el.querySelector('[data-clocksay]').textContent = 'The clock is running.'; return; }

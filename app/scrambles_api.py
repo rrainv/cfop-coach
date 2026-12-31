@@ -11,8 +11,10 @@ router = APIRouter(prefix="/api/own-scrambles")
 MOST, TEXT_MOST = 1000, 100000
 ONE_MOST = 1000                                            # no scramble of any event is half as long
 CUBES = {"2x2": 2, "3x3": 3, "oll": 3, "pll": 3, "ll": 3, "f2l": 3, "3x3-oh": 3, "3bld": 3,
-         "4x4": 4, "4bld": 4, "5x5": 5, "5bld": 5, "6x6": 6, "7x7": 7}
-OTHERS = {"pyra": pyra.parse, "skewb": skewb.parse, "megaminx": mega.parse, "square1": sq1.parse, "fto": fto.parse}
+         "4x4": 4, "4bld": 4, "5x5": 5, "5bld": 5, "6x6": 6, "7x7": 7,
+         **dict.fromkeys(("coll", "zbll", "cmll", "easycross", "lsll", "corners", "edges", "rug", "lse"), 3),
+         **dict.fromkeys(("2x2-ortega", "2x2-cll", "2x2-eg1", "2x2-eg2"), 2), **dict.fromkeys(("4x4-edges", "4x4-three", "4x4-ll"), 4)}
+OTHERS = {"pyra": pyra.parse, "pyra-l4e": pyra.parse, "skewb": skewb.parse, "megaminx": mega.parse, "square1": sq1.parse, "fto": fto.parse}
 NUMBER = re.compile(r"^\s*\d+\s*[.)](\s+|$)")
 MEGA_MOVES, MEGA_LINES = 77, 7
 
@@ -22,7 +24,7 @@ def read(event: str, text: str) -> str:
     text = text.replace("\u2019", "'")
     if event in CUBES:
         moves = nxn.parse(text, CUBES[event])
-        if event == "2x2" and any(m[0] in "MES" for m in moves):
+        if event.startswith("2x2") and any(m[0] in "MES" for m in moves):
             raise ValueError("A 2x2 has no middle layer")
     else:
         moves = OTHERS[event](text)

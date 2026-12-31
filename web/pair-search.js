@@ -13,7 +13,7 @@ export function twoPairsHtml(r, color) {
 
 TOOLS.deep = { label: 'Pairs', async render(el, cur) {
   // the Cross page knows the colour of this scramble; elsewhere it is the one last picked
-  const color = cur.extra?.face ? (cur.extra.face === 'U' ? 'yellow' : 'white') : store.getItem('crossColor') || 'white';
+  const color = cur.extra?.face ? (cur.extra.face === 'U' ? 'yellow' : 'white') : store.getItem('crossColor') === 'yellow' ? 'yellow' : 'white';
   const box = document.createElement('div');
   box.innerHTML = `<p class="muted">${color === 'white' ? 'White' : 'Yellow'} cross.</p>
     <div class="row"><button type="button" data-one>Which pair is cheapest?</button><button type="button" data-two>Cross and two pairs</button>

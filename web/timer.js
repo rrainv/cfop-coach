@@ -33,7 +33,7 @@ export function mountTimer(root, opts) {
     <div class="tcol tmid">
     <div class="thow"><label class="tinsp"><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label><div class="seg" id="tBy" role="group" aria-label="How you time">${Object.entries(WAYS).map(([k, l]) => `<button data-by="${k}" class="${k === by ? 'on' : ''}" aria-pressed="${k === by}">${l}</button>`).join('')}</div>
       <span class="tsteps">${opts.how || ''}</span></div>
-    <div class="scr alg" id="tScr">…</div><div class="muted" id="tExtra"></div>
+    <div class="scr alg" id="tScr">…</div><div class="muted" id="tExtra">${opts.first || ''}</div>
     <div class="row center scr-nav"><button class="ghost sm" id="tPrev">Previous</button><button class="ghost sm" id="tCopy">Copy</button><button class="ghost sm" id="tNew">Next scramble</button><button class="ghost sm" id="tLock" aria-pressed="false" title="Keep this scramble for every solve until you press it again">Repeat it</button></div>
     <div class="tface"><div class="clock" id="tClock" tabindex="0" role="button" aria-label="timer">${zero()}</div>
       <div class="tfield"><input id="tField" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Your time" placeholder="${zero()}"></div></div>
@@ -68,8 +68,9 @@ export function mountTimer(root, opts) {
   async function newScramble(keep) {
     const mine = ++wanted; let next;
     if (st.lock && st.cur) { show(st.cur, keep); return; }
+    const slow = setTimeout(() => { if (!st.dead && mine === wanted && !st.cur) $('#tScr').textContent = 'Making a random position…'; }, 700);
     try { next = await opts.scramble(); }
-    catch (e) { if (st.dead || mine !== wanted) return; st.cur = null; $('#tScr').textContent = e.message; $('#tScr').classList.remove('scrlines'); st.state = 'idle'; return; }
+    catch (e) { if (st.dead || mine !== wanted) return; st.cur = null; $('#tScr').textContent = e.message; $('#tScr').classList.remove('scrlines'); st.state = 'idle'; return; } finally { clearTimeout(slow); }
     if (st.dead || mine !== wanted) return;
     if (st.lock && st.cur) { show(st.cur, keep); return; }                  // locked while the next one was on its way
     if (st.cur) history.push(st.cur);

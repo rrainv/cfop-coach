@@ -1,6 +1,7 @@
 // Today: up to three things to practise, each with the numbers behind it. You can turn any of them down and say why;
 // the app remembers. The rules are in app/suggest.py. Nothing here changes your plan, your algs or a case's status.
 import { $, esc, api, post, S, caseOf, head, toast } from './core.js';
+import { EVENTS } from './solve-list.js';
 import { store } from './store.js';
 import { zoomNow } from './textsize.js';
 import { activeAlg, diagram } from './cases.js';
@@ -55,7 +56,7 @@ const asideHtml = list => !list.length ? '' : `<details class="taside"><summary>
 const leftHtml = left => `${left.map((l, i) => `<div class="session-item">${l.type === 'fmc'
   ? '<b>Fewest moves</b><span class="muted">An attempt is waiting for you.</span>'
   : l.type === 'mbld' ? '<b>Multi-blind</b><span class="muted">An attempt is waiting for you.</span>'
-  : `<b>${l.event === '3x3' ? 'Timer' : `Timer, ${/^\dbld$/.test(l.event) ? l.event.toUpperCase() : l.event === 'll' ? 'last layer' : /^\dx\d$/.test(l.event) ? l.event : l.event === '3x3-oh' ? 'one-handed' : l.event === 'pyra' ? 'Pyraminx' : l.event === 'skewb' ? 'Skewb' : l.event === 'megaminx' ? 'Megaminx' : l.event === 'square1' ? 'Square-1' : l.event === 'fto' ? 'FTO' : l.event.toUpperCase()}`}</b><span class="muted">${l.session === 'main' ? '' : `Session ${esc(l.session)}. `}${l.count} ${l.count === 1 ? 'solve' : 'solves'}, the last one ${l.penalty === 'DNF' ? 'a DNF' : fmt(l.time_ms + (l.penalty === '+2' ? 2000 : 0))} ${ago(l.ts)}.</span>`}<div class="grow"></div><button class="sm" data-left="${i}">Go on</button></div>`).join('')}`;
+  : `<b>${l.event === '3x3' ? 'Timer' : `Timer, ${/^\dbld$/.test(l.event) ? l.event.toUpperCase() : l.event === 'll' ? 'last layer' : /^\dx\d$/.test(l.event) ? l.event : l.event === '3x3-oh' ? 'one-handed' : l.event === 'pyra' ? 'Pyraminx' : l.event === 'skewb' ? 'Skewb' : l.event === 'megaminx' ? 'Megaminx' : l.event === 'square1' ? 'Square-1' : l.event === 'fto' ? 'FTO' : EVENTS[l.event] || l.event.toUpperCase()}`}</b><span class="muted">${l.session === 'main' ? '' : `Session ${esc(l.session)}. `}${l.count} ${l.count === 1 ? 'solve' : 'solves'}, the last one ${l.penalty === 'DNF' ? 'a DNF' : fmt(l.time_ms + (l.penalty === '+2' ? 2000 : 0))} ${ago(l.ts)}.</span>`}<div class="grow"></div><button class="sm" data-left="${i}">Go on</button></div>`).join('')}`;
 
 export async function renderToday() {
   const gen = S.gen; $('#view').innerHTML = `<div class="page">${head('Today')}</div>`;

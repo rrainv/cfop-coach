@@ -44,6 +44,7 @@ from pipeline import fto as fto_mod
 from pipeline import bigbld as bigbld_mod
 from app import bigbld_api, colpi, due_api, fto_api, roux_api, scrambles_api, shared_round, sets_api, skills_api, solves_api, start_api, type_api
 from app import openings_api
+from pipeline import cross_colours
 from app import my_solve_api
 from app import inspect_api
 from app import backup_api
@@ -1405,7 +1406,7 @@ def _left_off() -> list[dict]:
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
     if _setting("mbld_current"):
         out.append({"type": "mbld"})
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto') AND session!='competition rounds' ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto','coll','zbll','cmll','2x2-ortega','2x2-cll','2x2-eg1','2x2-eg2','pyra-l4e','easycross','lsll','corners','edges','rug','lse','4x4-edges','4x4-three','4x4-ll') AND session!='competition rounds' ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -3026,36 +3027,37 @@ def tool_net(event: str, scramble: str):
     raise HTTPException(404, "no picture for this event")
 
 
-@app.get("/api/tools/cross")
-def cross_for(scramble: str, color: str = "white"):
-    """Optimal cross solutions for a WCA-held scramble (white up). White cross: rotate z2 first, so the cross is on the bottom.
-    Yellow cross: already on the bottom."""
-    s = _moves_only(scramble)
-    if color == "white":
-        s = " ".join({"U": "D", "D": "U", "R": "L", "L": "R"}.get(t[0], t[0]) + t[1:] for t in parse_moves(s))
+def _cross_frame(scramble: str, color: str, held: str) -> tuple[dict, str]:
+    moves = _moves_only(scramble)
     try:
-        return {"length": cross_length(s), "solutions": cross_solutions(s, "D", 6),
-                "hold": "Rotate z2 (white on the bottom, green front)" if color == "white" else "Hold as scrambled (yellow on the bottom)"}
+        frame = cross_colours.frame(color, held)
+        return frame, cross_colours.renamed(moves, frame)
+    except (ValueError, KeyError):
+        raise HTTPException(422, "color is one of the six colours, held is W or Y, and the scramble turns sides only")
+
+
+@app.get("/api/tools/cross")
+def cross_for(scramble: str, color: str = "white", held: str = "W"):
+    """The shortest crosses of one colour, and how many moves each of the six colours needs. ``held``: which side is on top while
+    you scramble, W for a normal scramble and Y for the drills."""
+    frame, moves = _cross_frame(scramble, color, held)
+    try:
+        return {"length": cross_length(moves), "solutions": cross_solutions(moves, "D", 6), "hold": frame["hold"],
+                "all": {c: cross_length(_cross_frame(scramble, c, held)[1]) for c in cross_colours.COLOURS}}
     except ValueError as e:
         raise HTTPException(422, str(e))
 
 
 @app.get("/api/tools/pairs")
 def pairs_for(scramble: str, color: str = "white", held: str = "W", slot: str | None = None):
-    """Shortest ways to finish the cross and one pair. ``held`` W = a WCA timer scramble (white on top), Y = a drill
-    scramble (yellow on top). The answer says how to hold the cube for the moves shown."""
+    """Shortest ways to finish the cross and one pair. ``held`` as above. The answer says how to hold the cube for the moves shown."""
     from pipeline import xcross
-    moves = _moves_only(scramble)
     if slot and slot not in ("FR", "FL", "BL", "BR"):
         raise HTTPException(422, "slot is FR, FL, BL or BR")
-    cube = (Cube.solved().apply("z2") if held == "W" else Cube.solved()).apply(moves)
-    face = "D" if color == "white" else "U"
-    if color == "white":
-        hold = "Rotate z2 (white on the bottom, green front)" if held == "W" else "Yellow on top, green in front"
-    else:
-        hold = "Hold as scrambled (yellow on the bottom)" if held == "W" else "Turn it over with z2 (yellow on the bottom, green front)"
-    found = [xcross.solve(cube, s, face, limit=3) for s in ([slot] if slot else ["FR", "FL", "BL", "BR"])]
-    return {"slots": sorted(found, key=lambda r: (r["length"] is None, r["length"])), "hold": hold}
+    frame, moves = _cross_frame(scramble, color, held)
+    cube = Cube.solved().apply(moves)
+    found = [{**xcross.solve(cube, s, "D", limit=3), "colours": frame["slots"][s]} for s in ([slot] if slot else ["FR", "FL", "BL", "BR"])]
+    return {"slots": sorted(found, key=lambda r: (r["length"] is None, r["length"])), "hold": frame["hold"]}
 
 
 # ---------------- timer tools end ----------------

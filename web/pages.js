@@ -23,6 +23,7 @@ import { switchTab } from './app.js';
 import { startQuiz, startDrill } from './practice-screens.js';
 import { startLookalikes } from './lookalikes.js';
 import { bldScrambleUrl, mountConditions, bldContext } from './bld.js';
+import { optionsHtml, casesLine, wireCases as wireChoice, isPart, heldTop, waitingHtml, timerScramble, officialScramble } from './timer-events.js';
 import { mountFinder } from './bld-solve.js';
 import { weekHtml } from './progress.js';
 import { casesHtml, wireCases, firstTimed } from './stats-cases.js';
@@ -52,16 +53,18 @@ export async function renderStats() {
 }
 
 // ---------- Timer (3x3 / OLL / PLL / F2L / 3BLD with memo+exec split) ----------
-const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pll: 'PLL (case scrambles)', ll: 'OLL → PLL (full last layer)', f2l: 'F2L (single pair)', '3x3-oh': 'One-handed', '3bld': '3BLD (memo + exec)', '4bld': '4BLD (memo + exec)', '5bld': '5BLD (memo + exec)', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO' };
 const timerPrefs = () => ({ calls: !!S.settings?.inspection_calls, running: S.settings?.running_clock, anyKey: !!S.settings?.any_key_stop, hold: S.settings?.hold_ms ?? 0, scrambleSize: S.settings?.scramble_size });
+const timerTools = ev => ev === 'fto' ? ['pictureF', 'metronome'] : ev === 'square1' ? ['pictureS', 'metronome'] : ev === 'megaminx' ? ['pictureM', 'metronome'] : /^[4-7](x|bld)/.test(ev) ? ['pictureN', 'metronome'] : ev === '2x2' ? ['picture2', 'short2']
+  : ev.startsWith('2x2') ? ['picture2'] : ev === 'pyra' ? ['pictureP', 'shortP'] : ev.startsWith('pyra') ? ['pictureP'] : ev === 'skewb' ? ['pictureK', 'shortK'] : ev === '3bld' ? ['picture', 'memo'] : ['3x3', '3x3-oh', 'easycross'].includes(ev) ? ['picture', 'cross', 'pairs', 'metronome']
+  : ev === 'f2l' || isPart(ev) ? ['picture', 'metronome'] : ['picture'];
 export function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerEvent = ev; cancelTimers();
   S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main', steps = timerSteps(store, ev, cur);
   const names = JSON.stringify(Object.fromEntries(Object.entries(S.timerSession).filter(([, n]) => n && n !== 'main'))); if ((store.getItem('timerSession') || '{}') !== names) store.setItem('timerSession', names);
-  $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${Object.entries(EVENT_LABEL).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select>
+  $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${optionsHtml(ev)}</select>
     <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session">New</button><button id="tall" class="ghost">All solves</button><button id="tround" class="ghost">Competition round</button>`)}<div id="tmount"></div>`;
   // under the clock, so that the clock stays where it is when you change the event or turn steps on
-  const below = /^\dbld$/.test(ev) || steps ? `<div class="tbelow"><p class="muted">${/^\dbld$/.test(ev) ? `${steps ? 'Press Space when your memo is done, and again at the end. ' : ''}Mark DNF if the solve failed.` : `${ev === '3x3' ? `Steps are on for the session ${esc(cur)} only.` : 'Steps stay on for this event until you turn them off.'} The extra presses cost a little time, so a session of its own is a good idea.`}</p>${ev === '3bld' ? '<div id="tcond"></div>' : ''}</div>` : '';
+  const choice = casesLine(ev), below = choice ? `<div class="tbelow">${choice}</div>` : /^\dbld$/.test(ev) || steps ? `<div class="tbelow"><p class="muted">${/^\dbld$/.test(ev) ? `${steps ? 'Press Space when your memo is done, and again at the end. ' : ''}Mark DNF if the solve failed.` : `${ev === '3x3' ? `Steps are on for the session ${esc(cur)} only.` : 'Steps stay on for this event until you turn them off.'} The extra presses cost a little time, so a session of its own is a good idea.`}</p>${ev === '3bld' ? '<div id="tcond"></div>' : ''}</div>` : '';
   $('#tev').onchange = e => renderTimer(e.target.value); $('#tround').onclick = () => switchTab('round'); $('#tall').onclick = () => switchTab('solves', { event: ev, session: cur });
   const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
   $('#tsess').onchange = e => { S.timerSession[ev] = e.target.value; renderTimer(ev); };
@@ -71,10 +74,15 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
   const more = timerMore(ev, cur), inspects = store.getItem(`inspect:${ev}`);       // what you chose last for this event
   S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, below, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), session: cur, event: ev, steps, lookBack: ['3x3', '3x3-oh'].includes(ev), inspection: inspects ? inspects === '1' : ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', ...BIG].includes(ev),
-    top: ['3x3', '3x3-oh', '2x2', 'skewb', '4bld', '5bld', ...BIG].includes(ev) ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === 'fto' ? ['pictureF', 'metronome'] : ev === 'square1' ? ['pictureS', 'metronome'] : ev === 'megaminx' ? ['pictureM', 'metronome'] : [...BIG, '4bld', '5bld'].includes(ev) ? ['pictureN', 'metronome'] : ev === '2x2' ? ['picture2', 'short2'] : ev === 'pyra' ? ['pictureP', 'shortP'] : ev === 'skewb' ? ['pictureK', 'shortK'] : ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ['3x3', '3x3-oh'].includes(ev) ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
-    scramble: async () => { const old = takeScramble(S, ev) || takeOwn(ev); if (old) return old; const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state || r.random_moves ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
-      return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });
+    top: ev === '3bld' ? 'BLD' : heldTop(ev), first: waitingHtml(ev), tools: timerTools(ev),
+    scramble: async () => {
+      const old = takeScramble(S, ev) || takeOwn(ev); if (old) return old;
+      if (ev !== '3bld') return timerScramble(ev);
+      let r = await api(bldScrambleUrl()); if (!r.random_state && !bldScrambleUrl().split('?')[1]) r = await officialScramble(ev);       // with conditions only the server can choose
+      return { scramble: r.scramble, extra: { case: null, oll: null, pll: null, random_state: r.random_state }, html: r.random_state ? '' : '<span class="pill">random moves</span>' };
+    } });
   S.mounted = more.attach($('#tmount'), S.mounted); if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
+  if (choice) wireChoice($('#tmount'), ev, () => renderTimer(ev));
   if ($('#tsteps')) $('#tsteps').onchange = e => { chooseSteps(store, ev, cur, e.target.value); renderTimer(ev); };
 }
 

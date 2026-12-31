@@ -1,6 +1,7 @@
 // A competition round: fixed scrambles, inspection, waiting, one go at each attempt. The rules are in round-rules.js.
 // It has a clock of its own, because the timer in timer.js lets you repeat, delete and skip.
 import { $, S, api, post, head, cancelTimers, esc } from './core.js';
+import { officialScramble } from './timer-events.js';
 import { store } from './store.js';
 import { ask, blocked } from './dialog.js';
 import { chooseMat, matFor, wantsMat } from './mat-input.js';
@@ -104,7 +105,7 @@ export function mountRound(root) {
     let scrambles;
     try {
       scrambles = shared ? shared.scrambles : [];
-      for (let i = scrambles.length; i < countOf(event); i++) scrambles.push((await api('/api/scramble?event=' + event)).scramble);
+      for (let i = scrambles.length; i < countOf(event); i++) scrambles.push((await officialScramble(event)).scramble);
     } catch (e) { if (!dead) setup(e.message, typed); return; }
     if (dead) return;
     round = { ...(shared ? { code: shared.code } : {}), id: Date.now().toString(36), event, limit: limitMs, wait, cutoff: cutMs ? { attempts: cutN, time: cutMs } : null, results: [], phase: 'ready', until: 0, scrambles };

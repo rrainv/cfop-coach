@@ -16,7 +16,7 @@ const AT_ONCE = 10;
 const groupOf = event => event === '333' || event.startsWith('sets-') ? '333' : event === 'pairs' ? 'bld' : event === 'bigbld' ? (isMine('fivebld') ? 'fivebld' : 'fourbld') : event;
 /** What is due, without the cases a 4x4 does not have when that is the one you picked. */
 const dueOf = e => e.event === 'bigbld' && only4() ? { ...e, due: e.due.filter(i => !on5only(i)) } : e;
-const TIMER = { '3x3': '333', oll: '333', pll: '333', ll: '333', f2l: '333', '3x3-oh': 'oh', '2x2': 'two', '4x4': 'four', '5x5': 'five', '6x6': 'six', '7x7': 'seven', '3bld': 'bld', '4bld': 'fourbld', '5bld': 'fivebld', megaminx: 'mega', square1: 'sq' };
+const TIMER = { '3x3': '333', oll: '333', pll: '333', ll: '333', f2l: '333', '3x3-oh': 'oh', '2x2': 'two', '4x4': 'four', '5x5': 'five', '6x6': 'six', '7x7': 'seven', '3bld': 'bld', '4bld': 'fourbld', '5bld': 'fivebld', megaminx: 'mega', square1: 'sq', ...Object.fromEntries(['coll', 'zbll', 'cmll', 'easycross', 'lsll', 'corners', 'edges', 'rug', 'lse'].map(k => [k, '333'])), ...Object.fromEntries(['ortega', 'cll', 'eg1', 'eg2'].map(k => [`2x2-${k}`, 'two'])), 'pyra-l4e': 'pyra', '4x4-edges': 'four', '4x4-three': 'four', '4x4-ll': 'four' };
 /** The "go on" entries of /api/suggest that are in your events. */
 export const mineLeft = l => isMine(l.type === 'fmc' ? 'fmc' : l.type === 'mbld' ? 'mbld' : TIMER[l.event] || l.event);
 
