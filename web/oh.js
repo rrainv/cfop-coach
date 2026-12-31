@@ -18,9 +18,6 @@ import { mountLessonCases } from './lesson-cases.js';
 const go = (arg = '') => arg === 'timer' ? switchTab('timer', '3x3-oh') : switchTab('oh', arg);
 let LESSONS = ALL;                                         // in the words of the hand you use
 const opened = () => (store.getItem('ohOpened') || '').split(',').filter(Boolean);
-const SUB = { case: 'library', lesson: 'lessons' };
-/** Which entry of the menu a page of this event belongs to. */
-export const ohSub = arg => { const t = (arg || 'library').split(':')[0]; return SUB[t] || t; };
 let here = '';
 /** The switch for the hand is on several pages, so one listener serves them all. */
 $('#view').addEventListener('click', async e => {

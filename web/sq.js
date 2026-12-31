@@ -18,9 +18,6 @@ import { mountLessonCases } from './lesson-cases.js';
 
 const go = (arg = '') => switchTab('sq', arg);
 const opened = () => (store.getItem('sqOpened') || '').split(',').filter(Boolean);
-const SUB = { case: 'library', lesson: 'lessons' };
-/** Which entry of the menu a page of the Square-1 belongs to. */
-export const sqSub = arg => { const t = (arg || 'library').split(':')[0]; return SUB[t] || t; };
 export function renderSq(arg = '') {
   cancelTimers(); SQ.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, id] = (arg || 'library').split(':');

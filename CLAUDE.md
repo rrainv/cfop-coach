@@ -20,6 +20,8 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `web/lesson-parts.js`, `lesson-cases.js`, `words-page.js`: how lessons and the glossary are laid out. `web/alg-story.js`: what an alg does on the way. `web/thread.js`: "Pick up the thread".
 - `web/themes.css`, `theme.js`: the themes. `web/lang.js` translates the finished page from `web/lang/<code>.json`; code goes on using English, `english(el)` gives the original of a text on the page.
 - `web/stackmat.js`: reads a Stackmat timer from sound (tested with made-up signals only); `web/mat-input.js` opens the microphone for it.
+- `web/app.js` fetches the code of most pages when they open (`FILES`, `load`); `web/subs.js` says which menu entry a page belongs to. A new page needs a line in `PAGES` and its file in `FILES`.
+- `web/case-tabs.js`: the parts of a case panel. `web/typed-time.js`: reads a time you type. `web/skill-rules.js`, `skills.js`, `skill-rounds.js`, `lesson-steps.js`, `checkup.js`, `stuck.js`: lessons you practise in, for any event.
 - `web/support.js`: the donation link, hidden while `SUPPORT` is empty.
 - `app/front.py`: the outermost layer. It refuses strangers and serves `web/` from memory. `app/fast.py` with `con.version()` keeps an answer until the data changes. `app/joining.py` adds the data of another computer.
 - `desktop.py`: the native window. It runs the backend on a free local port inside pywebview.

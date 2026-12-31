@@ -17,9 +17,6 @@ import { renderLevels } from './levels.js';
 import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 import { mountLessonCases } from './lesson-cases.js';
 
-const SUB = { case: 'library', lesson: 'lessons' };
-/** Which entry of the menu a page belongs to. */
-export const bigSub = arg => { const t = (arg || 'library').split(':')[0]; return SUB[t] || t; };
 const opened = event => (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
 export function renderBig(event, arg = '') {
   const b = BIG[event], go = (to = '') => switchTab(event, to);

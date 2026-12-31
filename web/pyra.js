@@ -20,9 +20,6 @@ import { mountLessonCases } from './lesson-cases.js';
 
 const go = (arg = '') => switchTab('pyra', arg);
 const opened = () => (store.getItem('pyraOpened') || '').split(',').filter(Boolean);
-const SUB = { case: 'library', lesson: 'lessons' };
-/** Which entry of the menu a page of the Pyraminx belongs to. */
-export const pyraSub = arg => { const t = (arg || 'library').split(':')[0]; return SUB[t] || t; };
 export function renderPyra(arg = '') {
   cancelTimers(); SP.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, id] = (arg || 'library').split(':');

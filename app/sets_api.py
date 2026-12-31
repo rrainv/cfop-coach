@@ -8,6 +8,7 @@ from functools import lru_cache
 
 from fastapi import APIRouter, Body, HTTPException
 
+from app.fast import answer
 from pipeline import sets
 from pipeline.cube import typed_moves
 
@@ -84,8 +85,8 @@ def some_cases(body: dict = Body(...)):
 @router.get("/api/sets/names")
 def names():
     """Every case with its name and algs and no picture, for the search. 1LLL is left out: thousands of numbered cases would drown the rest."""
-    return {"cases": [{"id": c["id"], "name": c["name"], "pack": pid, "part": sets.part_of(c), "group": c["group"], "large": len(cases) > LARGE,
-                       "algs": [a["alg"] for a in c["algs"]]} for pid, cases in sets.packs().items() if pid != "1lll" for c in cases]}
+    return answer("setnames", lambda: {"cases": [{"id": c["id"], "name": c["name"], "pack": pid, "part": sets.part_of(c), "group": c["group"], "large": len(cases) > LARGE,
+                       "algs": [a["alg"] for a in c["algs"]]} for pid, cases in sets.packs().items() if pid != "1lll" for c in cases]})
 
 
 @router.get("/api/sets/states")

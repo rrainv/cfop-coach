@@ -23,8 +23,6 @@ const opened = () => (store.getItem('fmcOpened') || '').split(',').filter(Boolea
 const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const took = ms => ms < 60e3 ? 'under a minute' : `${Math.round(ms / 60e3)} min`;
 
-/** Which entry of the menu a page belongs to. */
-export const fmcSub = (arg = '') => /^(attempt|result)/.test(arg) ? 'attempts' : arg.startsWith('practice') ? 'practice' : ['library', 'plan', 'levels', 'finder'].includes(arg) ? arg : 'lessons';
 export function renderFmc(arg = '') {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
   const lesson = arg.startsWith('lesson:') && LESSONS.find(l => l.id === arg.slice(7));

@@ -17,7 +17,7 @@ document.documentElement.style.removeProperty = () => {};
 const { S } = await import(web + 'core.js'), app = await import(web + 'app.js');
 const view = document.querySelector('#view');
 for (let i = 0; i < 800 && !(S.data && /id="grid"|Due in your events|class="welcome"/.test(view.innerHTML)); i++) await wait(25);
-await wait(300);
+await wait(300); await app.loadPages();
 const click = async (host, go) => {
   const t = { dataset: { go }, closest: s => s === '[data-go]' || s === 'button' ? t : null, blur() {} };
   await host().onclick?.({ target: t }); await wait(500);

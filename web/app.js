@@ -1,6 +1,4 @@
 // Start-up, navigation and global keys.
-import { renderPlan } from './plan.js';
-import { renderLevels } from './levels.js';
 import { store, loadStore } from './store.js';
 import { setTriggers, triggers } from './triggers.js';
 import { onConnection, connected } from './net.js';
@@ -9,38 +7,12 @@ import { $, api, S, cancelTimers, toast } from './core.js';
 import { renderBrowse, updateCounts } from './browse.js';
 import { modal, box, stepCase, showModal, closeModal, CLOSE } from './modal.js';
 import { renderToday } from './today.js';
-import { renderLessons } from './lessons.js';
 import { renderWelcome, startDots, markSeen } from './welcome.js';
 import { applyColours } from './colours.js';
 import { applyIcons } from './icon-style.js';
-import { renderStats, renderTimer, renderCross, renderLearn } from './pages.js';
-import { renderLookalikes } from './lookalikes.js';
 import { applyLang } from './lang.js';
 import { applyTheme } from './theme.js';
-import { renderBld, bldSub } from './bld.js';
-import { renderFmc, fmcSub } from './fmc.js';
-import { renderTwo, twoSub } from './two.js';
-import { renderPyra, pyraSub } from './pyra.js';
-import { renderSkewb, skewbSub } from './skewb.js';
-import { renderMega, megaSub } from './mega.js';
-import { renderFto, ftoSub } from './fto.js';
-import { renderSq, sqSub } from './sq.js';
-import { renderOh, ohSub } from './oh.js';
-import { renderSets } from './sets.js';
-import { renderDue } from './due.js';
-import { renderSolves } from './solves.js';
-import { renderRoux } from './roux.js';
-import { openSearch } from './search.js';
-import { renderFlash } from './flash.js';
-import { renderType } from './type-alg.js';
-import { renderThread } from './thread.js';
 import { startGloss } from './gloss.js';
-import { renderRound } from './round.js';
-import { renderMbld, mbldSub } from './mbld.js';
-import { renderBigbld, bigbldSub } from './bigbld.js';
-import { BB } from './bigbld-data.js';
-import { renderBig, bigSub } from './big.js';
-import { renderSettings, autoUpdate } from './settings.js';
 import { tellDamaged } from './backups.js';
 import { initProfiles } from './profiles.js';
 import { FIGURE, MARK } from './logo.js';
@@ -51,8 +23,8 @@ import { startTour, touring as onTour } from './tour.js';
 import { guiding } from './atlas-guide.js';
 import { offerPage, openingGuide, pageButton, wirePageGuides } from './page-guides.js';
 import { applyTextSize } from './textsize.js';
+import { SUBS } from './subs.js';
 import { openReport, watchErrors } from './report.js';
-import { renderPracticePage } from './practice-page.js';
 import { menuTab, LIBRARY, inLibrary } from './places.js';
 import './printsheet.js';
 
@@ -112,11 +84,23 @@ export function markTab(name, sub = S.sub) {
   m.classList.toggle('in', !foot && !!on.closest('.evbody'));
   if (!foot) { m.style.height = on.offsetHeight + 'px'; m.style.transform = `translateY(${on.offsetTop}px)`; if (Date.now() < followUntil) keepInView(on); }
 }
+// The code of most pages is fetched when you open them, or soon after the start while nothing else goes on: the app opens
+// sooner that way. Once it is there a page is drawn at once.
+const FILES = ['pages', 'lessons', 'plan', 'levels', 'due', 'settings', 'search', 'practice-page', 'lookalikes', 'flash', 'type-alg', 'round', 'solves', 'thread', 'roux', 'sets', 'oh', 'two', 'big', 'bld', 'pyra', 'skewb', 'mega', 'sq', 'fto', 'bigbld', 'mbld', 'fmc'], here = {};
+const load = async file => here[file] ||= await import(`./${file}.js`);
+/** Fetches the code of every page. */
+export const loadPages = async (pause = 0) => { for (const f of FILES) { await load(f); if (pause) await new Promise(r => setTimeout(r, pause)); } };
+const from = (file, draw) => arg => { if (here[file]) return draw(here[file], arg); const gen = S.gen; return load(file).then(m => { if (gen === S.gen) return draw(m, arg); }); };
+const openSearch = from('search', m => m.openSearch());
 // 4x4 and 5x5 blindfolded have their levels beside their own pages.
-const bigBlind = (event, arg) => arg === 'levels' ? (BB.redraw = null, renderLevels(event)) : renderBigbld(event, arg);
-const bigBlindSub = arg => arg === 'levels' ? 'levels' : bigbldSub(arg);
-const PAGES = { practice: () => renderPracticePage(), thread: () => renderThread(), roux: arg => renderRoux(arg), solves: arg => renderSolves(arg), fourbld: arg => bigBlind('fourbld', arg), fivebld: arg => bigBlind('fivebld', arg), session: () => renderToday(), lessons: id => renderLessons(id), stats: () => renderStats(), cross: () => renderCross(), timer: arg => renderTimer(arg), bld: arg => renderBld(arg), fmc: arg => renderFmc(arg), oh: arg => renderOh(arg), two: arg => renderTwo(arg), pyra: arg => renderPyra(arg), skewb: arg => renderSkewb(arg), mega: arg => renderMega(arg), sq: arg => renderSq(arg), fto: arg => renderFto(arg), sets: arg => renderSets(arg), due: () => renderDue(), round: () => renderRound(), flash: arg => renderFlash(arg), type: arg => renderType(arg), mbld: arg => renderMbld(arg), four: arg => renderBig('four', arg), five: arg => renderBig('five', arg), six: arg => renderBig('six', arg), seven: arg => renderBig('seven', arg), plan: () => renderPlan(), levels: () => renderLevels('333'), lookalikes: stage => renderLookalikes(stage), learn: () => renderLearn(), settings: arg => renderSettings(arg) };
-const SUBS = { oh: ohSub, two: twoSub, four: bigSub, five: bigSub, six: bigSub, seven: bigSub, pyra: pyraSub, skewb: skewbSub, mega: megaSub, sq: sqSub, fto: ftoSub, bld: bldSub, mbld: mbldSub, fourbld: bigBlindSub, fivebld: bigBlindSub, fmc: fmcSub };
+const bigBlind = event => arg => arg === 'levels' ? from('bigbld', m => { m.leaveLibrary(); return from('levels', l => l.renderLevels(event))(); })() : from('bigbld', m => m.renderBigbld(event, arg))();
+const event = (file, name) => from(file, (m, arg) => m[name](arg)), big = id => from('big', (m, arg) => m.renderBig(id, arg)), plain = (file, name) => from(file, m => m[name]());
+const PAGES = { session: () => renderToday(), practice: plain('practice-page', 'renderPracticePage'), thread: plain('thread', 'renderThread'), roux: event('roux', 'renderRoux'), solves: event('solves', 'renderSolves'),
+  lessons: event('lessons', 'renderLessons'), stats: plain('pages', 'renderStats'), cross: plain('pages', 'renderCross'), timer: event('pages', 'renderTimer'), learn: plain('pages', 'renderLearn'), sets: event('sets', 'renderSets'),
+  due: plain('due', 'renderDue'), round: plain('round', 'renderRound'), flash: event('flash', 'renderFlash'), type: event('type-alg', 'renderType'), plan: plain('plan', 'renderPlan'), levels: from('levels', m => m.renderLevels('333')),
+  lookalikes: event('lookalikes', 'renderLookalikes'), settings: event('settings', 'renderSettings'), oh: event('oh', 'renderOh'), two: event('two', 'renderTwo'), four: big('four'), five: big('five'), six: big('six'), seven: big('seven'),
+  pyra: event('pyra', 'renderPyra'), skewb: event('skewb', 'renderSkewb'), mega: event('mega', 'renderMega'), sq: event('sq', 'renderSq'), fto: event('fto', 'renderFto'), bld: event('bld', 'renderBld'), fmc: event('fmc', 'renderFmc'),
+  mbld: event('mbld', 'renderMbld'), fourbld: bigBlind('fourbld'), fivebld: bigBlind('fivebld') };
 const remembered = {};                                        // filters and scroll position of each case list
 // where a page is in the menu, for which way a page change goes
 const placeOf = (tab, arg) => { const all = [...document.querySelectorAll('#tabs button[data-tab]')]; tab = menuTab(tab); return all.findIndex(b => b.dataset.tab === tab && (b.dataset.sub || undefined) === (typeof arg === 'string' ? arg : undefined)); };
@@ -211,6 +195,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.t
   const hello = await api('/api/welcome');
   if (hello.damaged && !sessionStorage.getItem('damaged')) { sessionStorage.setItem('damaged', '1'); switchTab('settings', 'data'); tellDamaged(hello.damaged); }
   else if (hello.needed) { startDots(); renderWelcome(); } else switchTab(...startTarget(location.hash, Object.values(S.user).some(s => s.reps), t => Object.hasOwn(PAGES, t) || ['oll', 'pll', 'f2l'].includes(t)));
-  initWindowChrome(); autoUpdate();
+  initWindowChrome(); setTimeout(() => load('settings').then(m => m.autoUpdate()).then(() => loadPages(30)).catch(() => {}), 800);
   const said = sessionStorage.getItem('said'); if (said) { sessionStorage.removeItem('said'); toast(said); }      // left there by a restore
 })();

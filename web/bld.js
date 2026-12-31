@@ -1,4 +1,5 @@
 // Blindfolded: memo, moves and letter pairs.
+import { bldSub } from './subs.js';
 import { mountLetters } from './bld-letters.js';
 import { store } from './store.js';
 import { appear } from './motion.js';
@@ -56,9 +57,6 @@ function contextOf(ms) {
 }
 export const bldContext = async () => contextOf(await api('/api/bld/methods'));
 const BLD_PAGES = { library: 'library', course: 'lessons', checkup: 'check-up', stuck: 'when you are stuck', memo: 'memo', train: 'practice', algs: 'practice', timed: 'practice', moves: 'setups', comm: 'commutators for any buffer', pairs: 'letter pairs' };
-const BLD_ENTRY = { train: 'algs', timed: 'algs', moves: 'library', comm: 'library', lesson: 'course', checkup: 'course', stuck: 'course' };
-/** Which entry of the menu a page belongs to. */
-export const bldSub = arg => { const t = (arg || S.bldSub || 'library').split(':')[0]; return BLD_ENTRY[t] || t; };
 export async function renderBld(arg = S.bldSub || 'library', id) {
   let [sub, more] = arg.split(':'); if (sub === 'lesson') { sub = 'course'; id = more; }
   if (sub === 'library' && more) store.setItem('bldSet', more); if (sub === 'algs' && more) store.setItem('bldDrill', more);

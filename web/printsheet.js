@@ -1,6 +1,6 @@
 // A sheet of cases to print: the cases the library shows, each with its picture, name and your alg. Black on white in
 // either theme. The desktop window can print too, and the sheet can also be saved as a page for a browser.
-import { $, esc, toast } from './core.js';
+import { $, esc, S, toast } from './core.js';
 import { request } from './net.js';
 
 const pictures = {};                                          // rows without a picture get one from their library
@@ -39,6 +39,7 @@ async function save(title, sheet) {
 }
 
 export function openSheet() {
+  if ($('#tlist')) S.fillList?.();                             // closed groups have no cards yet
   const view = $('#view'), cards = [...view.querySelectorAll('.case-card, .brow[data-id]')];
   if (!cards.length) return toast('There is nothing to print here. Choose the list, or set the filters so that cases are shown.');
   const title = text(view.querySelector('h1')) || 'Cases', more = [...view.querySelectorAll('p.muted')].some(p => /^The first \d+ are shown/.test(p.textContent));

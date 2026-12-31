@@ -19,9 +19,6 @@ import { mountLessonCases } from './lesson-cases.js';
 
 const go = (arg = '') => switchTab('fto', arg);
 const opened = () => (store.getItem('ftoOpened') || '').split(',').filter(Boolean);
-const SUB = { case: 'library', lesson: 'lessons' };
-/** Which entry of the menu a page of the FTO belongs to. */
-export const ftoSub = arg => { const t = (arg || 'library').split(':')[0]; return SUB[t] || t; };
 export function renderFto(arg = '') {
   cancelTimers(); FT.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, id] = (arg || 'library').split(':');

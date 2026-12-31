@@ -64,6 +64,7 @@ from pipeline import bld_library, bld_recall, nxn
 from pipeline.bld import valid_scheme
 
 from . import queue
+from .fast import answer
 
 ALPHA = bb.ALPHA
 EVENTS = {"fourbld": 4, "fivebld": 5}
@@ -525,8 +526,8 @@ def make_router(con, now) -> APIRouter:
         @api.get(f"/api/{event}/cases")
         def cases():
             cfg = config()
-            return {"sets": [{"id": s, "name": SETS[s][0], "about": SETS[s][1]} for s in EVENT_SETS[event]],
-                    "cases": [case_row(cfg, s, i) for s, i in ids(event, cfg)]}
+            return answer(f"{event}lib", lambda: {"sets": [{"id": s, "name": SETS[s][0], "about": SETS[s][1]} for s in EVENT_SETS[event]],
+                                                  "cases": [case_row(cfg, s, i) for s, i in ids(event, cfg)]}, json.dumps(cfg, sort_keys=True))
 
         @api.get(f"/api/{event}/states")
         def states():

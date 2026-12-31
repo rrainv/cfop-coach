@@ -6,7 +6,7 @@ El.prototype.getContext = () => new Proxy({}, { get: () => () => ({ addColorStop
 const { S } = await import(web + 'core.js'), app = await import(web + 'app.js'), { store } = await import(web + 'store.js');
 const view = document.querySelector('#view');
 for (let i = 0; i < 800 && !(S.data && /id="grid"|Due in your events|class="welcome"/.test(view.innerHTML)); i++) await wait(25);
-await wait(300);
+await wait(300); await app.loadPages();
 const until = async f => { for (let i = 0; i < 200 && !f(); i++) await wait(25); return !!f(); };
 const route = await import(web + 'route-text.js'), guides = await import(web + 'guide-text.js'), out = { route: {}, guides: {} };
 const click = data => { const t = { dataset: data, closest: s => Object.keys(data).some(k => s.includes(`[data-${k}]`)) ? t : null }; return view.onclick({ target: t }); };

@@ -86,7 +86,11 @@ export function libraryOf(p) {
           return `<details class="fold" data-fold="${esc(key)}" ${open ? 'open' : ''}><summary class="group-head"><h3>${esc(g)}</h3><span>${all(g).filter(c => D.known(c.id)).length} of ${all(g).length} known</span></summary>${grid}</details>`;
         }).join('')}`;
       }).join('') || '<div class="empty">No cases match these filters. Clear the search, or set the filters back to all.</div>';
-      fill([...$('#tlist').querySelectorAll('[data-grid]')], rows);
+      // the cards of a closed group are made when it opens: hundreds at once would hold up the page
+      const grids = [...$('#tlist').querySelectorAll('[data-grid]')], shut = grids.filter(g => g.closest('details') && !g.closest('details').open), now1 = grids.filter(g => !shut.includes(g));
+      fill(now1, now1.map(g => rows[+g.dataset.grid]));
+      S.fillList = () => shut.splice(0).forEach(g => fill([g], [rows[+g.dataset.grid]]));
+      shut.forEach(g => g.closest('details').addEventListener('toggle', () => { const i = shut.indexOf(g); if (i >= 0) { shut.splice(i, 1); fill([g], [rows[+g.dataset.grid]]); applyFocus(g); } }));
       $('#tcount').textContent = `${now.length} of ${D.cases.length}`; $('#tdrillall').textContent = `Drill all (${now.length})`; $('#tdrillall').disabled = !now.length;
       const due = whatsNext(D, now).length;
       $('#tdrill').textContent = `Practise next${due ? ` (${due})` : ''}`; $('#tdrill').disabled = !due;

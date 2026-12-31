@@ -131,7 +131,18 @@ def _ensure(key: str) -> None:
                 (stage, cid, queue.initial_status(stage, CASES.get(key, {})), _now().isoformat()))
 
 
+_states_kept: list = [None, {}]
+
+
 def _states() -> dict[str, dict]:
+    """All 3x3 cases with their place in the plan. Worked out again only after a write; every caller gets its own copies."""
+    if _states_kept[0] != (id(con), con.version()):
+        fresh = _read_states()                              # may write itself: new cases, first review dates
+        _states_kept[:] = [(id(con), con.version()), fresh]
+    return {k: {**st, "custom_algs": [*st["custom_algs"]]} for k, st in _states_kept[1].items()}
+
+
+def _read_states() -> dict[str, dict]:
     have, changed = {f"{r['stage']}:{r['case_id']}" for r in con.execute("SELECT stage,case_id FROM case_state").fetchall()}, False
     for k in CASES:
         if k not in have:
@@ -497,9 +508,9 @@ def _read_solve_times() -> list[float]:
     return [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in rows]
 
 
-def _front_alg(cid: str) -> dict:
+def _front_alg(cid: str, st: dict | None = None) -> dict:
     """Your alg for an F2L case in the front-right slot. The choice is kept per slot, by the alg itself."""
-    case, st = CASES[f"f2l:{cid}"], _state_of("f2l", cid)
+    case, st = CASES[f"f2l:{cid}"], st or _state_of("f2l", cid)
     front = [case["algs"][i] for i in case["slots"]["FR"]["algs"]]
     want = get_prefs().get(f"f2lAlg:{cid}:FR")
     own = [{"alg": a, "slot_rot": 0, "own": True} for a in st["custom_algs"]]
@@ -1096,6 +1107,15 @@ def add_solve(body: dict = Body(...)):
 def _solve_stats(event: str, session: str) -> dict:
     if event == "mbld":                                # ranked by cubes, so an average of times says nothing
         return {"stats": None}
+    if _stats_kept[0] != (key := (id(con), con.version(), event, session)):       # asked for after the save and again with the list
+        _stats_kept[:] = [key, _read_solve_stats(event, session)]
+    return _stats_kept[1]
+
+
+_stats_kept: list = [None, {}]
+
+
+def _read_solve_stats(event: str, session: str) -> dict:
     rows = con.execute("SELECT id,time_ms,penalty FROM solves WHERE event=? AND session=? ORDER BY id", (event, session)).fetchall()
     return {"stats": st_mod.summary([(r["time_ms"], r["penalty"]) for r in rows])}
 
@@ -1420,13 +1440,20 @@ def suggestion_back(body: dict = Body(...)):
 @app.get("/api/today")
 def today():
     from datetime import timedelta
-    dates = [_day(r["ts"]) for r in con.execute("SELECT ts FROM review_log WHERE ts IS NOT NULL")]
-    days, d0 = set(dates), _now().astimezone().date()
+    now, back = _now(), 14
+    d0 = now.astimezone().date()
+    while True:                                             # only as far back as the days in a row go
+        since = (now - timedelta(days=back)).isoformat()
+        dates = [_day(r["ts"]) for r in con.execute("SELECT ts FROM review_log WHERE ts>=?", (since,))]
+        days = set(dates)
+        streak, d = 0, d0 if d0 in days else d0 - timedelta(days=1)
+        while d in days:
+            streak += 1
+            d -= timedelta(days=1)
+        if streak < back - 3:
+            break
+        back *= 4
     n = dates.count(d0)
-    streak, d = 0, d0 if d0 in days else d0 - timedelta(days=1)
-    while d in days:
-        streak += 1
-        d -= timedelta(days=1)
     sess = queue.daily_session(CASES, _states(), [dict(r) for r in con.execute("SELECT * FROM confusion")], _now(), 0)
     return {"reviews_today": n, "days_of_7": _practice_days(_now()), "streak": streak, "goal": _settings()["daily_goal"], "queued": len(sess)}
 
@@ -1618,7 +1645,7 @@ def put_prefs(body: dict = Body(...)):
         prefs = get_prefs()
         prefs.update(body)
         prefs = {k: v for k, v in prefs.items() if v is not None}
-        con.execute("INSERT INTO settings(key,value) VALUES('prefs',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(prefs),))
+        con.execute_quietly("INSERT INTO settings(key,value) VALUES('prefs',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(prefs),))
     return prefs
 
 
@@ -1837,7 +1864,7 @@ def _algs_in_use() -> dict[str, str]:
             continue
         algs = [a["alg"] for a in CASES[key]["algs"]]
         if key.startswith("f2l:"):                      # chosen per slot, by the alg itself
-            out[key] = _front_alg(key[4:])["alg"]
+            out[key] = _front_alg(key[4:], st)["alg"]
         else:
             algs += st["custom_algs"]
             out[key] = algs[min(st["active_alg"], len(algs) - 1)]
@@ -2766,7 +2793,7 @@ def _fmc_text(body: dict, key: str, most: int = 20000) -> str:
 @app.get("/api/fmc/library")
 def fmc_library_all():
     """Every case of the fewest moves library with its algs, picture and marks."""
-    return {"cases": fmc_library.cases()}
+    return answer("fmclib", lambda: {"cases": fmc_library.cases()})
 
 
 @app.get("/api/fmc/states")

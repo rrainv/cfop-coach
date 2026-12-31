@@ -34,9 +34,6 @@ function asIn(faces, setup) {
   return stickers => stickers.map(s => [s[0], s[1], to[s[2]] || s[2]]);
 }
 
-const SUB = { case: 'library', lesson: 'lessons' };
-/** Which entry of the menu a page of the 2x2 belongs to. */
-export const twoSub = arg => { const t = (arg || 'library').split(':')[0]; return SUB[t] || t; };
 export function renderTwo(arg = '') {
   cancelTimers(); S2.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, id] = (arg || 'library').split(':');

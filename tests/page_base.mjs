@@ -6,7 +6,7 @@ El.prototype.getContext = () => new Proxy({}, { get: () => () => ({ addColorStop
 export const { S } = await import(web + 'core.js'), app = await import(web + 'app.js');
 export const view = document.querySelector('#view');
 for (let i = 0; i < 800 && !(S.data && view.innerHTML.includes('Due in your events')); i++) await wait(25);   // the app starts by itself, slower on a busy machine
-await wait(300);
+await wait(300); await app.loadPages();
 // each result is named as it comes, so a run that hangs says where
 export const out = new Proxy({}, { set(o, k, v) { console.log('AT', k, Math.round(performance.now() / 1000) + ' s'); o[k] = v; return true; } }), J = async u => (await fetch(u)).json();
 export const send = (u, b, method = 'PUT') => fetch(u, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });

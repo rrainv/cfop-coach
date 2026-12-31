@@ -20,9 +20,6 @@ import { mountLessonCases } from './lesson-cases.js';
 
 const go = (arg = '') => switchTab('skewb', arg);
 const opened = () => (store.getItem('skewbOpened') || '').split(',').filter(Boolean);
-const SUB = { case: 'library', lesson: 'lessons' };
-/** Which entry of the menu a page of the Skewb belongs to. */
-export const skewbSub = arg => { const t = (arg || 'library').split(':')[0]; return SUB[t] || t; };
 export function renderSkewb(arg = '') {
   cancelTimers(); SK.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, id] = (arg || 'library').split(':');

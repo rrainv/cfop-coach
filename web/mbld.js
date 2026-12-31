@@ -1,4 +1,5 @@
 // Multi-blind: attempt, lessons, study plan, practice and results.
+import { mbldSub } from './subs.js';
 import { store } from './store.js';
 import { $, esc, api, post, S, cancelTimers, head } from './core.js';
 import { switchTab, markTab } from './app.js';
@@ -16,7 +17,6 @@ import { mountPlaces } from './mbld-places.js';
 import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 
 const TITLES = { attempt: 'attempt', lessons: 'lessons', plan: 'study plan', practice: 'practice', results: 'results' };
-export const mbldSub = arg => { const t = (arg || S.mbldSub || 'attempt').split(':')[0]; return t === 'lesson' ? 'lessons' : TITLES[t] ? t : 'attempt'; };
 
 export async function renderMbld(arg = S.mbldSub || 'attempt') {
   const [, more] = arg.split(':'), sub = mbldSub(arg);

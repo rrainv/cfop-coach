@@ -1,4 +1,5 @@
 // 4x4 and 5x5 blindfolded (events fourbld and fivebld): the menu pages. Lessons are in bigbld-text.js, practice in bigbld-solve.js.
+import { bigbldSub } from './subs.js';
 import { $, esc, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
 import { switchTab, markTab } from './app.js';
@@ -12,11 +13,10 @@ import { mountBig, PAINT } from './big3d.js';
 import { guideRow } from './event-names.js';
 import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 
-const SUB = { case: 'library', lesson: 'lessons', drill: 'practice' }, PAGES = ['library', 'plan', 'lessons', 'practice', 'finder'];
-/** Which entry of the menu a page belongs to. */
-export const bigbldSub = arg => { const t = (arg || 'library').split(':')[0]; return SUB[t] || (PAGES.includes(t) ? t : 'library'); };
 const opened = event => (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
 
+/** The levels are drawn by another file: the library is not to redraw itself over them. */
+export const leaveLibrary = () => { BB.redraw = null; };
 export async function renderBigbld(event, arg = '') {
   cancelTimers(); BB.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, ...rest] = (arg || 'library').split(':'), id = rest.join(':') || undefined, go = (to = '') => switchTab(event, to), gen = S.gen;

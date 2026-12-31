@@ -37,9 +37,9 @@ export const wireSkills = (root, go) => root.querySelectorAll('[data-skill]').fo
 
 /** Every skill that comes back today: [{ event, name, tab, id, title }]. */
 export async function dueSkills(events = Object.keys(COURSES)) {
-  const rows = await api('/api/tries'), out = [];
-  for (const event of events.filter(hasSkills)) {
-    const mine = rows.filter(r => r.event === event); if (!mine.length) continue;
+  const out = [], mineOf = events.filter(hasSkills), all = await Promise.all(mineOf.map(event => api(`/api/tries?event=${event}`)));
+  for (const [i, event] of mineOf.entries()) {
+    const mine = all[i]; if (!mine.length) continue;
     kept.set(event, bySkill(mine));
     const { LESSONS } = await COURSES[event].load();
     const due = LESSONS.filter(l => comesBack(event, l)); if (!due.length) continue;

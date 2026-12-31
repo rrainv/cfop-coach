@@ -111,12 +111,14 @@ export function mountTimer(root, opts) {
     $('#tSteps').innerHTML = ''; $('#tAfter').innerHTML = '';
     if (['3bld', '4bld', '5bld'].includes(opts.event) && splits.length === 2) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
     if (opts.lookBack || opts.steps?.kind) lookBack(st.last, 'The solve you just did');       // in other events only the steps
+    let next = null;
     try {
       const more = opts.after && st.cur ? await opts.after(st.last, st.cur) : '';
       if (more && st.last?.id === r.id) $('#tAfter').innerHTML += more;          // not when it was deleted while this was worked out
+      if (!st.dead) next = newScramble(true);        // ready before you reach for the cube, whatever the list takes
       await refreshList();
     } catch (e) { if (!st.dead) $('#tAfter').innerHTML += `<p class="bad">The time is saved, but the list could not be loaded: ${esc(e.message)}</p>`; }
-    if (!st.dead) await newScramble(true);            // the next scramble is ready before you reach for the cube
+    if (!st.dead) await (next || newScramble(true));
   }
   /** The solve you just did was deleted: the clock and everything about it go too. Answers what puts them back. */
   function forget(id) {
