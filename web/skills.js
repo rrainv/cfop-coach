@@ -6,7 +6,7 @@ import { store } from './store.js';
 
 /** Events whose lessons end in rounds: where the lessons are, and where a lesson opens. */
 const never = async () => () => false, course = (tab, name, file = tab) => ({ tab, name, blocked: never,
-  load: async () => { const C = (await import(`./${file}-course.js`)).courseOf(tab); return { LESSONS: C.lessons.map(l => C.rounds[l.id] ? { ...l, bar: C.rounds[l.id].bar || {} } : l) }; } });
+  load: async () => { const C = (await import(`./${file}-course.js`)).courseOf(tab); return { course: C, LESSONS: C.lessons.map(l => C.rounds[l.id] ? { ...l, bar: C.rounds[l.id].bar || {} } : l) }; } });
 const COURSES = { bld: { load: () => import('./bld-text.js'), tab: 'bld', name: 'Blindfolded',
   // some rounds need a certain setup of yours: true when this one cannot be done now
   blocked: async () => { const [{ bldContext }, { ROUNDS }] = await Promise.all([import('./bld.js'), import('./bld-rounds.js')]), ctx = await bldContext(); return l => !!ROUNDS[l.id]?.not?.(ctx); } },
@@ -51,7 +51,18 @@ export const inDays = n => n === 1 ? 'tomorrow' : `in ${n} days`;
 
 /** Lines for the skills that come back, for Reviews and Today; `wireSkills` opens the rounds of one. */
 export const skillRows = list => list.map(s => `<div class="session-item"><b>${esc(s.title)}</b><span class="muted">${esc(s.name)}, a short check</span><div class="grow"></div><button class="sm" data-skill="${s.tab}|${s.id}">Check it</button></div>`).join('');
-export const wireSkills = (root, go) => root.querySelectorAll('[data-skill]').forEach(b => { b.onclick = () => { const [tab, id] = b.dataset.skill.split('|'); go(tab, `lesson:${id}`); }; });
+export const wireSkills = (root, go) => { root.querySelectorAll('[data-week]').forEach(b => { b.onclick = () => go(...JSON.parse(b.dataset.week)); }); return root.querySelectorAll('[data-skill]').forEach(b => { b.onclick = () => { const [tab, id] = b.dataset.skill.split('|'); go(tab, `lesson:${id}`); }; }); };
+
+/** The two weeks from the pages "Stuck?" that are running, for Today: [{ event, name, tab, title, day, days, over, what, button }]. */
+export async function runningWeeks(events = Object.keys(COURSES)) {
+  const mineOf = events.filter(e => hasSkills(e) && store.getItem(`stuck:${e}`)); if (!mineOf.length) return [];
+  const { twoWeeks } = await import('./stuck.js');
+  return (await Promise.all(mineOf.map(async e => {
+    const own = e === 'bld' ? (await import('./bld-stuck.js')).STUCK : (await COURSES[e].load()).course.stuck, x = twoWeeks(e, own);
+    return x && { ...x, name: COURSES[e].name, tab: COURSES[e].tab };
+  }))).filter(Boolean);
+}
+export const weekRows = list => list.map(x => `<div class="panel along week"><div><b>${esc(x.title)}</b><p class="muted">${esc(x.name)}, ${x.over ? 'the two weeks are over' : `day ${x.day} of ${x.days}`}</p>${x.over ? '' : `<p>${esc(x.what)}</p>`}</div>${x.over ? '' : `<button class="sm" data-week="${esc(JSON.stringify(x.button.to))}">${esc(x.button.words)}</button>`}<button class="sm ghost" data-week="${esc(JSON.stringify([x.tab, 'stuck']))}">${x.over ? 'See what changed' : 'The whole plan'}</button></div>`).join('');
 
 /** Every skill that comes back today: [{ event, name, tab, id, title }]. */
 export async function dueSkills(events = Object.keys(COURSES)) {

@@ -16,18 +16,29 @@ TASKS = {
     "edge-new": [{"first": 5, "second": 2}, {"first": 3, "second": 4}, {"first": 4, "second": 3}, {"first": 0, "second": 5}],
     "corner-new": [{"first": 3, "second": 2}, {"first": 2, "second": 3}, {"first": 0, "second": 5}],
     "edge-turned": [{"first": 4, "turned": 1}, {"first": 4, "turned": 2}, {"first": 2, "turned": 2}],
+    "edge-mixed": [{"first": 3, "second": [2], "turned": 1}, {"first": 0, "second": [2, 2], "turned": 1}, {"first": 2, "second": [3], "turned": 1}],
+    "corner-mixed": [{"first": 1, "second": [2], "turned": 1}, {"first": 0, "second": [2, 2], "turned": 1}, {"first": 2, "second": [3], "turned": 1}],
     "corner-turned": [{"first": 4, "turned": 1}, {"first": 2, "turned": 2}, {"first": 2, "turned": 1}],
 }
 # what a lesson shows first: short, with one of each thing
 EXAMPLES = {
     "edge-new": {"first": 2, "second": 3}, "corner-new": {"first": 2, "second": 3},
     "edge-turned": {"first": 2, "turned": 1}, "corner-turned": {"first": 2, "turned": 1},
+    "edge-mixed": {"first": 1, "second": [2], "turned": 1}, "corner-mixed": {"first": 1, "second": [2], "turned": 1},
+}
+# whole scrambles for "One whole solve, every reason": the shape of the edges and of the corners. Both have an even or both an odd
+# number of letters, as on every cube.
+WHOLE = {
+    "plain": ({"first": 6}, {"first": 4}),
+    "parity": ({"first": 7}, {"first": 5}),
+    "everything": ({"first": 3, "second": [3], "turned": 1}, {"first": 2, "second": [2], "turned": 1}),
 }
 # the same situations as scramble conditions, for when a state can not be turned into a scramble yet
 CONDITIONS = {
     "first": {"breaks_max": 0, "turned_max": 0, "targets_min": 4},
     "new": {"breaks_min": 1, "turned_max": 0},
     "turned": {"breaks_max": 0, "turned_min": 1},
+    "mixed": {"breaks_min": 1, "turned_min": 1},
 }
 
 
@@ -44,6 +55,70 @@ def conditions(task: str) -> dict:
 def build(task: str, buffers: dict, top: str, front: str, rng: random.Random, example: bool = False) -> Cube:
     """The cube, held your way, that traces to a random memo of this shape."""
     kind, shape = task.split("-")[0], (example and EXAMPLES.get(task)) or rng.choice(TASKS[task])
+    held = oriented(Cube.solved(), top, front)
+    state = {(p, n): c for p, n, c in held.stickers}
+    _undo(state, kind, buffers, _letters(kind, shape, buffers, rng))
+    return Cube([(p, n, c) for (p, n), c in state.items()])
+
+
+def build_whole(shape: str, buffers: dict, top: str, front: str, rng: random.Random) -> Cube:
+    """The same for edges and corners together. The parity of a whole scramble is right by the number of letters."""
+    held = oriented(Cube.solved(), top, front)
+    state = {(p, n): c for p, n, c in held.stickers}
+    for kind, part in zip(("edge", "corner"), WHOLE[shape]):
+        _undo(state, kind, buffers, _letters(kind, part, buffers, rng))
+    return Cube([(p, n, c) for (p, n), c in state.items()])
+
+
+def shape_of(cube: Cube, buffers: dict, top: str, front: str) -> str:
+    """Which of WHOLE a scramble is like, or ''."""
+    m = memo_for(oriented(cube, top, front), top, front, buffers=buffers)
+    extra, odd = len(m.edge_cycles) + len(m.corner_cycles) > 2 or m.edge_fixes or m.corner_fixes, sum(map(len, [*m.edge_cycles, *m.edge_fixes])) % 2
+    if not extra:
+        return "parity" if odd else "plain"
+    return "everything" if odd and len(m.edge_cycles) > 1 and m.corner_fixes else ""
+
+
+def only_turned(kind: str, n: int, buffers: dict, top: str, front: str, rng: random.Random) -> Cube:
+    """Nothing but turned pieces: ``n`` of them, and the buffer with them when their turns do not add up to nothing."""
+    held = oriented(Cube.solved(), top, front)
+    state = {(p, x): c for p, x, c in held.stickers}
+    _undo(state, kind, buffers, _letters(kind, {"first": 0, "turned": n}, buffers, rng))
+    return Cube([(p, x, c) for (p, x), c in state.items()])
+
+
+def ways(cube: Cube, kind: str, top: str, front: str) -> list[tuple]:
+    """Every turned piece as (place, one of its letters, way): 1 has to turn clockwise, -1 the other way, 0 an edge."""
+    state = {(p, n): c for p, n, c in oriented(cube, top, front).stickers}
+    solved, _ = _solved_maps(top, front)
+    at: dict = {}
+    for letter, (p, n) in LOCS[kind].items():
+        at.setdefault(p, []).append((letter, n))
+    out = []
+    for p, stickers in at.items():
+        now, right = {n: state[p, n] for _, n in stickers}, {n: solved[p, n] for _, n in stickers}
+        if now == right or sorted(now.values()) != sorted(right.values()):
+            continue
+        way = 0
+        if kind == "corner":
+            a = stickers[0][1]
+            b = next(n for n in right if right[n] == now[a])                 # where the sticker on ``a`` has to go
+            c = next(n for n in right if n not in (a, b))
+            det = (a[1] * b[2] - a[2] * b[1]) * c[0] + (a[2] * b[0] - a[0] * b[2]) * c[1] + (a[0] * b[1] - a[1] * b[0]) * c[2]
+            way = -1 if det > 0 else 1                                       # a, b, c run against the clock, seen from outside, when det > 0
+        out.append((p, stickers[0][0], way))
+    return out
+
+
+def pair_algs(kind: str, turns: list[int]) -> int:
+    """How many algs for two turned pieces it takes. Two edges each time; two corners that turn opposite ways, or two algs for three alike."""
+    if kind == "edge":
+        return len(turns) // 2
+    both = min(turns.count(1), turns.count(-1))
+    return both + 2 * ((len(turns) - 2 * both) // 3)
+
+
+def _letters(kind: str, shape: dict, buffers: dict, rng: random.Random) -> list[str]:
     locs = LOCS[kind]
     at = {}
     for letter, (p, _) in locs.items():
@@ -51,16 +126,18 @@ def build(task: str, buffers: dict, top: str, front: str, rng: random.Random, ex
     pieces = [p for p in at if p != locs[buffers[kind]][0]]
     rng.shuffle(pieces)
     letters = [rng.choice(at[pieces.pop()]) for _ in range(shape["first"])]
-    if shape.get("second"):
-        cycle = [pieces.pop() for _ in range(shape["second"])]
+    second = shape.get("second") or []
+    for size in second if isinstance(second, list) else [second]:
+        cycle = [pieces.pop() for _ in range(size)]
         letters += [rng.choice(at[p]) for p in cycle] + [rng.choice(at[cycle[0]])]       # it ends on the piece it began on
     for _ in range(shape.get("turned", 0)):
         letters += rng.sample(at[pieces.pop()], 2)
-    held = oriented(Cube.solved(), top, front)
-    state = {(p, n): c for p, n, c in held.stickers}
+    return letters
+
+
+def _undo(state: dict, kind: str, buffers: dict, letters: list[str]) -> None:
     for letter in reversed(letters):                   # a swap undoes itself
         _shoot(state, kind, buffers[kind], letter)
-    return Cube([(p, n, c) for (p, n), c in state.items()])
 
 
 def facelets(cube: Cube) -> str:

@@ -32,6 +32,8 @@ def test_an_exercise_has_the_situation_it_is_named_after(task, hold):
             assert len(cycles) == 1 and not fixes and len(letters) >= 4
         elif what == "new":
             assert len(cycles) == 2 and not fixes
+        elif what == "mixed":
+            assert len(fixes) == 1 and len(cycles) >= 2
         else:
             assert fixes and len(cycles) == 1
 
@@ -146,6 +148,43 @@ def test_the_lessons_only_ask_for_exercises_that_exist_and_keep_to_the_apps_word
         assert not re.search("[\u2013\u2014]", (Path(__file__).parent.parent / "web" / name).read_text("utf-8")), name
 
 
+@pytest.mark.parametrize("hold", HOLDS)
+@pytest.mark.parametrize("shape", sorted(course.WHOLE))
+def test_a_whole_scramble_has_its_shape_and_can_exist(shape, hold):
+    top, front, buffers = hold
+    for seed in range(12):
+        cube = course.build_whole(shape, buffers, top, front, random.Random(seed))
+        assert course.shape_of(cube, buffers, top, front) == shape
+        n = [len(course.walk(cube, k, buffers, top, front)) for k in ("edge", "corner")]
+        assert n[0] % 2 == n[1] % 2 == int(shape != "plain")
+
+
+@pytest.mark.parametrize("hold", HOLDS)
+@pytest.mark.parametrize("kind", ["edge", "corner"])
+def test_turned_pieces_only_and_the_number_of_algs(kind, hold):
+    """The lesson: the signs add up to a multiple of three, flipped edges are an even number, the buffer counted."""
+    top, front, buffers = hold
+    for seed in range(40):
+        rng = random.Random(seed)
+        cube = course.only_turned(kind, rng.randint(2, 4) if kind == "corner" else rng.randint(1, 5), buffers, top, front, rng)
+        ways = [w for _, _, w in course.ways(cube, kind, top, front)]
+        assert ways and (sum(ways) % 3 == 0 if kind == "corner" else len(ways) % 2 == 0)
+        assert 1 <= course.pair_algs(kind, ways) <= 3
+    assert [course.pair_algs("corner", w) for w in ([1, -1], [1, 1, 1], [1, -1, 1, -1], [1, 1, 1, 1, -1])] == [1, 2, 2, 3]
+
+
+def test_a_twist_is_named_the_way_the_corner_has_to_turn():
+    """R' D' R D twice turns the corner at the front right of the top; turning it back is the other way."""
+    from pipeline.cube import Cube
+    once = {p: w for p, _, w in course.ways(bld_cube("R' D' R D R' D' R D U R' D' R D R' D' R D R' D' R D R' D' R D U'"), "corner", "W", "G")}
+    assert sorted(once.values()) == [-1, 1]
+    front_right = LOCS["corner"]["C"][0]
+    colour = {(p, n): c for p, n, c in bld_cube("R' D' R D R' D' R D U R' D' R D R' D' R D R' D' R D R' D' R D U'").stickers}
+    # white of the corner UFR is on its right side: seen from the corner the order clockwise is top, right, front, so it goes back against the clock
+    x = next(n for (p, n), c in colour.items() if p == front_right and c == "W")
+    assert once[front_right] == {LOCS["corner"]["M"][1]: -1}.get(x, 1)
+
+
 @pytest.fixture(scope="module")
 def client():
     os.environ["CFOP_DB"] = os.path.join(tempfile.mkdtemp(), "t.db")
@@ -194,3 +233,24 @@ def test_the_tracer_says_which_pieces_only_need_turning(client):
     now = client.post("/api/bld/trace", json={"scramble": r["scramble"], "kind": "corner", "letters": first}).json()
     assert now["state"] == "new cycle" and now["turned"]
     assert client.get("/api/bld/exercise?task=nonsense").status_code == 422
+
+
+def test_a_whole_solve_comes_with_moves_that_solve_it(client):
+    from pipeline.cube import Cube
+    for shape in course.WHOLE:
+        r = client.get(f"/api/bld/commented?shape={shape}").json()
+        assert r["parity"] == (shape != "plain") and r["walks"]["edge"] and r["walks"]["corner"]
+        if r["steps"]:
+            letters = [s["letter"] for s in r["steps"] if s["kind"] != "parity"]
+            assert letters == [s["letter"] for k in ("edge", "corner") for s in r["walks"][k]]
+            alg = " ".join(s["alg"] for s in r["steps"])
+            assert Cube.solved().apply(f"z2 {r['scramble']} {alg}").is_solved()
+    assert client.get("/api/bld/commented?shape=x").status_code == 422
+
+
+def test_the_twist_question_agrees_with_its_picture(client):
+    for kind in ("corner", "edge"):
+        for _ in range(5):
+            r = client.get("/api/bld/turned-count?kind=" + kind).json()
+            assert r["algs"] in (1, 2, 3) and len({p["letter"] for p in r["pieces"]}) == len(r["pieces"])
+            assert sum(p["buffer"] for p in r["pieces"]) <= 1

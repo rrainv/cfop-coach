@@ -10,6 +10,7 @@ import { mountSetups, mountHands } from './bld-hands.js';
 import { SB, bldData, invert, spot } from './bld-data.js';
 import { openBld } from './bld-lib.js';
 import { tidy, spread } from './alg-tidy.js';
+import { mountPace } from './bld-pace.js';
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const enc = encodeURIComponent, PAUSE = 40;
@@ -116,6 +117,49 @@ const turnedPair = (host, ctx, how) => several(host, how, 3, async (box, answer,
   };
 });
 
+// ---- several turned pieces: how many algs
+const howMany = (host, ctx, how) => several(host, how, 3, async (box, answer, i) => {
+  const kind = i === 1 ? 'edge' : 'corner', r = await api('/api/bld/turned-count?kind=' + kind); if (!host.isConnected) return;
+  box.innerHTML = `<div class="center"><div class="bnet" data-net>${netSvg(r.net, 330)}</div><p>Only turned ${kind === 'edge' ? 'edges' : 'corners'} are left. How many algs for two pieces does it take?</p><p class="row center">${[1, 2, 3].map(n => `<button data-n="${n}">${n}</button>`).join('')}</p></div>`;
+  box.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => {
+    const ok = +b.dataset.n === r.algs, sign = p => kind === 'edge' ? '' : p.way > 0 ? ', plus' : ', minus';
+    box.querySelectorAll('[data-n]').forEach(x => { x.disabled = true; x.classList.toggle('isit', +x.dataset.n === r.algs); x.classList.toggle('isnot', x === b && !ok); });
+    box.querySelector('[data-net]').innerHTML = netSvg(r.net, 330, Object.fromEntries(r.pieces.map(p => [ctx.cell(kind, p.letter), { ring: p.way < 0 ? 'to' : 'on', text: p.letter }])));
+    answer(ok, 'signs', `<p class="${ok ? 'good' : 'bad'}">${ok ? 'Right.' : `It takes ${r.algs}.`}</p><p>${r.pieces.map(p => `<b>${esc(p.letter)}</b>${p.buffer ? ' (the buffer)' : ''}${sign(p)}`).join('; ')}</p>`);
+  }; });
+});
+
+// ---- questions with a reason, several to a round
+const asks = (list, slip) => (host, ctx, how) => { let bag = []; return several(host, how, 3, async (box, answer) => {
+  if (!bag.length) bag = list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const [q, answers, why] = bag.pop(), order = answers.map((x, i) => [Math.random(), x, i]).sort((a, b) => a[0] - b[0]);
+  box.innerHTML = `<div class="center"><p class="qask">${esc(q)}</p><div class="twoans">${order.map(([, x, i]) => `<button data-i="${i}">${esc(x)}</button>`).join('')}</div></div>`;
+  box.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => {
+    const ok = b.dataset.i === '0'; box.querySelectorAll('[data-i]').forEach(x => { x.disabled = true; x.classList.toggle('isit', x.dataset.i === '0'); x.classList.toggle('isnot', x === b && !ok); });
+    answer(ok, slip, `<p>${esc(why)}</p>`);
+  }; });
+}); };
+// the first answer is the right one; they are shown in another order each time
+export const AFTER = [
+  ['Two edges and two corners are swapped. Everything else is right.', ['The parity', 'A wrong word for one pair', 'A turned piece you did not see'], 'The parity swaps two edges and two corners. Leaving it out, or doing it without need, leaves exactly these four.'],
+  ['Three corners are in the wrong place, and all edges are right.', ['One letter, or the order of two', 'The parity', 'A setup that was not undone'], 'One wrong letter sends one piece astray and leaves a circle of three. Two letters in the wrong order do the same.'],
+  ['Nearly every piece is wrong.', ['A setup that was not undone', 'One wrong letter', 'A twisted corner you did not see'], 'After a setup that stays, all the following letters work on another cube than you think.'],
+  ['Two corners are in their places, but twisted. Everything else is right.', ['The wrong sticker, or a twist you did not see', 'Two letters in the wrong order', 'The parity'], 'The place was right and the side was not. That is a sticker mistake or a turned piece without letters.'],
+  ['Two edges are flipped, everything else is right.', ['The wrong sticker, or a flip you did not see', 'The parity', 'A setup that was not undone'], 'Each edge has two stickers. With the other one the piece arrives the wrong way round, and the buffer\u2019s piece turns with it.'],
+  ['You say the letters again, and they are other letters than those you find on the scramble.', ['Tracing or memory', 'Your hands', 'The parity'], 'The letters were wrong before your hands did anything.'],
+  ['You say the letters again, and they are exactly those of the scramble.', ['Your hands', 'Tracing', 'Memory'], 'The memo was right, so one of the swaps was not.'],
+  ['The corners are all right, three edges are not, and one pair of your edge memo came back the other way round.', ['Memory: a word that does not say which letter is first', 'Hands: a setup', 'Tracing: the wrong sticker'], 'Take a word that begins with the first letter of the pair.'],
+];
+export const RATES = [
+  ['The first of three solves worked. What about the next one?', ['Go faster', 'The same pace', 'Slower, to be sure'], 'You have a result. A miss now costs nothing.'],
+  ['The first of three solves did not work. What about the next one?', ['The same pace', 'Much slower', 'Faster, to make up for it'], 'It is the pace you practised. Another one is new for you on the worst day for it.'],
+  ['At home three of ten solves work. What do you change first?', ['Slow down until about half of them work', 'Turn faster', 'Learn commutators'], 'With three of ten, one round in three ends without a result.'],
+  ['At home nine of ten solves work. What now?', ['Take a little time away from the memo', 'Keep that pace for ever', 'Go over the memo once more'], 'You have more safety than you need. Give some of it for speed.'],
+  ['Half of your solves work. How often does at least one of three work?', ['About seven rounds in eight', 'About half of the rounds', 'In every round'], 'All three fail only when each of them does: a half of a half of a half, which is one in eight.'],
+  ['How should most of your practice at home go?', ['At the pace that works', 'As fast as you can', 'Slower every day'], 'What you repeat is what you learn. Practise the edge only now and then.'],
+  ['You are at a pace where seven of ten work, and the last two solves missed. What does that mean?', ['Nothing yet, look at the last twenty', 'The pace is too fast', 'You are tired and should stop'], 'With seven of ten, two misses in a row are quite normal.'],
+];
+
 // ---- commutators: turn the brackets into moves
 const writeOut = short => (host, ctx, how) => several(host, how, 1, async (box, answer) => {
   await bldData();
@@ -158,6 +202,9 @@ const usual = ctx => ctx.method ? '' : HOLD, white = ctx => ctx.top === 'W' && c
 export const ROUNDS = {
   letters: { run: letters }, setups: { run: setups(['edge', 'corner']), not: usual }, hands: { run: (host, ctx, how) => mountHands(host, { ctx, ...how }), not: usual },
   edges: { run: tracing(['edge-first']) }, corners: { run: tracing(['corner-first']) }, new: { run: tracing(['edge-new', 'corner-new']) }, turned: { run: tracing(['corner-turned', 'edge-turned']) }, whole: { run: whole },
+  mixed: { run: tracing(['corner-mixed', 'edge-mixed']) }, 'twist-ways': { run: howMany },
+  after: { run: asks(AFTER, 'what') }, pace: { run: asks(RATES, 'rate') },
+  once: { run: (host, ctx, how) => mountPace(host, how, { size: 4, mode: 'once' }) }, steady: { run: (host, ctx, how) => mountPace(host, how, { size: 5, mode: 'steady' }) },
   words: { run: recall(4, 2), warmUp: true }, places: { run: recall(6, 4), warmUp: true }, recall: { run: recall('whole', 6), warmUp: true },
   blind: { run: (host, ctx, how) => mountBlind(host, { ctx, done: how.done, next: how.next, fresh: how.fresh }) },
   'edges-only': { run: solving('edges') }, 'corners-only': { run: solving('corners') }, full: { run: solving('') },

@@ -47,7 +47,7 @@ export async function courseLesson(C, plain) {
   if (known?.lastChild) known.lastChild.textContent = ' I know this already';
   let steps;
   const rounds = box => { box.innerHTML = '<section class="gstep"><div data-rounds></div></section>';
-    mountRounds(box.querySelector('[data-rounds]'), { event: C.event, skill: l.id, bar: l.bar, slips, after: onward ? [onward.textContent, () => onward.click()] : null, learn: () => steps.go('read'), run: (at, how) => runRound(at, C, l, how) }); };
+    mountRounds(box.querySelector('[data-rounds]'), { event: C.event, skill: l.id, bar: l.bar, slips, after: onward ? [onward.textContent, () => onward.click()] : null, learn: () => steps.go('read'), stuck: () => switchTab(C.tab || C.event, 'stuck'), run: (at, how) => runRound(at, C, l, how) }); };
   host.innerHTML = '';
   steps = mountSteps(host, [['read', 'Read', read, true], ['do', 'Do it', rounds]], s.rounds && !(s.again && !s.last.length) ? 'do' : 'read');
 }

@@ -167,12 +167,19 @@ def lesson(lessons: list[dict]) -> dict | None:
     return _item(f"lesson:{l['id']}", "lesson", f"Go on with the lesson {l['title']}", [f"{l['done']} of its {l['total']} cases are done."], 5, {"type": "lesson", "id": l["id"]})
 
 
-def measure(profile: dict) -> dict | None:
+def measure(profile: dict, steps: dict | None = None) -> dict | None:
     """The app says so when it does not know enough about you."""
     if profile["solves"] < ENOUGH:
         n = profile["solves"]
         return _item("measure:solves", "measure", "Time five solves", [f"The app has {_many(n, 'solve') if n else 'no solves'} of yours. With five it can say what fits your level."], 5, {"type": "timer"})
     if all(s["confidence"] == "none" for s in profile["skills"]):
+        if steps:                                     # solves timed in steps say it already
+            slower = max((s for s in steps["steps"] if (s["change"] or 0) > 300), key=lambda s: s["change"], default=None)
+            wide = next((s for s in steps["steps"] if s["name"] == steps["varies"]), None)
+            if slower or wide:
+                s = slower or wide
+                why = f"Your last 12 solves took {slower['change'] / 1000:.1f} s longer there than the 12 before." if slower else f"In one solve of four it takes at least {(wide['slow'] - wide['usual']) / 1000:.1f} s longer than usual."
+                return _item(f"steps:{s['name']}", "measure", f"{s['name']}: find out what is behind it", [why, "This comes from the step times of your own solves."], 5, {"type": "stuck"})
         return _item("measure:check", "measure", "Run the check-up", [f"Your solves are around {profile['current']} s, but the app does not know which part takes the time.",
                      "The check-up times your cross, pairs, OLL and PLL apart. You can stop at any point."], 15, {"type": "checkup"})
     return None
@@ -195,12 +202,12 @@ def until(how: str, now: datetime) -> str | None:
 
 
 def choices(*, queued: list[dict], states: dict, cases: dict, sets: list[dict], looks: list[dict], confusions: list[dict], profile: dict,
-            lessons: list[dict], at_once: int, noes: list[dict], now: datetime, speed: list[dict] = ()) -> list[dict]:
+            lessons: list[dict], at_once: int, noes: list[dict], now: datetime, speed: list[dict] = (), steps: dict | None = None) -> list[dict]:
     review, mixes = due(queued, states, now), mixed(sets, looks, confusions)
     waiting = sum(q["kind"] in ("overdue", "repair") for q in queued)
     often = [m for m in mixes if m["rate"] >= .5]
     ranked = [*often, review, *[m for m in mixes if m not in often], *returning(sets, now), *skill(profile), slow(states, cases, speed, now),
-              fresh(states, cases, at_once, waiting), lesson(lessons), measure(profile)]
+              fresh(states, cases, at_once, waiting), lesson(lessons), measure(profile, steps)]
     out, kinds = [], set()
     for item in ranked:
         if item and item["group"].split(":")[0] not in kinds and not turned_down(item, noes, now):      # one of each kind

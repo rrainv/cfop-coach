@@ -11,6 +11,7 @@ export const SLIPS = {
   late: { what: 'You went on after everything was solved.', fix: 'Count what you have visited. Touching each piece as you pass it helps.', lesson: 'new' },
   turned: { what: 'You did not see a piece that is only turned.', fix: 'Look for them before you trace: a piece whose colours belong right there, but the wrong way round.', lesson: 'turned' },
   twist: { what: 'You turned a piece the wrong way.', fix: 'Look at the sticker on the first of the two letters. Its colour names the side of the second.', lesson: 'turned' },
+  signs: { what: 'You counted the turned pieces wrong.', fix: 'Look at the buffer\u2019s own piece as well. The signs of the corners add up to nothing or to three, and flipped edges are an even number.', lesson: 'twist-ways' },
   parity: { what: 'You had the parity wrong.', fix: 'Count the letters, with two for each turned piece. Odd means parity.', lesson: 'whole' },
   help: { what: 'You asked for help.', fix: 'That is what the button is for. Try the next one without it.' },
   // remembering
@@ -19,6 +20,9 @@ export const SLIPS = {
   mixed: { what: 'Another pair came to mind.', fix: 'Give that picture one detail you cannot mix up, or take another word.', lesson: 'words' },
   gone: { what: 'A pair was gone.', fix: 'Go back over the pictures after every two rooms, and once more before you close your eyes.', lesson: 'places' },
   memo: { what: 'The letters you remembered were not the right ones.', fix: 'Trace the same scramble again on paper, and see whether you traced it wrong or remembered it wrong.', lesson: 'blind' },
+  slow: { what: 'All the letters were there, but some came late.', fix: 'Call up the next picture while you still say the last letter. A pair that is late twice needs another word.', lesson: 'steady' },
+  what: { what: 'You took one kind of mistake for another.', fix: 'Count first: how many pieces are wrong, of which kind, and whether they are in the wrong place or only turned.', lesson: 'after' },
+  rate: { what: 'The pace does not fit the rate.', fix: 'Ask first whether there is a result already, and then how often this pace works.', lesson: 'pace' },
   // turning
   setup: { what: 'A setup did not bring the target to the swap spot.', fix: 'Look at the sticker of the letter only, and follow it with every turn of the setup.', lesson: 'setups' },
   undo: { what: 'A setup was not undone.', fix: 'Say "back" to yourself after every swap.', lesson: 'hands' },

@@ -8,14 +8,14 @@ globalThis.CustomEvent = class { constructor(type, o) { Object.assign(this, { ty
 const { S } = await import(web + 'core.js'), app = await import(web + 'app.js'), view = document.querySelector('#view');
 for (let i = 0; i < 800 && !(S.data && /id="grid"|Due in your events|class="welcome"/.test(view.innerHTML)); i++) await wait(25);
 await wait(200); await app.loadPages();
-const C = (await import(web + process.env.FILE + '-course.js')).courseOf(process.env.EVENT), rules = await import(web + 'course-rules.js'), { runRound } = await import(web + 'course-rounds.js');
+const C = (await import(web + process.env.FILE + '-course.js')).courseOf(process.env.EVENT), rules = await import(web + 'course-rules.js'), more = await import(web + 'stuck-more.js'), { runRound } = await import(web + 'course-rounds.js');
 if (C.p?.data?.load) await C.p.data.load();
-const out = { event: C.event, scramble: C.scramble || '', lessons: C.lessons.map(l => l.id), titles: C.lessons.map(l => l.title), keys: C.keys, rounds: {}, played: {}, check: C.check, stuck: [], watch: Object.keys(C.watch), slips: {}, text: [] };
+const out = { event: C.event, scramble: C.scramble || '', lessons: C.lessons.map(l => l.id), titles: C.lessons.map(l => l.title), keys: C.keys, rounds: {}, played: {}, check: C.check, stuck: [], watch: Object.keys({ ...more.WATCH, ...C.watch }), kinds: more.KINDS.map(k => k[0]), slips: {}, text: [] };
 for (const l of C.lessons) out.slips[l.id] = Object.keys(rules.slipsOf(l));
 const none = { slips: {}, lately: null, before: null, share: () => null }, some = { ...none, slips: { misread: 9 }, share: () => .2, lately: { solves: 20, worked: 20, total: 9000 }, before: { solves: 20, worked: 20, total: 9000 } };
-for (const t of C.stuck) {
+for (const t of more.topicsOf(C.event, C.stuck)) {
   let points; try { points = [t.points(none), t.points(some)].map(x => typeof x); } catch (e) { points = String(e); }
-  out.stuck.push({ id: t.id, title: t.title, watch: t.watch, points, links: t.plan.map(p => p[2]?.to || null) });
+  out.stuck.push({ id: t.id, title: t.title, watch: t.watch, stages: t.stages, kind: t.kind, not: t.not, points, links: t.plan.map(p => p[2]?.to || null) });
   out.text.push(t.title, ...t.why, ...t.test, ...t.plan.flatMap(p => [p[0], p[1], p[2]?.words || '']), t.stop);
 }
 for (const [id, w] of Object.entries(C.watch)) { try { out.watch.push([id, w.read(none), typeof w.show(.5)]); } catch (e) { out.watch.push([id, String(e)]); } }

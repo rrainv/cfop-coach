@@ -27,7 +27,7 @@ import { openBld, partsHtml } from './bld-lib.js';
 
 const saved = () => { try { return JSON.parse(store.getItem('bldCourse') || '{}'); } catch { return {}; } };
 const keep = (id, patch) => { const all = saved(); all[id] = { ...all[id], ...patch }; store.setItem('bldCourse', JSON.stringify(all)); };
-const TAB = { 'edge-new': 'Edges', 'corner-new': 'Corners', 'edge-turned': 'Edges', 'corner-turned': 'Corners' };
+const TAB = { 'edge-new': 'Edges', 'corner-new': 'Corners', 'edge-turned': 'Edges', 'corner-turned': 'Corners', 'edge-mixed': 'Edges', 'corner-mixed': 'Corners' };
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
 /** `ctx`: letters, buffers, names and picture squares of the learner's own setup (see bld.js). */
@@ -108,13 +108,13 @@ async function lesson(ctx, l) {
   const read = host => { host.innerHTML = `<div class="lkey"><span>The one thing to keep</span><p>${esc(l.key)}</p></div><div class="ltext">${text.map(t => Array.isArray(t) ? `<ol class="lsteps">${t.map(x => `<li>${fill(x)}</li>`).join('')}</ol>` : `<p>${fill(t)}</p>`).join('')}</div>${lessonParts(l)}`;
     if (l.id === 'words') { host.insertAdjacentHTML('beforeend', '<div data-colpi></div>'); mountColpi(host.querySelector('[data-colpi]'), forgetWords, true).catch(() => {}); } };
   const show = { swap: host => swap(ctx, host, table), letters: host => naming(ctx, host), m2: host => faster(ctx, host, l, table), m2middle: host => faster(ctx, host, l, table), m2switch: host => faster(ctx, host, l, table),
-    turned: host => shows(ctx, host, l), comm: host => shows(ctx, host, l), mix: host => mix(ctx, host), recall: l.text.example && (host => scenes(host, l)) }[l.show]
+    turned: host => shows(ctx, host, l), comm: host => shows(ctx, host, l), mix: host => mix(ctx, host), commented: host => commented(ctx, host), recall: l.text.example && (host => scenes(host, l)) }[l.show]
     || (l.tasks && l.tasks[0] !== 'whole' ? host => example(ctx, host, l) : null);
   const r = ROUNDS[l.id];
   const rounds = host => {
     const not = r.not?.(ctx); if (not) { host.innerHTML = `<section class="gstep"><p>${esc(not)}</p></section>`; return; }
     host.innerHTML = `<section class="gstep">${l.text.tail ? `<p>${esc(l.text.tail)}</p>` : ''}<div data-rounds></div></section>`;
-    mountRounds(host.querySelector('[data-rounds]'), { event: 'bld', skill: l.id, bar: l.bar, slips: SLIPS, warmUp: r.warmUp, after: onward, learn: () => steps.go('read'),
+    mountRounds(host.querySelector('[data-rounds]'), { event: 'bld', skill: l.id, bar: l.bar, slips: SLIPS, warmUp: r.warmUp, after: onward, learn: () => steps.go('read'), stuck: () => switchTab('bld', 'stuck'),
       lesson: (slip, kind) => { const to = LESSONS.find(x => x.id === lessonFor(slip, kind)); return to && to !== l ? [`Open: ${to.title}`, () => open(to.id)] : null; }, run: (box, how) => r.run(box, ctx, how) });
   };
   const s = l.bar && stateFor('bld', l);
@@ -238,6 +238,44 @@ function example(ctx, box, l) {
   draw();
 }
 
+/** Why this letter, in one or two sentences. After the last one: why it is finished. */
+function sayStep(ctx, kind, steps, i) {
+  const things = kind === 'edge' ? 'edges' : 'corners';
+  const s = steps[i], prev = steps[i - 1];
+  if (!s) return prev.closes || prev.turned ? `That closes the cycle, and every other piece is solved or in your letters. The ${things} are done.`
+    : `Look at ${prev.letter}: that is the piece that belongs in the buffer. It gets no letter. The ${things} are done.`;
+  if (s.why === 'follow') return reason(ctx, kind, s);
+  if (s.turned) return `The cycles are done, but the piece at ${s.letter} is in its own place the wrong way round. Start on it with ${s.letter}.`;
+  return !prev ? `The buffer already holds its own piece. ${s.letter} is unsolved, so begin there.`
+    : `Look at ${prev.letter}: that is the piece that belongs in the buffer, so this cycle is closed. ${s.letter} is still unsolved. Start the next cycle there.`;
+}
+
+// ---- a whole solve with its reasons
+const SHAPES = [['plain', 'Plain'], ['parity', 'With parity'], ['everything', 'With everything']];
+function commented(ctx, box) {
+  const gen = S.gen; let shape = 'plain', asked = 0;
+  box.innerHTML = `<section class="gstep"><div class="row"><div class="seg" id="ckind">${SHAPES.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}</div><button id="cmore">Another scramble</button><label><input type="checkbox" id="chide"> Hide the reasons until I click them</label></div><div id="cbody"></div></section>`;
+  const part = (r, kind) => {
+    const steps = r.walks[kind], word = kind === 'edge' ? 'Edges' : 'Corners';
+    return `<h3>${word}</h3><ol class="reasons">${steps.map((s, i) => `<li><b>${esc(s.letter)}</b><button class="ghost reason">${esc(sayStep(ctx, kind, steps, i))}</button></li>`).join('')}<li><b></b><button class="ghost reason">${steps.length ? esc(sayStep(ctx, kind, steps, steps.length)) : 'They are all solved.'}</button></li></ol>`;
+  };
+  const draw = async () => {
+    const mine = ++asked, el = box.querySelector('#cbody'); box.querySelectorAll('#ckind button').forEach(b => b.classList.toggle('on', b.dataset.v === shape));
+    let r; try { r = await api('/api/bld/commented?shape=' + shape); } catch (e) { if (gen === S.gen && mine === asked) el.innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
+    if (gen !== S.gen || mine !== asked || !el.isConnected) return;
+    const n = [r.walks.edge.length, r.walks.corner.length];
+    el.innerHTML = `<div class="scr alg">${esc(r.scramble)}</div><p class="muted center">${hold(ctx)}</p><div class="bnet center">${netSvg(r.net, 360)}</div>${part(r, 'edge')}${part(r, 'corner')}
+      <h3>Parity</h3><p>${n[0]} letters for the edges, ${n[1]} for the corners. ${r.parity ? 'Both are odd, so the parity alg comes between the edges and the corners.' : 'Both are even, so there is no parity.'}</p>
+      <h3>What you keep in your head</h3><p class="muted">Corners first, because they wait longer. Then the edges, which you use at once.</p><div class="memo" data-c></div><div class="memo" data-e></div>
+      ${r.steps.length ? `<details><summary>The moves, letter by letter</summary><table class="table moves">${r.steps.map(s => `<tr><th>${s.kind === 'parity' ? 'Parity' : esc(s.letter)}</th><td class="alg">${esc(s.alg)}</td></tr>`).join('')}</table></details>` : ''}`;
+    showMemo(el.querySelector('[data-c]'), r.walks.corner.map(s => s.letter).join('')); showMemo(el.querySelector('[data-e]'), r.walks.edge.map(s => s.letter).join(''));
+  };
+  const hide = () => box.classList.toggle('hidereasons', box.querySelector('#chide').checked);
+  box.querySelector('#chide').onchange = hide;
+  box.onclick = e => { const v = e.target.closest('#ckind button')?.dataset.v, r = e.target.closest('.reason'); if (r) r.classList.add('seen'); else if (v && v !== shape) { shape = v; draw(); } };
+  box.querySelector('#cmore').onclick = e => { if (e.detail) e.currentTarget.blur(); draw(); }; draw();
+}
+
 /** An example, one letter per step: where to look, what is there, and where it belongs. */
 function walk(ctx, el, r, another) {
   const { kind, walk: steps } = r, things = kind === 'edge' ? 'edges' : 'corners';
@@ -249,15 +287,7 @@ function walk(ctx, el, r, another) {
   el.innerHTML = `${view ? '<div data-pieces class="pview"></div>' : ''}<div class="bwalk"><div class="bnet" data-net></div><div><p class="muted" data-many></p><p data-say></p>${view ? '<p class="muted" data-eye></p>' : ''}<div class="memo" data-memo></div>
     <div class="row"><button data-by="-1">Back</button><button class="primary" data-by="1">Next</button><button class="ghost" data-more>Another example</button></div></div></div>
     <details class="muted"><summary>Scramble, to follow on your own cube</summary><p class="alg">${esc(r.scramble)}</p><p>${hold(ctx)}</p></details>`;
-  const say = i => {
-    const s = steps[i], prev = steps[i - 1];
-    if (!s) return prev.closes || prev.turned ? `That closes the cycle, and every other piece is solved or in your letters. The ${things} are done.`
-      : `Look at ${prev.letter}: that is the piece that belongs in the buffer. It gets no letter. The ${things} are done.`;
-    if (s.why === 'follow') return reason(ctx, kind, s);
-    if (s.turned) return `The cycles are done, but the piece at ${s.letter} is in its own place the wrong way round. Start on it with ${s.letter}.`;
-    return !prev ? `The buffer already holds its own piece. ${s.letter} is unsolved, so begin there.`
-      : `Look at ${prev.letter}: that is the piece that belongs in the buffer, so this cycle is closed. ${s.letter} is still unsolved. Start the next cycle there.`;
-  };
+  const say = i => sayStep(ctx, kind, steps, i);
   const show = () => {
     const { i: at, stop } = beats[beat], s = steps[at], prev = steps[at - 1];
     el.querySelector('[data-net]').innerHTML = netSvg(r.net, 330, { ...labels(ctx, kind), ...(s && !stop ? rings(ctx, kind, s.look || (prev && !prev.closes && !s.turned ? prev.letter : null), s.letter, true) : {}) });

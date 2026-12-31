@@ -1412,7 +1412,7 @@ def suggestions():
     states, confusions, looks = _states(), _confusions(), _looks()
     found = suggest.choices(queued=queue.daily_session(CASES, states, confusions, _now(), 0), states=states, cases=CASES,
                             sets=lookalikes.ordered(looks, confusions, states, _rounds("look"), _now().astimezone().date()), looks=looks, confusions=confusions,
-                            speed=_rounds("speed"),
+                            speed=_rounds("speed"), steps=skills_api.step_times("3x3"),
                             profile=coach.profile(_attempts(), states, CASES, _solve_times()), lessons=_lessons(),
                             at_once=cfg["new_per_day"], noes=noes, now=_now())
     if not _solve_times() and not _attempts() and con.execute("SELECT 1 FROM solves WHERE event!='3x3' LIMIT 1").fetchone():

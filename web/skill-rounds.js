@@ -23,7 +23,7 @@ export const inShort = s => s.held ? 'Held' : s.isDue ? 'Check it today' : s.pas
 
 /** `run(host, { n, warm, done, why, next, fresh })` draws one round and calls done({ ok, slip, ms }) once. `slips` as in bld-slips.js,
  *  `learn` goes back to the explanation, `lesson(slip)` names another lesson that explains a slip, as [title, go], `after` is [words, go]. */
-export function mountRounds(el, { event, skill, bar, run, slips = {}, warmUp = false, learn, lesson, after }) {
+export function mountRounds(el, { event, skill, bar, run, slips = {}, warmUp = false, learn, lesson, after, stuck }) {
   const gen = S.gen, live = () => gen === S.gen && el.isConnected, now = () => stateOf(triesOf(event, skill), bar);
   let n = triesOf(event, skill).length, warm = warmUp && !n, last = null, asked = 0, rest = '', open = null;
   el.innerHTML = '<div class="rhead"><div data-dots></div><p data-standing aria-live="polite"></p></div><div data-note></div><div class="round" data-round></div>';
@@ -32,7 +32,7 @@ export function mountRounds(el, { event, skill, bar, run, slips = {}, warmUp = f
   const note = html => { q('[data-note]').innerHTML = html ? `<div class="rnote">${html}</div>` : ''; };
   const wire = () => {
     const box = q('[data-note]'), on = (s, f) => { const b = box.querySelector(s); if (b) b.onclick = f; };
-    on('[data-learn]', () => learn?.()); on('[data-after]', () => after[1]()); on('[data-other]', () => lesson(last.slip, last.kind)[1]());
+    on('[data-learn]', () => learn?.()); on('[data-stuck]', () => stuck()); on('[data-after]', () => after[1]()); on('[data-other]', () => lesson(last.slip, last.kind)[1]());
   };
   const explain = () => {
     const x = slips[last.slip]; if (!x) return '';
@@ -49,7 +49,7 @@ export function mountRounds(el, { event, skill, bar, run, slips = {}, warmUp = f
     if (s.passed && !was.passed) note(`<p><b>You have it.</b> It comes back tomorrow, then after 4 and after 14 days, to see that it stays.</p>${after ? `<p class="row"><button class="primary" data-after>${esc(after[0])}</button></p>` : ''}`);
     else if (was.isDue && !s.isDue && s.passed) note(res.ok ? `<p><b>It stayed.</b> ${s.held ? 'That was the last check.' : `The next one is ${inDays(s.inDays)}.`}</p>${after ? `<p class="row"><button class="primary" data-after>${esc(after[0])}</button></p>` : ''}` : explain() + (rest = '<p>It comes back tomorrow.</p>'));
     else if (s.again && !was.again) note(explain() + (rest = '<p>It was wrong at two checks in a row, so take it as new.</p><p class="row"><button data-learn>Read the explanation again</button></p>'));
-    else note(res.ok ? '' : explain());
+    else note(res.ok ? '' : explain() + (rest = stuck && !s.passed && n > 9 && s.right < s.need - 1 ? `<p>${n} rounds, and it does not stay right yet. More of the same will not help. Find out what is behind it.</p><p class="row"><button data-stuck>Stuck?</button></p>` : ''));
     wire(); await saving;
   };
   const why = slip => { if (!last || last.ok || !live()) return; correct(last, slip); note(explain() + rest); wire(); };

@@ -15,7 +15,7 @@ import { keyName } from './picker.js';
 import { appear } from './motion.js';
 import { fmt } from './timer.js';
 import { homeHtml, wireHome, mineLeft } from './home.js';
-import { dueSkills } from './skills.js';
+import { dueSkills, runningWeeks } from './skills.js';
 import { renderEventToday } from './today-event.js';
 import { isMine } from './myevents.js';
 import { startFirstSolve } from './first-solve.js';
@@ -68,7 +68,7 @@ export async function renderToday() {
     const left = (await api('/api/suggest')).left.filter(mineLeft); if (gen !== S.gen) return;
     return renderEventToday(leftHtml(left), () => goOn(left));
   }
-  const [sug, p, review, today, study, events, skills] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/due'), dueSkills().catch(() => [])]);
+  const [sug, p, review, today, study, events, skills, weeks] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/due'), dueSkills().catch(() => []), runningWeeks().catch(() => [])]);
   if (gen !== S.gen) return;
   sug.left = sug.left.filter(mineLeft);
   const measured = p.skills.some(s => s.confidence !== 'none'), level = store.getItem('level'), guide = LEVEL[level];
@@ -95,7 +95,7 @@ export async function renderToday() {
     box.innerHTML = starting ? start : !r.on ? '' : `${r.choices.length ? `<p class="muted trule">${esc(r.rule)} Pick one, or do something else.</p><div class="tgrid">${r.choices.map(card).join('')}</div>` : `<p>${none}</p>`}${asideHtml(r.aside)}`;
     wire(r);
   };
-  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices" data-tour="today"></div>${early && !sug.left.length ? '' : homeHtml(events.events, leftHtml(sug.left), skills)}
+  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<div id="tchoices" data-tour="today"></div>${early && !sug.left.length && !weeks.length ? '' : homeHtml(events.events, leftHtml(sug.left), skills, weeks)}
     ${early ? `<h3>The first solve, step by step</h3><p class="muted">The same steps as lessons, to read again or to do with your own cube.</p>${routeRows(FIRST.map(l => l.id))}</div>` : `<h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
     <p class="row"><button id="check">${measured ? 'Run the check-up again' : 'Start check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
@@ -103,7 +103,7 @@ export async function renderToday() {
       <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`}`;
   const checkup = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
   const begin = {
-    drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), speed: a => startSpeedRound(a.stage, a.case_id, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), checkup,
+    drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), speed: a => startSpeedRound(a.stage, a.case_id, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), stuck: () => switchTab('lessons', 'stuck'), checkup,
     coach: async a => { const items = await api(`/api/coach/plan?only=${a.skill}`); if (gen !== S.gen) return; items.length ? run(items, 'today') : toast('No case of this part is marked as known yet.'); },
   };
   function wire(r) {

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILE = {"333": "start", "four": "big", "five": "big", "six": "big", "seven": "big", "fourbld": "bigbld", "fivebld": "bigbld"}
 EVENTS = ["333", "two", "pyra", "skewb", "mega", "sq", "fto", "oh", "roux", "four", "five", "six", "seven", "fourbld", "fivebld", "mbld", "fmc"]
 WANT = [e for e in os.environ.get("COURSES", "").split(",") if e] or EVENTS          # COURSES=two,pyra tests only these
-PAGES = {"timer", "due", "stats", "lessons", "f2l", "oll", "pll", "bld", "ahead", "sets", "cross", "tools", "settings", "typing", "practice", "thread", "plan", "lookalikes"} | set(EVENTS)
+PAGES = {"timer", "due", "stats", "lessons", "f2l", "oll", "pll", "bld", "ahead", "sets", "cross", "tools", "settings", "typing", "practice", "thread", "plan", "lookalikes", "round"} | set(EVENTS)
 
 
 @pytest.fixture(scope="module")
@@ -80,10 +80,14 @@ def test_the_check_up_has_rounds_the_app_judges(course):
 
 def test_every_plan_is_complete_and_leads_somewhere(course):
     assert len(course["stuck"]) >= 5
-    names = [w for w in course["watch"] if isinstance(w, str)]
+    names, ids = [w for w in course["watch"] if isinstance(w, str)], [t["id"] for t in course["stuck"]]
+    assert len(set(ids)) == len(ids)
+    assert all(any(s in t["stages"] for t in course["stuck"]) for s in "smf"), "each stage has something"
     for t in course["stuck"]:
         assert t["watch"] in names and t["points"] == ["boolean", "boolean"], t
         assert len(t["links"]) >= 2, t
+        assert t["stages"] and set(t["stages"]) <= set("smf") and t["kind"] in course["kinds"], t
+        assert t["not"] in ids and t["not"] != t["id"], (t["id"], "says where to look when it is not this one", t["not"])
         for to in t["links"]:
             assert to and to[0] in PAGES, (t["id"], to)
             if to[0] == course["event"] and str(to[1]).startswith("lesson:"):

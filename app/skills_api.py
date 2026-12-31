@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import random
 import re
-from statistics import median
+from statistics import median, quantiles
 
 from fastapi import APIRouter, Body, HTTPException
 
@@ -90,7 +90,9 @@ def numbers(event: str):
     same for the solves before those."""
     if event not in TIMER:
         raise HTTPException(422, "no such event")
-    rows = _main().con.execute("SELECT time_ms,penalty,splits FROM solves WHERE event=? ORDER BY id DESC LIMIT ?", (TIMER[event], 2 * LATELY)).fetchall()
+    from . import steps
+    every = _main().con.execute("SELECT time_ms,penalty,splits,extra,ts FROM solves WHERE event=? ORDER BY id DESC LIMIT ?", (TIMER[event], steps.RECENT)).fetchall()
+    rows = every[:2 * LATELY]
 
     def summed(part: list) -> dict | None:
         if not part:
@@ -98,8 +100,88 @@ def numbers(event: str):
         worked = [r for r in part if r["penalty"] != "DNF"]
         split = [s for s in (json.loads(r["splits"]) for r in worked) if len(s) == 2]
         mid = lambda xs: round(median(xs)) if xs else None
-        return {"solves": len(part), "worked": len(worked), "memo": mid([s[0] for s in split]), "exec": mid([s[1] for s in split]), "total": mid([r["time_ms"] for r in worked])}
-    return {"lately": summed(rows[:LATELY]), "before": summed(rows[LATELY:])}
+        times = [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in worked]
+        quick, _, slow = quantiles(times, n=4, method="inclusive") if len(times) > 9 else (None,) * 3
+        return {"spread": round((slow - quick) / median(times), 3) if slow and median(times) else None, "solves": len(part), "worked": len(worked), "memo": mid([s[0] for s in split]), "exec": mid([s[1] for s in split]), "total": mid([r["time_ms"] for r in worked])}
+    return {"lately": summed(rows[:LATELY]), "before": summed(rows[LATELY:]), "cold": _cold(every), "steps": _steps(every, TIMER[event])}
+
+
+def _cold(rows: list) -> float | None:
+    """The first solve of a day against the middle of the same day: 1.2 is a fifth slower. Only days with five solves or more, and
+    None before there are four of them."""
+    days: dict = {}
+    for r in reversed(rows):                                  # oldest first
+        if r["penalty"] != "DNF" and r["ts"]:
+            days.setdefault(r["ts"][:10], []).append(r["time_ms"] + (2000 if r["penalty"] == "+2" else 0))
+    each = [d[0] / median(d[1:]) for d in days.values() if len(d) > 4 and median(d[1:])]
+    return round(median(each[-10:]), 3) if len(each) > 3 else None
+
+
+def step_times(event: str) -> dict | None:
+    """The same for one event of the timer, for Today."""
+    from . import steps
+    rows = _main().con.execute("SELECT time_ms,penalty,splits,extra FROM solves WHERE event=? ORDER BY id DESC LIMIT ?", (event, steps.RECENT)).fetchall()
+    return _steps(rows, event)
+
+
+def _steps(rows: list, event: str) -> dict | None:
+    """Which step takes the most, which one varies most and which one got slower: {kind, steps: [{name, usual, slow, share, change}], varies}."""
+    from . import steps
+    a = steps.analyse([{"time_ms": r["time_ms"], "penalty": r["penalty"], "splits": json.loads(r["splits"]), "kind": json.loads(r["extra"]).get("steps")}
+                       for r in reversed(rows)], event)
+    if a["count"] < steps.BLOCK:
+        return None
+    return {"count": a["count"], "kind": a["kind"], "varies": a["varies"], "steps": [{k: s[k] for k in ("name", "usual", "slow", "share", "change")} for s in a["steps"]]}
+
+
+# ---------------- blindfolded: twists, and a whole solve with its reasons ----------------
+def _hold(cfg: dict) -> tuple:
+    return cfg["top"], cfg["front"]
+
+
+@router.get("/api/bld/turned-count")
+def turned_count(kind: str = "corner"):
+    """A cube on which only some pieces are turned, which way each has to go, and how many two-piece algs that takes."""
+    if kind not in ("edge", "corner"):
+        raise HTTPException(422, "kind is edge or corner")
+    cfg, rng = _main()._bld_cfg(), random.Random()
+    cube = bld_course.only_turned(kind, rng.randint(2, 4) if kind == "corner" else rng.randint(1, 5), cfg["buffers"], *_hold(cfg), rng)
+    ways = bld_course.ways(cube, kind, *_hold(cfg))
+    mine = lambda x: cfg["scheme"].to_user(kind, [x])[0]
+    own = bld_mod.LOCS[kind][cfg["buffers"][kind]][0]
+    return {"kind": kind, "net": cube.net(), "algs": bld_course.pair_algs(kind, [w for _, _, w in ways]),
+            "pieces": [{"letter": mine(cfg["buffers"][kind] if p == own else x), "buffer": p == own, "way": w} for p, x, w in ways]}
+
+
+@router.get("/api/bld/commented")
+def commented(shape: str = "plain"):
+    """A whole scramble with the reason for every letter, and the moves of every letter where your method is known."""
+    from pipeline import randstate
+    if shape not in bld_course.WHOLE:
+        raise HTTPException(422, "no such kind of scramble")
+    main, rng = _main(), random.Random()
+    cfg, hold = main._bld_cfg(), _hold(main._bld_cfg())
+    if randstate.ready():
+        cube = bld_course.build_whole(shape, cfg["buffers"], *hold, rng)
+        scramble = randstate.scramble_for(bld_course.facelets(cube))
+    else:                                        # the solver is not ready: look for a random scramble of this shape
+        from pipeline import openings
+        for _ in range(4000):
+            scramble = openings.scramble(rng)
+            cube = bld_mod.bld_cube(scramble, *hold)
+            if bld_course.shape_of(cube, cfg["buffers"], *hold) == shape:
+                break
+        else:
+            raise HTTPException(503, "No scramble of this kind was found. Try again.")
+    user = lambda kind, x: x and cfg["scheme"].to_user(kind, [x])[0]
+    walks = {k: bld_course.walk(cube, k, cfg["buffers"], *hold) for k in ("edge", "corner")}
+    out = {"scramble": scramble, "net": cube.net(), "parity": len(walks["edge"]) % 2 == 1, "steps": [],
+           "walks": {k: [{**s, "letter": user(k, s["letter"]), "look": user(k, s["look"])} for s in w] for k, w in walks.items()}}
+    method = main._moves_method()
+    if method:
+        steps = bld_moves.plan([s["letter"] for s in walks["edge"]], [s["letter"] for s in walks["corner"]], method, main._my_setups(method))
+        out["steps"] = [{"kind": s["kind"], "letter": user(s["kind"], s["letter"]) if len(s["letter"]) == 1 else s["letter"], "alg": s["alg"]} for s in steps]
+    return out
 
 
 # ---------------- blindfolded: with your hands ----------------

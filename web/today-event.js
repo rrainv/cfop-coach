@@ -6,7 +6,7 @@ import { nextLesson, startOf } from './events.js';
 import { eventName, mine } from './myevents.js';
 import { PLANS } from './event-plan.js';
 import { homeHtml, wireHome } from './home.js';
-import { dueSkills, hasSkills, openedOf, settled, skillLessons } from './skills.js';
+import { dueSkills, runningWeeks, hasSkills, openedOf, settled, skillLessons } from './skills.js';
 
 /** The event of /api/timer that goes with a menu group. Fewest moves and multi-blind have none. */
 export const TIMER_OF = { oh: '3x3-oh', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'pyra', skewb: 'skewb', mega: 'megaminx', sq: 'square1', fto: 'fto', bld: '3bld', fourbld: '4bld', fivebld: '5bld' };
@@ -37,7 +37,7 @@ async function planFor(event) {
 
 export async function renderEventToday(sessions, left) {
   const gen = S.gen, event = mine()[0];
-  const [{ events }, today, lessons, plan, skills, barred] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => []), hasSkills(event) ? skillLessons(event) : []]);
+  const [{ events }, today, lessons, plan, skills, barred, weeks] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => []), hasSkills(event) ? skillLessons(event) : [], runningWeeks().catch(() => [])]);
   if (gen !== S.gen) return;
   const opened = openedOf(event), seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
   const next = event === 'mbld' || event === 'fourbld' || event === 'fivebld' ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);
@@ -49,7 +49,7 @@ export async function renderEventToday(sessions, left) {
     ${ids.length ? `<button class="${fresh && next ? '' : 'primary'}" data-cases>Practise these</button>` : ''}<button class="ghost" data-plan>Study plan</button></div>`;
   const timer = TIMER_OF[event];
   $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<div data-tour="today"><h2>${esc(eventName(event))}</h2>${lesson}${cases}</div>
-    ${homeHtml(events, sessions, skills)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
+    ${homeHtml(events, sessions, skills, weeks)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
   const view = $('#view');
   view.querySelector('[data-lesson]').onclick = () => switchTab(event, next ? `lesson:${next.id}` : event === 'bld' ? 'course' : 'lessons');
   const planButton = view.querySelector('[data-plan]'); if (planButton) planButton.onclick = () => switchTab(event, 'plan');
