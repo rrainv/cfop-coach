@@ -256,5 +256,5 @@ def page(code):
 def test_a_lesson_read_before_it_had_rounds_stays_behind_you():
     got = page("""store.setItem('twoOpened', 'a,b'); m.keepReadBefore(); store.setItem('twoOpened', 'a,b,c'); m.keepReadBefore();
         const done = id => m.settled('two', { id, bar: {} }, () => true), first = ['a', 'b', 'c'].map(done);
-        await m.record('two', 'b', { ok: false }); console.log(JSON.stringify([first, done('a'), done('b')]))""")
-    assert got == [[True, True, False], True, False]          # c was opened later, and b has a round now, so its rounds decide
+        await m.record('two', 'b', { ok: false }); await m.record('two', 'a', { ok: true }); console.log(JSON.stringify([first, done('a'), done('b')]))""")
+    assert got == [[True, True, False], True, False]          # c was opened later; a went well in a check-up, and b went wrong, so its rounds decide

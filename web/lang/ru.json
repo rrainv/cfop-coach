@@ -16384,5 +16384,21 @@
 "{}, held so that the alg starts right away": "{}, держи так, чтобы алгоритм начинался сразу",
 "then {}, so that it is at the bottom": "потом {}, чтобы она оказалась снизу",
 "The orange centre is done.": "Оранжевый центр готов.",
-"Build the bottom left triple so that it agrees with the centre.": "Собери нижнюю левую тройку так, чтобы она подходила к центру."
+"Build the bottom left triple so that it agrees with the centre.": "Собери нижнюю левую тройку так, чтобы она подходила к центру.",
+"4x4 blindfolded: check-up": "4x4 вслепую: проверка",
+"4x4 blindfolded: stuck?": "4x4 вслепую: не получается?",
+"Blocks and corners are done, and the edges are turned.": "Блоки и углы готовы, рёбра повёрнуты.",
+"The edges are turned well.": "Рёбра повёрнуты правильно.",
+"Put the two edges of the left and right sides in place, so the corners sit over the blocks and the sides are complete.": "Поставь на место два ребра левой и правой сторон, так чтобы углы встали над блоками, а стороны были готовы.",
+"Insert a commutator where turns cancel, and write the whole solution.": "Вставь коммутатор там, где ходы сокращаются, и запиши всё решение.",
+"Three corners are left: 1 has to go to 2, 2 to 3, and 3 to 1.": "Осталось три угла: 1 должен идти на место 2, 2 на место 3, а 3 на место 1.",
+"Solve them.": "Собери их.",
+"This is a domino.": "Это домино.",
+"A piece belongs to the group of the place where it is solved.": "Деталь относится к той группе, где стоит место, на котором она собрана.",
+"Corners: top right front, top left back, bottom left front and bottom right back are one group, the other four the second.": "Углы: верхний правый передний, верхний левый задний, нижний левый передний и нижний правый задний это одна группа, остальные четыре вторая.",
+"Edges on top and bottom: front and back are one group, right and left the other.": "Рёбра сверху и снизу: переднее и заднее это одна группа, правое и левое другая.",
+"Count the pieces that sit in a place of the wrong group.": "Посчитай детали, которые стоят на местах чужой группы.",
+"Corners in the wrong group": "Углы не в своей группе",
+"Edges of top and bottom in the wrong group": "Рёбра верха и низа не в своей группе",
+"Are half turns enough?": "Хватит ли полуоборотов?"
 }

@@ -14,6 +14,8 @@ const COURSES = { bld: { load: () => import('./bld-text.js'), tab: 'bld', name: 
   four: course('four', '4x4', 'big'), five: course('five', '5x5', 'big'), six: course('six', '6x6', 'big'), seven: course('seven', '7x7', 'big'), oh: course('oh', 'One-handed'), roux: course('roux', 'Roux'),
   fourbld: course('fourbld', '4x4 blindfolded', 'bigbld'), fivebld: course('fivebld', '5x5 blindfolded', 'bigbld'), mbld: course('mbld', 'Multi-blind', 'mbld'), fmc: course('fmc', 'Fewest moves') };
 export const hasSkills = event => event in COURSES;
+/** The lessons of an event, each with its bar. */
+export const skillLessons = async event => (await COURSES[event].load()).LESSONS;
 
 const kept = new Map();                                       // event -> { skill: rounds }
 const bySkill = rows => rows.reduce((all, r) => { (all[r.skill] ||= []).push(r); return all; }, {});
@@ -41,8 +43,8 @@ export function keepReadBefore() {
   if (store.getItem('readBefore') === null) store.setItem('readBefore', JSON.stringify(Object.fromEntries(Object.keys(COURSES).map(e => [e, openedOf(e)]).filter(x => x[1].length))));
 }
 const readBefore = (event, id) => { try { return !!JSON.parse(store.getItem('readBefore') || '{}')[event]?.includes(id); } catch { return false; } };
-/** Passed, or ticked by you as known. A lesson without rounds is done once you have opened it, and so is one you read before it had any. */
-export const settled = (event, l, opened) => isDone(event, l.id) || (l.bar ? stateFor(event, l).passed || !triesOf(event, l.id).length && readBefore(event, l.id) : opened(l.id));
+/** Passed, or ticked by you as known. A lesson without rounds is done once you have opened it, and so is one you read before it had any, until a round goes wrong. */
+export const settled = (event, l, opened) => isDone(event, l.id) || (l.bar ? stateFor(event, l).passed || readBefore(event, l.id) && triesOf(event, l.id).every(t => t.ok) : opened(l.id));
 /** Time for a check. What you ticked as known is left alone. */
 export const comesBack = (event, l) => !!l.bar && !isDone(event, l.id) && stateFor(event, l).isDue;
 export const inDays = n => n === 1 ? 'tomorrow' : `in ${n} days`;

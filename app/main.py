@@ -1633,7 +1633,7 @@ def get_prefs():
     return json.loads(r["value"]) if r else {}
 
 
-LONG_PREFS = {"mbldRoutes": 20000, "mbldRoute": 20000}      # your own lists; web/mbld-places.js says so when one gets too long
+LONG_PREFS = {"mbldRoutes": 20000, "mbldRoute": 20000, "readBefore": 20000}      # your own lists; web/mbld-places.js says so when one gets too long
 
 
 @app.put("/api/prefs")

@@ -6,7 +6,7 @@ import { nextLesson, startOf } from './events.js';
 import { eventName, mine } from './myevents.js';
 import { PLANS } from './event-plan.js';
 import { homeHtml, wireHome } from './home.js';
-import { dueSkills, hasSkills, openedOf, settled } from './skills.js';
+import { dueSkills, hasSkills, openedOf, settled, skillLessons } from './skills.js';
 
 /** The event of /api/timer that goes with a menu group. Fewest moves and multi-blind have none. */
 export const TIMER_OF = { oh: '3x3-oh', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'pyra', skewb: 'skewb', mega: 'megaminx', sq: 'square1', fto: 'fto', bld: '3bld', fourbld: '4bld', fivebld: '5bld' };
@@ -37,9 +37,9 @@ async function planFor(event) {
 
 export async function renderEventToday(sessions, left) {
   const gen = S.gen, event = mine()[0];
-  const [{ events }, today, lessons, plan, skills] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => [])]);
+  const [{ events }, today, lessons, plan, skills, barred] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => []), hasSkills(event) ? skillLessons(event) : []]);
   if (gen !== S.gen) return;
-  const opened = openedOf(event), seen = id => hasSkills(event) ? settled(event, lessons.find(l => l.id === id), x => opened.includes(x)) : opened.includes(id);
+  const opened = openedOf(event), seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
   const next = event === 'mbld' || event === 'fourbld' || event === 'fivebld' ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);
   const work = plan ? plan.now() : null, ids = work?.work || [], fresh = startOf(event) === 'new';
   const names = ids.slice(0, 8).map(plan?.name || String).join(', ') + (ids.length > 8 ? ` and ${ids.length - 8} more` : '');

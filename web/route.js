@@ -36,7 +36,7 @@ const inWords = alg => alg === 'z2' ? 'z2: turn the whole cube over, like a whee
 const goalPicture = (el, l, size) => mountPlayer(el, { setup: l.stage === 'cross' ? 'z2' : '', alg: '', bare: true, size, below: l.below, paint: only(l.stage) });
 
 // the lessons that are not about one step of the first solve: what is finished on their picture
-const SHOWS = [[/^cube$/, 'centres'], [/^(real-cross|cross-)/, 'cross'], [/^(pairs|f2l-)/, 'middle'], [/^two-look$/, 'top'], [/^(alone|full)$/, STAGES.at(-1)]];
+const SHOWS = [[/^cube$/, 'centres'], [/^(real-cross|cross-)/, 'cross'], [/^(pairs|f2l-|next-pair$)/, 'middle'], [/^two-look$/, 'top'], [/^(alone|full)$/, STAGES.at(-1)]];
 const middlesOnly = list => list.map(([p, n, c]) => [p, n, p.filter(Boolean).length === 1 ? c : 'X']);
 function thumb(el, l) {
   if (l.stage) return goalPicture(el, l, 64);

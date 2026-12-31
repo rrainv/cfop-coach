@@ -124,7 +124,10 @@ async function renderPractice(want, list = 'library') {
     <div class="seg">${MODES.map(([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div>${mode === 'alg' && (current().pack || '').split('+').some(handed) ? handsHtml() : ''}<div class="panel drill ftask" id="tq"></div></div>`;
   $('#view').onclick = e => {
     const b = e.target.closest('[data-go]'), h = e.target.closest('[data-hands]');
-    if (h) { setHands(h.dataset.hands); return renderPractice(mode, list); }      // the reviews ask for the algs of these hands
+    if (h) {                                              // the round goes on with the algs of these hands, and the old one hears no more keys
+      if (h.classList.contains('on')) return;
+      S.setsIds = O.left?.() || null; setHands(h.dataset.hands); cancelTimers(); return renderPractice(mode, list);
+    }
     if (b) go(b.dataset.go === 'plan' ? '' : b.dataset.go);
   };
   await SD.load(); if (gen !== S.gen) return;
