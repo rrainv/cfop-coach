@@ -1,7 +1,7 @@
 // Timer core shared by Timer / Cross Lab / BLD. Own implementation; csTimer (GPLv3) was only a source of ideas.
 import { request } from './net.js';
 import { mountTools, TOOLS } from './tools.js';
-import { place, isShown } from './timer-panels.js';
+import { place, isShown, USUAL } from './timer-panels.js';
 import { STEPS, stripHtml } from './steps.js';
 import { store } from './store.js';
 import { pulse, settle, fade } from './motion.js';
@@ -45,11 +45,11 @@ export function mountTimer(root, opts) {
     <div id="tMissed"></div><div id="tAfter"></div></div>
     <div class="tcol tleft"><section class="tpanel" data-panel="times"><h2>Times</h2><div id="tStats" class="tstats"></div></section><section class="tpanel" data-panel="next"><div id="tNext" class="tstats tnext"></div></section><section class="tpanel" data-panel="list"><div id="tList" class="tlist"></div></section></div>
     <div class="tcol tright"><section class="tpanel" data-panel="tools"><h2>Tools</h2><div id="tTools" class="tools"></div></section><section class="tpanel" data-panel="more"><div id="tTools2" class="tools"></div></section></div></div>`;
-  const $ = s => root.querySelector(s); place($('.timer'));
+  const $ = s => root.querySelector(s); const usual = opts.usualPanels ? USUAL : undefined; place($('.timer'), usual);
   const clock = $('#tClock'), hint = $('#tHint');
   // the tools that are shown; one that is put away asks for nothing
   const tools = {}, second = (opts.tools || []).filter(id => id !== 'metronome');
-  function setTools(layout) {
+  function setTools(layout = usual) {
     for (const [id, host, ids, key] of [['tools', '#tTools', opts.tools || []], ['more', '#tTools2', second.length > 1 ? second : [], 'second']]) {
       const wanted = !!ids.length && isShown(id, layout); if (wanted === !!tools[id]) continue;
       if (!wanted) { tools[id].destroy(); delete tools[id]; $(host).replaceChildren(); continue; }
@@ -74,13 +74,14 @@ export function mountTimer(root, opts) {
   // the steps under the clock: filled in while you solve
   const strip = () => { $('#tSteps').innerHTML = opts.steps?.kind ? stripHtml(names, st.state === 'running' ? durations() : [], { now: st.state === 'running' ? st.splits.length : -1 }) : ''; };
 
+  let making = 0;                                          // the request the page says it is waiting for
   let wanted = 0;                                          // the newest request for a scramble; starting a solve drops it, so the clock keeps the scramble it began with
   async function newScramble(keep) {
     const mine = ++wanted; let next;
     if (st.lock && st.cur) { show(st.cur, keep); return; }
-    const slow = setTimeout(() => { if (!st.dead && mine === wanted && ['idle', 'done'].includes(st.state)) { st.cur = null; $('#tScr').textContent = 'Making a random position…'; } }, 700);
+    const slow = setTimeout(() => { if (!st.dead && mine === wanted && !st.lock && ['idle', 'done'].includes(st.state)) { if (st.cur) history.push(st.cur); st.cur = null; making = mine; $('#tScr').textContent = 'Making a random position…'; } }, 700);
     try { next = await opts.scramble(); }
-    catch (e) { if (st.dead || mine !== wanted) return; st.cur = null; $('#tScr').textContent = e.message; $('#tScr').classList.remove('scrlines'); st.state = 'idle'; return; } finally { clearTimeout(slow); }
+    catch (e) { if (st.dead || mine !== wanted) return; st.cur = null; $('#tScr').textContent = e.message; $('#tScr').classList.remove('scrlines'); st.state = 'idle'; return; } finally { clearTimeout(slow); if (making === mine) making = 0; }
     if (st.dead || mine !== wanted) return;
     if (st.lock && st.cur) { show(st.cur, keep); return; }                  // locked while the next one was on its way
     if (st.cur) history.push(st.cur);
@@ -120,7 +121,7 @@ export function mountTimer(root, opts) {
     let r; const before = st.stats;
     try { r = await send('POST', '/api/solves', body); }
     catch (e) { st.state = 'idle'; st.splits = []; dropLast(); setHint(); strip(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
-    opts.solved?.(body.extra); st.last = { id: r.id, ...body }; st.before = before; clock.textContent = solveStr(body);
+    if (body.penalty !== 'DNF') opts.solved?.(body.extra); st.last = { id: r.id, ...body }; st.before = before; clock.textContent = solveStr(body);
     strip(); $('#tAfter').innerHTML = '';
     if (['3bld', '4bld', '5bld'].includes(opts.event) && splits.length === 2) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
     if (opts.lookBack || opts.steps?.kind) lookBack(st.last, 'The solve you just did');       // in other events only the steps
@@ -297,12 +298,13 @@ export function mountTimer(root, opts) {
     e.preventDefault(); if (st.state === 'running' || st.state === 'saving') return;
     const t = typedTime(field.value);
     if (!t) { read.classList.add('bad'); read.textContent = 'Use something like 14.52, 1:02.30, 14.52+ or DNF.'; return; }
+    if (making && making === wanted) { read.classList.add('bad'); read.textContent = 'The next scramble is still being made. Press Enter again in a moment.'; return; }
     stopLoop(); clearTimeout(st.armTimer); st.insp0 = 0;                          // an inspection that was running is over
     const body = { event: opts.event, session: st.session, scramble: st.cur?.scramble, time_ms: t.ms, penalty: t.penalty, splits: [], extra: { ...st.cur?.extra, typed: true } };
     let r; const before = st.stats; st.state = 'saving'; wanted++;                       // a Stackmat that starts now has to wait
     try { r = await send('POST', '/api/solves', body); }
     catch (err) { st.state = 'idle'; dropLast(); read.classList.add('bad'); read.textContent = `That time was not saved: ${err.message}`; return; }
-    opts.solved?.(body.extra); st.last = { id: r.id, ...body }; st.before = before; field.value = ''; field.placeholder = clock.textContent = solveStr(body);
+    if (body.penalty !== 'DNF') opts.solved?.(body.extra); st.last = { id: r.id, ...body }; st.before = before; field.value = ''; field.placeholder = clock.textContent = solveStr(body);
     $('#tMissed').innerHTML = ''; $('#tAfter').innerHTML = ''; if (opts.lookBack && t.ms) lookBack(st.last, 'The solve you just did');
     const more = opts.after && st.cur ? await Promise.resolve(opts.after(st.last, st.cur)).catch(() => '') : '';
     if (more && st.last?.id === r.id) $('#tAfter').innerHTML += more;

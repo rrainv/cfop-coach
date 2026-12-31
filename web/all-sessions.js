@@ -9,11 +9,15 @@ const month = key => { const [y, m] = key.split('-').map(Number); return new Dat
 export const firstLimit = mean => mean ? Math.max(1000, Math.floor(mean / 1000) * 1000) : 15000;
 export const share = (n, all) => all ? `${n} <span class="muted">${Math.round(100 * n / all)}%</span>` : '0';
 
+let turn = 0;
 export async function mountAcross(el, event, choose) {
+  const mine0 = ++turn, late = () => mine0 !== turn || gen !== S.gen || !el.isConnected;
+  if (el.dataset.event !== event) { el.style.visibility = 'hidden'; el.dataset.event = event; }       // the table of the last event keeps its place, but nobody reads it as this one
   const gen = S.gen, key = `under:${event}`, ask = under => api('/api/solve-list/across?' + new URLSearchParams({ event, ...under && { under } }));
   let by = store.getItem('acrossBy') === 'month' ? 'month' : 'session', under = +store.getItem(key) || 0, r = await ask(under), asked = 0;
   if (!under) { under = firstLimit(r.all.mean); if (r.all.count) r = await ask(under); }
-  if (gen !== S.gen || !el.isConnected) return;
+  if (late()) return;
+  el.style.visibility = '';
   if (event === 'mbld' || !r.all.count) { el.innerHTML = ''; return; }
   el.innerHTML = `<h3>All sessions together</h3><div class="filters"><div class="seg" role="group" aria-label="One line for each"><button data-by="session">By session</button><button data-by="month">By month</button></div>
     <label>How many under <input data-under inputmode="decimal" style="width:84px" value="${plainTime(under)}"></label></div><div class="scrollx" data-table></div>`;
@@ -31,7 +35,7 @@ export async function mountAcross(el, event, choose) {
   el.querySelector('[data-under]').onchange = async e => {
     const ms = parseTime(e.target.value), mine = ++asked;
     if (!ms) { e.target.value = plainTime(under); return toast('That is not a time. Use something like 14.52 or 1:02.30'); }
-    const got = await ask(ms).catch(err => (toast(err.message), null)); if (!got || mine !== asked || !el.isConnected) return;
+    const got = await ask(ms).catch(err => (toast(err.message), null)); if (!got || mine !== asked || late()) return;
     r = got; under = ms; e.target.value = plainTime(ms); store.setItem(key, String(ms)); draw();
   };
 }

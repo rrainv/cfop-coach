@@ -110,7 +110,7 @@ export function timerMore(event, session) {
       $('#tGoalSet').onclick = setGoal; $('#tAvgSet').onclick = setAverages;
       $('#tStats').onclick = e => { const k = e.target.closest('[data-avg-of]')?.dataset.avgOf; if (k && !['running', 'inspecting', 'arming', 'ready'].includes(timer.state())) showLatest(event, session, k).catch(err => toast(err.message)); };
       $('#tOwn').onclick = async () => { if (await askOwn(event) && !dead) fresh(); };
-      $('#tArrange').onclick = () => { if (timer.state() === 'inspecting' || timer.state() === 'idle') { timer.hold(); endArrange = arrange($('.timer'), l => timer.setTools(l), () => { endArrange = null; if (!dead) { holdGoal?.(); $('#tArrange').focus(); } }); } };
+      $('#tArrange').onclick = () => { if (timer.state() === 'idle') { timer.hold(); endArrange = arrange($('.timer'), l => timer.setTools(l), () => { endArrange = null; if (!dead) { timer.hold(); holdGoal?.(); $('#tArrange').focus(); } }); } };
       $('#tPrint').onclick = async e => { e.currentTarget.blur(); (await import('./scramble-sheet.js')).printScrambles(event).catch(err => toast(err.message)); };
       $('#tExtra').onclick = e => { if (e.target.dataset?.ownStop === undefined || !inUse(event)) return; dropList(event); fresh(); };
       document.addEventListener('keydown', escape);

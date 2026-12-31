@@ -102,22 +102,22 @@ const plain = async ev => { const r = await api(`/api/scramble?event=${ev}`); re
 const TURNS = ['', 'y', 'y2', "y'"].flatMap(y => ['', 'x', 'x2', "x'", 'z', "z'"].map(x => `${x} ${y}`.trim()));
 /** An official scramble of an event: a random position where competitions use one, written by the solvers in the background or on the
  *  server. When they cannot work, random moves, and `random_state` says so. */
-export async function officialScramble(ev) {
+export async function officialScramble(ev, who) {
   if (ev === '4x4' || ev === '4bld') {
-    try { const s = await randomState('4x4'); return { scramble: ev === '4bld' ? `${s} ${TURNS[Math.floor(Math.random() * 24)]}`.trim() : s, random_state: true }; } catch { return plain(ev); }
+    try { const s = await randomState('4x4', who); return { scramble: ev === '4bld' ? `${s} ${TURNS[Math.floor(Math.random() * 24)]}`.trim() : s, random_state: true }; } catch { return plain(ev); }
   }
   const r = await plain(ev);
   if (['3x3', '3x3-oh', '3bld'].includes(ev) && !r.random_state) {        // the tables of the server are still being made
-    try { const held = ev === '3bld' ? r.scramble.split(' ').filter(m => /^[xyz]/.test(m)) : []; return { ...r, scramble: [...held, await randomState('3x3')].join(' '), random_state: true }; } catch { /* random moves then */ }
+    try { const held = ev === '3bld' ? r.scramble.split(' ').filter(m => /^[xyz]/.test(m)) : []; return { ...r, scramble: [...held, await randomState('3x3', who)].join(' '), random_state: true }; } catch { /* random moves then */ }
   }
   return r;
 }
 /** What stands under the scramble while the first one is being made, so that the clock does not move when it comes. */
 export const waitingHtml = ev => isPart(ev) ? `<span class="muted">${SAY[ev]}</span>` : CASES[ev] ? '<span class="pill" style="visibility:hidden">.</span>' : '';
 /** The next scramble for the timer: { scramble, extra, html }. */
-export async function timerScramble(ev) {
+export async function timerScramble(ev, who) {
   if (CASES[ev]) return caseScramble(ev);
-  if (isPart(ev)) return { scramble: await randomState(ev === 'easycross' ? `easy:${easy()}` : ev), extra: ev === 'easycross' ? { easy: easy() } : {}, html: `<span class="muted">${SAY[ev]}</span>` };
-  const r = await officialScramble(ev);
+  if (isPart(ev)) return { scramble: await randomState(ev === 'easycross' ? `easy:${easy()}` : ev, who), extra: ev === 'easycross' ? { easy: easy() } : {}, html: `<span class="muted">${SAY[ev]}</span>` };
+  const r = await officialScramble(ev, who);
   return { scramble: r.scramble, extra: { case: null, oll: null, pll: null, random_state: r.random_state }, html: r.random_state || r.random_moves ? '' : '<span class="pill">random moves</span>' };
 }

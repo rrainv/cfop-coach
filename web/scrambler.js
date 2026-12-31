@@ -42,14 +42,14 @@ function fill(kind) {
   j.made.then(s => { if (!SLOW(kind) || !mine()) return; delete stock[kind]; keep(kind, [...read(kind), s]); fill(kind); }, () => { if (mine()) delete stock[kind]; });
 }
 /** The next scramble of this kind, usually at once. The one after it is made meanwhile. Asked again before it is there, the
- *  same one is given: pressing a button many times makes no queue. */
-export function randomState(kind) {
+ *  same one is given: pressing a button many times makes no queue. `who` asks: a sheet of paper never gets the timer's. */
+export function randomState(kind, who = 'timer') {
   if (!canMake()) return Promise.reject(new Error('No background work here'));
   const list = SLOW(kind) ? read(kind) : [];
   if (list.length) { keep(kind, list.slice(1)); setTimeout(() => fill(kind)); return Promise.resolve(list[0]); }
-  if (asked[kind]) return asked[kind];
+  const by = `${who} ${kind}`; if (asked[by]) return asked[by];
   const j = stock[kind] || (SLOW(kind) ? slow : quick).add(kind, true); j.wanted = true; delete stock[kind];
-  const mine = asked[kind] = j.made.finally(() => { if (asked[kind] === mine) delete asked[kind]; });
+  const mine = asked[by] = j.made.finally(() => { if (asked[by] === mine) delete asked[by]; });
   mine.then(() => fill(kind), () => {});
   return mine;
 }

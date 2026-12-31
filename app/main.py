@@ -1030,6 +1030,8 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
     import random
     from pipeline import randstate, scrambles as sc
     rng = random.Random()
+    if event == "pyra-l4e":
+        raise HTTPException(422, "these scrambles come from the Pyraminx drill")
     if event == "2x2":
         return {"event": event, "scramble": two_mod.scramble(rng), "random_state": True}
     if event == "pyra":
@@ -1219,9 +1221,8 @@ def import_cstimer(body: dict = Body(...)):
         # session from its first solve on, so far as both go (the same file again, or a longer export of it).
         known = {}
         for (event, name), new in incoming.items():
-            old = [_sig(r) for r in con.execute("SELECT scramble,time_ms,penalty FROM solves WHERE event=? AND session=? ORDER BY id", (event, name))]
-            if not old and event in cstimer.WAS_FREE:
-                old = [_sig(r) for r in con.execute("SELECT scramble,time_ms,penalty FROM solves WHERE event='free' AND session=? ORDER BY id", (name,))]
+            old = [_sig(r) for r in con.execute("SELECT scramble,time_ms,penalty FROM solves WHERE event IN (?,?) AND session=? ORDER BY id",
+                                                (event, "free" if event in cstimer.WAS_FREE else event, name))]
             n = min(len(new), len(old))
             known[event, name] = n if new[:n] == old[:n] else 0
             # or the whole file is how the session ends (a list added after another, sent again). One equal time proves nothing.

@@ -119,7 +119,7 @@ def test_the_5x5_is_held_by_its_fixed_centres_and_scrambles_turn_the_cube():
 @pytest.mark.parametrize("n", [4, 5])
 def test_the_hold_of_a_scramble_is_the_picture_the_timer_shows(n):
     """web/tools.js pictureN: white on top and green in front (z2), then the scramble."""
-    assert "z2 ${cur.scramble}" in (Path(__file__).parents[1] / "web" / "tools.js").read_text(encoding="utf-8")
+    assert "'z2 '}${cur.scramble}" in (Path(__file__).parents[1] / "web" / "tools.js").read_text(encoding="utf-8")
     rng = random.Random(5)
     for _ in range(20):
         text = nxn.scramble(n, rng)

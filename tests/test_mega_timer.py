@@ -53,6 +53,6 @@ def test_scramble_lines_in_a_text_list_are_not_read_as_times():
 
 def test_the_timer_knows_the_event():
     pages = (WEB / "pages.js").read_text(encoding="utf-8")
-    for file in ("pages.js", "solve-list.js"):                  # the timer, and the shared list for Statistics and All solves
-        assert (WEB / file).read_text(encoding="utf-8").count("megaminx: 'Megaminx'") == 1
+    for file, text in (("timer-events.js", "['megaminx', 'Megaminx']"), ("solve-list.js", "megaminx: 'Megaminx'")):                  # the timer, and the shared list for Statistics and All solves
+        assert (WEB / file).read_text(encoding="utf-8").count(text) == 1
     assert "ev === 'megaminx' ? ['pictureM', 'metronome'] :" in pages

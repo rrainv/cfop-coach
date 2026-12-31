@@ -103,7 +103,7 @@ export function renderCross() {
   // pair colours as held: white cross is solved yellow side up (orange on the right), yellow cross white side up (red there)
   const SLOTS = { D: [['FR', 'green-orange'], ['FL', 'green-red'], ['BR', 'blue-orange'], ['BL', 'blue-red']],
                   U: [['FR', 'green-red'], ['FL', 'green-orange'], ['BR', 'blue-red'], ['BL', 'blue-orange']] };
-  S.mounted = mountTimer($('#tmount'), { ...timerPrefs(), event: 'cross', inspection: store.getItem('inspect:cross') !== '0', top: 'Y', tools: ['picture', 'deep', 'metronome'],
+  S.mounted = mountTimer($('#tmount'), { ...timerPrefs(), event: 'cross', usualPanels: true, inspection: store.getItem('inspect:cross') !== '0', top: 'Y', tools: ['picture', 'deep', 'metronome'],
     scramble: async () => {
       const face = cfg.face === 'dual' ? ['D', 'U'][Math.floor(Math.random() * 2)] : cfg.face;
       const [r] = await api(`/api/cross/scramble?n=${cfg.n}&face=${face}`);
@@ -127,13 +127,14 @@ export function renderCross() {
 const BIG = ['4x4', '5x5', '6x6', '7x7'];
 const HIST_EVENTS = SOLVE_EVENTS;
 const middle = times => { const m = spread(times, 100); return m.ok < 2 ? '' : `<p class="muted">Last ${m.count} ${m.count === 1 ? 'solve' : 'solves'}: median ${short(m.median)}, middle half ${short(m.q1)} to ${short(m.q3)}.</p>`; };
+let histAsked = 0;
 async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSession || 'main') {
   S.histEvent = ev; S.histSession = session;
-  const gen = S.gen;
+  const gen = S.gen, mine0 = ++histAsked;
   const sess = (await api('/api/sessions?event=' + ev)).sessions; if (!sess.find(x => x.name === session && x.count)) session = sess.find(x => x.count)?.name || 'main';
   const [s, steps] = await Promise.all([api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), EVENT_STEPS[ev] ? api(`/api/solves/steps?event=${ev}&session=${encodeURIComponent(session)}`) : null]), st = s.stats, mine = ownAverages();
   const extra = mine.length && st?.count ? await api('/api/solve-list/averages?' + new URLSearchParams({ event: ev, session, keys: mine.join(',') })) : {};
-  if (gen !== S.gen) return;
+  if (gen !== S.gen || mine0 !== histAsked) return;
   if ($('#across')) mountAcross($('#across'), ev, name => { renderHistory(el, ev, name); el.scrollIntoView({ block: 'start' }); }).catch(() => {});
   el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Session <select id="hs">${sess.map(x => `<option value="${esc(x.name)}" ${x.name === session ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}</select></label>

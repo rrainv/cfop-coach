@@ -25,7 +25,12 @@ def check(event, text):
 
 @pytest.mark.parametrize("event", [*scrambles_api.CUBES, *scrambles_api.OTHERS])
 def test_the_apps_own_scrambles_pass_the_check(event):
-    made = c.get("/api/scramble", params={"event": event}).json()["scramble"]
+    if event == "pyra-l4e":                                      # as the timer asks for it
+        assert c.get("/api/scramble", params={"event": event}).status_code == 422
+        case = next(x["id"] for x in c.get("/api/pyra/cases").json()["cases"] if x["set"] == "l4e")
+        made = c.get("/api/pyra/drill", params={"case": case}).json()["scramble"]
+    else:
+        made = c.get("/api/scramble", params={"event": event}).json()["scramble"]
     r = check(event, f"1. {made}\n\n2) {made}")
     assert r["errors"] == [] and len(r["scrambles"]) == 2 and r["scrambles"][0] == r["scrambles"][1]
     assert check(event, r["scrambles"][0])["scrambles"] == r["scrambles"][:1]

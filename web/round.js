@@ -105,7 +105,7 @@ export function mountRound(root) {
     let scrambles;
     try {
       scrambles = shared ? shared.scrambles : [];
-      for (let i = scrambles.length; i < countOf(event); i++) scrambles.push((await officialScramble(event)).scramble);
+      for (let i = scrambles.length; i < countOf(event); i++) scrambles.push((await officialScramble(event, 'round')).scramble);
     } catch (e) { if (!dead) setup(e.message, typed); return; }
     if (dead) return;
     round = { ...(shared ? { code: shared.code } : {}), id: Date.now().toString(36), event, limit: limitMs, wait, cutoff: cutMs ? { attempts: cutN, time: cutMs } : null, results: [], phase: 'ready', until: 0, scrambles };

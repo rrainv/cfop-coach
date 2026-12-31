@@ -551,7 +551,7 @@ def _line(name: str, parts: list) -> dict:
             **{f"best_ao{n}": min(b, default=None) for n, b in best.items()}}
 
 
-_seen: list = [None, []]                                        # the last event asked for: another limit needs no new averages
+_seen: list = [(None, [])]                                      # the last event asked for: another limit needs no new averages
 
 
 @router.get("/across")
@@ -559,10 +559,12 @@ def across(event: str, under: float | None = None):
     if under is not None and not 0 < under < 1e9:
         raise HTTPException(422, "under is a time in milliseconds")
     con = _con()
-    if _seen[0] != (key := (id(con), con.version(), event, datetime.now().astimezone().utcoffset())):
-        _seen[:] = [key, [(kind, _line(name, parts), parts) for kind, name, parts in _across(event)]]
+    was, found = _seen[0]
+    if was != (key := (id(con), con.version(), event, datetime.now().astimezone().utcoffset())):
+        found = [(kind, _line(name, parts), parts) for kind, name, parts in _across(event)]
+        _seen[0] = (key, found)                             # in one go: requests run side by side
     out: dict = {"sessions": [], "months": [], "all": None}
-    for kind, line, parts in _seen[1]:
+    for kind, line, parts in found:
         line = {**line, "under": sum(v is not st.DNF and v < under for p in parts for v in p) if under else 0}
         if kind == "all":
             out["all"] = line

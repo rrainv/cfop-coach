@@ -42,7 +42,7 @@ export async function printScrambles(event) {
     for (let r = 0; r < c.rounds && !stopped; r++) {
       const round = [];
       for (let i = 0; i < names.length && !stopped; i++) {
-        const { scramble } = await timerScramble(event), x = { scramble }; if (c.pictures) x.pic = await picture(event, scramble);
+        const { scramble } = await timerScramble(event, 'paper'), x = { scramble }; if (c.pictures) x.pic = await picture(event, scramble);
         round.push(x); if (!stopped) busy.querySelector('[data-made]').textContent = `${++made} of ${all}`;
       }
       rounds.push(round);

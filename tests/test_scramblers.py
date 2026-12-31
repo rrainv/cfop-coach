@@ -130,12 +130,13 @@ def test_the_background_does_one_job_at_a_time_and_a_quick_scramble_does_not_wai
     got = node("""await import(web + '/../tests/page_stub.mjs'); const jobs = []; let workers = 0, ended = 0;
       globalThis.Worker = class { constructor() { workers++; } postMessage(m) { jobs.push([this, m]); } terminate() { ended++; } };
       const { randomState } = await import(web + '/scrambler.js'), tick = () => new Promise(r => setTimeout(r, 5)), out = [];
-      const same = ['4x4-edges', '4x4-edges', '4x4-edges'].map(randomState), quick = randomState('easy:3'); await tick();
+      const same = ['4x4-edges', '4x4-edges', '4x4-edges'].map(k => randomState(k)), quick = randomState('easy:3'); await tick();
       const first = jobs.length, kinds = jobs.map(j => j[1].kind); const say = (i, x) => jobs[i][0].onmessage({ data: { id: jobs[i][1].id, ...x } });
       say(1, { scramble: 'Q' }); say(0, { scramble: 'S' }); const all = await Promise.all([...same, quick]); await tick();
       const bad = randomState('4x4'); await tick(); jobs.filter(j => j[1].kind === '4x4-edges').at(-1)[0].onerror(); await tick(); jobs.find(j => j[1].kind === '4x4')[0].onmessage({ data: { id: jobs.find(j => j[1].kind === '4x4')[1].id, error: 'no' } });
-      console.log(JSON.stringify([first, kinds, all, await bad.catch(e => e.message), workers])); process.exit(0);""")
-    assert got == [2, ["4x4-edges", "easy:3"], ["S", "S", "S", "Q"], "no", 3]
+      const end = [await bad.catch(e => e.message), workers], two = [randomState('4x4-edges', 'paper'), randomState('4x4-edges')]; two.forEach(p => p.catch(() => {}));
+      console.log(JSON.stringify([first, kinds, all, ...end, two[0] !== two[1]])); process.exit(0);""")
+    assert got == [2, ["4x4-edges", "easy:3"], ["S", "S", "S", "Q"], "no", 3, True]
 
 
 def test_a_long_choice_of_cases_is_kept_and_old_imports_are_known_again():
@@ -147,6 +148,12 @@ def test_a_long_choice_of_cases_is_kept_and_old_imports_are_known_again():
     data = {"session1": [[[0, 1230], "R U", "", 1767225600]], "properties": {"sessionData": json.dumps({"1": {"name": "my oll", "opt": {"scrType": "oll"}}})}}
     r = c.post("/api/import/cstimer", json={"data": data}).json()
     assert r["skipped"] == 1 and sum(x["count"] for x in r["imported"]) == 0
+    # times alone: two came in as "free", the third is new, and the same file again brings nothing
+    with main.con:
+        for ms in (1100, 1200):
+            main.con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,ts) VALUES('free','cs:bare','',?,'','2026-01-01T00:00:00+00:00')", (ms,))
+    bare = {"session1": [[[0, ms], "", ""] for ms in (1100, 1200, 1300)], "properties": {"sessionData": json.dumps({"1": {"name": "bare", "opt": {"scrType": "oll"}}})}}
+    assert [c.post("/api/import/cstimer", json={"data": bare}).json()["skipped"] for _ in range(2)] == [2, 3]
 
 
 def test_a_cross_with_a_pair_works_for_a_side_colour():
