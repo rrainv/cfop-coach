@@ -47,6 +47,16 @@ function named(core) {
   }
   return null;
 }
+/** Titles with commas between them, in the language that is on, or null. A title may have a comma of its own. */
+function names(text) {
+  const all = text.split(', ');
+  for (let n = all.length; n; n--) {
+    const first = all.slice(0, n).join(', '); if (!words.has(first.replace(NUM, '#'))) continue;
+    if (n === all.length) return t(first);
+    const rest = names(all.slice(n).join(', ')); if (rest) return `${t(first)}, ${rest}`;
+  }
+  return null;
+}
 /** One text in the language that is on. Unknown texts come back as they are. */
 export function t(text) {
   if (!words || !WORD.test(text)) return text;
@@ -58,6 +68,9 @@ export function t(text) {
   if (h && (words.has(h[3].replace(NUM, '#')) || named(h[3]) !== null)) to = `${h[1] ? h[1] === 'Next: ' ? `${t('Next:')} ` : `${t(h[1].slice(0, -2))}: ` : ''}${h[2]}${t(h[3])}`;
   const go = to === null && core.match(/^Next: (\S[^]*)$/);        // the button at the end of a lesson: "Next: Planning the cross"
   if (go && (words.has(go[1].replace(NUM, '#')) || named(go[1]) !== null)) to = `${t('Next:')} ${t(go[1])}`;
+  // a word before names of lessons: "Open: The last corners", "After that: Free pairs, An even pace."
+  const list = to === null && core.match(/^(After that|Open|Next lesson): (\S[^]*?)(\.?)$/), had = list && names(list[2]);
+  if (had) to = `${t(`${list[1]}:`)} ${had}${list[3]}`;
   // a button of the cube you turn: the move, then the move in words
   const b = to === null && core.match(/^((?:\d?[A-Z]{1,2}w?|[a-z]|[-\d,]+|\/)[2']{0,2}\. )(\S[^]*)$/);
   if (b && words.has(b[2].replace(NUM, '#'))) to = b[1] + t(b[2]);
@@ -65,7 +78,7 @@ export function t(text) {
   if (to === null && LINES.test(core)) to = core.replace(/(To repeat|Learning|New): ([^.]+)\./g, (_, label, names) => `${t(`${label}:`)} ${names.split(', ').map(t).join(', ')}.`);
   // a clue is put together from sentences: it is translated when every one of them is known, never by half
   if (to === null) {
-    const parts = core.split(/(?<=[.?]|Then:) (?=[A-Z])/);
+    const parts = core.split(/(?<=[.?]|Then:) (?=[A-Z\d])/);
     const each = parts.length > 1 ? parts.map(p => words.has(p.replace(NUM, '#')) ? t(p) : named(p)) : [null];
     if (each.every(p => p !== null)) to = each.join(' ');
   }

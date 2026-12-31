@@ -173,9 +173,10 @@ def measure(profile: dict, steps: dict | None = None) -> dict | None:
         n = profile["solves"]
         return _item("measure:solves", "measure", "Time five solves", [f"The app has {_many(n, 'solve') if n else 'no solves'} of yours. With five it can say what fits your level."], 5, {"type": "timer"})
     if all(s["confidence"] == "none" for s in profile["skills"]):
-        if steps:                                     # solves timed in steps say it already
+        if steps and steps["kind"] != "roux":           # solves timed in steps say it already
+            whole = sum(s["usual"] or 0 for s in steps["steps"])
             slower = max((s for s in steps["steps"] if (s["change"] or 0) > 300), key=lambda s: s["change"], default=None)
-            wide = next((s for s in steps["steps"] if s["name"] == steps["varies"]), None)
+            wide = next((s for s in steps["steps"] if s["name"] == steps["varies"] and s["slow"] - s["usual"] > whole * .05), None)      # as on the Stuck page
             if slower or wide:
                 s = slower or wide
                 why = f"Your last 12 solves took {slower['change'] / 1000:.1f} s longer there than the 12 before." if slower else f"In one solve of four it takes at least {(wide['slow'] - wide['usual']) / 1000:.1f} s longer than usual."

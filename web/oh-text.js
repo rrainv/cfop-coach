@@ -99,7 +99,7 @@ export const LESSONS = [
   { id: 'commented', level: 'Going further', title: 'One solve, chosen for one hand', about: '47 turns, no L and no B, and the reason for each choice.', doit: [['timer', 'Open the timer', 'Do a solve, then ask for each step whether your hand had an easier way.']], text: [
     'This solve was not picked for few moves. With two hands you would find shorter ways. It was picked for what one hand turns easily: there is no turn of the left side and none of the back in it.',
     'Hold white at the bottom and green in front, and scramble so that yellow is on top. The player shows the moves:', SOLVE,
-    'Read each step in the same way: what is there, which ways exist, and why this one. Two turns of the whole cube are in it. Each brings the next open slot to the front right, and neither is there only to see something.'],
+    'Read each step in the same way: what is there, which ways exist, and why this one. Two turns of the whole cube come before the pairs. Each brings the next open slot to the front right, and neither is there only to see something.'],
     cases: chain(SOLVE, [
       { t: 'The cross', p: 'Five turns, all of the right side and the bottom, so the grip never changes. One slot at the left is filled by luck when the cross is done.', alg: "R' D2 R D' R'", ends: 'cross' },
       { t: 'The first pair', p: 'Corner and edge are both on top, but they do not fit each other yet. The front turns away, the edge moves over, and then R and U finish it. F costs a little, a turn of the cube would cost more.', alg: "U F' U F U2 R U R'", ends: 'pair' },

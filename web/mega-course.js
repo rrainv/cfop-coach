@@ -134,7 +134,7 @@ const ROUNDS = {
     ['You try to take every pair you see and get slower. What do you do?', ['Use only the rule for the open side', 'Learn more algs', 'Give up the order'], 'The order is worth more until you see such pairs at a glance.'],
   ]]], bar: BAR3 },
   'even-pace': { do: [['do', 'Solve at half your speed. The round is right when you stood still three times at the most before the last layer.', { scramble: true, clock: true }], ['ask', [
-    ['About twenty pieces go in before the last layer, and you search one second for each. What does it cost?', ['About twenty seconds', 'About two seconds', 'Nothing you can change'], 'It is one of the largest parts of the solve.'],
+    ['About twenty times you put something in before the last layer, and each time you search for one second. What does it cost?', ['About twenty seconds', 'About two seconds', 'Nothing you can change'], 'It is one of the largest parts of the solve.'],
     ['You go a little faster and stop more often. What does that say?', ['The pace is too fast for your eyes', 'You need more algs', 'Your puzzle is too slow'], 'Stay just below it for a week.'],
     ['Where do you look during the last two turns of a pair?', ['At the open sides', 'At the pair', 'At the last layer'], 'Those two turns are always the same.'],
     ['Which number shows that slow solves help?', ['The number of stops', 'The best single', 'The number of turns'], 'The time gets worse at first.'],

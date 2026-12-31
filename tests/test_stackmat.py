@@ -86,3 +86,65 @@ def test_soft_edges_are_still_read():
     got = node(MAKE + """const s = sound(data.map(([a, ms]) => line(a, ms, true)), { rate: 48000, drift: .003, noise: .05 }); let y = 0;
       for (let i = 0; i < s.length; i++) s[i] = y += .35 * (s[i] - y); console.log(JSON.stringify(hear(s, 48000)))""", LINES)
     assert got[-len(LINES) + 1:] == LINES[1:]
+
+
+# ---- which input: web/mat-input.js with a made-up computer
+COMPUTER = """
+const wait = ms => new Promise(r => setTimeout(r, ms)), keep = new Map(), says = [], told = [];
+await import('./tests/page_stub.mjs');
+const { store } = await import(web + '/store.js');
+let list = data.inputs.map(x => ({ ...x })), open = 0, most = 0; const heard = new Set();
+const fail = name => Object.assign(new Error(name), { name });
+const md = { list: null, addEventListener(_, f) { md.list = f; }, removeEventListener() { md.list = null; },
+  enumerateDevices: async () => list.map(x => ({ kind: 'audioinput', deviceId: x.id, label: x.name })),
+  async getUserMedia({ audio }) {
+    const id = audio.deviceId?.exact, x = id ? list.find(d => d.id === id) : list[0];
+    if (!list.length) throw fail('NotFoundError'); if (!x) throw fail('OverconstrainedError'); await wait(x.slow || 0); if (x.busy) throw fail('NotReadableError');
+    open++; most = Math.max(most, open); let on = true; const track = { get readyState() { return on ? 'live' : 'ended'; }, stop() { if (on) { on = false; open--; } } };
+    return { x, getTracks: () => [track] }; } };
+Object.defineProperty(globalThis, 'navigator', { value: { mediaDevices: md }, configurable: true });
+const s = await import(web + '/stackmat.js');
+globalThis.AudioContext = class { constructor() { this.sampleRate = 48000; this.state = 'running'; this.audioWorklet = { addModule: async () => {} }; this.destination = {}; }
+  createGain() { return { gain: {}, connect: x => x }; } createMediaStreamSource(st) { return { connect: n => { n.x = st.x; heard.add(n); return n; } }; } async close() {} async resume() {} };
+globalThis.AudioWorkletNode = class { constructor() { this.port = { onmessage: null }; } connect(x) { return x; } };
+/** The timer on this input says a line. */
+const send = async (id, a, ms) => { const wave = sound([line(a, ms, true)], { rate: 48000 });
+  for (const n of heard) if (n.x.id === id) for (let i = 0; i < wave.length; i += 2048) n.port.onmessage?.({ data: [wave.slice(i, i + 2048)] }); };
+const { matFor } = await import(web + '/mat-input.js');
+store.setItem('timeBy', 'mat'); store.setItem('stackmat', JSON.stringify(data.saved));
+const on = Object.fromEntries(['run', 'stop', 'hands', 'reset'].map(k => [k, ms => told.push([k, ms])]));
+const start = () => matFor(on, t => says.push(t)), now = () => JSON.parse(store.getItem('stackmat'));
+const end = x => { console.log(JSON.stringify(x)); process.exit(0); };
+"""
+AUTO = {"id": "auto", "name": ""}
+MICS = [{"id": "a", "name": "Laptop"}, {"id": "b", "name": "Adapter"}]
+
+
+def test_the_search_goes_on_when_the_usual_input_is_taken():
+    got = node(MAKE + COMPUTER + "start(); await wait(50); await send('b', 'S', 4120); await wait(1100); end([now(), open])", {"saved": AUTO, "inputs": [{**MICS[0], "busy": True}, MICS[1]]})
+    assert got == [{"id": "b", "name": "Adapter", "by": "search"}, 1]
+
+
+def test_an_input_from_an_older_version_is_searched_for_and_one_you_chose_is_not():
+    js = MAKE + COMPUTER + "start(); await wait(50); const n = open; await send('b', 'S', 4120); await wait(1100); end([now().id, n])"
+    assert node(js, {"saved": MICS[0], "inputs": MICS}) == ["b", 2]
+    assert node(js, {"saved": {**MICS[0], "by": "you"}, "inputs": MICS}) == ["a", 1]
+
+
+def test_an_adapter_put_in_during_the_search_is_heard():
+    got = node(MAKE + COMPUTER + """start(); await wait(50); const before = open; md.list(); await wait(500); const same = [...heard].length;
+      list.push({ id: 'b', name: 'Adapter' }); md.list(); md.list(); await wait(500); await send('b', 'S', 4120); await wait(1100); end([before, same, now().id, open])""", {"saved": AUTO, "inputs": MICS[:1]})
+    assert got == [1, 1, "b", 1]
+
+
+def test_the_input_it_was_found_on_is_gone():
+    got = node(MAKE + COMPUTER + "start(); await wait(80); await send('b', 'S', 4120); await wait(1100); end([now().id, open])", {"saved": {"id": "x", "name": "Old adapter", "by": "search"}, "inputs": MICS})
+    assert got == ["b", 1]
+
+
+def test_opening_again_while_an_input_is_slow_gives_one_clock():
+    """Two at once would hear every line twice, and the same time twice is the end of a solve."""
+    got = node(MAKE + COMPUTER + """const m = start(); await wait(10); m.open(); await wait(700);
+      await send('b', 'I', 0); await send('b', ' ', 1230); await send('b', ' ', 2340); const n = open; m.destroy(); await send('b', 'S', 9990); await wait(20); end([told, n, open])""",
+               {"saved": {**MICS[1], "by": "you"}, "inputs": [MICS[0], {**MICS[1], "slow": 200}]})
+    assert [t for t in got[0] if t[0] == "stop"] == [] and got[1:] == [1, 0]

@@ -201,7 +201,7 @@ export const LESSONS = dressed('mega', [
     slips: ['You jump from side to side: then the order is still worth more than the short pairs. Use only the first of the three rules for a week.'],
     doit: [['practice:pair', 'Practise pairs', 'Compare your way with the short ones.'], ['timer', 'Open the timer', 'With Steps on, the middle shows whether it helps.']] },
   { id: 'even-pace', level: 'Advanced', title: 'An even pace', about: 'A long solve is won by the parts without a stop.', text: [
-    'There are about twenty pieces to put in before the last layer. One second of looking for each of them is twenty seconds, and no faster alg brings that back.',
+    'About twenty times you put something in before the last layer, a pair or an edge. One second of looking each time is twenty seconds, and no faster alg brings that back.',
     ['Do one solve at half your speed and count how often you stand still.', 'Do the next one a little faster. When you stop more often than before, that pace is too fast for your eyes.', 'Stay at the pace just below it for a week.'],
     'Look at the open sides, not at the piece you are putting in. The last two turns of a pair are always the same, so they need no eyes.',
     'Your hands tire in a long solve, and tired hands lock. Hold it loosely, turn from the wrist as little as you can, and rest between solves rather than in them.'],

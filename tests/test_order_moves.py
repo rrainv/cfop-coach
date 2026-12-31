@@ -114,3 +114,17 @@ def test_a_release_0_9_0_database_has_none_of_these_lists(fresh):
     unmark(main.con)
     alg_moves.run(main.con, main.CASES)
     assert not main.con.execute("SELECT 1 FROM case_state WHERE stage IN ('two','sets') AND (active_alg!=0 OR custom_algs!='[]')").fetchone()
+
+
+def test_a_blindfolded_case_you_began_keeps_its_first_alg(fresh):
+    """The 3-style algs of five more buffers came later and are sorted in among the others."""
+    from pipeline import bld_library
+    first = lambda cid: next(x for x in bld_library.cycles(cid.split("-")[0], cid.split("-")[1][0]) if x["id"] == cid)["algs"]
+    ids = {"edge-UAD": "learning", "edge-UAE": "unseen", "edge-CAE": "learning"}
+    for cid, status in ids.items():
+        main.con.execute("INSERT INTO case_state(stage,case_id,status,active_alg) VALUES('bldalg',?,?,0)", (cid, status))
+    main.con.execute("DELETE FROM settings WHERE key='alg_lists_bld'")
+    for _ in range(2):
+        alg_moves.run(main.con, main.CASES)
+        assert {r["case_id"]: r["active_alg"] for r in main.con.execute("SELECT case_id,active_alg FROM case_state WHERE stage='bldalg'")} == {"edge-UAD": 999, "edge-UAE": 0, "edge-CAE": 0}
+    assert next(a for a in first("edge-UAD") if a["key"] == 999)["alg"] == bld_library.case("edge-UAD")["algs"][0]["alg"]

@@ -67,7 +67,7 @@ export const LESSONS = [
         'Say the letter you begin with twice. You need it once more, when the cycle closes.',
         'When no cycle is left, write the two letters of each turned piece.'],
       'The sum helps you. Edges: every unsolved piece away from the buffer gives one letter, each new cycle one more, and a turned piece two. If your count is different, something is missing.',
-      'You may choose where a new cycle begins, and also with which sticker. Take a letter that makes a good word with the one before it. That costs nothing and saves you time in the memo.'],
+      'Once this order is safe, you may choose where a new cycle begins, and with which sticker. Take a letter that makes a good word with the one before it. That costs nothing and saves you time in the memo.'],
     tail: 'These scrambles are worse than most real ones. If four of five come out right here, an ordinary scramble holds no surprise.' } },
   { id: 'whole', level: 'Put it together', title: 'A whole scramble, odd or even', about: 'All edges, all corners, and what an odd number of letters means.',
     goal: 'Trace every scramble to the end, and know whether there is parity.', key: 'Edges and corners are both even or both odd. If they are not, a letter is missing.', bar: {}, tasks: ['whole'], text: {
@@ -134,7 +134,7 @@ export const LESSONS = [
     all: ['A miss is worth more than a success, but only if you know what it was. Most people scramble at once and throw it away.',
       ['Two edges and two corners are wrong: the parity was left out, or done without need.',
         'Three pieces of one kind are wrong, everything else is right: one wrong letter, or two letters done in the wrong order.',
-        'One or two pieces are only turned: a wrong sticker of the right piece, or a turned piece you did not see.',
+        'Two pieces are only turned: a wrong sticker of the right piece, or a turned piece you did not see.',
         'Nearly everything is wrong: a setup was not undone, or it was undone the wrong way. From then on every letter worked on another cube.'],
       'Then ask where it happened. Say the letters again from memory and trace the scramble once more. If the two are different, you traced or remembered it wrong. If they are the same, your hands did it.',
       'Write one word for each miss: trace, memory or hands. After ten misses the most common word is what you practise next.'] } },

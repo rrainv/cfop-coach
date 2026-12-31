@@ -40,10 +40,24 @@ def _found(scramble: str) -> list[list[str]]:
     return out
 
 
+def _idle(path: list[str], start) -> bool:
+    """Whether the cross is made without one of the turns too."""
+    dist = _table()
+    for i in range(len(path)):
+        s = start
+        for m in path[:i] + path[i + 1:]:
+            s = _step(s, m)
+        if dist[_index(s)] == 0:
+            return True
+    return False
+
+
 def ways(scramble: str, hand: str = "left", keep: int = 3) -> list[dict]:
     """The crosses that cost one hand the least, each with the turn of the whole cube before it. The turn is free."""
-    out = {}
+    out, start = {}, _to_state(scramble, "D")
     for path in _found(scramble):
+        if _idle(path, start):
+            continue
         for hold, sides in HOLDS.items():
             name = {old: new for new, old in zip("FRBL", sides)}
             alg = " ".join(name.get(m[0], m[0]) + m[1:] for m in path)

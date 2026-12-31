@@ -29,9 +29,9 @@ export function renderTask(el, kind) {
       const mine = ++sent, late = () => mine !== sent || gen !== S.gen || !out.isConnected;
       try {
         const r = await post('/api/oh/task', { kind, hand: t.hand, case: t.case, setup: t.setup, text }); if (late()) return; const top = r.best[0];
-        const verdict = r.cost <= top.cost ? t.kind === 'cross' ? 'By our count, we found no cross that is easier for one hand.' : 'By our count, no way in the library is easier for one hand.' : `By our count, an easier way for one hand is ${top.alg}.`;
+        const verdict = r.cost <= top.cost ? t.kind === 'cross' ? 'By our count, we found no cross that is easier for one hand.' : 'By our count, no way in the library is easier for one hand.' : `By our count, an easier way for one hand is <span class="alg">${esc(top.alg)}</span>.`;
         out.innerHTML = !text ? list(r.best) : !r.ok ? `<p>${esc(r.why)}</p><button type="button" class="sm" data-play="${esc(text)}">Watch my moves</button>`
-          : `<p><b>${movesWord(r.moves)}. That works.</b> ${esc(verdict)}</p><p class="row"><button type="button" class="sm" data-play="${esc(text)}">Watch my moves</button><button type="button" class="sm" data-list>Show good ways</button></p>`;
+          : `<p><b>${movesWord(r.moves)}. That works.</b></p><p>${verdict}</p><p class="row"><button type="button" class="sm" data-play="${esc(text)}">Watch my moves</button><button type="button" class="sm" data-list>Show good ways</button></p>`;
         out.querySelector('[data-list]')?.addEventListener('click', e => { e.target.remove(); out.insertAdjacentHTML('beforeend', list(r.best)); });
         if (text) judged(el, r.ok);
         if (r.ok && text) { el.querySelector('[data-next]').classList.add('primary'); el.querySelector('form button').classList.remove('primary'); }

@@ -105,3 +105,23 @@ def test_two_weeks_on_today():
       const a = st.twoWeeks('bld', STUCK, 105), b = st.twoWeeks('bld', STUCK, 114), m = await import('{WEB}/skills.js'), rows = await m.runningWeeks();
       console.log(JSON.stringify([a.day, a.over, !!a.button.to, b.over, st.twoWeeks('two', []), rows.length, m.weekRows([{{ ...a, name: '3BLD', tab: 'bld' }}]).includes('day 6 of 14')]))""")
     assert got == [6, False, True, True, None, 1, True]
+
+
+def test_a_day_is_the_day_on_this_computer():
+    """An evening may lie on two dates in the time the solves are saved in."""
+    from datetime import datetime, timedelta, timezone
+    from app import skills_api
+    rows = []
+    for d in range(5):
+        start = datetime(2026, 5, 1 + d, 0, 30).astimezone()                        # just after midnight here
+        rows += [{"penalty": "", "ts": (start + timedelta(hours=5 * i - 0)).astimezone(timezone.utc).isoformat(), "time_ms": 2000 if i == 0 else 1000} for i in range(5)]
+    assert skills_api._cold(rows[::-1]) == 2.0
+
+
+def test_today_names_a_step_only_when_it_varies_enough():
+    from app import suggest
+    me = {"solves": 50, "current": 20, "skills": [{"confidence": "none"}]}
+    steps = lambda slow, kind="cfop": {"kind": kind, "varies": "F2L", "steps": [{"name": "Cross", "usual": 2000, "slow": 2100, "change": 0}, {"name": "F2L", "usual": 8000, "slow": slow, "change": 0}]}
+    assert suggest.measure(me, steps(8200))["id"] == "measure:check"
+    assert suggest.measure(me, steps(9500))["id"] == "steps:F2L"
+    assert suggest.measure(me, steps(9500, "roux"))["id"] == "measure:check"

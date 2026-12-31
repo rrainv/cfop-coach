@@ -107,12 +107,12 @@ def numbers(event: str):
 
 
 def _cold(rows: list) -> float | None:
-    """The first solve of a day against the middle of the same day: 1.2 is a fifth slower. Only days with five solves or more, and
+    """The first solve of a day (on this computer's calendar) against the middle of the same day: 1.2 is a fifth slower. Only days with five solves or more, and
     None before there are four of them."""
     days: dict = {}
     for r in reversed(rows):                                  # oldest first
         if r["penalty"] != "DNF" and r["ts"]:
-            days.setdefault(r["ts"][:10], []).append(r["time_ms"] + (2000 if r["penalty"] == "+2" else 0))
+            days.setdefault(_main()._day(r["ts"]), []).append(r["time_ms"] + (2000 if r["penalty"] == "+2" else 0))
     each = [d[0] / median(d[1:]) for d in days.values() if len(d) > 4 and median(d[1:])]
     return round(median(each[-10:]), 3) if len(each) > 3 else None
 

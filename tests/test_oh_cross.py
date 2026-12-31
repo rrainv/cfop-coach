@@ -58,3 +58,15 @@ def test_the_question_about_the_last_slice():
         s = (tuple(before["t"]), tuple(before["b"]), 0)
         assert sq1.square(sq1.cut(s)[0]) and sq1.square(sq1.cut(s)[1])
         assert right == sum(1 for u in sq1.cut(s)[0] if u > 11 and u % 3 == 1)
+
+
+def test_no_way_has_a_turn_it_does_not_need():
+    from pipeline.cube import Cube
+    rng = random.Random(8)
+    for _ in range(12):
+        setup = oh_cross.make(rng)["setup"]
+        for w in oh_cross.ways(setup):
+            hold = [m for m in w["alg"].split() if m[0] in "xyz"]
+            alg = [m for m in w["alg"].split() if m[0] not in "xyz"]
+            for i in range(len(alg)):
+                assert not oh_cross.done(Cube.solved().apply(" ".join([setup, *hold, *alg[:i], *alg[i + 1:]]))), (setup, w)

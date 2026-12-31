@@ -136,3 +136,13 @@ def test_every_lesson_is_translated():
     # the pictures {e:U}, {parity} and {eb} are filled in by the page
     missing = [(f, x) for f, list_ in left.items() for x in list_ if not names.match(x) and "{" not in x and "3034 of the 3397" not in x]
     assert not missing, missing[:15]
+
+
+def test_names_of_lessons_after_a_word():
+    js = """const L = await import(process.argv[1] + '/lang.js'); L.useWords({ 'After that:': 'Потом:', 'Open:': 'Открыть:', 'One, two': 'Раз, два', 'Three': 'Три', '# round right and it rests.': 'Ещё #.', 'Time.': 'Пора.' });
+      console.log(JSON.stringify(['After that: One, two, Three.', 'Open: Three', 'Open: Four', 'Time. 1 round right and it rests.'].map(L.t)))"""
+    import json, subprocess
+    from pathlib import Path
+    web = (Path(__file__).parent.parent / "web").as_uri()
+    out = subprocess.run(["node", "--input-type=module", "-e", js, web], capture_output=True, text=True, encoding="utf-8")
+    assert json.loads(out.stdout or "null") == ["Потом: Раз, два, Три.", "Открыть: Три", "Open: Four", "Пора. Ещё 1."], out.stderr
