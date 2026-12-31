@@ -11,7 +11,7 @@ export function parseTime(text) {
   return ms > 0 ? ms : null;
 }
 
-/** A solve's time as it is written in the list. `fmt` is the timer's. */
+/** A solve's time as it is written in the list. `fmt` cuts a time off, never rounds it up. */
 export const solveText = (s, fmt) => s.penalty === 'DNF' ? 'DNF' : fmt(effective(s)) + (s.penalty === '+2' ? '+' : '');
 
 /** An average in a row: a hyphen before there are enough solves, DNF when the average is one. */
@@ -20,7 +20,9 @@ export const averageText = (value, number, n, fmt) => number < n ? '-' : value =
 // two days typed into date fields, as the instants at your local midnight: from the first, up to the end of the second
 const day = (text, add) => { const [y, m, d] = text.split('-').map(Number); return new Date(y, m - 1, d + add).toISOString(); };
 
-export const NO_FILTERS = { penalty: 'all', text: '', from: '', to: '', under: '', over: '', first: null, last: null };
+export const NO_FILTERS = { penalty: 'all', text: '', from: '', to: '', under: '', over: '', first: null, last: null, odd: '' };
+/** Solves far from those around them. The value says how many times as slow (s) or as fast (f) they are. */
+export const ODD = [['', 'Any time'], ['s1.8f0.5', 'Odd times'], ['s1.7', '70% slower than those around'], ['s1.8', '80% slower than those around'], ['s1.9', '90% slower than those around'], ['s2', 'Twice as slow or more'], ['f0.6', '40% faster than those around'], ['f0.5', 'Half the time or less']];
 
 /** The address of a page of the list (without `page`, for all the ids that match). */
 export function query(event, session, filters = {}, page) {
@@ -31,6 +33,7 @@ export function query(event, session, filters = {}, page) {
   if (f.from) q.set('since', day(f.from, 0));
   if (f.to) q.set('until', day(f.to, 1));
   for (const k of ['under', 'over']) { const ms = parseTime(f[k]); if (ms != null) q.set(k, ms); }
+  for (const [, k, v] of f.odd.matchAll(/([sf])([\d.]+)/g)) q.set(k === 's' ? 'slow' : 'fast', v);
   for (const k of ['first', 'last']) if (f[k] != null) q.set(k, f[k]);
   return q.toString();
 }
@@ -38,9 +41,9 @@ export function query(event, session, filters = {}, page) {
 export const filtered = filters => Object.entries(NO_FILTERS).some(([k, v]) => (filters[k] ?? v) !== v);
 
 /** Which places of an average's solves are dropped from it: the best and the worst few. */
-export function leftOut(values) {
-  if (values.length < 3) return new Set();
-  const key = v => v == null ? Infinity : v, trim = trimOf(values.length);
+export function leftOut(values, trim = values.length < 4 ? 0 : trimOf(values.length)) {
+  if (!trim) return new Set();
+  const key = v => v == null ? Infinity : v;
   const order = values.map((v, i) => [key(v), i]).sort((a, b) => a[0] === b[0] ? a[1] - b[1] : a[0] < b[0] ? -1 : 1);
   return new Set([...order.slice(0, trim), ...order.slice(-trim)].map(x => x[1]));
 }

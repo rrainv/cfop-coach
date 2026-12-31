@@ -5,7 +5,9 @@ import './pair-search.js';
 import { store } from './store.js';
 import { triggers } from './triggers.js';
 import { ask } from './dialog.js';
-import { mountTimer, fmt } from './timer.js';
+import { mountTimer } from './timer.js';
+import { fmt, single } from './clock-text.js';
+import { own as ownAverages, nameOf } from './own-averages.js';
 import { timerMore } from './timer-more.js';
 import { takeOwn } from './own-scrambles.js';
 import { stepsHtml, EVENT_STEPS, timerSteps, chooseSteps, stepSelect } from './steps.js';
@@ -51,7 +53,7 @@ export async function renderStats() {
 
 // ---------- Timer (3x3 / OLL / PLL / F2L / 3BLD with memo+exec split) ----------
 const EVENT_LABEL = { '3x3': '3x3 (full solve)', oll: 'OLL (case scrambles)', pll: 'PLL (case scrambles)', ll: 'OLL → PLL (full last layer)', f2l: 'F2L (single pair)', '3x3-oh': 'One-handed', '3bld': '3BLD (memo + exec)', '4bld': '4BLD (memo + exec)', '5bld': '5BLD (memo + exec)', '2x2': '2x2', '4x4': '4x4', '5x5': '5x5', '6x6': '6x6', '7x7': '7x7', pyra: 'Pyraminx', skewb: 'Skewb', megaminx: 'Megaminx', square1: 'Square-1', fto: 'FTO' };
-const timerPrefs = () => ({ calls: !!S.settings?.inspection_calls, hideRunning: !!S.settings?.hide_running, anyKey: !!S.settings?.any_key_stop });
+const timerPrefs = () => ({ calls: !!S.settings?.inspection_calls, running: S.settings?.running_clock, anyKey: !!S.settings?.any_key_stop, hold: S.settings?.hold_ms ?? 0, scrambleSize: S.settings?.scramble_size });
 export function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerEvent = ev; cancelTimers();
   S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main', steps = timerSteps(store, ev, cur);
@@ -68,7 +70,7 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   const why = ev !== '3bld' ? {} : { after: last => `<div id="twhy"><button class="ghost" data-why="${esc(last.scramble || '')}">Not solved? Find the mistake</button></div>` };
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
   const more = timerMore(ev, cur), inspects = store.getItem(`inspect:${ev}`);       // what you chose last for this event
-  S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, below, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: inspects ? inspects === '1' : ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', ...BIG].includes(ev),
+  S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, below, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: inspects ? inspects === '1' : ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', ...BIG].includes(ev),
     top: ['3x3', '3x3-oh', '2x2', 'skewb', '4bld', '5bld', ...BIG].includes(ev) ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === 'fto' ? ['pictureF', 'metronome'] : ev === 'square1' ? ['pictureS', 'metronome'] : ev === 'megaminx' ? ['pictureM', 'metronome'] : [...BIG, '4bld', '5bld'].includes(ev) ? ['pictureN', 'metronome'] : ev === '2x2' ? ['picture2', 'short2'] : ev === 'pyra' ? ['pictureP', 'shortP'] : ev === 'skewb' ? ['pictureK', 'shortK'] : ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ['3x3', '3x3-oh'].includes(ev) ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
     scramble: async () => { const old = takeScramble(S, ev) || takeOwn(ev); if (old) return old; const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state || r.random_moves ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
       return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });
@@ -92,7 +94,7 @@ export function renderCross() {
   // pair colours as held: white cross is solved yellow side up (orange on the right), yellow cross white side up (red there)
   const SLOTS = { D: [['FR', 'green-orange'], ['FL', 'green-red'], ['BR', 'blue-orange'], ['BL', 'blue-red']],
                   U: [['FR', 'green-red'], ['FL', 'green-orange'], ['BR', 'blue-red'], ['BL', 'blue-orange']] };
-  S.mounted = mountTimer($('#tmount'), { ...timerPrefs(), hold: S.settings?.hold_to_start ? 300 : 0, event: 'cross', inspection: store.getItem('inspect:cross') !== '0', top: 'Y', tools: ['picture', 'deep', 'metronome'],
+  S.mounted = mountTimer($('#tmount'), { ...timerPrefs(), event: 'cross', inspection: store.getItem('inspect:cross') !== '0', top: 'Y', tools: ['picture', 'deep', 'metronome'],
     scramble: async () => {
       const face = cfg.face === 'dual' ? ['D', 'U'][Math.floor(Math.random() * 2)] : cfg.face;
       const [r] = await api(`/api/cross/scramble?n=${cfg.n}&face=${face}`);
@@ -120,14 +122,15 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
   S.histEvent = ev; S.histSession = session;
   const gen = S.gen;
   const sess = (await api('/api/sessions?event=' + ev)).sessions; if (!sess.find(x => x.name === session && x.count)) session = sess.find(x => x.count)?.name || 'main';
-  const [s, steps] = await Promise.all([api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), EVENT_STEPS[ev] ? api(`/api/solves/steps?event=${ev}&session=${encodeURIComponent(session)}`) : null]), st = s.stats;
+  const [s, steps] = await Promise.all([api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), EVENT_STEPS[ev] ? api(`/api/solves/steps?event=${ev}&session=${encodeURIComponent(session)}`) : null]), st = s.stats, mine = ownAverages();
+  const extra = mine.length && st?.count ? await api('/api/solve-list/averages?' + new URLSearchParams({ event: ev, session, keys: mine.join(',') })) : {};
   if (gen !== S.gen) return;
   el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Session <select id="hs">${sess.map(x => `<option value="${esc(x.name)}" ${x.name === session ? 'selected' : ''}>${esc(x.name)} (${x.count})</option>`).join('')}</select></label>
     <button id="hall">All solves</button><button id="himp">Import csTimer / times…</button><input type="file" id="hfile" accept=".json,.txt,.csv" hidden><div class="grow"></div><button id="hdel" class="danger" ${st.count ? '' : 'disabled'}>Delete session</button></div>
     ${s.times.length > 150 ? trendSvg(trend(s.times), records(s.times, 1, s.ts || [])) : trendChart(s)}${middle(s.times)}<div class="hist" ${st.count ? '' : 'hidden'}><div><div class="muted">Distribution</div>${histogramSvg(histogram(s.times), { width: 300 })}</div>
-    <table class="table" style="max-width:340px"><tr><th>solves</th><td>${st.count} (${st.dnf} DNF)</td></tr>${['best', 'worst', 'mean', 'mo3', 'ao5', 'ao12', 'ao50', 'ao100', 'best_ao5', 'best_ao12', 'best_ao100'].map(k => `<tr><th>${k.replace('_', ' ')}</th><td>${st[k] == null ? '—' : fmt(st[k])}</td></tr>`).join('')}</table>
-    <div><div class="muted">PB history</div>${s.pbs.slice(-8).reverse().map(p => `<div class="alg">${fmt(p.time_ms)} <span class="muted">#${p.number}</span></div>`).join('') || '—'}</div></div>${steps ? `<div id="hsteps">${stepsHtml(steps, ev)}</div>` : ''}`;
+    <table class="table" style="max-width:340px"><tr><th>solves</th><td>${st.count} (${st.dnf} DNF)</td></tr>${['best', 'worst', 'mean', 'mo3', 'ao5', 'ao12', 'ao50', 'ao100', 'best_ao5', 'best_ao12', 'best_ao100'].map(k => `<tr><th>${k.replace('_', ' ')}</th><td>${(['best', 'worst'].includes(k) ? single : fmt)(st[k])}</td></tr>`).join('')}${Object.entries(extra).flatMap(([k, x]) => [[nameOf(k), x.now], [`best ${nameOf(k)}`, x.best]]).map(([k, v]) => `<tr><th>${k}</th><td>${fmt(v)}</td></tr>`).join('')}<tr><th title="How far your solves lie from their mean (standard deviation)">deviation</th><td>${fmt(st.sd)}</td></tr></table>
+    <div><div class="muted">PB history</div>${s.pbs.slice(-8).reverse().map(p => `<div class="alg">${single(p.time_ms)} <span class="muted">#${p.number}</span></div>`).join('') || '—'}</div></div>${steps ? `<div id="hsteps">${stepsHtml(steps, ev)}</div>` : ''}`;
   if (steps) $('#hsteps').onclick = e => {
     const { practise: go, stepsOn } = e.target.dataset;
     if (stepsOn !== undefined) { S.timerSession = { ...S.timerSession, [ev]: session }; switchTab('timer', ev); }
@@ -143,7 +146,7 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
     catch (err) { toast('Import failed: ' + err.message); }
     e.target.value = '';
   };
-  $('#hdel').onclick = async () => { if (await ask({ title: `Delete "${session}"?`, body: `${st.count === 1 ? 'The 1 solve in it is' : `All ${st.count} solves in it are`} removed for good.`, actions: [{ label: 'Delete', value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) { await api(`/api/sessions/${ev}/${encodeURIComponent(session)}`, { method: 'DELETE' }); renderHistory(el, ev, 'main'); } };
+  $('#hdel').onclick = async () => { if (await ask({ title: `Delete "${session}"?`, body: `${st.count === 1 ? 'The 1 solve in it goes' : `All ${st.count} solves in it go`} to the trash, where you can take them back. Its note and goal time are deleted.`, actions: [{ label: 'Delete', value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) { await api(`/api/sessions/${ev}/${encodeURIComponent(session)}`, { method: 'DELETE' }); renderHistory(el, ev, 'main'); } };
 }
 
 // ---------- Learn: focus path, coverage, loops, recognition guides, audit ----------

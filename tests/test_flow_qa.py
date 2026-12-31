@@ -14,8 +14,8 @@ def read(name):
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
 def test_times_never_round_to_sixty_seconds():
-    line = read("timer.js").split("export const fmt = ", 1)[1].split("\n};", 1)[0]
-    script = f"const fmt = {line}\n}}; console.log([null, 0, 9994, 59994, 59996, 60000, 62300, 119996].map(fmt).join(' '))"
+    line = read("clock-text.js").split("export const fmt = ", 1)[1].split("\n};", 1)[0]
+    script = f"const digitsNow = () => 2, fmt = {line}\n}}; console.log([null, 0, 9994, 59994, 59996, 60000, 62300, 119996].map(x => fmt(x)).join(' '))"
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True).stdout
     assert out.split() == ["\u2014", "0.00", "9.99", "59.99", "1:00.00", "1:00.00", "1:02.30", "2:00.00"]
 

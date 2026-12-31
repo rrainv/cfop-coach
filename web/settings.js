@@ -28,9 +28,13 @@ import { SETTINGS, prepare, search } from './search-index.js';
 // ---------- the tabs ----------
 const PRACTICE = [['new_per_day', 'New cases learned at once', 'int'], ['daily_goal', 'Daily review goal', 'int'], ['suggest', 'Suggest what to practise on the Today page', 'bool'], ['simple_mode', 'Simple mode (hides the Learn section and status line)', 'bool']];
 const TIMES = [['target_f2l', 'F2L pair target', 'number'], ['target_oll', 'OLL target', 'number'], ['target_pll', 'PLL target', 'number'], ['two_look_f2l', 'Unlearned F2L pair time', 'number'], ['two_look_oll', 'Two-look OLL time', 'number'], ['two_look_pll', 'Two-look PLL time', 'number']];
-const TIMER = [['hold_to_start', 'Hold Space briefly before the timer arms', 'bool'], ['inspection_calls', 'Call 8 and 12 seconds of the inspection, with a short beep', 'bool'], ['hide_running', 'Hide the time while a solve is running', 'bool'], ['any_key_stop', 'Any key stops the timer (Esc still cancels)', 'bool']];
+const TIMER = [['hold_ms', 'How long you hold Space before the clock is ready', [[0, 'No wait'], [300, '0.3 seconds'], [550, '0.55 seconds'], [1000, '1 second']]],
+  ['running_clock', 'What the clock shows while a solve is running', [['tenths', 'Tenths'], ['hundredths', 'Hundredths'], ['seconds', 'Whole seconds'], ['inspection', 'Only the inspection'], ['nothing', 'Nothing']]],
+  ['time_digits', 'Decimals of a time. Times are saved to the thousandth either way', [[3, 'Thousandths'], [2, 'Hundredths']]],
+  ['scramble_size', 'Size of the scramble', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['largest', 'Very large']]],
+  ['inspection_calls', 'Call 8 and 12 seconds of the inspection, with a short beep', 'bool'], ['any_key_stop', 'Any key stops the timer (Esc still cancels)', 'bool']];
 const UPDATE_FIELD = ['auto_update', 'Install new versions automatically', 'bool'];
-const fieldHtml = (cfg, [k, l, t]) => `<div class="field"><label for="set-${k}">${l}</label>${t === 'bool' ? `<input id="set-${k}" type="checkbox" data-k="${k}" ${cfg[k] ? 'checked' : ''}>` : `<input id="set-${k}" data-k="${k}" data-t="${t}" type="number" min="0" step="${t === 'int' ? 1 : 0.1}" value="${cfg[k]}">`}</div>`;
+const fieldHtml = (cfg, [k, l, t]) => `<div class="field"><label for="set-${k}">${l}</label>${Array.isArray(t) ? `<select id="set-${k}" data-k="${k}" data-t="${typeof t[0][0] === 'number' ? 'int' : 'text'}">${t.map(([v, name]) => `<option value="${v}" ${cfg[k] === v ? 'selected' : ''}>${name}</option>`).join('')}</select>` : t === 'bool' ? `<input id="set-${k}" type="checkbox" data-k="${k}" ${cfg[k] ? 'checked' : ''}>` : `<input id="set-${k}" data-k="${k}" data-t="${t}" type="number" min="0" step="${t === 'int' ? 1 : 0.1}" value="${cfg[k]}">`}</div>`;
 const triggerRow = t => `<div class="trow" data-id="${esc(t.id || '')}"><input type="color" class="co" value="${t.color}" aria-label="Colour"><input class="nm" value="${esc(t.name)}" placeholder="Name" maxlength="30" aria-label="Name"><input class="mv" value="${esc(t.moves)}" placeholder="R U R' U" aria-label="Moves"><button class="ghost sm" data-remove>Remove</button></div>`;
 const fieldsHtml = list => list.map(f => fieldHtml(S.settings, f)).join('');
 const seg2 = (key, options) => options.map(([v, l]) => `<button data-v="${v}" class="${(store.getItem(key) || '') === v ? 'on' : ''}">${l}</button>`).join('');
@@ -114,7 +118,7 @@ export async function renderSettings(want) {
     panel.onclick = ev => { const b = ev.target.closest('[data-found],[data-clear]'); if (!b) return; panel.onclick = null; if ('clear' in b.dataset) { show(at, true); $('#setfind').focus(); } else jump(found[+b.dataset.found]); };
   };
   $('#setfind').onkeydown = e => { if (e.key === 'Enter') panel.querySelector('[data-found]')?.click(); else if (e.key === 'Escape' && e.target.value) { e.preventDefault(); show(at, true); } };
-  $('#view').onchange = async e => { const k = e.target.dataset.k; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.dataset.t === 'int' ? parseInt(e.target.value) : parseFloat(e.target.value);
+  $('#view').onchange = async e => { const k = e.target.dataset.k; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.dataset.t === 'int' ? parseInt(e.target.value) : e.target.dataset.t === 'text' ? e.target.value : parseFloat(e.target.value);
     const back = () => { const was = S.settings[k]; if (e.target.type === 'checkbox') e.target.checked = was; else e.target.value = was; };
     if (Number.isNaN(v) || v < 0) { back(); return toast('That needs a number, 0 or more'); }
     try { S.settings = await put('/api/settings', { [k]: v }); if (k === 'simple_mode') applySimple(); toast('Saved'); } catch (err) { back(); toast(err.message); } };

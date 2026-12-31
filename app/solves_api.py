@@ -10,6 +10,7 @@ import csv
 import io
 import json
 import math
+import re
 from datetime import datetime, timezone
 from urllib.parse import quote
 
@@ -50,7 +51,26 @@ def _instant(text: str) -> datetime | None:
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
-def _filtered(rows, eff, penalty="all", text="", since="", until="", under=None, over=None, first=None, last=None) -> list[int]:
+AROUND, FEWEST = 10, 5                                    # solves looked at on each side, and how many there have to be
+
+
+def _usual(eff: list) -> list:
+    """For each solve the median of those around it, itself left out; None where there are too few."""
+    out = []
+    for i in range(len(eff)):
+        near = sorted(v for v in eff[max(0, i - AROUND):i] + eff[i + 1:i + 1 + AROUND] if v is not None)
+        half = len(near) // 2
+        out.append(None if len(near) < FEWEST else near[half] if len(near) % 2 else (near[half - 1] + near[half]) / 2)
+    return out
+
+
+def _odd(eff: list, slow: float | None, fast: float | None) -> dict[int, float]:
+    """The places of solves that take `slow` times as long as those around them or more, or `fast` times or less."""
+    return {i: u for i, (v, u) in enumerate(zip(eff, _usual(eff)))
+            if v is not None and u and (slow is not None and v >= slow * u or fast is not None and v <= fast * u)}
+
+
+def _filtered(rows, eff, penalty="all", text="", since="", until="", under=None, over=None, first=None, last=None, odd=None) -> list[int]:
     """The places (from 0) of the solves that pass. under and over go by the time with its +2; a DNF has no time."""
     want = {"all": None, "ok": "", "+2": "+2", "dnf": "DNF"}
     if penalty not in want:
@@ -60,6 +80,8 @@ def _filtered(rows, eff, penalty="all", text="", since="", until="", under=None,
         raise HTTPException(422, "a date I cannot read")
     needle, out = text.casefold(), []
     for i, r in enumerate(rows):
+        if odd is not None and i not in odd:
+            continue
         if want[penalty] is not None and r["penalty"] != want[penalty]:
             continue
         if needle and needle not in (r["note"] or "").casefold():
@@ -111,12 +133,13 @@ def _sessions(event: str) -> list[dict]:
 @router.get("")
 def solve_list(event: str, session: str = "main", page: int = 0, size: int = 100, penalty: str = "all", text: str = "",
                since: str = "", until: str = "", under: float | None = None, over: float | None = None,
-               first: int | None = None, last: int | None = None):
+               first: int | None = None, last: int | None = None, slow: float | None = None, fast: float | None = None):
     """One page, newest first, with each solve's number in the session and the ao5 and ao12 that ended at it."""
     with _con():                                                      # the parts of the answer agree with each other
         rows = _light(event, session)
         eff = _effective(rows)
-        places = _filtered(rows, eff, penalty, text, since, until, under, over, first, last)
+        odd = None if slow is None and fast is None else _odd(eff, slow, fast)
+        places = _filtered(rows, eff, penalty, text, since, until, under, over, first, last, odd)
         size = max(1, min(size, PAGE_MOST))
         pages = max(1, math.ceil(len(places) / size))
         page = max(0, min(page, pages - 1))
@@ -124,41 +147,76 @@ def solve_list(event: str, session: str = "main", page: int = 0, size: int = 100
         shown = places[max(0, end - size):end][::-1]
         full = _full([rows[i]["id"] for i in shown])
         info, sessions = _info(event, session), _sessions(event)
+        thrown = _con().execute("SELECT COUNT(*) n FROM trash").fetchone()["n"]
     out = [{**full[rows[i]["id"]], "number": i + 1,
-            **{f"ao{n}": st.ao(eff[i - n + 1:i + 1]) if i >= n - 1 else None for n in (5, 12)}} for i in shown]
+            **{f"ao{n}": st.ao(eff[i - n + 1:i + 1]) if i >= n - 1 else None for n in (5, 12)},
+            **({"around": odd[i]} if odd is not None else {})} for i in shown]
     goal = info["goal_ms"]
-    return {"total": len(rows), "matching": len(places), "page": page, "pages": pages, "rows": out, "sessions": sessions, "info": info,
+    return {"total": len(rows), "matching": len(places), "page": page, "pages": pages, "rows": out, "sessions": sessions, "info": info, "trash": thrown,
             "dnf": sum(v is None for v in eff), "under_goal": sum(v is not None and v < goal for v in eff) if goal else None}
 
 
 @router.get("/ids")
 def matching_ids(event: str, session: str = "main", penalty: str = "all", text: str = "", since: str = "", until: str = "",
-                 under: float | None = None, over: float | None = None, first: int | None = None, last: int | None = None):
+                 under: float | None = None, over: float | None = None, first: int | None = None, last: int | None = None,
+                 slow: float | None = None, fast: float | None = None):
     """Every solve that passes the filters, to mark them all."""
     rows = _light(event, session)
-    return {"ids": [rows[i]["id"] for i in _filtered(rows, _effective(rows), penalty, text, since, until, under, over, first, last)]}
+    eff = _effective(rows)
+    odd = None if slow is None and fast is None else _odd(eff, slow, fast)
+    return {"ids": [rows[i]["id"] for i in _filtered(rows, eff, penalty, text, since, until, under, over, first, last, odd)]}
 
 
 RECORDS = (("single", 1), ("mo3", 3), ("ao5", 5), ("ao12", 12), ("ao25", 25), ("ao50", 50), ("ao100", 100), ("ao1000", 1000))
 
 
+def _own(keys: str) -> list[tuple]:
+    """Averages you made: mo10 leaves nothing out, ao200 the usual 5% at each end, ao12x2 two solves at each end."""
+    out = []
+    for key in dict.fromkeys(k for k in keys.split(",") if k):
+        m = re.fullmatch(r"(mo|ao)([1-9]\d{0,4})(?:x([1-9]\d{0,3}))?", key)
+        n = int(m[2]) if m else 0
+        trim = 0 if m and m[1] == "mo" else int(m[3]) if m and m[3] else st.trim_of(n)
+        if not m or m[1] == "mo" and m[3] or not 2 <= n <= 10000 or n <= 2 * trim or len(out) >= 12:
+            raise HTTPException(422, "averages: at most 12, such as mo10, ao200 or ao12x2")
+        out.append((key, n, trim))
+    return out
+
+
+@router.get("/averages")
+def own_averages(event: str, session: str = "main", keys: str = ""):
+    """The latest and the best value of averages you made. null: too few solves, or a DNF."""
+    own = _own(keys)
+    return answer("own averages", lambda: _own_values(event, session, own), (_con().version(), event, session, keys))
+
+
+def _own_values(event: str, session: str, own: list) -> dict:
+    eff, out = _effective(_light(event, session)), {}
+    for key, n, trim in own:
+        at = st.best_window(eff, n, trim)
+        out[key] = {"n": n, "now": st.trimmed(eff[-n:], trim) if len(eff) >= n else None,
+                    "best": None if at is None else st.trimmed(eff[at - n + 1:at + 1], trim)}
+    return out
+
+
 @router.get("/records")
-def records(event: str, session: str = "main"):
+def records(event: str, session: str = "main", keys: str = ""):
     """The best single, mo3 and each average, when each was set and the first and last solve it is made of."""
-    return answer("records", lambda: _records(event, session), (_con().version(), event, session))
+    own = _own(keys)
+    return answer("records", lambda: _records(event, session, own), (_con().version(), event, session, keys))
 
 
-def _records(event: str, session: str) -> dict:
+def _records(event: str, session: str, own: list = ()) -> dict:
     rows = _light(event, session)
     eff = _effective(rows)
     out = {}
-    for name, n in RECORDS:
-        best = st.best_window(eff, n)
+    for name, n, trim in [*((k, n, None) for k, n in RECORDS), *own]:
+        best = st.best_window(eff, n, trim)
         if best is None:
             out[name] = None
             continue
         part = eff[best - n + 1:best + 1]
-        out[name] = {"value": st.mean(part) if n <= 3 else st.ao(part), "ts": rows[best]["ts"], "number": best + 1,
+        out[name] = {"value": st.trimmed(part, trim) if trim is not None else st.mean(part) if n <= 3 else st.ao(part), "ts": rows[best]["ts"], "number": best + 1,
                      "first": rows[best - n + 1]["id"], "last": rows[best]["id"]}
     return out
 
@@ -195,14 +253,21 @@ def edit_solve(sid: int, body: dict = Body(...)):
     return {"ok": True}
 
 
+def throw_away(where: str, values: tuple) -> list[dict]:
+    """The solves go to the trash, each kept whole. Every way of deleting solves comes through here."""
+    con, now = _con(), datetime.now(timezone.utc).isoformat()
+    with con:
+        gone = [dict(r) for r in con.execute(f"SELECT * FROM solves WHERE {where} ORDER BY id", values)]
+        for r in gone:
+            con.execute("INSERT INTO trash(solve,ts) VALUES(?,?)", (json.dumps(r), now))
+        con.execute(f"DELETE FROM solves WHERE {where}", values)
+    return gone
+
+
 @router.post("/delete")
 def delete_solves(body: dict = Body(...)):
-    """Takes the solves out and hands them back whole, so that the page can put them back."""
-    ids, con = json.dumps(_ids(body)), _con()
-    with con:
-        gone = [dict(r) for r in con.execute(f"SELECT * FROM solves WHERE {LISTED} ORDER BY id", (ids,))]
-        con.execute(f"DELETE FROM solves WHERE {LISTED}", (ids,))
-    return {"deleted": gone}
+    """Puts the solves in the trash and hands them back whole, so that the page can offer an undo."""
+    return {"deleted": throw_away(LISTED, (json.dumps(_ids(body)),))}
 
 
 def _fits(r) -> bool:
@@ -230,6 +295,8 @@ def restore_solves(body: dict = Body(...)):
     put = 0
     with con:
         for r in rows:
+            con.execute("DELETE FROM trash WHERE json_extract(solve,'$.id')=? AND json_extract(solve,'$.time_ms')=? AND json_extract(solve,'$.ts') IS ?",
+                        (r["id"], r["time_ms"], r["ts"]))
             there = con.execute("SELECT * FROM solves WHERE id=?", (r["id"],)).fetchone()
             if there and dict(there) == r:
                 continue                                                # pressed twice
@@ -237,6 +304,52 @@ def restore_solves(body: dict = Body(...)):
             con.execute(f"INSERT INTO solves({','.join(cols)}) VALUES({','.join('?' * len(cols))})", [r[c] for c in cols])
             put += 1
     return {"restored": put}
+
+
+TRASH_MOST = 200                                            # rows on the page; the buttons for all of them reach every one
+
+
+@router.get("/trash")
+def trash():
+    """Deleted solves, the latest first."""
+    con = _con()
+    with con:
+        total = con.execute("SELECT COUNT(*) n FROM trash").fetchone()["n"]
+        rows = con.execute("SELECT id,solve,ts FROM trash ORDER BY id DESC LIMIT ?", (TRASH_MOST,)).fetchall()
+    out = []
+    for r in rows:
+        s = json.loads(r["solve"])
+        out.append({"id": r["id"], "deleted": r["ts"], **{k: s.get(k) for k in ("event", "session", "scramble", "time_ms", "penalty", "note", "ts")}})
+    return {"total": total, "rows": out}
+
+
+def _trash_part(body: dict) -> tuple[str, tuple]:
+    if body.get("all") is True:
+        return "1", ()
+    return LISTED, (json.dumps(_ids(body)),)
+
+
+@router.post("/trash/restore")
+def restore_from_trash(body: dict = Body(...)):
+    """{ids} of the trash, or {all: true}: the solves go back to their sessions, in their old places."""
+    (where, values), con = _trash_part(body), _con()
+    with con:
+        rows = [json.loads(r["solve"]) for r in con.execute(f"SELECT solve FROM trash WHERE {where} ORDER BY id", values)]
+        good = [r for r in rows if _fits(r)]
+        if len(good) != len(rows):
+            raise HTTPException(422, "One of these solves cannot be read, so none was restored.")
+        put = restore_solves({"rows": good})["restored"]
+        con.execute(f"DELETE FROM trash WHERE {where}", values)
+    return {"restored": put}
+
+
+@router.post("/trash/empty")
+def empty_trash(body: dict = Body(...)):
+    """{ids} of the trash, or {all: true}: gone for good."""
+    (where, values), con = _trash_part(body), _con()
+    with con:
+        n = con.execute(f"DELETE FROM trash WHERE {where}", values).rowcount
+    return {"deleted": n}
 
 
 # ---------------- sessions ----------------
@@ -359,18 +472,21 @@ def _date(ts: str) -> str:
     except (OverflowError, OSError, ValueError):
         return ts
 
-def _fmt(ms) -> str:
-    """As web/timer.js writes a time."""
+def _fmt(ms, exact: bool = False) -> str:
+    """In hundredths; with `exact` in thousandths when there are any, so that nothing of a time is lost."""
     if ms is None:
         return "DNF"
-    s = math.floor(ms / 10 + 0.5) / 100
-    return f"{s:.2f}" if s < 60 else f"{int(s // 60)}:{s % 60:05.2f}"
+    t = math.floor(ms + 1e-6)                                  # cut off, never rounded up
+    if not exact or t % 10 == 0:
+        c = t // 10 if exact else math.floor(ms / 10 + 0.5)
+        return f"{c / 100:.2f}" if c < 6000 else f"{c // 6000}:{c % 6000 / 100:05.2f}"
+    return f"{t / 1000:.3f}" if t < 60000 else f"{t // 60000}:{t % 60000 / 1000:06.3f}"
 
 
 def _shown(time_ms: float, penalty: str) -> str:
     if penalty == "DNF":
-        return f"DNF({_fmt(time_ms)})" if time_ms > 0 else "DNF"
-    return _fmt(st.effective(time_ms, penalty)) + ("+" if penalty == "+2" else "")
+        return f"DNF({_fmt(time_ms, True)})" if time_ms > 0 else "DNF"
+    return _fmt(st.effective(time_ms, penalty), True) + ("+" if penalty == "+2" else "")
 
 
 @router.get("/export")

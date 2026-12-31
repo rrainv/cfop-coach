@@ -173,11 +173,11 @@ def test_export_as_csv_and_as_text_the_importer_reads():
     r = c.get(f"{API}/export", params={"event": "3x3", "session": "cs:a/é", "kind": "csv"})
     assert r.headers["content-disposition"].startswith('attachment; filename="3x3-cs_a__.csv"')
     table = list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
-    assert [x["time"] for x in table] == ["9.00", "12.00+", "DNF(11.00)", "1:02.35", "9.00"]
+    assert [x["time"] for x in table] == ["9.00", "12.00+", "DNF(11.00)", "1:02.345", "9.00"]
     assert table[3]["comment"] == "'=1+1" and table[4]["ao5"] != "" and table[3]["ao5"] == ""
     text = c.get(f"{API}/export", params={"event": "3x3", "session": "cs:a/é", "kind": "txt"}).text
     assert "2. 12.00+[note 1]   R U1" in text
-    assert [(s["time_ms"], s["penalty"]) for s in cstimer.parse_text(text)] == [(9000, ""), (10000, "+2"), (11000, "DNF"), (62340 + 10, ""), (9000, "")]
+    assert [(s["time_ms"], s["penalty"]) for s in cstimer.parse_text(text)] == [(9000, ""), (10000, "+2"), (11000, "DNF"), (62345, ""), (9000, "")]
 
 
 def test_backup_and_restore_keep_session_notes_and_goals():

@@ -1,4 +1,4 @@
-// A time you type yourself. "14.52", "1:02.30", only digits ("1452" is 14.52), "14.52+" with the two seconds in it, "DNF" or "DNF(14.52)".
+// A time you type yourself. "14.52", "14.523", "1:02.30", only digits ("1452" is 14.52), "14.52+" with the two seconds in it, "DNF" or "DNF(14.52)".
 const LONGEST = 24 * 3600000;
 
 /** { ms, penalty }, or null when it is not a time. `ms` is without the penalty, as solves are saved. */
@@ -13,6 +13,6 @@ export function typedTime(text) {
   }
   const m = v.match(/^(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d*)?|\.\d+)$/);
   if (!m || (m[2] !== undefined && +m[3] >= 60) || (m[1] !== undefined && +m[2] >= 60)) return null;
-  const ms = Math.floor(Math.round(((+(m[1] || 0) * 60 + +(m[2] || 0)) * 60 + +m[3]) * 1000) / 10) * 10 - (penalty === '+2' ? 2000 : 0);
+  const ms = Math.floor(+(((+(m[1] || 0) * 60 + +(m[2] || 0)) * 60 + +m[3]) * 1000).toFixed(3)) - (penalty === '+2' ? 2000 : 0);
   return ms > 0 && ms < LONGEST ? { ms, penalty } : null;
 }

@@ -3,6 +3,7 @@ import { Channels, Watch } from './stackmat.js';
 import { store } from './store.js';
 import { ask } from './dialog.js';
 import { esc } from './html.js';
+import { single as clockTime } from './clock-text.js';
 
 const KEY = 'stackmat', AUTO = 'auto', QUIET = 1500;                       // a timer that is on sends about ten lines a second
 const saved = () => { try { return JSON.parse(store.getItem(KEY)); } catch { return null; } };
@@ -107,7 +108,6 @@ export function matFor(on, say) {
   return { open, see: l => watch.see(l), alive: () => !!line?.alive(), pause() { turn++; close(); clearInterval(clock); say(''); }, destroy() { dead = true; turn++; unplug(); clearInterval(clock); close(); } };
 }
 
-const plain = ms => `${ms >= 60000 ? `${Math.floor(ms / 60000)}:` : ''}${(ms % 60000 / 1000).toFixed(2).padStart(ms >= 60000 ? 5 : 4, '0')}`;
 /** Choose the input and see at once whether the timer is heard. Answers when the window is closed. */
 export async function chooseMat() {
   let line = null, turn = 0, device = saved() || { id: AUTO, name: '' }, heard = '', since = performance.now(), picked = false, had = '';
@@ -120,7 +120,7 @@ export async function chooseMat() {
   async function open() {
     const mine = ++turn; line?.stop(); line = null; heard = ''; say('Waiting for the microphone.');
     try {
-      const got = await listen(device, x => { heard = plain(x.ms); }, () => mine === turn);
+      const got = await listen(device, x => { heard = clockTime(x.ms); }, () => mine === turn);
       if (mine !== turn) return got.stop();
       line = got;
       const all = single(await inputs()); if (mine !== turn || !all.length) return;

@@ -20,6 +20,28 @@ def mean(vals: list):
     return sum(vals) / len(vals)
 
 
+def trim_of(n: int) -> int:
+    """Solves left out at each end: 5% rounded up, at least one."""
+    return max(1, math.ceil(n * 0.05))
+
+
+def trimmed(vals: list, trim: int):
+    """The average with `trim` solves left out at each end; 0 is a plain mean. More DNFs than that make it a DNF."""
+    if len(vals) <= 2 * trim or sum(v is DNF for v in vals) > trim:
+        return DNF
+    kept = sorted(math.inf if v is DNF else v for v in vals)[trim:len(vals) - trim]
+    return sum(kept) / len(kept)
+
+
+def deviation(vals: list):
+    """How far the solves lie from their mean (the standard deviation of a sample). DNFs are left out; None under two solves."""
+    ok = [v for v in vals if v is not DNF]
+    if len(ok) < 2:
+        return None
+    m = sum(ok) / len(ok)
+    return math.sqrt(sum((v - m) ** 2 for v in ok) / (len(ok) - 1))
+
+
 def ao(vals: list):
     """Trimmed average: drop best and worst ceil(5%) (at least 1); >trim DNFs -> DNF. Needs n >= 3."""
     n = len(vals)
@@ -52,12 +74,14 @@ def rolling(vals: list, n: int) -> list:
     return out
 
 
-def best_window(vals: list, n: int):
-    """Where the best single (n=1), mean of 3 or ``ao`` of n ends, or None. The sum runs along, so long windows stay quick."""
+def best_window(vals: list, n: int, trim: int | None = None):
+    """Where the best single (n=1), mean of 3 or ``ao`` of n ends, or None. The sum runs along, so long windows stay quick.
+    ``trim``: another number of solves left out at each end."""
     if n == 1:
         solved = [i for i, v in enumerate(vals) if v is not DNF]
         return min(solved, key=vals.__getitem__) if solved else None           # min keeps the first of equals
-    trim = 0 if n == 3 else max(1, math.ceil(n * 0.05))
+    if trim is None:
+        trim = 0 if n == 3 else trim_of(n)
     inf = math.inf
     key = [inf if v is DNF else v for v in vals]
     window, total, dnf, best, at = [], 0, 0, inf, None
@@ -88,7 +112,7 @@ def summary(solves: list[tuple[float, str]]) -> dict:
     eff = [effective(t, p) for t, p in solves]
     ok = [v for v in eff if v is not DNF]
     out = {"count": len(eff), "dnf": len(eff) - len(ok), "best": min(ok) if ok else None,
-           "worst": max(ok) if ok else None, "mean": mean(ok) if ok else None}
+           "worst": max(ok) if ok else None, "mean": mean(ok) if ok else None, "sd": deviation(eff)}
     for n in (5, 12, 50, 100):
         out[f"ao{n}"] = ao(eff[-n:]) if len(eff) >= n else None
         r = [v for v in rolling(eff, n) if v is not DNF]

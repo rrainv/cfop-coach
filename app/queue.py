@@ -8,9 +8,12 @@ from fractions import Fraction
 TWO_LOOK = {"oll": 4.0, "pll": 4.5, "f2l": 3.0}      # configurable 2-look fallback (s)
 TARGET = {"oll": 1.2, "pll": 1.3, "f2l": 1.0}        # target recog+exec time (s)
 DEFAULT_SETTINGS = {"two_look_oll": 4.0, "two_look_pll": 4.5, "two_look_f2l": 3.0, "target_oll": 1.2, "target_pll": 1.3,
-                    "target_f2l": 1.0, "new_per_day": 2, "daily_goal": 20, "hold_to_start": False, "inspection_calls": False, "hide_running": False, "any_key_stop": False, "auto_update": True, "bld_method": "op", "simple_mode": True, "suggest": True,
+                    "target_f2l": 1.0, "new_per_day": 2, "daily_goal": 20, "hold_to_start": False, "inspection_calls": False, "hide_running": False, "any_key_stop": False,
+                    "hold_ms": 0, "running_clock": "tenths", "time_digits": 3, "scramble_size": "normal", "auto_update": True, "bld_method": "op", "simple_mode": True, "suggest": True,
                     "bld_setups": {}, "bld_corner_buffer": "E", "bld_edge_buffer": "B", "bld_corner_scheme": "ABCDEFGHIJKLMNOPQRSTUVWX",
                     "bld_edge_scheme": "ABCDEFGHIJKLMNOPQRSTUVWX", "bld_top": "W", "bld_front": "G"}
+SETTING_CHOICES = {"hold_ms": (0, 300, 550, 1000), "running_clock": ("tenths", "hundredths", "seconds", "inspection", "nothing"),
+                   "time_digits": (2, 3), "scramble_size": ("small", "normal", "large", "largest")}
 KNOWN = {"comfortable", "mastered"}
 SHAKY = {"learning", "shaky"}
 TOTAL = {"oll": 216, "pll": 72, "f2l": 1}

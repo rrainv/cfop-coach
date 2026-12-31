@@ -482,7 +482,7 @@ def session(new_n: int | None = None):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds", "tries", "bld_defaults")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds", "tries", "bld_defaults", "trash")
 ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written these; later ones may be missing
 
 
@@ -694,7 +694,7 @@ def export_all():
 
 
 JSON_COLUMNS = {("case_state", "custom_algs"): list, ("case_state", "telemetry"): dict, ("case_state", "fsrs_json"): dict,
-                ("solves", "splits"): list, ("solves", "extra"): dict, ("settings", "value"): object}
+                ("solves", "splits"): list, ("solves", "extra"): dict, ("trash", "solve"): dict, ("settings", "value"): object}
 
 
 SETTING_SHAPES = {
@@ -1259,7 +1259,7 @@ def import_cstimer(body: dict = Body(...)):
 @app.delete("/api/sessions/{event}/{name:path}")
 def delete_session(event: str, name: str):
     with con:
-        n = con.execute("DELETE FROM solves WHERE event=? AND session=?", (event, name)).rowcount
+        n = len(solves_api.throw_away("event=? AND session=?", (event, name)))
         con.execute("DELETE FROM settings WHERE key=?", (solves_api._key(event, name),))            # its note and goal
     return {"deleted": n}
 
@@ -1293,16 +1293,21 @@ def del_solve(sid: int):
     r = con.execute("SELECT event,session FROM solves WHERE id=?", (sid,)).fetchone()
     if not r:
         raise HTTPException(404, "no such solve")
-    con.execute("DELETE FROM solves WHERE id=?", (sid,)); con.commit()
+    solves_api.throw_away("id=?", (sid,))
     return _solve_stats(r["event"], r["session"])
 
 
 # ---------------- settings / today / focus / loops / audit ----------------
 def _settings() -> dict:
-    cfg = dict(queue.DEFAULT_SETTINGS)
+    cfg, chosen = dict(queue.DEFAULT_SETTINGS), set()
     for r in con.execute("SELECT key,value FROM settings"):
         if r["key"] in cfg and (value := _fitting(r["key"], r["value"])) is not None:
             cfg[r["key"]] = value
+            chosen.add(r["key"])
+    if "hold_ms" not in chosen and cfg["hold_to_start"]:          # until 0.13 these two were only on or off
+        cfg["hold_ms"] = 300
+    if "running_clock" not in chosen and cfg["hide_running"]:
+        cfg["running_clock"] = "inspection"
     if not _holdable(cfg):                           # an older version could save opposite colours
         cfg.update({k: queue.DEFAULT_SETTINGS[k] for k in ("bld_top", "bld_front")})
     return cfg
@@ -1317,6 +1322,8 @@ def _fits(key: str, value) -> bool:
     was = queue.DEFAULT_SETTINGS[key]
     if type(value) is not type(was) and not (isinstance(was, float) and type(value) is int):
         return False
+    if key in queue.SETTING_CHOICES:
+        return value in queue.SETTING_CHOICES[key]
     if key.endswith("_scheme"):
         return bool(bld_mod.valid_scheme(value))
     return key not in ("bld_top", "bld_front") or len(value) == 1 and value in "WYGBRO"
@@ -1361,6 +1368,8 @@ def put_settings(body: dict = Body(...)):
                 raise HTTPException(422, "a letter scheme needs 24 distinct letters A-Z")
             if k in ("bld_top", "bld_front") and v not in "WYGBRO" or k in ("bld_top", "bld_front") and len(v) != 1:
                 raise HTTPException(422, "colour must be one of W Y G B R O")
+            if k in queue.SETTING_CHOICES and v not in queue.SETTING_CHOICES[k]:
+                raise HTTPException(422, f"bad setting {k}")
             if type(v) in (int, float) and v < 0:
                 raise HTTPException(422, "a number, 0 or more")
             if k == "bld_setups":

@@ -77,18 +77,24 @@ export function possible(times, n) {
   return { best: average([...w, 0], kindOf(n)), worst: average([...w, null], kindOf(n)) };
 }
 
+/** What a solve made better. `was` and `now`: the statistics of the session before and after it. A first value is no record. */
+export function newBests(was, now) {
+  return [['single', 'best'], ...[5, 12, 50, 100].map(n => [`ao${n}`, `best_ao${n}`])].filter(([, k]) => was[k] != null && now[k] != null && now[k] < was[k] - 1e-6)
+    .map(([name, k]) => ({ name, was: was[k], now: now[k] }));
+}
+
 /** What the next solve has to be for the running average of n to end at `target` or under.
  *  {kind: 'any'} even a DNF will do, {kind: 'none'} no time will do, {kind: 'time', ms} that time or faster. */
-export function needed(times, n, target) {
+export function needed(times, n, target, step = 10) {
   const w = tail(times, n);
   if (!w) return null;
   const trim = kindOf(n), after = x => average([...w, x], trim);
   const fits = v => v != null && v <= target + 1e-6;
   if (fits(after(null))) return { kind: 'any' };
   if (!fits(after(0))) return { kind: 'none' };
-  let lo = 0, hi = Math.ceil((n - 2 * trim) * target / 10) + 1;      // whole hundredths; the average only grows with the time
-  while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (fits(after(m * 10))) lo = m; else hi = m - 1; }
-  return { kind: 'time', ms: lo * 10 };
+  let lo = 0, hi = Math.ceil((n - 2 * trim) * target / step) + 1;      // in whole steps, 10 for hundredths; the average only grows with the time
+  while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (fits(after(m * step))) lo = m; else hi = m - 1; }
+  return { kind: 'time', ms: lo * step };
 }
 
 /** Each time the record improved, oldest first. n = 1 for singles. `ts` (same order as times) gives the dates. */

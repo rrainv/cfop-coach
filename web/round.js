@@ -4,13 +4,14 @@ import { $, S, api, post, head, cancelTimers, esc } from './core.js';
 import { store } from './store.js';
 import { ask, blocked } from './dialog.js';
 import { chooseMat, matFor, wantsMat } from './mat-input.js';
-import { fmt } from './timer.js';
+import { fmt as written2, running } from './clock-text.js';
 import { switchTab } from './app.js';
 import { compare, lineOf, readLine, written } from './round-share.js';
 import { copyText } from './browse.js';
 import { EVENTS, SESSION, DEFAULT_LIMIT, countOf, cutoffAttempts, inspectionPenalty, truncate, attempt, standing, possible, parseTime, usual, againstPractice } from './round-rules.js';
 
 const FORMAT = { ao5: 'Average of 5', mo3: 'Mean of 3', bo5: 'Best of 5', bo3: 'Best of 3' };
+const fmt = ms => written2(ms, 2);                                               // a competition counts in hundredths
 const limitWords = ms => ms ? `Time limit ${fmt(ms)}.` : 'No time limit.';        // 0 is none
 const HOLD = 300;
 const read = (key, fallback) => { try { return JSON.parse(store.getItem(key)) ?? fallback; } catch { return fallback; } };
@@ -195,7 +196,7 @@ export function mountRound(root) {
       if (dead) return;
       const t = performance.now() - t0;
       if (round.limit && t >= round.limit) { finish(round.limit, true); return; }            // A1a4: the judge stops the solve
-      clock.textContent = S.settings?.hide_running ? 'solve' : fmt(t).replace(/(\.\d)\d$/, '$1');
+      clock.textContent = running(t, S.settings?.running_clock);
       raf = requestAnimationFrame(loop);
     };
     loop();

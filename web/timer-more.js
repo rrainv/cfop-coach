@@ -2,46 +2,57 @@
 import { api, put, toast } from './core.js';
 import { ask, blocked } from './dialog.js';
 import { store } from './store.js';
-import { fmt } from './timer.js';
+import { fmt, plainTime, single, step } from './clock-text.js';
 import { steady } from './steady.js';
 import { needed } from './solve-stats.js';
 import { parseTime, goalText } from './solve-list.js';
+import { BUILT_IN, MOST, keep, keyOf, nameOf, own } from './own-averages.js';
+import { showLatest } from './average-sheet.js';
 import { askOwn, dropList, inUse, rewind } from './own-scrambles.js';
 
 // [key in the statistics, solves it needs]
-export const AVERAGES = [['mo3', 3], ['ao5', 5], ['ao12', 12], ['ao25', 25], ['ao50', 50], ['ao100', 100], ['ao1000', 1000], ['mean', 1]];
-const USUAL = ['ao5', 'ao12', 'ao100', 'mean'];
+export const AVERAGES = [...BUILT_IN, ['mean', 1], ['sd', 2]];
+const USUAL = ['ao5', 'ao12', 'ao100', 'mean', 'sd'], NAMES = { sd: 'deviation' };
 export const chosen = () => { const s = store.getItem('timerAvg'); return s === null ? USUAL : s.split(',').filter(k => AVERAGES.some(([n]) => n === k)); };
 
-/** The averages beside the clock. One with enough solves and no value is a DNF. Every line is there from the start, so that the list under them stays still. */
-export function barHtml(s, names = chosen()) {
+const alone = ['best', 'mean', 'sd'];                         // of the whole session, not of the latest solves
+
+/** The averages beside the clock. One with enough solves and no value is a DNF. Every line is there from the start, so that the list under them stays still.
+ *  `mine`: averages you made, {key: {n, now}}; one that is not worked out yet shows a line. */
+export function barHtml(s, names = chosen(), mine = {}) {
   if (!s) return '';
-  const items = [['best', s.best, 0], ...AVERAGES.filter(([k]) => names.includes(k)).map(([k, n]) => [k, s[k], n])];
-  return items.map(([k, v, n]) => `<span><b>${k}</b> ${v == null && k !== 'best' && k !== 'mean' && s.count >= n ? 'DNF' : fmt(v)}</span>`).join('') + `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>`;
+  const items = [['best', s.best, 0], ...AVERAGES.filter(([k]) => names.includes(k)).map(([k, n]) => [k, s[k], n]), ...Object.entries(mine).map(([k, x]) => [k, x?.now, x?.n ?? Infinity])];
+  return items.map(([k, v, n]) => {
+    if (alone.includes(k)) return `<span${k === 'sd' ? ' title="How far your solves lie from their mean (standard deviation)"' : ''}><b>${NAMES[k] || k}</b> ${(k === 'best' ? single : fmt)(v)}</span>`;
+    return `<span><button class="tavg" data-avg-of="${k}" title="Show its solves"><b>${nameOf(k)}</b> ${v == null && s.count >= n ? 'DNF' : fmt(v)}</button></span>`;
+  }).join('') + `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>`;
 }
 
 /** What the next solve has to be for the ao5 to read under the goal. `times`: oldest first, null for DNF. */
 export function neededText(times, goal) {
-  const r = needed(times, 5, goal - 5.01);                 // under the goal as written, to the hundredth
+  const r = needed(times, 5, goal - step() / 2 - .01, step());                 // under the goal as written
   if (!r) return '';
   if (r.kind === 'any') return 'The next ao5 is under the goal whatever the next solve is.';
   if (r.kind === 'none') return 'The next ao5 cannot be under the goal.';
-  return `For an ao5 under the goal, the next solve has to be ${fmt(r.ms)} or faster.`;
+  return `For an ao5 under the goal, the next solve has to be ${single(r.ms)} or faster.`;
 }
 
 export function timerMore(event, session) {
-  let root = null, timer = null, dead = false, asked = 0, holdGoal;
+  let root = null, timer = null, dead = false, asked = 0, holdGoal, mine = {};
   const $ = s => root.querySelector(s);
   rewind(event);                                     // before the timer mounts: it takes its first scramble at once
 
   async function listed(r, times) {
     if (!root || dead) return;
-    $('#tStats').innerHTML = barHtml(r.stats);
-    const n = ++asked;
+    const keys = own(), n = ++asked;
+    mine = Object.fromEntries(keys.map(k => [k, mine[k]]));               // the values of before stay until the new ones are here
+    const bar = () => { $('#tStats').innerHTML = barHtml(r.stats, chosen(), mine); };
+    bar();
+    if (keys.length) api('/api/solve-list/averages?' + new URLSearchParams({ event, session, keys: keys.join(',') })).then(x => { if (!dead && n === asked) { mine = x; bar(); } }, () => {});
     const x = await api('/api/solve-list?' + new URLSearchParams({ event, session, size: 1 })).catch(() => null);
     if (!x || dead || n !== asked) return;
     const goal = x.info.goal_ms;
-    $('#tGoal').textContent = goal ? `${goalText(x.under_goal, x.total, goal, fmt)} ${neededText(times, goal)}`.trim() : '';
+    $('#tGoal').textContent = goal ? `${goalText(x.under_goal, x.total, goal, plainTime)} ${neededText(times, goal)}`.trim() : '';
     holdGoal?.();
     $('#tGoalSet').textContent = goal ? 'Change goal' : 'Set a goal time';
   }
@@ -53,11 +64,25 @@ export function timerMore(event, session) {
     await put('/api/solve-list/info', { event, session, goal_ms: ms }); await timer.refresh();
   }
   async function setAverages() {
-    const now = chosen();
-    const answer = ask({ title: 'Averages under the clock', body: AVERAGES.map(([k]) => `<label style="display:inline-block;margin:4px 14px 4px 0"><input type="checkbox" data-avg="${k}" ${now.includes(k) ? 'checked' : ''}> ${k}</label>`).join(''),
+    const now = chosen(); let yours = own();
+    const answer = ask({ title: 'Averages beside the clock', body: `<div class="avgpick">${AVERAGES.map(([k]) => `<label><input type="checkbox" data-avg="${k}" ${now.includes(k) ? 'checked' : ''}> ${NAMES[k] || k}</label>`).join('')}</div>
+        <h4>Your own</h4><div class="avgown" data-own></div>
+        <div class="row avgmake"><label>Solves <input type="number" min="2" max="10000" value="10" data-n></label>
+          <label>Left out at each end <select data-out><option value="">5%, as usual</option>${[0, 1, 2, 3, 4, 5, 10, 20].map(n => `<option value="${n}">${n || 'None (a mean)'}</option>`).join('')}</select></label><button type="button" data-make>Add</button></div><p class="bad" data-why role="status"></p>`,
       actions: [{ label: 'Save', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
-    const boxes = [...document.querySelectorAll('dialog.ask [data-avg]')];
+    const box = [...document.querySelectorAll('dialog.ask')].at(-1), boxes = [...box.querySelectorAll('[data-avg]')], q = s => box.querySelector(s);
+    const draw = () => { q('[data-own]').innerHTML = yours.map(k => `<span class="pill">${nameOf(k)} <button type="button" class="ghost sm" data-drop="${k}" aria-label="Remove ${nameOf(k)}">Remove</button></span>`).join('') || '<span class="muted">None yet. A mean of 10 or an average of 200, for example.</span>'; };
+    draw();
+    q('[data-own]').onclick = e => { const k = e.target.dataset.drop; if (k) { yours = yours.filter(x => x !== k); draw(); } };
+    q('[data-make]').onclick = () => {
+      const k = keyOf(+q('[data-n]').value, q('[data-out]').value), there = boxes.find(b => b.dataset.avg === k);
+      q('[data-why]').textContent = !k ? 'That leaves no solves to average. Take more solves, or leave out fewer.' : yours.length >= MOST ? 'There is room for twelve.' : '';
+      if (!k || yours.length >= MOST) return;
+      if (there) there.checked = true; else if (!yours.includes(k)) yours.push(k);
+      draw();
+    };
     if (!await answer || dead) return;
+    keep(yours);
     store.setItem('timerAvg', boxes.filter(b => b.checked).map(b => b.dataset.avg).join(','));
     await timer.refresh();
   }
@@ -66,7 +91,7 @@ export function timerMore(event, session) {
     $('#tBig').setAttribute('aria-pressed', String(on)); timer.hold();
   };
   const isLarge = () => $('.timer').classList.contains('big');
-  const fresh = () => { if (timer.state() === 'idle' || timer.state() === 'inspecting') $('#tNew').onclick(); };
+  const fresh = () => { timer.unlock(); if (timer.state() === 'idle' || timer.state() === 'inspecting') $('#tNew').onclick(); };
   const escape = e => {
     if (e.key !== 'Escape' || e.defaultPrevented || blocked() || !isLarge() || ['running', 'inspecting'].includes(timer.state())) return;
     e.preventDefault(); large(false);
@@ -82,6 +107,7 @@ export function timerMore(event, session) {
       $('.timer').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tLeave">Leave large timer (Esc)</button>');
       $('#tBig').onclick = () => large(!isLarge()); $('#tLeave').onclick = () => large(false);
       $('#tGoalSet').onclick = setGoal; $('#tAvgSet').onclick = setAverages;
+      $('#tStats').onclick = e => { const k = e.target.closest('[data-avg-of]')?.dataset.avgOf; if (k && !['running', 'inspecting', 'arming', 'ready'].includes(timer.state())) showLatest(event, session, k).catch(err => toast(err.message)); };
       $('#tOwn').onclick = async () => { if (await askOwn(event) && !dead) fresh(); };
       $('#tExtra').onclick = e => { if (e.target.dataset?.ownStop === undefined || !inUse(event)) return; dropList(event); fresh(); };
       document.addEventListener('keydown', escape);

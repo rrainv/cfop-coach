@@ -1,11 +1,14 @@
 // Every solve of a session, and the tools for sessions.
 import { $, esc, api, post, put, S, cancelTimers, head, toast } from './core.js';
 import { ask } from './dialog.js';
-import { fmt } from './timer.js';
+import { fmt, plainTime, single } from './clock-text.js';
+import { nameOf, own, readKey } from './own-averages.js';
+import { showSheet } from './average-sheet.js';
+import { drawTrash } from './solve-trash.js';
 import { STEPS, stripHtml } from './steps.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { EVENTS, NO_FILTERS, parseTime, solveText, averageText, query, filtered, leftOut, goalText, solves } from './solve-list.js';
+import { EVENTS, NO_FILTERS, ODD, parseTime, solveText, averageText, query, filtered, leftOut, goalText, solves } from './solve-list.js';
 import { effective } from './solve-stats.js';
 import { download } from './download.js';
 
@@ -37,7 +40,7 @@ export async function renderSolves(arg) {
     <div class="panel">
       <div class="row"><span id="sgoaltext"></span><div class="grow"></div><label class="muted">Goal time <input id="sgoal" inputmode="decimal" style="width:90px" placeholder="15.00"></label></div>
       <textarea id="snote" rows="2" maxlength="20000" style="width:100%;margin:10px 0" placeholder="Note for this session" aria-label="Note for this session"></textarea>
-      <div class="row"><button id="sren">Rename</button><button id="smerge">Merge into another</button><div class="grow"></div><button data-export="csv" class="ghost">Export CSV</button><button data-export="txt" class="ghost">Export text</button></div>
+      <div class="row"><button id="sren">Rename</button><button id="smerge">Merge into another</button><button id="sodd" title="Solves far slower or faster than those around them, such as a timer left running">Check for odd times</button><button id="strash" class="ghost">Trash</button><div class="grow"></div><button data-export="csv" class="ghost">Export CSV</button><button data-export="txt" class="ghost">Export text</button></div>
     </div>
     <div class="row" id="srec" style="margin:14px 0"></div>
     <div class="filters">
@@ -45,11 +48,13 @@ export async function renderSolves(arg) {
       <input type="search" id="ftext" placeholder="Comment" aria-label="Comment contains">
       <label>From <input type="date" id="ffrom"></label><label>To <input type="date" id="fto"></label>
       <label>Under <input id="funder" inputmode="decimal" style="width:74px"></label><label>Over <input id="fover" inputmode="decimal" style="width:74px"></label>
+      <select id="fodd" aria-label="Odd times">${ODD.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
       <button id="fclear" class="ghost">Clear filters</button>
     </div>
-    <div id="sundo"></div><div id="sbar" class="row" style="margin:8px 0"></div><div id="slist" class="muted">loading…</div>`;
+    <div id="sundo"></div><div id="sbar" class="row" style="margin:8px 0"></div><div id="slist" class="muted">loading…</div>
+    <div id="strashed" hidden></div>`;
   const root = $('#view');
-  const fill = () => { const f = view.filters; $('#fpen').value = f.penalty; $('#ftext').value = f.text; $('#ffrom').value = f.from; $('#fto').value = f.to; $('#funder').value = f.under; $('#fover').value = f.over; };
+  const fill = () => { const f = view.filters; $('#fpen').value = f.penalty; $('#ftext').value = f.text; $('#ffrom').value = f.from; $('#fto').value = f.to; $('#funder').value = f.under; $('#fover').value = f.over; $('#fodd').value = f.odd; };
   fill();
 
   // ---- loading ----
@@ -60,8 +65,9 @@ export async function renderSolves(arg) {
     data = r; view.page = r.page;
     const names = [...new Set([view.session, ...r.sessions.map(x => x.name), 'main'])];
     $('#sses').innerHTML = names.map(name => `<option value="${esc(name)}" ${name === view.session ? 'selected' : ''}>${esc(name)} (${r.sessions.find(x => x.name === name)?.count || 0})</option>`).join('');
-    $('#sgoaltext').textContent = `${solves(r.total)}, ${r.dnf} DNF. ${goalText(r.under_goal, r.total, r.info.goal_ms, fmt)}`;
-    if (document.activeElement !== $('#sgoal')) $('#sgoal').value = r.info.goal_ms ? fmt(r.info.goal_ms) : '';
+    $('#sgoaltext').textContent = `${solves(r.total)}, ${r.dnf} DNF. ${goalText(r.under_goal, r.total, r.info.goal_ms, plainTime)}`;
+    $('#strash').textContent = r.trash ? `Trash (${r.trash})` : 'Trash';
+    if (document.activeElement !== $('#sgoal')) $('#sgoal').value = r.info.goal_ms ? plainTime(r.info.goal_ms) : '';
     if (document.activeElement !== $('#snote')) $('#snote').value = r.info.note;
     $('#sren').disabled = $('#smerge').disabled = !r.total && !r.info.note && !r.info.goal_ms;
     root.querySelectorAll('[data-export]').forEach(b => { b.disabled = !r.total; });
@@ -69,30 +75,30 @@ export async function renderSolves(arg) {
   }
   async function loadRecords() {
     const at = `${view.event} ${view.session}`;
-    const r = await api('/api/solve-list/records?' + new URLSearchParams({ event: view.event, session: view.session }));
+    const r = await api('/api/solve-list/records?' + new URLSearchParams({ event: view.event, session: view.session, keys: own().join(',') }));
     if (gen !== S.gen || at !== `${view.event} ${view.session}`) return;
     loadRecords.last = r;
     const found = Object.entries(r).filter(([, x]) => x);
-    $('#srec').innerHTML = found.length ? `<table class="table precords"><tr><th>Personal records</th><th>Best</th><th>Date</th><th></th></tr>${found.map(([k, x]) => `<tr><td>${k === 'single' ? 'Single' : k}</td><td class="alg">${fmt(x.value)}</td><td class="muted">${esc(when(x.ts).slice(0, 10))}</td><td><button class="sm" data-record="${k}" aria-label="Show the solves of the best ${k}">Show ${k === 'single' ? 'the solve' : 'the solves'}</button></td></tr>`).join('')}</table>` : '';
+    $('#srec').innerHTML = found.length ? `<table class="table precords"><tr><th>Personal records</th><th>Best</th><th>Date</th><th></th></tr>${found.map(([k, x]) => `<tr><td>${k === 'single' ? 'Single' : nameOf(k)}</td><td class="alg">${(k === 'single' ? single : fmt)(x.value)}</td><td class="muted">${esc(when(x.ts).slice(0, 10))}</td><td><button class="sm" data-record="${k}" aria-label="Show the solves of the best ${nameOf(k)}">Show ${k === 'single' ? 'the solve' : 'the solves'}</button></td></tr>`).join('')}</table>` : '';
   }
   const reload = () => Promise.all([load(), loadRecords()]);
 
   // ---- drawing ----
   function draw() {
-    const r = data, f = view.filters, narrowed = filtered(f);
-    $('#sundo').innerHTML = undo && undo.event === view.event ? `<div class="panel row" style="margin-bottom:8px"><span>${solves(undo.rows.length)} deleted.</span><button data-act="undo">Undo</button><div class="grow"></div><button class="ghost sm" data-act="noundo">Close</button></div>` : '';
+    const r = data, f = view.filters, narrowed = filtered(f), trim = readKey(view.record)?.trim || 0;
+    $('#sundo').innerHTML = undo && undo.event === view.event ? `<div class="panel row" style="margin-bottom:8px"><span>${solves(undo.rows.length)} moved to the trash.</span><button data-act="undo">Undo</button><div class="grow"></div><button class="ghost sm" data-act="noundo">Close</button></div>` : '';
     const n = view.marked.size;
-    $('#sbar').innerHTML = `<span class="muted">${view.record ? `${view.record === 'single' ? 'Best single' : 'Best ' + view.record}: ${solves(r.matching)}. ${['single', 'mo3'].includes(view.record) || r.rows.length < r.matching ? '' : ' Times in brackets are left out of the average.'}` : narrowed ? `${r.matching} of ${solves(r.total)} shown` : ''}</span>
-      ${view.record ? '<button class="sm" data-act="all">Show all solves</button>' : ''}<div class="grow"></div>
+    $('#sbar').innerHTML = `<span class="muted">${view.record ? `${view.record === 'single' ? 'Best single' : 'Best ' + nameOf(view.record)}: ${solves(r.matching)}. ${!trim || r.rows.length < r.matching ? '' : ' Times in brackets are left out of the average.'}` : narrowed ? `${r.matching} of ${solves(r.total)} shown` : ''}</span>
+      ${view.record && view.record !== 'single' ? '<button class="sm" data-act="sheet">Copy these solves</button>' : ''}${view.record ? '<button class="sm" data-act="all">Show all solves</button>' : ''}<div class="grow"></div>
       ${n ? `<b>${n} marked</b><button class="sm" data-act="move">Move to…</button><button class="sm danger" data-act="delete">Delete</button><button class="sm ghost" data-act="unmark">Unmark</button>` : ''}
       ${r.matching > r.rows.length ? `<button class="sm ghost" data-act="markall">Mark all ${r.matching}</button>` : ''}`;
-    if (!r.rows.length) { $('#slist').innerHTML = `<div class="empty">${r.total ? 'No solve matches these filters. Clear them to see all.' : 'No solves in this session. Time one in the Timer and it appears here.'}</div>`; return; }
-    const out = view.record && !['single', 'mo3'].includes(view.record) && r.rows.length === r.matching ? leftOut(r.rows.map(effective)) : new Set();
+    if (!r.rows.length) { $('#slist').innerHTML = `<div class="empty">${r.total && f.odd ? 'No solve is that far from the ones around it.' : r.total ? 'No solve matches these filters. Clear them to see all.' : 'No solves in this session. Time one in the Timer and it appears here.'}</div>`; return; }
+    const out = trim && r.rows.length === r.matching ? leftOut(r.rows.map(effective), trim) : new Set();
     const cell = 'style="padding:6px 8px;white-space:nowrap"';
     $('#slist').className = '';
     $('#slist').innerHTML = `<div style="overflow-x:auto"><table class="table"><tr><th ${cell}><input type="checkbox" id="smarkpage" aria-label="Mark this page" ${r.rows.every(x => view.marked.has(x.id)) ? 'checked' : ''}></th><th ${cell}>#</th><th ${cell}>Time</th><th ${cell}>ao5</th><th ${cell}>ao12</th><th ${cell}>Date</th><th ${cell}>Comment</th></tr>
       ${r.rows.map((x, i) => `<tr data-row="${x.id}" style="cursor:pointer"><td ${cell}><input type="checkbox" data-mark="${x.id}" aria-label="Mark solve ${x.number}" ${view.marked.has(x.id) ? 'checked' : ''}></td><td ${cell}>${x.number}</td>
-        <td ${cell}><button class="sm ghost" data-toggle="${x.id}" aria-expanded="${view.open === x.id}" style="font-family:var(--mono);color:var(${x.penalty === 'DNF' ? '--bad' : '--fg'})">${out.has(i) ? `(${solveText(x, fmt)})` : solveText(x, fmt)}</button></td>
+        <td ${cell}><button class="sm ghost" data-toggle="${x.id}" aria-expanded="${view.open === x.id}" style="font-family:var(--mono);color:var(${x.penalty === 'DNF' ? '--bad' : '--fg'})">${out.has(i) ? `(${solveText(x, single)})` : solveText(x, single)}</button>${x.around ? ` <small class="muted">around it ${fmt(x.around)}</small>` : ''}</td>
         <td ${cell}>${averageText(x.ao5, x.number, 5, fmt)}</td><td ${cell}>${averageText(x.ao12, x.number, 12, fmt)}</td><td ${cell}><span class="muted">${esc(when(x.ts))}</span></td>
         <td style="padding:6px 8px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.note || '')}">${esc(x.note || '')}</td></tr>${view.open === x.id ? `<tr><td colspan="7"><div data-detail style="position:sticky;left:10px">${detail(x)}</div></td></tr>` : ''}`).join('')}</table></div>
       ${r.pages > 1 ? `<div class="row center" style="margin-top:12px"><button class="sm" data-page="0" ${r.page ? '' : 'disabled'}>Newest</button><button class="sm" data-page="${r.page - 1}" ${r.page ? '' : 'disabled'}>Newer</button><span class="muted">page ${r.page + 1} of ${r.pages}</span><button class="sm" data-page="${r.page + 1}" ${r.page + 1 < r.pages ? '' : 'disabled'}>Older</button><button class="sm" data-page="${r.pages - 1}" ${r.page + 1 < r.pages ? '' : 'disabled'}>Oldest</button></div>` : ''}`;
@@ -102,7 +108,7 @@ export async function renderSolves(arg) {
   const detail = x => {
     const kind = STEPS[x.extra?.steps];
     return `<div class="alg${x.scramble?.includes('\n') ? ' scrlines' : ''}" style="overflow-wrap:anywhere">${esc(x.scramble || 'No scramble was saved.')}</div>
-      ${kind && x.splits.length ? stripHtml(kind.names, x.splits) : x.splits?.length === 2 && ['3bld', '4bld', '5bld'].includes(view.event) ? `<div class="muted">Memo ${fmt(x.splits[0])}, execution ${fmt(x.splits[1])}</div>` : ''}
+      ${kind && x.splits.length ? stripHtml(kind.names, x.splits) : x.splits?.length === 2 && ['3bld', '4bld', '5bld'].includes(view.event) ? `<div class="muted">Memo ${single(x.splits[0])}, execution ${single(x.splits[1])}</div>` : ''}
       ${x.note ? `<p class="scrlines">${esc(x.note)}</p>` : ''}
       <div class="row" style="margin-top:8px"><button class="sm" data-pen="">${x.penalty ? 'OK' : '<b>OK</b>'}</button><button class="sm" data-pen="+2">${x.penalty === '+2' ? '<b>+2</b>' : '+2'}</button><button class="sm" data-pen="DNF">${x.penalty === 'DNF' ? '<b>DNF</b>' : 'DNF'}</button>
       <button class="sm" data-act="note">${x.note ? 'Edit comment' : 'Comment'}</button>${x.scramble ? '<button class="sm" data-act="copy">Copy scramble</button>' : ''}${x.scramble && !NO_TIMER.includes(view.event) ? '<button class="sm" data-act="again">Scramble again</button>' : ''}
@@ -133,7 +139,7 @@ export async function renderSolves(arg) {
     const select = document.querySelector('dialog.ask select');
     return { pick: await answer, name: select.value };
   }
-  const nameOf = async title => (await ask({ title, input: '' }))?.slice(0, 40).trim();
+  const askName = async title => (await ask({ title, input: '' }))?.slice(0, 40).trim();
 
   const acts = {
     async undo() { const u = undo; if (!u) return; await post('/api/solve-list/restore', { rows: u.rows }); if (undo === u) undo = null; await reload(); },     // forgotten only once they are back
@@ -147,7 +153,12 @@ export async function renderSolves(arg) {
     },
     async delete() {
       const ids = [...view.marked];
-      if (await ask({ title: `Delete ${solves(ids.length)}?`, body: 'Undo stays on this page until you delete again or close the app.', actions: [{ label: `Delete ${solves(ids.length)}`, value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) await remove(ids);
+      if (await ask({ title: `Delete ${solves(ids.length)}?`, body: ids.length === 1 ? 'It goes to the trash, where you can take it back.' : 'They go to the trash, where you can take them back.', actions: [{ label: `Delete ${solves(ids.length)}`, value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) await remove(ids);
+    },
+    async sheet() {
+      const at = view.record, where = { event: view.event, session: view.session }, { first, last } = view.filters, rows = [];
+      for (let page = 0, pages = 1; page < pages; page++) { const r = await api('/api/solve-list?' + new URLSearchParams({ ...where, first, last, page, size: 500 })); rows.push(...r.rows); pages = r.pages; }
+      if (gen === S.gen) await showSheet({ key: at, ...where, rows: rows.reverse() });
     },
     async move() {
       const ids = [...view.marked], NEW = ' new';
@@ -156,7 +167,7 @@ export async function renderSolves(arg) {
         actions: [{ label: 'Move', value: 'ok', kind: 'primary' }, { label: 'Cancel', value: null }] });
       const select = document.querySelector('dialog.ask select');
       if (!await answer) return;
-      const to = select.value === NEW ? await nameOf('Name of the new session') : select.value;
+      const to = select.value === NEW ? await askName('Name of the new session') : select.value;
       if (!to || to === view.session) return;
       const r = await post('/api/solve-list/move', { ids, session: to });
       view.marked.clear(); view.open = null; toast(`${solves(r.moved)} moved to ${r.session}`); await reload();
@@ -186,6 +197,13 @@ export async function renderSolves(arg) {
     one() { return remove([view.open]); },
   };
 
+  /** The trash takes the place of the list and its tools. */
+  const trash = async on => {
+    for (const el of root.children) if (!el.matches('.bar')) el.hidden = el.id === 'strashed' ? !on : on;
+    if (on) return drawTrash($('#strashed'), when, () => trash(false));
+    undo = null; await reload();
+  };
+
   // ---- events ----
   root.onclick = async e => {
     const t = e.target;
@@ -205,6 +223,8 @@ export async function renderSolves(arg) {
     }
     if (b?.id === 'stimer') { S.timerSession = { ...S.timerSession, [view.event]: view.session }; return switchTab('timer', view.event); }
     if (b?.id === 'fclear') return acts.all();
+    if (b?.id === 'sodd') { view.filters = { ...NO_FILTERS, odd: 's1.8f0.5' }; view.record = null; view.page = 0; view.open = null; view.marked.clear(); fill(); await load(); return $('#sbar').scrollIntoView({ block: 'nearest' }); }
+    if (b?.id === 'strash') return trash(true);
     if (b?.id === 'sren') {
       const name = await ask({ title: 'Rename this session', input: view.session });
       if (!name || name === view.session) return;
@@ -233,7 +253,7 @@ export async function renderSolves(arg) {
       await put('/api/solve-list/info', { event: view.event, session: view.session, goal_ms: ms }); return load();
     }
     if (t.id === 'snote') { await put('/api/solve-list/info', { event: view.event, session: view.session, note: t.value }); return toast('Note saved'); }
-    const key = { fpen: 'penalty', ffrom: 'from', fto: 'to' }[t.id];
+    const key = { fodd: 'odd', fpen: 'penalty', ffrom: 'from', fto: 'to' }[t.id];
     if (key) { view.filters[key] = t.value; view.page = 0; view.record = null; view.open = null; view.marked.clear(); return load(); }
   };
   // the text fields filter as you type

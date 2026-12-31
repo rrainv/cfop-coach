@@ -48,6 +48,7 @@ export const PAGE_GUIDES = {
     step('clock', 'look', ['#tClock'], 'The clock', 'Hold Space until the clock turns green, then let go. With inspection on, the first press starts your 15 seconds. Press Space again when you are done.'),
     step('after', 'speak', ['#tmount .tbar'], 'After a solve', 'Correct a solve here: two seconds more, not finished, or delete it.'),
     step('tools', 'speak', ['#tTools'], 'Tools', 'Choose what stands beside your solve: a picture of the scramble, the shortest cross or a metronome. Off leaves the place empty.'),
+    step('averages', 'look', ['#tStats'], 'Averages', 'Click an average to see its solves and to copy them. Under it stands what the next solve can do to the ao5 and the ao12.'),
     step('session', 'speak', ['#tsess'], 'Sessions', 'A session keeps solves together, for example one for each cube you use.') ] },
   cross: { tab: 'cross', titles: ['Cross'], name: 'Cross', about: 'Practise the cross by the number of moves.', steps: [
     step('moves', 'look', ['#cn'], 'Start short', 'Choose how many moves the shortest cross takes. Begin with three and go up once you see the whole way before you turn.'),
