@@ -24096,5 +24096,18 @@
 "Corners and triangles go home with one alg.": "Углы и треугольники идут домой одним алгоритмом.",
 "Give the remaining colours to be sure.": "Введи остальные цвета, чтобы убедиться.",
 "A scramble of random moves": "Скрамбл из случайных ходов",
-"Corners-only and edges-only need the file scramble_tables.xz, which is missing.": "Режимам «только углы» и «только рёбра» нужен файл scramble_tables.xz, а его нет."
+"Corners-only and edges-only need the file scramble_tables.xz, which is missing.": "Режимам «только углы» и «только рёбра» нужен файл scramble_tables.xz, а его нет.",
+"nothing due": "повторять нечего",
+"Looking": "Ищу",
+"The scrambler could not start.": "Генератор скрамблов не запустился.",
+"The scrambler took too long.": "Генератор скрамблов работал слишком долго.",
+"Extra cases.": "Дополнительные случаи.",
+"An extra set of cases.": "Дополнительный набор случаев.",
+"See the lesson.": "Смотри урок.",
+"It depends on your method.": "Зависит от твоего метода.",
+"It depends on the case.": "Зависит от случая.",
+"Those who want it.": "Тем, кому это нужно.",
+"Do the alg for this case.": "Сделай алгоритм для этого случая.",
+"Hold the case the way the picture does.": "Держи головоломку как на картинке.",
+"In the order of the list.": "В порядке списка."
 }
