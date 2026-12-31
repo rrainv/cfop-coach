@@ -151,7 +151,7 @@ export function mountTimer(root, opts) {
     const wanted = store.getItem('lookTool') || '';
     box.innerHTML = `<section class="panel lookback" data-id="${x.id}"><div class="row"><b>${esc(title)}</b><span class="alg" data-time>${solveStr(x)}</span><div class="grow"></div><button class="ghost sm" data-look="close">Close</button></div>
       ${kind && x.splits.length ? `${stripHtml(kind.names, x.splits, { usual: x.id === st.last?.id ? st.usual?.[x.extra.steps] : null })}<p class="muted">${x.id === st.last?.id && st.usual?.[x.extra.steps] ? 'The second line is the difference to your usual time. ' : ''}<button class="ghost sm" data-look="steps">I missed a press, remove the steps</button></p>` : ''}
-      ${x.scramble && opts.lookBack ? `<div class="muted scrline">${esc(x.scramble)}</div><div class="seg">${[['cross', 'Shortest cross'], ['pairs', 'Cross with a pair'], ['mine', 'Your moves'], ['', 'Off']].map(([v, l]) => `<button data-look-tool="${v}">${l}</button>`).join('')}</div><div class="tool-body"></div>` : ''}</section>`;
+      ${x.scramble && opts.lookBack ? `<div class="muted scrline">${esc(x.scramble)}</div><div class="seg">${[['cross', 'Shortest cross'], ['pairs', 'Cross with a pair'], ['mine', 'Your moves'], ['cases', 'Your cases'], ['', 'Off']].map(([v, l]) => `<button data-look-tool="${v}">${l}</button>`).join('')}</div><div class="tool-body"></div>` : ''}</section>`;
     const body = box.querySelector('.tool-body'); let asked = 0;
     const open = async tool => {
       const mine = ++asked;
@@ -160,6 +160,7 @@ export function mountTimer(root, opts) {
       if (!tool) { body.innerHTML = ''; return; }
       const fresh = document.createElement('div');
       if (tool === 'mine') { body.replaceChildren(fresh); (await import('./my-solve.js')).mountSolution(fresh, x); return; }
+      if (tool === 'cases') { x.event ??= opts.event; body.replaceChildren(fresh); (await import('./met-cases.js')).mountMet(fresh, x); return; }
       try { await TOOLS[tool].render(fresh, cur); } catch (e) { fresh.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
       if (mine === asked) body.replaceChildren(fresh);
     };
@@ -258,7 +259,7 @@ export function mountTimer(root, opts) {
     if (!pick || st.dead) return;
     if (pick === 'picture') return picture(x);
     if (x.id !== st.last?.id) st.before = null;                  // what was best before the last solve may change now
-    if (pick === 'look') { lookBack(x, 'Looking back'); $('#tAfter').scrollIntoView({ block: 'nearest' }); return; }
+    if (pick === 'look') { lookBack(x.id === st.last?.id ? Object.assign(st.last, { penalty: x.penalty }) : x, 'Looking back'); $('#tAfter').scrollIntoView({ block: 'nearest' }); return; }
     if (pick === 'note' || pick === 'nonote') {
       const note = pick === 'nonote' ? '' : await ask({ title: 'Comment on this solve', input: x.note || '' });
       if (note === null || st.dead) return;

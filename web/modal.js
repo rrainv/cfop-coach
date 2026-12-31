@@ -81,6 +81,7 @@ function renderModal() {
         <div id="algprev"></div><div class="bad" id="algmsg"></div></details>
       ${stage === 'f2l' ? '<div id="mhand"></div>' : '<div id="mkin"></div>'}`],
     ['you', 'You', `${times.length > 1 ? `<div class="yalg"><h3>Your times</h3><span class="muted">The last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}.</span></div>${twoLines(recog, st.telemetry?.exec_ms) || spark(times)}` : '<p class="muted">Drill this case a few times, and your times for it show here.</p>'}
+      ${stage === 'f2l' ? '' : '<p class="muted" id="mmet"></p>'}
       <h3>Practise it another way</h3>
       <div class="row"><button id="mtype">Type the alg</button>${['comfortable', 'mastered'].includes(st.status) ? '<button id="mspeed" title="Slow, then fast, then timed among other cases">Speed round</button>' : ''}</div>
       ${stage === 'f2l' && st.status === 'unseen' && st.comfort > 2 ? '' : '<h3>When it goes wrong</h3>'}
@@ -93,6 +94,7 @@ function renderModal() {
   wireTabs(box);
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; slide(body(), -1); });
   $('#mtype').onclick = () => { closeModal(false); switchTab('type', `333:${stage}:${id}`); };
+  if (stage !== 'f2l') import('./met-cases.js').then(m => m.metLine(stage, id)).then(text => { const p = $('#mmet'); if (p && S.modalKey?.[1] === id) p.textContent = text; }).catch(() => {});
   if (stage !== 'f2l') { mountAngles($('#mangles'), stage, c); mountKin($('#mkin'), stage, c, act, { open: to => openCase(stage, to, true), changed: () => { renderModal(); refresh(); } }); }
   $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
   $('#mprev').onclick = () => stepCase(-1); $('#mnext').onclick = () => stepCase(1);

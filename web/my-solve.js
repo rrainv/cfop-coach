@@ -1,6 +1,6 @@
 // My solve, step by step: type the scramble and the moves of one solve and see where the turns go. On the Cross page nothing is
 // stored; under a solve of the timer (mountSolution) your moves are kept with it.
-import { $, api, esc, post, S, toast } from './core.js';
+import { $, api, esc, post, put, S, toast } from './core.js';
 import { switchTab } from './app.js';
 import { openCase } from './modal.js';
 import { mountPlayer } from './cube3d.js';
@@ -104,6 +104,17 @@ export function renderMySolve(body) {
   if (typed.scramble && typed.solution) return run();
 }
 
+/** The moves say which OLL and PLL it was, so nobody has to pick them. One you picked yourself stays. */
+async function nameCases(r, x) {
+  for (const stage of ['oll', 'pll']) {
+    // two looks: the case is the one before both of them, not the second look
+    const id = r.steps.map(s => 'whole' in s ? s.whole?.case : s.case).find(c => c?.[0] === stage)?.[1];
+    if (!id || x.extra?.met?.[stage]) continue;
+    const got = await put(`/api/met/${x.id}`, { stage, case: id, auto: true }).catch(() => null);
+    if (got) x.extra = { ...x.extra, met: got.met };
+  }
+}
+
 /** Your moves under one solve of the timer: typed, split into steps, and kept with the solve. `x`: the solve. `saved(text)` after each save. */
 export function mountSolution(host, x, saved) {
   const had = x.extra?.solution || '';
@@ -119,6 +130,7 @@ export function mountSolution(host, x, saved) {
       const r = text ? await post('/api/my-solve', { scramble: x.scramble, solution: text }) : null;      // what cannot be read is not kept
       if (keep) { await api(`/api/solve-list/solve/${x.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ solution: text }) });
         x.extra = { ...x.extra, solution: text }; if (!text) delete x.extra.solution; saved?.(text); }
+      if (keep && r?.solved && r.steps && !r.roux) await nameCases(r, x);
       if (r && mine === asked && host.isConnected) show(r, out, x);
     } catch (e) { if (mine === asked) { out.innerHTML = ''; why.textContent = e.message; } }
   };

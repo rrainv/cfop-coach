@@ -46,6 +46,7 @@ from app import bigbld_api, colpi, due_api, fto_api, roux_api, scrambles_api, sh
 from app import openings_api
 from pipeline import cross_colours
 from app import my_solve_api
+from app import met_api
 from app import inspect_api
 from app import backup_api
 from app import report_api
@@ -3353,6 +3354,7 @@ app.include_router(fto_api.router)
 app.include_router(type_api.router)
 app.include_router(sq_parity_api.router)
 app.include_router(my_solve_api.router)
+app.include_router(met_api.router)
 app.include_router(inspect_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 keeper = profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had(),
