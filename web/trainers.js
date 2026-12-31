@@ -2,8 +2,8 @@
 import { switchTab } from './app.js';
 import { store } from './store.js';
 
-const CASES = [['alg', 'Do the alg', 'A case comes up, and you do its alg.'], ['name', 'Which case', 'A case comes up, and you name it.']];
-const TOPS = [CASES[0], ['name', 'Which kind', 'A case comes up, and you say which kind it is.'], ['top', 'Name the top', 'You see the top and name it.'], ['bars', 'Read the bars', 'Top and bottom are one colour each, and you say which case it is.']];
+const CASES = [['alg', 'Do the alg', 'A case comes up, and you do its alg.'], ['exam', 'Set exam', 'Every case of a set once, on the clock. A time attack for any set.'], ['name', 'Which case', 'A case comes up, and you name it.']];
+const TOPS = [CASES[0], CASES[1], ['name', 'Which kind', 'A case comes up, and you say which kind it is.'], ['top', 'Name the top', 'You see the top and name it.'], ['bars', 'Read the bars', 'Top and bottom are one colour each, and you say which case it is.']];
 const TASKS = ['oh', 'two', 'pyra', 'skewb', 'mega', 'sq', 'fto', 'roux'];
 const about = t => typeof t[1] === 'string' ? t[1] : '';
 

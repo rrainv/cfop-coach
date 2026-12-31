@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 SCHEMA = """
@@ -76,7 +77,7 @@ class LockedConnection:
     transaction) runs under one re-entrant lock."""
     def __init__(self, con: sqlite3.Connection):
         self._con, self._lock, self._depth = con, threading.RLock(), 0
-        self.path, self._swaps, self._quiet = None, 0, 0
+        self.path, self._swaps, self._quiet, self._one = None, 0, 0, False
 
     def locked(self):
         """Holds the lock without beginning or ending a transaction."""
@@ -118,7 +119,18 @@ class LockedConnection:
 
     def commit(self):
         with self._lock:
-            self._con.commit()
+            if not self._one:
+                self._con.commit()
+
+    @contextmanager
+    def as_one(self):
+        """Like ``with con:``, but what is called inside cannot commit a part of it either: everything is stored, or nothing."""
+        with self:
+            before, self._one = self._one, True
+            try:
+                yield self
+            finally:
+                self._one = before
 
     def __enter__(self):
         self._lock.acquire()

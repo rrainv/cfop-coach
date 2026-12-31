@@ -11,6 +11,7 @@ import { renderOhPlan } from './oh-plan.js';
 import { TASKS, renderTask } from './oh-tasks.js';
 import { renderFinder } from './oh-find.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
+import { examOf, renderExam } from './exam.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
@@ -58,7 +59,7 @@ async function renderLesson(l) {
 }
 
 // ---- practice
-const MODES = [['alg', 'Do the alg'], ['name', 'Which case']];
+const MODES = [['alg', 'Do the alg'], ['exam', 'Set exam'], ['name', 'Which case']];
 O.quiz = {
   ask: 'Which case is this? The top may be turned. Drag the cube to look around it.', few: 6,
   groups: () => [['pll', 'PLL', OH.cases.filter(c => c.set === 'pll')], ['oll', 'OLL', OH.cases.filter(c => c.set === 'oll')],
@@ -71,5 +72,5 @@ async function renderPractice(el, want) {
   const tab = ([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`;
   el.innerHTML = `<div class="twokinds"><div><span class="muted">Cases</span><div class="seg wrapseg">${MODES.map(tab).join('')}</div></div><div><span class="muted">Pairs</span><div class="seg wrapseg">${Object.entries(TASKS).map(([k, t]) => tab([k, t[0]])).join('')}</div></div></div><div class="panel drill ftask" id="tq"></div>
     <p class="row"><button class="ghost" data-go="timer">Time whole solves</button></p>`;
-  return TASKS[mode] ? renderTask($('#tq'), mode) : mode === 'name' ? nameDrill($('#tq'), O) : algDrill($('#tq'), O);
+  return mode === 'exam' ? renderExam($('#tq'), examOf(O)) : TASKS[mode] ? renderTask($('#tq'), mode) : mode === 'name' ? nameDrill($('#tq'), O) : algDrill($('#tq'), O);
 }

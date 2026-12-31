@@ -11,6 +11,7 @@ import { K, renderLibrary, openSkewb } from './skewb-lib.js';
 import { renderSkewbPlan } from './skewb-plan.js';
 import { TASKS, WORD, renderTask } from './skewb-tasks.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
+import { examOf, renderExam } from './exam.js';
 import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
@@ -53,7 +54,7 @@ async function renderLesson(l) {
 }
 
 // ---- practice
-const MODES = [['alg', 'Do the alg'], ['name', 'Which case'], ['thread', 'Pick up the thread']];
+const MODES = [['alg', 'Do the alg'], ['exam', 'Set exam'], ['name', 'Which case'], ['thread', 'Pick up the thread']];
 K.quiz = {
   ask: 'Which case is this? The puzzle may be turned to another side. Drag it to look around it.',
   groups: () => [['corners', 'Corners: Pi or Peanut', SK.cases.filter(c => c.set === 'corners')], ...['L4C', 'L5C'].map(g => [g, `Centres: ${g}`, SK.cases.filter(c => c.set === 'centres' && c.group === g)]),
@@ -66,7 +67,7 @@ async function renderPractice(el, want) {
   store.setItem('skewbMode', mode);
   const tab = ([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`;
   el.innerHTML = `<div class="twokinds"><div><span class="muted">Cases</span><div class="seg wrapseg">${MODES.map(tab).join('')}</div></div><div><span class="muted">The whole solve</span><div class="seg wrapseg">${Object.entries(TASKS).map(([k, t]) => tab([k, t[0]])).join('')}</div></div></div><div class="panel drill ftask" id="tq"></div>`;
-  return TASKS[mode] ? renderTask($('#tq'), mode) : mode === 'name' ? nameDrill($('#tq'), K) : mode === 'thread' ? threadDrill($('#tq'), K) : algDrill($('#tq'), K);
+  return mode === 'exam' ? renderExam($('#tq'), examOf(K)) : TASKS[mode] ? renderTask($('#tq'), mode) : mode === 'name' ? nameDrill($('#tq'), K) : mode === 'thread' ? threadDrill($('#tq'), K) : algDrill($('#tq'), K);
 }
 
 // ---- solver

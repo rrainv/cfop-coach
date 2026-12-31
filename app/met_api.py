@@ -57,15 +57,20 @@ def _take_back(con, at: tuple) -> bool:
     return True
 
 
-def _review(main, at: tuple, case: tuple, how: str) -> None:
-    con, before = main.con, _row(main.con, case)
-    had, planned = _milestone(con, case), _due(con, case)
-    main.review({"stage": case[0], "case_id": case[1], "rating": HOW[how]})
+def count_review(main, case: tuple, how: str, **times) -> None:
+    """A review that comes from a solve or an exam (exam_api.py), of a case you have started."""
+    con, planned = main.con, _due(main.con, case)
+    main.review({"stage": case[0], "case_id": case[1], "rating": HOW[how], **times})
     if how == "fine":                                 # a real solve is the best proof there is: never sooner than planned, nor today again
         due = max([datetime.fromisoformat(x) for x in (planned, _due(con, case)) if x] + [main._now() + timedelta(days=1)])
         con.execute("UPDATE case_state SET due=? WHERE stage=? AND case_id=?", (due.isoformat(), *case))
-    if how == "think":                                # known, but not at sight: it is worth a look today
+    else:                                             # wrong, or known but not at sight: it is worth a look today
         con.execute("UPDATE case_state SET due=? WHERE stage=? AND case_id=?", (main._now().isoformat(), *case))
+
+
+def _review(main, at: tuple, case: tuple, how: str) -> None:
+    con, before, had = main.con, _row(main.con, case), _milestone(main.con, case)
+    count_review(main, case, how)
     _undo[at] = (case, before, _row(con, case), _last(con, case), had)
     while len(_undo) > 200:
         del _undo[next(iter(_undo))]
@@ -84,7 +89,7 @@ def met(sid: int, body: dict = Body(...)):
     if how is not None and (how not in HOW or case in (None, SKIP)):
         raise HTTPException(422, "how is fine, think or wrong, and needs a case")
     con = main.con
-    with con:
+    with con.as_one():
         r = con.execute("SELECT event,extra,ts,time_ms FROM solves WHERE id=?", (sid,)).fetchone()
         if not r:
             raise HTTPException(404, "no such solve")

@@ -11,6 +11,7 @@ import { renderMegaPlan } from './mega-plan.js';
 import { TASKS, renderTask } from './mega-tasks.js';
 import { renderFinder } from './mega-find.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
+import { examOf, renderExam } from './exam.js';
 import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
@@ -51,7 +52,7 @@ async function renderLesson(l) {
 }
 
 // ---- practice
-const MODES = [['alg', 'Do the alg'], ['name', 'Which case'], ['thread', 'Pick up the thread']];
+const MODES = [['alg', 'Do the alg'], ['exam', 'Set exam'], ['name', 'Which case'], ['thread', 'Pick up the thread']];
 M.quiz = {
   ask: 'Which case is this? The top may be turned. Drag the puzzle to look around it.', few: 6,
   groups: () => SETS.map(([s, name]) => [s, name, MG.cases.filter(c => c.set === s)]),
@@ -62,5 +63,5 @@ async function renderPractice(el, want) {
   store.setItem('megaMode', mode);
   const tab = ([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`;
   el.innerHTML = `<div class="twokinds"><div><span class="muted">Cases</span><div class="seg wrapseg">${MODES.map(tab).join('')}</div></div><div><span class="muted">Your own way</span><div class="seg wrapseg">${Object.entries(TASKS).map(([k, t]) => tab([k, t[0]])).join('')}</div></div></div><div class="panel drill ftask" id="tq"></div>`;
-  return TASKS[mode] ? renderTask($('#tq'), mode) : mode === 'name' ? nameDrill($('#tq'), M) : mode === 'thread' ? threadDrill($('#tq'), M) : algDrill($('#tq'), M);
+  return mode === 'exam' ? renderExam($('#tq'), examOf(M)) : TASKS[mode] ? renderTask($('#tq'), mode) : mode === 'name' ? nameDrill($('#tq'), M) : mode === 'thread' ? threadDrill($('#tq'), M) : algDrill($('#tq'), M);
 }

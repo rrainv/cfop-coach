@@ -37,4 +37,5 @@ the big sources are asked for permission before a wide release.
 - **Fewest moves, 2x2, Pyraminx, Skewb, Megaminx, Square-1 and FTO:** library, study plan, lessons, practice and a solver or finder. The Pyraminx has one alg for every ending with one good bottom edge, the Megaminx a last layer in two algs and a star trainer, and fewest moves looks back at every step of an attempt.
 - **Timer:** inspection, sessions, a list of all solves with export, trend graph, histogram, PB history, csTimer import, times typed by hand, step times, scramble picture, metronome.
 - **Scrambles:** random-state for 3x3 and 4x4, for the cases you choose, and for one part of a solve. Scrambles on paper, with pictures. After a solve you can name its OLL and PLL, and the hard ones come back in your reviews.
+- **Set exam:** every case of a set once, on the clock, for the 3x3 and every other event with case drills. Slow and wrong cases go into today's reviews.
 - **App:** Windows desktop app that updates itself, daily backups with a second copy in a folder of your choice, adding the data of another computer, profiles, ten themes, the app in Russian, levels for every event.

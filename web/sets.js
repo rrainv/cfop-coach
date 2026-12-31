@@ -5,6 +5,7 @@ import { store } from './store.js';
 import { switchTab } from './app.js';
 import { libraryOf } from './event-lib.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
+import { examOf, renderExam } from './exam.js';
 import { infoOf } from './sets-text.js';
 import { SD, algHtml, choose, current, handed, handsHtml, isSlot, odds, picOf, player, setHands } from './sets-data.js';
 
@@ -116,7 +117,7 @@ async function cases(id) {
   const only = $('#tset'); if (only) only.style.display = 'none';
 }
 
-const MODES = [['alg', 'Do the alg'], ['name', 'Which case']];
+const MODES = [['alg', 'Do the alg'], ['exam', 'Set exam'], ['name', 'Which case']];
 async function renderPractice(want, list = 'library') {
   const mode = MODES.some(m => m[0] === want) ? want : store.getItem('setsMode') || 'alg', gen = S.gen;
   store.setItem('setsMode', mode);
@@ -131,7 +132,7 @@ async function renderPractice(want, list = 'library') {
     if (b) go(b.dataset.go === 'plan' ? '' : b.dataset.go);
   };
   await SD.load(); if (gen !== S.gen) return;
-  return mode === 'name' ? nameDrill($('#tq'), O) : algDrill($('#tq'), O);
+  return mode === 'exam' ? renderExam($('#tq'), examOf(O)) : mode === 'name' ? nameDrill($('#tq'), O) : algDrill($('#tq'), O);
 }
 
 function renderLesson(pack) {
