@@ -24,9 +24,7 @@ def _unblock_downloaded_files() -> None:
 
 _unblock_downloaded_files()
 
-if "--build-tables" in sys.argv:           # child process used by the frozen exe for the one-time table build
-    from pipeline import randstate
-    randstate.build_with_heartbeat()
+if "--build-tables" in sys.argv:           # a version up to 0.14.0 asked for this; nothing has to be built any more
     sys.exit(0)
 
 import uvicorn
@@ -34,6 +32,8 @@ import webview
 
 from app import updater
 from app.main import app
+from pipeline import randstate
+from pipeline.paths import user_dir
 from winchrome import Chrome
 from winmemory import load_window, save_window
 
@@ -71,6 +71,7 @@ def main() -> None:
 
     app.state.restart = restart
     updater.cleanup_old()
+    threading.Thread(target=randstate.tidy, args=(user_dir(),), daemon=True).start()   # 70 MB of tables that older versions kept
 
     def smoke_test():
         win.events.loaded.wait(90)                  # evaluate_js gives up after 20 seconds, too soon on a busy machine

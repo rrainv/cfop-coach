@@ -122,7 +122,7 @@ async function bldMemo() {
   let sc;
   try { sc = await api(bldScrambleUrl()); } catch (e) { if (gen === S.gen) { body.innerHTML = '<div id="mcond"></div>'; mountConditions($('#mcond'), bldMemo); body.insertAdjacentHTML('beforeend', `<p class="bad center">${esc(e.message)}</p>`); } return; }
   if (gen !== S.gen) return;
-  body.innerHTML = `<div id="mcond"></div><div class="timer"><div class="scr alg" id="mscr">${esc(sc.scramble)}</div>${sc.random_state ? '' : '<div class="muted">Random-move scramble while the solver tables are being built</div>'}
+  body.innerHTML = `<div id="mcond"></div><div class="timer"><div class="scr alg" id="mscr">${esc(sc.scramble)}</div>${sc.random_state ? '' : '<div class="muted">A scramble of random moves</div>'}
     <div class="clock" id="mclock" style="font-size:56px">0.00</div>
     <div class="row center" id="mphase"><button class="primary" id="mdone">Start memorising (Space)</button><button class="ghost" id="mnew">New scramble</button></div>
     <div id="mcheck" hidden class="panel" style="text-align:left"><div class="field">Corners <input id="mc" style="width:70%" autocomplete="off"></div><div class="field">Edges <input id="me" style="width:70%" autocomplete="off"></div>

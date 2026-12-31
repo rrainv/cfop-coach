@@ -63,7 +63,7 @@ No algorithm enters the data unless the simulator verifies it.
   `$env:CFOP_HOME = "$env:TEMP\cfop-test"`
 - `run_dev.py` and `start.ps1` use `data/user.db`. Set `CFOP_DB` to another file for experiments.
 - `tests/conftest.py` sends every test to a temporary database. Keep it that way.
-- `CFOP_NO_RANDSTATE=1` stops the random-state table build, which takes 30 minutes or more.
+- `pipeline/two_phase.py` solves the 3x3 for scrambles. Its tables are in `data/scramble_tables.xz`; `python -m pipeline.two_phase` writes them again (90 seconds).
 
 ## Releases
 - The exe (`CFOPCoach.exe`), the data folder, the repository and the backup format keep the old name. Installed copies and

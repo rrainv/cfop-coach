@@ -19121,7 +19121,6 @@
 "That moves other pieces, or the same ones another way.": "Это двигает другие детали или те же, но иначе.",
 "That letter is on your buffer piece, which is never a target.": "Эта буква стоит на детали в буфере, а она целью не бывает.",
 "This setup moves your buffer piece.": "Этот сетап двигает деталь в твоём буфере.",
-"Corners-only and edges-only need the random-state tables, which are still being built.": "Режимам «только углы» и «только рёбра» нужны таблицы случайных положений, а они ещё строятся.",
 "No scramble matched in time.": "За это время подходящий скрамбл не нашёлся.",
 "Loosen a condition and try again.": "Ослабь одно из условий и попробуй снова.",
 "The app cannot read “abc”. Write moves like R U R' U', with small letters or Rw for two layers.": "Приложение не понимает «abc». Пиши ходы как R U R' U', а для двух слоёв маленькими буквами или Rw.",
@@ -19277,7 +19276,6 @@
 "That did not work: an attempt is already open": "Не получилось: попытка уже открыта",
 "That did not work: That moves other pieces, or the same ones another way.": "Не получилось: Это двигает другие детали или те же, но иначе.",
 "That did not work: No scramble matched in time. Loosen a condition and try again.": "Не получилось: За это время подходящий скрамбл не нашёлся. Ослабь одно из условий и попробуй снова.",
-"That did not work: Corners-only and edges-only need the random-state tables, which are still being built.": "Не получилось: Режимам «только углы» и «только рёбра» нужны таблицы случайных положений, а они ещё строятся.",
 "Import failed: the app is still busy with something; try again in a moment": "Импорт не удался: приложение ещё занято; попробуй чуть позже",
 "Import failed: not a Cubing Atlas backup": "Импорт не удался: это не копия Cubing Atlas",
 "Import failed: this backup is incomplete; nothing was changed": "Импорт не удался: эта копия неполная; ничего не изменено",
@@ -19464,7 +19462,6 @@
 "Word for this pair": "Слово для этой пары",
 "Not saved:": "Не сохранено:",
 "Added 5, kept 3 you already had, skipped 2 rows that were not a pair and a word.": "Добавлено: 5, оставлено твоих: 3, пропущено строк, где не было пары и слова: 2.",
-"Random-move scramble while the solver tables are being built": "Скрамбл из случайных ходов, пока строятся таблицы решателя",
 "M2 edges: set the target up to UB, do M2, undo the setup.": "Рёбра M2: приведи цель на UB, сделай M2, отмени сетап.",
 "UB itself is just M2.": "Сам UB это просто M2.",
 "The other five stickers in the middle slice (BU, UF, FU, DB, BD) have their own sequences.": "У остальных пяти наклеек среднего слоя (BU, UF, FU, DB, BD) свои последовательности.",
@@ -24097,5 +24094,7 @@
 "At the back, the two right pieces belong to the other edge, with yellow on top; the two left pieces have the right colours the wrong way round.": "Сзади две правые детали от другого ребра, жёлтым вверх, а две левые нужных цветов, но наоборот.",
 "At the back, all four pieces beside the middle belong to the other edge, with yellow facing out.": "Сзади все четыре детали рядом с серединой от другого ребра, жёлтым наружу.",
 "Corners and triangles go home with one alg.": "Углы и треугольники идут домой одним алгоритмом.",
-"Give the remaining colours to be sure.": "Введи остальные цвета, чтобы убедиться."
+"Give the remaining colours to be sure.": "Введи остальные цвета, чтобы убедиться.",
+"A scramble of random moves": "Скрамбл из случайных ходов",
+"Corners-only and edges-only need the file scramble_tables.xz, which is missing.": "Режимам «только углы» и «только рёбра» нужен файл scramble_tables.xz, а его нет."
 }

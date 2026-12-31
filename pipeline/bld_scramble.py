@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 import time
 
-from . import randstate
+from . import randstate, two_phase
 from .bld import Memo, bld_cube, memo_for
 from .cross import random_scramble
 from .cube import Cube
@@ -26,31 +26,17 @@ def matches(values: dict, want: dict) -> bool:
     return all(want.get(f"{k}_min", 0) <= values[k] <= want.get(f"{k}_max", 99) for k in RANGES)
 
 
-def _sample_state(pieces: str) -> str:
-    cubie, _ = randstate._load()
-    cc, solved = cubie.CubieCube(), cubie.CubieCube()
-    cc.randomize()
-    if pieces == "corners":
-        cc.ep, cc.eo = list(solved.ep), list(solved.eo)
-    elif pieces == "edges":
-        cc.cp, cc.co = list(solved.cp), list(solved.co)
-    if pieces != "all" and cc.corner_parity() != cc.edge_parity():
-        arr = cc.cp if pieces == "corners" else cc.ep                      # keep the cube solvable
-        arr[0], arr[1] = arr[1], arr[0]
-    return cc.to_facelet_cube().to_string()
-
-
 def conditioned(want: dict, top: str = "W", front: str = "G", buffers: dict | None = None,
                 seconds: float = 6.0, rng: random.Random | None = None) -> dict:
     rng = rng or random.Random()
     pieces = want.get("pieces", "all")
     use_solver = randstate.ready()
     if pieces != "all" and not use_solver:
-        raise ValueError("Corners-only and edges-only need the random-state tables, which are still being built.")
+        raise ValueError("Corners-only and edges-only need the file scramble_tables.xz, which is missing.")
     stop = time.monotonic() + seconds
     while time.monotonic() < stop:
         if use_solver:
-            state = _sample_state(pieces)
+            state = two_phase.random_position(pieces, rng)
             cube = Cube.from_facelets(state, WHITE_TOP)
         else:
             scramble = random_scramble(rng, 25)
@@ -59,8 +45,6 @@ def conditioned(want: dict, top: str = "W", front: str = "G", buffers: dict | No
         if not matches(measure(m), want):
             continue
         if use_solver:
-            _, solver = randstate._load()
-            sol = solver.solve(state, 21, 2)
-            scramble = randstate._invert(sol[:sol.index("(")].strip())
+            scramble = randstate.scramble_for(state)
         return {"scramble": scramble, "random_state": use_solver, "values": measure(m)}
     raise ValueError("No scramble matched in time. Loosen a condition and try again.")

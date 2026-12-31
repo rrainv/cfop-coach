@@ -5,7 +5,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from pipeline import randstate
 from pipeline.bld import bld_cube, memo_for
 from pipeline.bld_scramble import WHITE_TOP, conditioned, matches, measure
 from pipeline.cross import random_scramble
@@ -40,10 +39,6 @@ def test_cross_solutions_really_solve_the_named_colour_on_the_bottom(color, lett
     assert all(net[f][7] == net[f][4] for f in "FRBL")
 
 
-def _need_tables():
-    return pytest.mark.skipif(not (randstate._TABLES / "phase2_edgemerge").exists(), reason="two-phase tables not built")
-
-
 @pytest.mark.parametrize("want", [{"parity": "yes"}, {"parity": "no", "edge_breaks_max": 0}, {"corner_targets_max": 4},
                                   {"flips_min": 1}, {"edge_breaks_min": 2}])
 def test_conditioned_scrambles_meet_their_conditions(want):
@@ -51,10 +46,8 @@ def test_conditioned_scrambles_meet_their_conditions(want):
     assert matches(measure(memo_for(bld_cube(r["scramble"]))), want), (want, r)
 
 
-@_need_tables()
 @pytest.mark.parametrize("pieces,solved", [("corners", "edges"), ("edges", "corners")])
-def test_one_piece_type_only(pieces, solved, monkeypatch):
-    monkeypatch.setattr(randstate, "ready", lambda: True)
+def test_one_piece_type_only(pieces, solved):
     r = conditioned({"pieces": pieces}, seconds=30)
     m = memo_for(bld_cube(r["scramble"]))
     assert (m.edges == [] and m.edge_flips == []) if solved == "edges" else (m.corners == [] and m.corner_twists == [])

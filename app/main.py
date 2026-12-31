@@ -90,9 +90,8 @@ def _warm_cross_table():
     import threading
     from pipeline.cross import _table
     threading.Thread(target=_table, daemon=True).start()
-    from pipeline import randstate
-    if not os.environ.get("CFOP_NO_RANDSTATE"):
-        randstate.start_background()   # first run builds tables in a separate low-priority process (one time)
+    from pipeline import two_phase
+    threading.Thread(target=two_phase.tables, daemon=True).start()          # so that the first scramble does not wait for them
 con, damaged = connect_or_begin(os.environ.get("CFOP_DB", user_dir() / "user.db"))
 if damaged:
     logging.error("the database was damaged and put aside as %s", damaged.name)
