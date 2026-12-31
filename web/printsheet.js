@@ -43,9 +43,13 @@ export function openSheet() {
   const view = $('#view'), cards = [...view.querySelectorAll('.case-card, .brow[data-id]')];
   if (!cards.length) return toast('There is nothing to print here. Choose the list, or set the filters so that cases are shown.');
   const title = text(view.querySelector('h1')) || 'Cases', more = [...view.querySelectorAll('p.muted')].some(p => /^The first \d+ are shown/.test(p.textContent));
+  present(title, sheetHtml(title, cards.map(read)), `Untick a case to leave it out.${more ? ' Only the cases the list shows are here; narrow it down for the rest.' : ''}`);
+}
+/** Shows a sheet over the page, black on white, with buttons to print it or to save it. */
+export function present(title, html, hint = '') {
   document.getElementById('sheet')?.remove();
   const sheet = document.createElement('div'), before = document.activeElement; sheet.id = 'sheet';
-  sheet.innerHTML = `<div class="shbar" role="toolbar" aria-label="Print"><button class="primary" data-sheet="print">Print</button><button data-sheet="save">Save as a page</button><span>Untick a case to leave it out.${more ? ' Only the cases the list shows are here; narrow it down for the rest.' : ''}</span><button data-sheet="close">Close</button></div>${sheetHtml(title, cards.map(read))}`;
+  sheet.innerHTML = `<div class="shbar" role="toolbar" aria-label="Print"><button class="primary" data-sheet="print">Print</button><button data-sheet="save">Save as a page</button><span>${hint}</span><button data-sheet="close">Close</button></div>${html}`;
   // the page underneath must not hear any key, also when nothing on the sheet has the focus
   const keys = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } else if ((e.ctrlKey || e.metaKey) && /^[0-9k]$/i.test(e.key)) e.preventDefault(); };
   document.body.append(sheet); document.documentElement.classList.add('sheeting');

@@ -523,3 +523,49 @@ def export(event: str, session: str = "main", kind: str = "csv"):
     body = out.getvalue().encode("utf-8-sig" if kind == "csv" else "utf-8")       # the mark lets Excel read accents
     return Response(body, media_type="text/csv; charset=utf-8" if kind == "csv" else "text/plain; charset=utf-8",
                     headers={"content-disposition": f"attachment; filename=\"{plain}.{kind}\"; filename*=UTF-8''{name}"})
+
+
+# ---------------- every session together ----------------
+def _across(event: str) -> list:
+    """(what kind of line, its name, its solves in order) for every session, month and the whole."""
+    rows = _con().execute("SELECT session,time_ms,penalty,ts FROM solves WHERE event=? ORDER BY id", (event,)).fetchall()
+    sessions, months = {}, {}
+    for r in rows:
+        v = st.effective(r["time_ms"], r["penalty"])
+        sessions.setdefault(r["session"], []).append(v)
+        try:
+            when = datetime.fromisoformat(r["ts"])
+            when = when.astimezone() if when.tzinfo else when.replace(tzinfo=timezone.utc).astimezone()     # the month on your calendar
+            months.setdefault(when.strftime("%Y-%m"), {}).setdefault(r["session"], []).append(v)
+        except (TypeError, ValueError, OverflowError, OSError):
+            pass                                                # a solve without a date belongs to no month
+    return [("sessions", k, [v]) for k, v in reversed(sessions.items())] + [("months", k, list(months[k].values())) for k in sorted(months, reverse=True)] + [("all", "", list(sessions.values()))]
+
+
+def _line(name: str, parts: list) -> dict:
+    """The numbers of a line. An average never runs from one session into the next."""
+    done = [v for p in parts for v in p if v is not st.DNF]
+    count = sum(map(len, parts))
+    best = {n: [v for p in parts for v in st.rolling(p, n) if v is not st.DNF] for n in (5, 12)}
+    return {"name": name, "count": count, "dnf": count - len(done), "best": min(done, default=None), "mean": st.mean(done) if done else None,
+            **{f"best_ao{n}": min(b, default=None) for n, b in best.items()}}
+
+
+_seen: list = [None, []]                                        # the last event asked for: another limit needs no new averages
+
+
+@router.get("/across")
+def across(event: str, under: float | None = None):
+    if under is not None and not 0 < under < 1e9:
+        raise HTTPException(422, "under is a time in milliseconds")
+    con = _con()
+    if _seen[0] != (key := (id(con), con.version(), event, datetime.now().astimezone().utcoffset())):
+        _seen[:] = [key, [(kind, _line(name, parts), parts) for kind, name, parts in _across(event)]]
+    out: dict = {"sessions": [], "months": [], "all": None}
+    for kind, line, parts in _seen[1]:
+        line = {**line, "under": sum(v is not st.DNF and v < under for p in parts for v in p) if under else 0}
+        if kind == "all":
+            out["all"] = line
+        else:
+            out[kind].append(line)
+    return out

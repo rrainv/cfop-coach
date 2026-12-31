@@ -1067,7 +1067,7 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
             else:
                 s, rs = random_scramble(rng, 25 if event == "3bld" else 20), False
             if event == "3bld":
-                s = f"{random.choice(['', 'x', 'x2', 'x', 'z', 'z'])} {random.choice(['', 'y', 'y2', 'y'])} {s}".strip()
+                s = f"{rng.choice(nxn.rotations())} {s}".strip()
             return {"event": event, "scramble": " ".join(s.split()), "random_state": rs}
     except StopIteration:
         raise HTTPException(404, "unknown case")

@@ -116,9 +116,9 @@ export function pictureOf(event) {
 }
 
 /** csTimer-style panel under the timer. Remembers which tool is open, per event. */
-export function mountTools(root, event, ids) {
-  const key = 'tool:' + event;
-  let open = store.getItem(key) ?? ids[0], cur = null, asked = 0;
+export function mountTools(root, event, ids, kind = 'tool') {
+  const key = `${kind}:${event}`;                      // 'second': the tool under the first one
+  let open = store.getItem(key) ?? ids[kind === 'tool' ? 0 : 1], cur = null, asked = 0;
   if (open && !ids.includes(open)) open = ids[0];
   root.innerHTML = `<div class="seg">${ids.map(i => `<button data-tool="${i}">${TOOLS[i].label}</button>`).join('')}<button data-tool="">Off</button></div><div class="tool-body"></div>`;
   const body = root.querySelector('.tool-body');

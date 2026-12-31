@@ -1,6 +1,7 @@
 // Timer core shared by Timer / Cross Lab / BLD. Own implementation; csTimer (GPLv3) was only a source of ideas.
 import { request } from './net.js';
 import { mountTools, TOOLS } from './tools.js';
+import { place, isShown } from './timer-panels.js';
 import { STEPS, stripHtml } from './steps.js';
 import { store } from './store.js';
 import { pulse, settle, fade } from './motion.js';
@@ -42,14 +43,23 @@ export function mountTimer(root, opts) {
     <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tPic" title="A picture of this result, to save or to copy">Picture</button><button id="tDel" class="danger">Delete</button></div>
     <div class="tcable"><span class="muted" id="tMat"></span> <button class="ghost sm" id="tMatSet">Stackmat input</button></div>${opts.below || ''}
     <div id="tMissed"></div><div id="tAfter"></div></div>
-    <div class="tcol tleft"><h2>Times</h2><div id="tStats" class="tstats"></div><div id="tNext" class="tstats tnext"></div><div id="tList" class="tlist"></div></div>
-    <div class="tcol tright"><h2>Tools</h2><div id="tTools" class="tools"></div></div></div>`;
-  const $ = s => root.querySelector(s);
+    <div class="tcol tleft"><section class="tpanel" data-panel="times"><h2>Times</h2><div id="tStats" class="tstats"></div></section><section class="tpanel" data-panel="next"><div id="tNext" class="tstats tnext"></div></section><section class="tpanel" data-panel="list"><div id="tList" class="tlist"></div></section></div>
+    <div class="tcol tright"><section class="tpanel" data-panel="tools"><h2>Tools</h2><div id="tTools" class="tools"></div></section><section class="tpanel" data-panel="more"><div id="tTools2" class="tools"></div></section></div></div>`;
+  const $ = s => root.querySelector(s); place($('.timer'));
   const clock = $('#tClock'), hint = $('#tHint');
-  const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
+  // the tools that are shown; one that is put away asks for nothing
+  const tools = {}, second = (opts.tools || []).filter(id => id !== 'metronome');
+  function setTools(layout) {
+    for (const [id, host, ids, key] of [['tools', '#tTools', opts.tools || []], ['more', '#tTools2', second.length > 1 ? second : [], 'second']]) {
+      const wanted = !!ids.length && isShown(id, layout); if (wanted === !!tools[id]) continue;
+      if (!wanted) { tools[id].destroy(); delete tools[id]; $(host).replaceChildren(); continue; }
+      tools[id] = mountTools($(host), opts.event, ids, key); if (st.cur) tools[id].update(st.cur.scramble, opts.top || 'W', st.cur.extra);
+    }
+  }
+  setTools();
   const history = [];
   // `keep` leaves the last result on the clock while the next scramble is already up
-  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); holdScr(); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = zero(); clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); fade($('#tScr')); tools?.update(cur.scramble, opts.top || 'W', cur.extra); };
+  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); holdScr(); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = zero(); clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); fade($('#tScr')); Object.values(tools).forEach(t => t.update(cur.scramble, opts.top || 'W', cur.extra)); };
   // The clock does not jump when the next scramble has a line less or a hint is shorter: the places for them only grow
   const holdScr = steady($('#tScr'), heights[`${opts.event} ${size}`] ||= {}, () => longest(st.cur?.scramble)), holdSay = steady(root.querySelector('.tsay')), holdLast = steady($('#tLast'));
   const setHint = () => { hint.textContent = ({
@@ -322,7 +332,7 @@ export function mountTimer(root, opts) {
   const hold = () => { holdScr(); holdSay(); holdLast(); };
   const sizes = new AbortController(); addEventListener('resize', hold, { signal: sizes.signal }); hold(); newScramble(); refreshList();
   // what the keys and the additions around the clock work with
-  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, forget, mat, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList, hold, unlock: () => setLock(false) };
+  const timer = { setTools, state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, forget, mat, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList, hold, unlock: () => setLock(false) };
   const noKeys = timerKeys(timer, root, opts);
-  return { timer, destroy() { sizes.abort(); noKeys(); mat.destroy(); tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  return { timer, destroy() { sizes.abort(); noKeys(); mat.destroy(); Object.values(tools).forEach(t => t.destroy()); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

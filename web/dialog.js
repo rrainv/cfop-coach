@@ -29,4 +29,4 @@ export function ask({ title, body = '', input, phrase, check, actions = [{ label
   });
 }
 /** Is any dialog on top of the page? Page shortcuts stay quiet while one is. */
-export const blocked = () => !!document.querySelector('dialog[open], .modal:not([hidden])');
+export const blocked = () => !!document.querySelector('dialog[open], .modal:not([hidden]), .timer.arranging');

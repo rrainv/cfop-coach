@@ -4,6 +4,7 @@ import { ask, blocked } from './dialog.js';
 import { store } from './store.js';
 import { fmt, plainTime, single, step } from './clock-text.js';
 import { steady } from './steady.js';
+import { arrange } from './timer-panels.js';
 import { needed } from './solve-stats.js';
 import { parseTime, goalText } from './solve-list.js';
 import { BUILT_IN, MOST, keep, keyOf, nameOf, own } from './own-averages.js';
@@ -38,7 +39,7 @@ export function neededText(times, goal) {
 }
 
 export function timerMore(event, session) {
-  let root = null, timer = null, dead = false, asked = 0, holdGoal, mine = {};
+  let root = null, timer = null, dead = false, endArrange = null, asked = 0, holdGoal, mine = {};
   const $ = s => root.querySelector(s);
   rewind(event);                                     // before the timer mounts: it takes its first scramble at once
 
@@ -101,7 +102,7 @@ export function timerMore(event, session) {
     opts: { listed },
     attach(mount, mounted) {
       root = mount; timer = mounted.timer;
-      $('.scr-nav').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tOwn">Your scrambles</button><button class="ghost sm" id="tBig" aria-pressed="false" title="Only the scramble, the clock and the averages (L)">Large timer</button>');
+      $('.scr-nav').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tOwn">Your scrambles</button><button class="ghost sm" id="tPrint">Print scrambles</button><button class="ghost sm" id="tBig" aria-pressed="false" title="Only the scramble, the clock and the averages (L)">Large timer</button><button class="ghost sm" id="tArrange" title="Move the panels beside the clock, or put them away">Arrange</button>');
       $('#tStats').insertAdjacentHTML('afterend', '<div class="tgoal muted" id="tGoal" aria-live="polite"></div><div class="row center tset"><button class="ghost sm" id="tGoalSet">Set a goal time</button><button class="ghost sm" id="tAvgSet">Averages</button></div>');
       holdGoal = steady($('#tGoal'));
       $('.timer').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tLeave">Leave large timer (Esc)</button>');
@@ -109,9 +110,11 @@ export function timerMore(event, session) {
       $('#tGoalSet').onclick = setGoal; $('#tAvgSet').onclick = setAverages;
       $('#tStats').onclick = e => { const k = e.target.closest('[data-avg-of]')?.dataset.avgOf; if (k && !['running', 'inspecting', 'arming', 'ready'].includes(timer.state())) showLatest(event, session, k).catch(err => toast(err.message)); };
       $('#tOwn').onclick = async () => { if (await askOwn(event) && !dead) fresh(); };
+      $('#tArrange').onclick = () => { if (timer.state() === 'inspecting' || timer.state() === 'idle') { timer.hold(); endArrange = arrange($('.timer'), l => timer.setTools(l), () => { endArrange = null; if (!dead) { holdGoal?.(); $('#tArrange').focus(); } }); } };
+      $('#tPrint').onclick = async e => { e.currentTarget.blur(); (await import('./scramble-sheet.js')).printScrambles(event).catch(err => toast(err.message)); };
       $('#tExtra').onclick = e => { if (e.target.dataset?.ownStop === undefined || !inUse(event)) return; dropList(event); fresh(); };
       document.addEventListener('keydown', escape);
-      return { ...mounted, destroy() { dead = true; document.removeEventListener('keydown', escape); mounted.destroy(); } };
+      return { ...mounted, destroy() { dead = true; endArrange?.(); document.removeEventListener('keydown', escape); mounted.destroy(); } };
     },
   };
 }
