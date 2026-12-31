@@ -1,4 +1,4 @@
-"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, CLS, OLLCP, ZBLL, 1LLL, VLS, ZBLS, ELL, the Roux sets), read from their data files.
+"""The extra sets of the 3x3 (COLL, Winter and Summer Variation, CLS, OLLCP, ZBLL, 1LLL, VLS, HLS, ZBLS, ELL, the Roux sets), read from their data files.
 
 Each file that exists is loaded, the others are left out. `check` plays an alg on the simulator from the case and says what
 turn it needs, `drill` gives a scramble for a solved cube, and `picture` is the case with the stickers that do not count greyed."""
@@ -13,11 +13,11 @@ from .cube import Cube, parse_moves
 from .oh_cases import TURNS, _homes, held, pair_done, play, top_done
 from .paths import bundle_root
 
-FILES = ("coll_cases.json", "slot_cases.json", "cls_cases.json", "ollcp_cases.json", "zbll_cases.json", "vls_cases.json", "zbls_cases.json", "ell_cases.json",
+FILES = ("coll_cases.json", "slot_cases.json", "cls_cases.json", "ollcp_cases.json", "zbll_cases.json", "vls_cases.json", "hls_cases.json", "zbls_cases.json", "ell_cases.json",
          "roux_cases.json", "sbls_cases.json", "lll_cases.json")
-ORDER = ("coll", "wv", "sv", "cls", "ollcp", "zbll", "1lll", "vls", "zbls", "ell", "cmll", "eo4a", "sbls")
+ORDER = ("coll", "wv", "sv", "cls", "ollcp", "zbll", "1lll", "hls", "vls", "zbls", "ell", "cmll", "eo4a", "sbls")
 FOLDER: Path | None = None                       # the tests point this at packs of their own
-SLOT_SETS = ("wv", "sv", "cls", "vls", "zbls", "sbls")          # seen from the front right, the slot in view
+SLOT_SETS = ("wv", "sv", "cls", "vls", "hls", "zbls", "sbls")          # seen from the front right, the slot in view
 BLOCK_SETS = ("cmll", "eo4a", "sbls")              # Roux: the cube is held by its two blocks, not by its centres
 
 
@@ -88,7 +88,7 @@ def part_of(c: dict) -> str:
         return c["group"]
     if pack == "zbll":
         return SHAPES.get(rest, rest.upper())
-    return yellow_edges(c["setup"]) if pack == "vls" else rest.upper()
+    return yellow_edges(c["setup"]) if pack in ("vls", "hls") else rest.upper()
 
 
 def yellow_edges(setup: str) -> str:
@@ -146,7 +146,7 @@ GOALS = {
     "coll": lambda s: top_done(s) and _home(s, _corners()),
     "cmll": lambda s: _home(s, _blocks()) and _home(s, _corners()),
     "ollcp": lambda s: top_done(s) and _home(s, _corners()),
-    "wv": top_done, "sv": top_done, "cls": top_done, "vls": top_done,
+    "wv": top_done, "sv": top_done, "cls": top_done, "vls": top_done, "hls": top_done,
     "zbll": lambda s: s == nxn.solved(3), "ell": lambda s: s == nxn.solved(3), "1lll": lambda s: s == nxn.solved(3),
     "eo4a": lambda s: _home(s, _blocks()) and _home(s, _corners()) and all(s[i] in "YW" for i in _faces()),
     "zbls": lambda s: pair_done(s) and all(held(s)[i] == "Y" for i in (1, 3, 5, 7)),          # the four top edges

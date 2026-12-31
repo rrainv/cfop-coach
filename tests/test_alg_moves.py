@@ -86,3 +86,23 @@ def test_an_f2l_choice_saved_as_text_is_still_found():
     alg_moves.run(main.con, main.CASES)
     now = c.get("/api/prefs").json()[name]
     assert now in new and normal.key(now) == normal.key(gone)
+
+
+def test_your_own_alg_stays_chosen_where_a_case_got_a_second_listed_one():
+    import json
+    from pipeline import big_cases, pyra_cases, sq1_cases
+    more = json.loads((main.ROOT / "data" / "sq_packs.json").read_text("utf-8"))["more"] if hasattr(main, "ROOT") else json.load(open("data/sq_packs.json", encoding="utf-8"))["more"]
+    assert {c for s, c in alg_moves.SECOND if s == "sq"} == set(more)
+    sq = {c["id"]: c for c in sq1_cases.load()["cases"]}
+    for stage, cid in alg_moves.SECOND:
+        case = (sq if stage == "sq" else pyra_cases.by_id() if stage == "pyra" else big_cases.by_id(stage))[cid]
+        assert len(case["algs"]) == 2, (stage, cid)
+    with main.con:
+        main.con.execute("DELETE FROM case_state")
+        main.con.execute("DELETE FROM settings WHERE key='alg_lists_second'")
+        for cid, active in (("insert-right", 1), ("insert-left", 0)):
+            main.con.execute("INSERT INTO case_state(stage,case_id,status,active_alg,custom_algs) VALUES('pyra',?,'learning',?,'[\"x\"]')", (cid, active))
+    alg_moves.run(main.con, main.CASES)
+    alg_moves.run(main.con, main.CASES)                                  # and nothing moves twice
+    got = {r["case_id"]: r["active_alg"] for r in main.con.execute("SELECT case_id, active_alg FROM case_state")}
+    assert got == {"insert-right": 2, "insert-left": 0}

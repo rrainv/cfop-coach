@@ -1,5 +1,7 @@
 // F2L lessons: one situation at a time, shown, quizzed, then timed on the cube.
 import { F2L_GUIDES } from './guide-text.js';
+import { SOLVES } from './example-text.js';
+import { LEVELS } from './level-text.js';
 import { $, esc, api, S, caseOf, cancelTimers, head, toast } from './core.js';
 import { chunksHtml, applyFocus, diagram } from './cases.js';
 import { openCase } from './modal.js';
@@ -54,6 +56,8 @@ export async function renderLessons(open) {
     <h2>Choosing pairs, and example solves</h2>${guideRows(F2L_GUIDES.map(g => g.id))}
     <h2>The last layer</h2>${guideRows(['two-look', 'reading', 'reading-pll', 'learn-alg', 'on-the-way'])}
     <h2>Putting it together</h2>${guideRows(['whole-solve', 'look-ahead', 'stuck'])}
+    <h2>Example solves, two for each level</h2><p class="muted">Whole solves to follow on your own cube. Each shows one good principle, and the habit it replaces.</p>
+    ${LEVELS.map((name, l) => `<h3 class="exlevel">${name}</h3>${guideRows(SOLVES.filter(s => s.level === l).map(s => s.id))}`).join('')}
     <h2>Away from home</h2>${guideRows(['competition'])}</div>`;
   $('#view').onclick = e => { if (e.target.closest('[data-anycolour]')) return openPage('anycolour'); const to = e.target.closest('[data-to]'); if (to) return switchTab('lessons', to.dataset.to); if (e.target.closest('[data-atlas]')) return startFirstCase({ afresh: leftAt('first-case') === 'done' }); if (e.target.closest('[data-guides]')) return switchTab('lessons', 'atlas'); if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
 }

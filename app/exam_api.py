@@ -10,7 +10,7 @@ from app.met_api import count_review
 
 router = APIRouter(prefix="/api/exam")
 HOW = {"fine": "fine", "slow": "think", "wrong": "wrong"}          # the same rules as for the cases of a real solve
-MOST = 300
+MOST = 350
 _saved: dict[tuple, dict] = {}                                     # answers by exam, so that a save sent twice counts once
 
 

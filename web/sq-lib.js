@@ -14,7 +14,8 @@ export const M = {
   credit: 'This app counted the cases. The algs come from SpeedCubeDB and from its own search, and each one is checked on the simulator. The names of the shapes are the usual ones. You can add your own alg to any case.',
   start: 'Start from a solved Square-1 with yellow on top and red in front, the narrow part of the middle on the left in front.',
   task: c => say('sq', { cs: 'Make both layers square. Colours do not matter yet.', co: 'Bring the yellow corners to the top and the white ones to the bottom.', eo: 'The corners are done. Bring the yellow edges to the top and the white ones to the bottom.',
-    cp: 'Each layer has its colour. Bring the corners to their places.', ep: 'Only edges are left. Bring them home.', par: 'Only edges are left, and it is parity. Bring them home.' }[c.set]),
+    cp: 'Each layer has its colour. Bring the corners to their places.', ep: 'Only edges are left. Bring them home.', par: 'Only edges are left, and it is parity. Bring them home.',
+    ori: 'Bring the yellow corners and edges to the top and the white ones to the bottom.', layer: 'One layer is solved. Bring the pieces of the other one home.' }[c.set]),
 };
 dressed('sq', M, ['setupNote', 'start']);
 const lib = libraryOf(M);

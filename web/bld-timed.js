@@ -3,14 +3,14 @@
 import { $, esc, api, post, S, startTimer, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { SB, SETS, bldState, activeFor, where, written, movesWord } from './bld-data.js';
+import { SB, haveSets, bldState, activeFor, where, written, movesWord } from './bld-data.js';
 import { openBld, drillBld } from './bld-lib.js';
 import { dealTimed, onceMore, slowOnes, timesOf } from './bld-timed-rules.js';
 
 const secs = ms => `${(ms / 1000).toFixed(2)} s`, FEW = 4;
 
 export async function mountTimed(host, ctx) {
-  const gen = S.gen, have = SETS.filter(s => s[0] !== 'letters' || SB.method), here = () => gen === S.gen;
+  const gen = S.gen, have = haveSets(), here = () => gen === S.gen;
   let set = store.getItem('bldTimed'), all = store.getItem('bldTimedAll') === '1', keys = {};
   const met = c => !['unseen', 'suspended'].includes(bldState(c.id).status), moves = Object.fromEntries(SB.cases.map(c => [c.id, activeFor(c).length]));
   if (!have.some(x => x[0] === set)) set = (have.find(x => SB.cases.filter(c => c.set === x[0] && met(c)).length >= FEW) || have[0])[0];

@@ -1,7 +1,7 @@
 // The rules of a set exam, without page code, so tests/test_exam.py can run them.
 import { middle } from './coach-notes.js';
 
-export const SIZES = [10, 20, 50, 100], MOST = 300, LONGEST = 3600000;
+export const SIZES = [10, 20, 50, 100], MOST = 350, LONGEST = 3600000;
 export const ENOUGH = 5;                                           // fewer good cases than this have no usual pace
 const SEEING = 6, SLOW = 1.5;                                      // seeing the case takes about as long as this many moves
 

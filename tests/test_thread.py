@@ -41,7 +41,7 @@ def test_every_alg_gives_a_fair_question():
     assert asked > 900
 
 
-FILES = {"two": ("two_cases", "two_packs"), "pyra": ("pyra_cases", "pyra_packs"), "skewb": ("skewb_cases", "skewb_packs"), "mega": ("mega_cases", "mega_packs"), "fto": ("fto_cases", "fto_packs"), "sq": ("sq_cases",), "four": ("big_cases",)}
+FILES = {"two": ("two_cases", "two_packs"), "pyra": ("pyra_cases", "pyra_packs"), "skewb": ("skewb_cases", "skewb_packs"), "mega": ("mega_cases", "mega_packs"), "fto": ("fto_cases", "fto_packs"), "sq": ("sq_cases", "sq_packs"), "four": ("big_cases",)}
 
 
 def algs_in(x):

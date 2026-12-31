@@ -12,6 +12,7 @@ function stages() {
   return [of('tops', 'Ortega: the top', 'Seven algs that finish the side across from your first one.', c => c.kind === 'top', 'tops'),
     of('bars', 'Ortega: both layers', 'Five cases, and every cube is solved in three steps.', c => c.kind === 'bars', 'reading'),
     ...Object.entries(ORDER).flatMap(([set, shapes]) => shapes.map(s => of(`${set}-${s}`, `${setName(set)}: ${S2.by[s].name}`, set === 'cll' ? 'With the first layer solved.' : set === 'eg1' ? 'With a bar at the bottom.' : 'With no bar at the bottom.', c => c.set === set && c.shape === s, set === 'cll' ? 'cll' : 'eg'))),
+    of('leg1', 'LEG-1: the bar on the left', 'The cases of EG-1, without turning the cube first. 40 cases, for after EG-1.', c => c.set === 'leg1', 'eg'),
     ...['tcllp', 'tcllm'].map(set => of(set, setName(set), `With a corner of the first layer twisted so that its white faces ${set === 'tcllp' ? 'front' : 'right'}. 43 cases, for after EG.`, c => c.set === set, 'tcll'))];
 }
 const plan = planOf({ event: 'two', title: '2x2 study plan', key: 'twoPlan', stages, state: S2.state, due: S2.due, known: S2.known, name: i => fullName(S2.by[i]), touched: () => Object.keys(S2.states).length > 0,

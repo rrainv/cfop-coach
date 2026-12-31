@@ -49,6 +49,7 @@ from app import my_solve_api
 from app import met_api
 from app import exam_api
 from app import calendar_api
+from app import notes_api
 from app import inspect_api
 from app import backup_api
 from app import report_api
@@ -486,7 +487,7 @@ def session(new_n: int | None = None):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds", "tries", "bld_defaults", "trash")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds", "tries", "bld_defaults", "trash", "notes")
 ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written these; later ones may be missing
 
 
@@ -2145,6 +2146,12 @@ def bld_library_all():
         kind, two = "edge" if r["kind"] == "flip" else "corner", [r["first"], r["second"]]
         out.append({"id": r["id"], "set": "turned", "kind": kind, "name": " and ".join(at(kind, x) for x in two), "letters": scheme.to_user(kind, two),
                     "pieces": [at(kind, x) for x in two], "turn": r["kind"], "algs": r["algs"]})
+    own = cfg["buffers"]["corner"]
+    for r in bld_library.endings(own):              # the last corner target with UB and UL swapped: UFR and LUB only
+        two = [r["first"], *r["second"]]
+        letters = scheme.to_user("corner", two)
+        out.append({"id": r["id"], "set": r["kind"], "kind": "corner", "name": "".join(letters), "letters": letters, "from": spot("corner", own),
+                    "pieces": [at("corner", x) for x in two], "spots": [spot("corner", x) for x in two], "algs": r["algs"]})
     others = {k: [{"letter": user(k, b), "spot": spot(k, b)} for b in bld_library.ts.buffers_of(k) if at(k, b) != at(k, cfg["buffers"][k])] for k in cfg["buffers"]}
     return {"method": method, "buffers": {k: user(k, b) for k, b in cfg["buffers"].items()}, "others": others, "cases": out}
 
@@ -3361,6 +3368,7 @@ app.include_router(my_solve_api.router)
 app.include_router(met_api.router)
 app.include_router(exam_api.router)
 app.include_router(calendar_api.router)
+app.include_router(notes_api.router)
 app.include_router(inspect_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 keeper = profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had(),

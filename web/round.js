@@ -1,5 +1,6 @@
 // A competition round: fixed scrambles, inspection, waiting, one go at each attempt. The rules are in round-rules.js.
 // It has a clock of its own, because the timer in timer.js lets you repeat, delete and skip.
+import { callOut, hush, wakeVoice } from './calls.js';
 import { $, S, api, post, head, cancelTimers, esc } from './core.js';
 import { officialScramble } from './timer-events.js';
 import { store } from './store.js';
@@ -34,13 +35,12 @@ export function renderRound() {
 }
 
 export function mountRound(root) {
-  let round = loadRound(), dead = false, raf = 0, tick = 0, arm = 0, audio = null;
+  let round = loadRound(), dead = false, raf = 0, tick = 0, arm = 0;
   // the clock: 'off', 'idle' (before inspection), 'inspect', 'arming', 'ready', 'run'
   let clockState = 'off', t0 = 0, insp0 = 0, call = 0, insp = '';
   let mat = null, timed = false, left = false;             // a Stackmat, listened to only during an attempt; is the time from it; is its run not for this attempt
 
   const stop = () => { cancelAnimationFrame(raf); clearInterval(tick); clearTimeout(arm); };
-  const beep = () => { try { audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .15); } catch { } };   // no sound is not an error
   const q = s => root.querySelector(s);
 
   // ---------- the form before a round ----------
@@ -181,14 +181,14 @@ export function mountRound(root) {
   const started = () => { round.phase = 'attempt'; saveRound(round); };
 
   function inspect() {
-    started(); clockState = 'inspect'; insp0 = performance.now(); call = 0;
+    started(); wakeVoice(); clockState = 'inspect'; insp0 = performance.now(); call = 0;
     q('#rScr').style.visibility = 'hidden';                                  // the cube is in your hands now
     q('#rHint').textContent = wantsMat() ? 'Inspection. Start with the Stackmat, or hold Space until green and release.' : 'Inspection. Hold Space until green, release to start.';
     const loop = () => {
       if (dead) return;
       const used = performance.now() - insp0, clock = q('#rClock');
       const next = used >= 12000 ? 12 : used >= 8000 ? 8 : 0;
-      if (next > call) { call = next; q('#rCall').textContent = `${call} seconds`; beep(); }
+      if (next > call) { call = next; q('#rCall').textContent = `${call} seconds`; callOut(call); }
       const late = inspectionPenalty(used);
       clock.textContent = late || Math.max(1, Math.ceil(15 - used / 1000));
       if (clockState === 'inspect') clock.className = 'clock insp' + (used >= 12000 ? ' warn' : '');
@@ -200,7 +200,7 @@ export function mountRound(root) {
   function run(since = 0) {
     cancelAnimationFrame(raf); t0 = performance.now() - since;
     insp = insp0 ? inspectionPenalty(t0 - insp0) : '';
-    started(); clockState = 'run';
+    hush(); started(); clockState = 'run';
     const clock = q('#rClock'); clock.className = 'clock run';
     q('#rScr').style.visibility = 'hidden'; q('#rCall').textContent = ''; q('#rLeave').style.visibility = 'hidden';
     q('#rHint').textContent = timed ? 'Stop with the Stackmat' : 'Press Space to stop.';
@@ -360,5 +360,5 @@ export function mountRound(root) {
   const letGo = e => { if (e.detail) e.target.closest?.('button')?.blur(); };
   root.addEventListener('click', letGo);
   draw();
-  return { mat: () => mat, destroy() { dead = true; stop(); mat?.destroy(); audio?.close(); root.removeEventListener('click', letGo); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  return { mat: () => mat, destroy() { dead = true; stop(); mat?.destroy(); root.removeEventListener('click', letGo); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

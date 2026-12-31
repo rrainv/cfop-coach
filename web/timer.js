@@ -1,4 +1,5 @@
 // Timer core shared by Timer / Cross Lab / BLD. Own implementation; csTimer (GPLv3) was only a source of ideas.
+import { callOut, hush, wakeVoice } from './calls.js';
 import { request } from './net.js';
 import { mountTools, TOOLS } from './tools.js';
 import { place, isShown, USUAL } from './timer-panels.js';
@@ -73,8 +74,6 @@ export function mountTimer(root, opts) {
     running: more() ? `${names[st.splits.length]}. Press Space when it is done` : st.mat ? `${names.length ? `${names.at(-1)}. ` : ''}Stop with the Stackmat` : names.length ? `${names.at(-1)}. Press Space to stop` : 'Press Space to stop', done: ''
   })[st.state] || ''; holdSay(); };
   const sayCall = () => { if (st.call && st.insp0) hint.textContent = `${st.call} seconds. ${hint.textContent}`; };
-  let audio = null;
-  const beep = () => { try { audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .15); } catch { } };   // no sound is not an error
   const durations = () => st.splits.map((v, i, a) => i ? v - a[i - 1] : v);
   // the steps under the clock: filled in while you solve
   const strip = () => {
@@ -105,16 +104,16 @@ export function mountTimer(root, opts) {
   const loop = fn => { const tick = () => { if (st.dead) return; fn(); st.raf = requestAnimationFrame(tick); }; tick(); };
   const stopLoop = () => cancelAnimationFrame(st.raf);
 
-  function startRun() { $('#tMissed').innerHTML = ''; $('#tLast').textContent = '';
+  function startRun() { hush(); $('#tMissed').innerHTML = ''; $('#tLast').textContent = '';
     wanted++; stopLoop(); st.state = 'running'; st.t0 = performance.now(); st.splits = []; st.result = null; clock.className = 'clock run'; setHint(); strip();
     loop(() => { clock.textContent = running(performance.now() - st.t0, opts.running); });
   }
   function startInspection() {
-    wanted++; st.state = 'inspecting'; st.insp0 = performance.now(); st.call = 0; setHint();
+    wakeVoice(); wanted++; st.state = 'inspecting'; st.insp0 = performance.now(); st.call = 0; setHint();
     loop(() => {
       const left = 15 - (performance.now() - st.insp0) / 1000;
       const call = left <= 3 ? 12 : left <= 7 ? 8 : 0;
-      if (opts.calls && call > st.call) { st.call = call; setHint(); sayCall(); beep(); }
+      if (opts.calls && call > st.call) { st.call = call; setHint(); sayCall(); callOut(call); }
       clock.textContent = opts.running === 'nothing' ? 'inspect' : left > 0 ? Math.ceil(left) : left > -2 ? '+2' : 'DNF'; clock.className = 'clock insp' + (left < 3 ? ' warn' : '');
     });
   }
@@ -353,5 +352,5 @@ export function mountTimer(root, opts) {
   // what the keys and the additions around the clock work with
   const timer = { setTools, state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, forget, mat, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList, hold, unlock: () => setLock(false) };
   const noKeys = timerKeys(timer, root, opts);
-  return { timer, destroy() { sizes.abort(); noKeys(); mat.destroy(); Object.values(tools).forEach(t => t.destroy()); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  return { timer, destroy() { sizes.abort(); noKeys(); mat.destroy(); Object.values(tools).forEach(t => t.destroy()); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); hush(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

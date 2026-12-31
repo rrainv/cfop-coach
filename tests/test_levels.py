@@ -79,7 +79,7 @@ def test_every_link_leads_to_a_page_that_exists(ladder):
             if arg.startswith("lesson:"):
                 assert arg[7:] in lessons[tab], arg
             elif tab == "lessons":
-                assert arg == "route" or arg[6:] in ids("route-text.js") | ids("guide-text.js"), arg
+                assert arg == "route" or arg[6:] in ids("route-text.js") | ids("guide-text.js") | set(re.findall(r"ex\('([\w-]+)'", read("example-text.js"))), arg
             else:
                 assert (tab, arg) in menu | more, (tab, arg)
             assert what and why.endswith(".") and button

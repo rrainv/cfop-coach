@@ -346,7 +346,7 @@ def as_on_the_first_start(fresh):
     for t in main.BACKUP_TABLES:
         rows = [dict(r) for r in main.con.execute(f"SELECT * FROM {t}")]
         if t == "settings":
-            assert {r["key"] for r in rows} == {"alg_lists", "alg_lists_1lll", "alg_lists_oh", "alg_lists_order", "alg_lists_big", "alg_lists_bld", "plan_version", "restored"}
+            assert {r["key"] for r in rows} == {"alg_lists", "alg_lists_1lll", "alg_lists_oh", "alg_lists_order", "alg_lists_big", "alg_lists_bld", "alg_lists_second", "plan_version", "restored"}
         else:
             assert rows == [], t
     assert c.get("/api/settings").json()["new_per_day"] == 2 and c.get("/api/prefs").json() == {}

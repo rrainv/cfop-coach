@@ -17,7 +17,8 @@ import { heldText } from './event-data.js';
 import { mountPlayer, playback } from './cube3d.js';
 import { caseTabs, wireTabs } from './case-tabs.js';
 import { term } from './glossary.js';
-import { mountForget, cueOf } from './forget.js';
+import { mountForget } from './forget.js';
+import { notesHtml } from './case-notes.js';
 import { mountByHand } from './f2l.js';
 import { findCase } from './finder.js';
 import { mistakes, mountWentWrong } from './went-wrong.js';
@@ -61,12 +62,12 @@ function renderModal() {
     ${stage === 'f2l' ? `<div class="seg pslots" id="mslots" aria-label="Slot">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotOf(c) ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
     <section class="panel phero">
       <div class="pfigs">${diagram(stage, c, act, 150, 'top')}${stage === 'f2l' && slotOf(c) !== 'FR' ? '' : diagram(stage, c, act, 150, 'held')}</div>
-      <div class="pmain"><div class="bigalg">${pre(act)}${chunksHtml(act)}</div><p class="oneclue">${tokenize(rec.rows[0][1])}</p>${plan ? `<p class="muted pplan">${esc(plan)}</p>` : ''}${heldText(st) ? `<p class="muted pplan">${heldText(st)}</p>` : ''}
+      <div class="pmain"><div class="bigalg">${pre(act)}${chunksHtml(act)}</div><p class="oneclue">${tokenize(rec.rows[0][1])}</p>${plan ? `<p class="muted pplan">${esc(plan)}</p>` : ''}${heldText(st) ? `<p class="muted pplan">${heldText(st)}</p>` : ''}${notesHtml(stage, id, act.alg)}
         <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>
     </section>
     <div data-under="${use}"></div>
     ${caseTabs([['read', 'Recognise', `<dl class="recog precog">${rec.rows.slice(1).map(([k, v]) => `<div><dt>${k}</dt><dd>${tokenize(v)}</dd></div>`).join('')}
-      ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}${cueOf(stage, id) ? `<div><dt>Your own cue</dt><dd>${esc(cueOf(stage, id))}</dd></div>` : ''}</dl>
+      ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}</dl>
       ${landings(stage, c, act, rec)}${stage === 'f2l' ? '' : '<div id="mangles"></div>'}`],
     ['algs', `Algs (${algs.length})`, `<div class="yalg"><h3>Your alg</h3><span class="muted">${meta(act)}</span>${same(act)}<div class="grow"></div><button class="ghost sm" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost sm" data-remove="${use}">Remove</button>` : ''}</div>
       <div class="psetup"><span class="muted">${term('setup')}</span> <span class="alg">${esc(setupOf(stage, c))}</span><button class="ghost sm" id="msetup">Copy</button></div>
@@ -74,7 +75,7 @@ function renderModal() {
       ${storyHtml(stage, `${setupOf(stage, c)} ${turnOf(stage, c, act)}`, act.alg)}
       <h3>Other algs</h3>
       ${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
-      ${algs.map((a, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${pre(a)}${chunksHtml(a)}${same(a)}</div>
+      ${algs.map((a, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${pre(a)}${chunksHtml(a)}${same(a)}${notesHtml(stage, id, a.alg, ['alg'])}</div>
         <span class="acts">${a.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button class="ghost sm" data-copy="${i}">Copy</button></span><span class="meta">${meta(a)}</span>
         <button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
       <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>

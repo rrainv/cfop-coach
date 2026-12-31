@@ -1,5 +1,6 @@
 """Builds data/two_cases.json: every case of Ortega, CLL, EG-1 and EG-2, with algs, a clue and how often it comes up.
-The app reads TCLL+ and TCLL- along with them, from data/two_packs.json (see two_packs.py).
+The app reads TCLL+ and TCLL- along with them, from data/two_packs.json (see two_packs.py), and LEG-1 from
+data/leg1_cases.json (see leg1_cases.py).
 
 The algs come from SpeedCubeDB pages saved by fetch_raw.py. Each is checked here on the simulator, and the shortest
 alg there is for a case is found by our own solver. Run: python -m pipeline.two_cases"""
@@ -282,9 +283,10 @@ def _does(c: dict, moves: str) -> bool:
 @lru_cache(None)
 def load() -> dict:
     from .paths import bundle_root
+    from .leg1_cases import load as leg1
     from .two_packs import load as packs
     mine = json.loads((bundle_root() / "data" / "two_cases.json").read_text("utf-8"))
-    return {**mine, "cases": mine["cases"] + packs()["cases"]}
+    return {**mine, "cases": mine["cases"] + leg1()["cases"] + packs()["cases"]}
 
 
 @lru_cache(None)

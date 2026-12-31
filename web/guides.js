@@ -4,6 +4,8 @@ import { GUIDES, F2L_GUIDES, FIRST_LOOK, ELL_WAYS, LOPSIDED, LEANING, PLL_LOOKS,
 import { introHtml, textHtml, partsHtml } from './lesson-parts.js';
 import { open as openPage } from './route.js';
 import { renderWords } from './words-page.js';
+import { SOLVES } from './example-text.js';
+import { habitHtml, whereHtml } from './example-page.js';
 import { mountPlayer } from './cube3d.js';
 import { activeAlg, algsOf, chunksHtml, applyFocus, diagram, tokenize } from './cases.js';
 import { openCase, openCompare } from './modal.js';
@@ -20,7 +22,7 @@ import { switchTab } from './app.js';
 const opened = () => (store.getItem('guidesOpened') || '').split(',').filter(Boolean);
 const WORDS_ROW = { id: 'words', title: 'Words cubers use', about: 'AUF, trigger, headlights and the rest, in plain language.' };
 /** Rows for some of the guides, numbered from 1, for the Lessons page. */
-export const guideRows = ids => ids.map((id, i) => { const g = [...GUIDES, ...F2L_GUIDES, WORDS_ROW].find(x => x.id === id); return `<button class="lesson-row plain" data-guide="${g.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(g.title)}</b><span class="muted">${esc(g.about)}</span></span>
+export const guideRows = ids => ids.map((id, i) => { const g = [...GUIDES, ...F2L_GUIDES, ...SOLVES, WORDS_ROW].find(x => x.id === id); return `<button class="lesson-row plain" data-guide="${g.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(g.title)}</b><span class="muted">${esc(g.about)}</span></span>
   <span class="p muted">${opened().includes(g.id) ? 'Opened' : ''}</span></button>`; }).join('');
 
 // the pairs still open in an example solve, shortest first, with the one that goes in marked
@@ -32,18 +34,20 @@ export function renderGuide(id) {
   if (id === 'first-solve') return switchTab('lessons', 'route');
   const back = '<button id="gback">All lessons</button>', done = () => { $('#gback').onclick = () => switchTab('lessons'); };
   if (id === 'words') return renderWords(back, done);
-  const list = F2L_GUIDES.some(x => x.id === id) ? F2L_GUIDES : GUIDES, g = list.find(x => x.id === id) || GUIDES[0];
+  const list = [F2L_GUIDES, SOLVES].find(l => l.some(x => x.id === id)) || GUIDES, g = list.find(x => x.id === id) || GUIDES[0];
   if (!opened().includes(g.id)) store.setItem('guidesOpened', [...opened(), g.id].join(','));
   if (g.id === 'two-look') return renderTwoLook(g, back, done);
   if (g.id === 'reading') return renderReading(g, back, done);
   if (g.id === 'reading-pll') return renderPllReading(g, back, done);
   const next = list[list.indexOf(g) + 1];
   $('#view').innerHTML = `<div class="page">${head(esc(g.title), back)}${introHtml({ text: [g.about], cases: g.steps, slips: g.slips, slipsName: g.slipsName, doit: g.doit })}
+    ${g.rule ? `<p class="keep"><span class="muted">Remember</span> <b>${esc(g.rule)}</b></p>` : ''}
     ${g.scramble ? `<div class="panel gscr"><b>Follow along on your own cube</b><p>Hold yellow on top and green in front, and scramble it:</p><div>${chunksHtml({ alg: g.scramble })}</div></div>` : ''}
-    ${g.steps.map((s, i) => `<section class="gstep"><h2>${esc(s.t)}</h2>${textHtml([s.p])}${s.open ? openHtml(s) : ''}${s.alg ? `<div data-step="${i}"></div>` : ''}${s.drill ? `<p><button data-ahead="${s.drill}">Start that drill</button></p>` : ''}</section>`).join('')}
+    ${g.steps.map((s, i) => `<section class="gstep"><h2>${esc(s.t)}</h2>${textHtml([s.p])}${s.open ? openHtml(s) : ''}${g.rule ? whereHtml(s) : ''}${s.alg ? `<div data-step="${i}"></div>` : ''}${s.drill ? `<p><button data-ahead="${s.drill}">Start that drill</button></p>` : ''}${s.habit ? habitHtml(g, i) : ''}</section>`).join('')}
     ${partsHtml(g)}
     ${next ? `<p><button class="primary" id="gnext">Next: ${esc(next.title)}</button></p>` : ''}</div>`;
   $('#view').querySelectorAll('[data-step]').forEach(el => mountPlayer(el, { ...g.steps[+el.dataset.step], size: 200 }));
+  $('#view').querySelectorAll('[data-habit]').forEach(d => { d.ontoggle = () => { const s = g.steps[+d.dataset.habit], at = d.lastElementChild; if (d.open && !at.firstChild) mountPlayer(at, { setup: s.setup, alg: s.habit.alg, size: 200 }); }; });
   $('#view').onclick = e => { const to = e.target.closest('[data-go]')?.dataset.go, d = e.target.dataset.ahead || (to?.startsWith('ahead:') && to.slice(6));
     if (d) startLookahead(d, () => switchTab('lessons', 'guide:' + g.id)).catch(() => toast('The drill could not be loaded'));
     else if (to) openPage(to); };

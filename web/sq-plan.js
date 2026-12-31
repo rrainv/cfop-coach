@@ -20,7 +20,9 @@ function stages() {
     of('ep-trade', 'Edge places: two trade or four go round', 'Twenty-three cases.', group('Both layers, two trade or four go round'), 'edge-places'),
     of('shape-5', 'Shapes with five slices', 'Seventy-four cases, the largest group.', shapes(5), 'shapes-more'),
     of('par', 'The other parity algs', 'Four cases, each with one long alg.', rest('par'), 'parity'),
-    of('shape-6', 'Shapes with six slices or more', 'Thirty-four cases. Only two of them need seven.', shapes(6, 7), 'shapes-more')];
+    of('shape-6', 'Shapes with six slices or more', 'Thirty-four cases. Only two of them need seven.', shapes(6, 7), 'shapes-more'),
+    of('layer', 'One layer in one', 'For later. The PLL cases of one layer, with the other layer solved.', c => c.set === 'layer', 'edge-places'),
+    of('ori', 'Orientation in one', 'For later, and a large set. Corners and edges go up together.', c => c.set === 'ori', 'edges')];
 }
 const plan = planOf({ event: 'sq', title: 'Square-1 study plan', key: 'sqPlan', stages, state: SQ.state, due: SQ.due, known: SQ.known, name: i => SQ.by[i].name, touched: () => Object.keys(SQ.states).length > 0,
   row: i => { const c = SQ.by[i]; return `${picOf(c, 72)}<b>${esc(c.name)}</b><span class="body">${algHtml(SQ.active(c))}</span>`; },

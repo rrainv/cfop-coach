@@ -12,7 +12,7 @@ from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 c = TestClient(main.app)
-CASES = sc.load()["cases"]
+CASES = [k for k in sc.load()["cases"] if k["set"] in sc.SETS]       # sq1_packs.py: test_sq_packs.py
 STUB = "globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: {} }; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };"
 n = lambda s: [k for k in CASES if k["set"] == s]
 
@@ -125,7 +125,7 @@ def test_drills_leave_their_case():
 
 def test_addresses():
     lib = c.get("/api/sq/cases").json()
-    assert len(lib["cases"]) == 245
+    assert len(lib["cases"]) == len(sc.load()["cases"]) > 245
     assert "/" in c.get("/api/sq/drill?case=ep-9").json()["scramble"] and c.get("/api/sq/drill?case=nope").status_code == 404
     for kind in ("cs", "co", "eo"):
         for _ in range(12):

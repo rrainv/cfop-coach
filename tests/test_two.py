@@ -151,7 +151,7 @@ def test_the_server_answers():
         m.two_solve({"scramble": "hello"})
     s = m.scramble(event="2x2")
     assert s["random_state"] and len(s["scramble"].split()) == 11
-    assert len(m.two_cases.load()["cases"]) == 218 and m.two_drill("sune")["scramble"]
+    assert len(m.two_cases.load()["cases"]) == 258 and m.two_drill("sune")["scramble"]
 
 
 # ---------------- the lessons ----------------

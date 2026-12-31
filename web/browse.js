@@ -1,4 +1,5 @@
 // The case lists: filters, cards, the learning row.
+import { allNotes } from './case-notes.js';
 import { store } from './store.js';
 import { t } from './lang.js';
 import { triggers } from './triggers.js';
@@ -26,7 +27,7 @@ function matches(stage, c) {
   if (!S.q) return true;
   const q = S.q.trim().toLowerCase().replace(/^(oll|pll|f2l)\s*/, '');
   if (/^\d+$/.test(q)) return String(c.id) === q;             // a bare number means that case, not every alg with a 2 in it
-  return [c.id, c.name, c.group, ...c.algs.map(a => a.alg)].some(x => String(x).toLowerCase().includes(q));
+  return [c.id, c.name, c.group, ...c.algs.map(a => a.alg)].some(x => String(x).toLowerCase().includes(q)) || q.length > 2 && allNotes(stage, c.id).includes(q);
 }
 export const label = s => s[0].toUpperCase() + s.slice(1);
 setList('status', STATUSES.map(s => [s, label(s)]));

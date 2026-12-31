@@ -18,7 +18,7 @@ from .algs import mirror_alg
 from .cube import parse_moves
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ("two_cases", "two_packs", "coll_cases", "ollcp_cases", "cls_cases")
+FILES = ("two_cases", "two_packs", "leg1_cases", "coll_cases", "ollcp_cases", "cls_cases", "hls_cases")
 
 # what a turn costs on top of being a move, by its letter
 FACE = {"R": 0, "U": 0, "r": .2, "F": .3, "f": 1.0, "D": .5, "d": .9, "u": .8, "L": .45, "l": .55, "M": .6, "B": 1.4, "b": 1.7,

@@ -7,7 +7,7 @@ import { AROUND, edgeFits } from './sq-rules.js';
 import { SQ, SETS, algHtml, layerPic, picOf } from './sq-data.js';
 import { openSq } from './sq-lib.js';
 
-const STEPS = SETS.filter(s => s[0] !== 'par'), drafts = {}, NAMES = { F: 'red', R: 'green', B: 'orange', L: 'blue' };          // drafts are kept while the app is open
+const STEPS = SETS.filter(s => !['par', 'ori', 'layer'].includes(s[0])), drafts = {}, NAMES = { F: 'red', R: 'green', B: 'orange', L: 'blue' };          // drafts are kept while the app is open
 const ASK = dressed('sq', { cs: 'Choose the shape of each layer. Turned another way it is still the same shape, but a mirror image is another one.', co: 'How do the corners lie that belong in the other layer? In the picture of the top they are white, in the picture of the bottom yellow.',
   eo: 'The corners are done. How do the edges lie that belong in the other layer?', cp: 'Look at the sides of each layer. Do the two corners at the ends of a side match? With Adj this is so on one side, with Opp on none.' });
 export async function renderFinder(el) {

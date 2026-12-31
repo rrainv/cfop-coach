@@ -1,4 +1,5 @@
 // The blindfolded library: every letter, every pair, every flip and twist to look up, and the panel of one case.
+import { notesHtml } from './case-notes.js';
 import { caseTabs, wireTabs } from './case-tabs.js';
 import { setPicture } from './printsheet.js';
 import { $, esc, api, post, S, STATUSES, toast } from './core.js';
@@ -10,10 +11,10 @@ import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
 import { showMemo } from './bld-suggest.js';
-import { SB, SETS, setName, bldData, bldState, saveBld, algsFor, activeIndex, activeFor, fullName, where, written, invert, only, movesWord, spot, bufferOf, shelf, pairsFrom } from './bld-data.js';
+import { SB, SETS, setName, haveSets, ending, paintPieces, bldData, bldState, saveBld, algsFor, activeIndex, activeFor, fullName, where, written, invert, only, movesWord, spot, bufferOf, shelf, pairsFrom } from './bld-data.js';
 
 const F = { q: '', status: '', kind: '' }, MOST = 200;
-const setNow = () => { const s = store.getItem('bldSet'); return SETS.some(x => x[0] === s) && (s !== 'letters' || SB.method) ? s : SB.method ? 'letters' : 'corner'; };
+const setNow = () => { const s = store.getItem('bldSet'); return haveSets().some(x => x[0] === s) ? s : SB.method ? 'letters' : 'corner'; };
 const table = () => store.getItem('bldLibView') === 'table' && ['corner', 'edge'].includes(setNow()) && !F.q.trim();
 export const drillBld = ids => { S.bldIds = ids; switchTab('bld', 'algs'); };
 
@@ -38,10 +39,11 @@ const row = c => {
   return `<div class="brow" role="button" tabindex="0" data-id="${c.id}"><b class="bname${c.set === 'turned' ? ' small' : ''}">${esc(c.name)}</b><span class="muted">${esc(where(c))}</span><span class="body">${written(a)}</span><span class="muted">${movesWord(a.length)}</span>
     <span class="ctl"><span class="dot st-${st.status}"></span>${pickHtml('status', st.status, `Status of ${fullName(c)}`, 'data-act="status"')}</span></div>`;
 };
-const ABOUT = { letters: 'A setup, the swap, and the setup undone.', corner: 'Both letters of a pair with one short sequence, a commutator.', edge: 'Both letters of a pair with one short sequence, a commutator.', turned: 'Two pieces that are in the right place, but turned. One alg turns both.' };
+const ABOUT = { letters: 'A setup, the swap, and the setup undone.', corner: 'Both letters of a pair with one short sequence, a commutator.', edge: 'Both letters of a pair with one short sequence, a commutator.', turned: 'Two pieces that are in the right place, but turned. One alg turns both.', parity: 'The last corner letter and the swap of the edges UB and UL, in one alg.', ltct: 'The last corner letter, one more corner twisted and the swap of the edges UB and UL, in one alg.' };
+const SAVES = { parity: 'It saves doing the last corner letter and the parity alg one after the other.', ltct: 'It saves the twisted corner\u2019s own alg or two more letters, besides the last corner letter and the parity alg.' };
 
 export function renderLib(host, ctx) {
-  host.innerHTML = `<div class="filters"><div class="seg" id="bset">${SETS.map(([v, l]) => v === 'letters' && !SB.method ? '' : `<button data-v="${v}">${l}</button>`).join('')}</div>
+  host.innerHTML = `<div class="filters"><div class="seg" id="bset">${haveSets().map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>
       <input type="search" id="q" placeholder="Search" title="Letters such as BD, places such as UF UR, flip UF, or moves. Press / to jump here" value="${esc(F.q)}">
       <select id="bstat" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select><select class="keep" id="bkind" aria-label="Setup"><option value="">All pairs</option><option value="direct">No setup</option><option value="setup">With setup</option></select></div>
     <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><select class="keep" id="bfrom" aria-label="Buffer" title="The place your pairs start from"></select><div class="seg keep" id="bview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="ghost" data-printsheet>Print</button><button class="primary" id="bdrill"></button></div>
@@ -59,7 +61,7 @@ export function renderLib(host, ctx) {
     $('#bcount').textContent = searching ? `${list.length} found in all sets` : `${list.length} of ${shelf().filter(c => c.set === setNow()).length}. ${ABOUT[setNow()]}`;
     $('#bdrill').textContent = `Drill the ${list.length} shown`; $('#bdrill').disabled = !list.length;
     if (table()) { $('#blist').innerHTML = grid(list, ctx); return; }
-    const groups = new Map(), of = c => searching ? setName(c.set) : c.set === 'letters' ? c.kind === 'edge' ? 'Edges' : 'Corners' : c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : `${c.letters[0]} first`;
+    const groups = new Map(), of = c => searching ? setName(c.set) : c.set === 'letters' ? c.kind === 'edge' ? 'Edges' : 'Corners' : c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : c.set === 'parity' ? 'Parity' : c.set === 'ltct' ? `${c.pieces[1]} twisted` : `${c.letters[0]} first`;
     list.slice(0, searching ? MOST : list.length).forEach(c => groups.set(of(c), [...(groups.get(of(c)) || []), c]));
     $('#blist').innerHTML = [...groups].map(([g, cs]) => `<div class="group-head"><h2>${esc(g)}</h2><span>${cs.length}</span></div>${cs.map(row).join('')}`).join('') + (searching && list.length > MOST ? `<p class="muted">The first ${MOST} are shown. Type more to narrow it down.</p>` : '') || '<div class="empty">Nothing matches. Try the letters of a pair, such as BD, or two places, such as UF UR.</div>';
   };
@@ -102,18 +104,18 @@ async function panel(id) {
   const seen = [...document.querySelectorAll('#blist .brow')].map(x => x.dataset.id), ids = seen.includes(id) ? seen : siblings.map(x => x.id), at = ids.indexOf(id);
   const back = pair && siblings.find(x => x.name === c.letters[1] + c.letters[0]), redo = async () => { await panel(id); SB.redraw?.(); };
   const buffer = bufferOf(c), marks = Object.fromEntries([...(c.set === 'turned' ? [] : [[buffer, 'on']]), ...c.letters.map(l => [l, 'to'])].map(([l, ring]) => [ctx.cell(c.kind, l), { ring, text: l }]));
-  const pieces = [...(c.set === 'turned' ? [] : [ctx.place(c.kind, buffer)]), ...c.pieces];
-  const does = c.set === 'letters' ? `The piece in your buffer ${buffer} goes to ${c.name}, and the piece from there comes to the buffer.` : c.set === 'turned' ? `${where(c)}. No other piece moves.` : `The piece in your buffer ${buffer} goes to ${c.letters[0]}, the one from there to ${c.letters[1]}, and the one from there to the buffer. No other piece moves.`;
+  const pieces = paintPieces(c, ctx.place(c.kind, buffer));
+  const does = ending(c) ? `${where(c)}. No other piece moves.` : c.set === 'letters' ? `The piece in your buffer ${buffer} goes to ${c.name}, and the piece from there comes to the buffer.` : c.set === 'turned' ? `${where(c)}. No other piece moves.` : `The piece in your buffer ${buffer} goes to ${c.letters[0]}, the one from there to ${c.letters[1]}, and the one from there to the buffer. No other piece moves.`;
   box.innerHTML = `<header class="phead"><div class="ptitle"><h2>${esc(fullName(c))}</h2></div>
       <label class="pstatus"><span class="dot st-${st.status}"></span><select id="tst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
       <div class="grow"></div><button class="ghost ic" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" data-step="1" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
     <section class="panel phero"><div class="pfigs bnet">${netSvg(net, 270, marks)}</div>
       <div class="pmain"><div class="muted">Your alg</div><div class="bigalg">${written(a)}</div>${a.notation || a.setup ? `<div class="alg muted">${esc(a.alg)}</div>` : ''}<div class="muted">${movesWord(a.length)}${a.custom || c.mine ? ', yours' : ''}</div>
-        <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy the moves</button></div></div></section>
+        ${notesHtml('bldalg', id, a.alg)}<div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy the moves</button></div></div></section>
     <div data-under="${use}"></div>
-    ${caseTabs([['read', 'How it works', `<h3>What it does</h3><p>${esc(does)}</p>${pair ? '<h3>Your picture for it</h3><div id="bword"></div>' : ''}
+    ${caseTabs([['read', 'How it works', `<h3>What it does</h3><p>${esc(does)}</p>${pair ? '<h3>Your picture for it</h3><div id="bword"></div>' : ''}${ending(c) ? `<h3>Who it is for</h3><p>Advanced solvers, once the commutators or single letters are safe.</p><p>${esc(SAVES[c.set])}</p><h3>In your memo</h3><p>Trace the edges as if UB and UL had traded places: where you would write the letter of one, write the letter of the other. The edge letters then come out even, and this alg puts the two edges right.</p>` : ''}
     ${a.a ? `<h3>Its parts</h3>${partsHtml(a)}` : ''}
-    ${why ? explainHtml(why, why === a, c, ctx) : ''}`], ['algs', c.set === 'letters' ? 'Your setup' : `Algs (${algs.length})`, `${c.set === 'letters' ? '' : `<h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${written(x)}<div class="muted same">${esc(x.notation ? `${x.alg}, ` : '')}${movesWord(x.length)}${x.custom ? ', yours' : ''}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}`}
+    ${why ? explainHtml(why, why === a, c, ctx) : ''}`], ['algs', c.set === 'letters' ? 'Your setup' : `Algs (${algs.length})`, `${c.set === 'letters' ? '' : `<h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${written(x)}<div class="muted same">${esc(x.notation ? `${x.alg}, ` : '')}${movesWord(x.length)}${x.custom ? ', yours' : ''}</div>${notesHtml('bldalg', id, x.alg, ['alg'])}</div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}`}
     ${c.set !== 'letters' ? `<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example [R U R', D2] or the plain moves" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`
       : id.startsWith('m2-') ? '' : `<details class="ownalg"><summary class="muted">Use your own setup</summary><div class="row"><input id="town" value="${esc(a.setup)}" placeholder="For example D' L2" aria-label="Your own setup"><button id="tset">Check and use</button>${c.mine ? '<button class="ghost" id="tdef">Back to the default</button>' : ''}</div><div class="bad" id="tmsg" role="alert"></div></details>`}`]], 'read')}
     ${back ? `<h3>The other way round</h3><div class="twins"><button class="twin" data-to="${back.id}"><span><b>${esc(back.name)}</b><span class="muted">The same moves backwards do this one: <span class="alg">${esc(invert(a.alg))}</span></span></span></button></div>${a.a ? `<p class="muted">${a.setup ? 'It is the same alg backwards because undoing [S: [A, B]] gives [S: [B, A]]: the same setup and the same two parts, the other part first.' : 'It is the same alg backwards because undoing [A, B] gives [B, A]: the same two parts, the other one first.'}</p>` : ''}` : ''}

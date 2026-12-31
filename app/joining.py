@@ -146,6 +146,11 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
             if r.get(column) and not (key in words and words[key].get(column)):
                 words[key], other = r, other + 1
         out[t] = list(words.values())
+    written = _keyed(mine.get("notes") or [], "stage", "case_id", "alg")
+    for key, r in _keyed(theirs.get("notes") or [], "stage", "case_id", "alg").items():
+        if key not in written:                                            # your own note here stays
+            written[key], other = r, other + 1
+    out["notes"] = list(written.values())
     notes = [r for r in theirs.get("settings") or [] if str(r.get("key")).startswith("session:") and r["key"] not in here]
     out["settings"], other = [*(mine.get("settings") or []), *notes], other + len(notes)
     return out, {"solves": came["solves"], "reviews": came["review_log"], "cases": changed, "other": other}

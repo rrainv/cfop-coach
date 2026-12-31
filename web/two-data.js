@@ -9,6 +9,7 @@ export const S2 = dataOf('two');
 export const SETS = [
   ['ortega', 'Ortega', 'One side first, then the opposite side, then both layers.'], ['cll', 'CLL', 'The first layer is solved. One alg does the rest.'],
   ['eg1', 'EG-1', 'One side is done, with a single bar in its layer. One alg does the rest.'], ['eg2', 'EG-2', 'One side is done, without any bar in its layer. One alg does the rest.'],
+  ['leg1', 'LEG-1', 'The cases of EG-1 with the bar held on the left, solved without turning the cube first. Learn it after EG-1.'],
   ['tcllp', 'TCLL+', 'The first layer is built, with one corner twisted clockwise: its white faces front. One alg does the rest.'],
   ['tcllm', 'TCLL-', 'The first layer is built, with one corner twisted anticlockwise: its white faces right. One alg does the rest.']];
 export const setName = id => SETS.find(s => s[0] === id)[1];

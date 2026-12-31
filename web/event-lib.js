@@ -9,6 +9,7 @@ import { copyText, label } from './browse.js';
 import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { pickHtml } from './pick.js';
 import { lean } from './lean.js';
+import { notesHtml, allNotes } from './case-notes.js';
 import { twoLines } from './charts.js';
 import { movesWord, whatsNext, heldText } from './event-data.js';
 
@@ -35,7 +36,7 @@ export function libraryOf(p) {
     if (setNow() && c.set !== setNow() || F.place && !(p.place.fits ? p.place.fits(c, F.place) : p.place.of(c) === F.place) || F.status && D.state(c.id).status !== F.status) return false;
     const q = KEY(F.q); if (!q) return true;
     const names = [p.search?.(c) || full(c), c.group, ...c.also || []].map(KEY);
-    return names.some(n => n.includes(q)) || q.split(' ').every(w => names.some(n => n.split(/[ -]/).some(x => x.startsWith(w)))) || D.algs(c).some(a => ` ${KEY(a.alg)} `.includes(` ${q} `) || KEY(a.alg).startsWith(q));
+    return names.some(n => n.includes(q)) || q.split(' ').every(w => names.some(n => n.split(/[ -]/).some(x => x.startsWith(w)))) || D.algs(c).some(a => ` ${KEY(a.alg)} `.includes(` ${q} `) || KEY(a.alg).startsWith(q)) || q.length > 2 && allNotes(p.event, c.id).includes(F.q.trim().toLowerCase());
   }
   // pictures already drawn for the list, kept until the page is drawn anew (which a change of hand or of colours does)
   const thumbs = new Map(), thumb = c => { const k = `${c.id} ${view()}`; if (!thumbs.has(k)) thumbs.set(k, lean(p.pic(c, 112, view()))); return thumbs.get(k); };
@@ -131,7 +132,7 @@ export function libraryOf(p) {
         <label class="pstatus"><span class="dot st-${st.status}"></span><select id="tst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
         <div class="grow"></div><button class="ghost ic" data-step="-1" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" data-step="1" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
       ${p.warn?.(c) || ''}<section class="panel phero"><div class="pfigs">${[...new Set(p.views.map(v => p.pic(c, 170, v[0])))].join('')}</div>
-        <div class="pmain"><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<div class="muted">Then ${esc(a.last)}</div>` : ''}<p class="oneclue">${esc(firstOf(c.clue))}</p>${heldText(st) ? `<p class="muted pplan">${heldText(st)}</p>` : ''}
+        <div class="pmain"><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<div class="muted">Then ${esc(a.last)}</div>` : ''}<p class="oneclue">${esc(firstOf(c.clue))}</p>${heldText(st) ? `<p class="muted pplan">${heldText(st)}</p>` : ''}${notesHtml(p.event, id, a.alg)}
           <div class="row"><button class="primary" id="tdo">${st.status === 'unseen' ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div></section>
       <div data-under="${use}"></div>
       ${caseTabs([['read', 'Recognise', `<dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}${firstOf(c.clue) === c.clue && !main.length ? '' : `<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>`}${c.check ? `<div><dt>What to check</dt><dd>${esc(c.check)}</dd></div>` : ''}${c.way ? `<div><dt>Without its own alg</dt><dd>${esc(c.way)}</dd></div>` : ''}${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
@@ -142,7 +143,7 @@ export function libraryOf(p) {
       <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div>
       ${does ? `<h3>What it does</h3>${does}` : ''}
       <h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
-      ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${p.algHtml(x)}<div class="muted same">${esc(meta(x))}</div></div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
+      ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${p.algHtml(x)}<div class="muted same">${esc(meta(x))}</div>${notesHtml(p.event, id, x.alg, ['alg'])}</div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
       <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example ${esc(p.ownExample)}" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`],
       ['you', 'You', (st.telemetry?.exec_ms || []).length > 1 ? `<div class="yalg"><h3>Your times</h3><span class="muted">The last ${st.telemetry.exec_ms.length} average ${(st.telemetry.exec_ms.reduce((x, y) => x + y, 0) / st.telemetry.exec_ms.length / 1000).toFixed(2)} s.</span></div>${twoLines([], st.telemetry.exec_ms)}` : '<p class="muted">Drill this case a few times, and your times for it show here.</p>']], (st.telemetry?.exec_ms || []).length > 1 && D.known(id) ? 'you' : 'read')}
       <p class="muted credit">${p.credit}</p>`;

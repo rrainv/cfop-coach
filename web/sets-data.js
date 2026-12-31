@@ -19,7 +19,7 @@ const choice = id => `setsAlg:${id}:${handsNow()}`;                 // each hand
 SD.algs = c => one(c) ? [...c.oh[handsNow()], ...both.algs(c).filter(a => a.custom)] : both.algs(c);
 SD.activeIndex = c => one(c) ? Math.max(0, SD.algs(c).findIndex(a => a.alg === store.getItem(choice(c.id)))) : both.activeIndex(c);
 SD.use = async (id, i) => one(SD.by[id]) ? store.setItem(choice(id), SD.algs(SD.by[id])[i].alg) : both.use(id, i);
-const SLOT = ['wv', 'sv', 'cls', 'vls', 'zbls', 'sbls'];
+const SLOT = ['wv', 'sv', 'cls', 'vls', 'hls', 'zbls', 'sbls'];
 export const isSlot = pack => SLOT.includes(pack);
 const fetched = new Map();
 let here = { pack: '', group: '' };

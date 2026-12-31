@@ -2,7 +2,7 @@
 from pipeline import sq1
 from pipeline import sq1_cases as sc
 
-CASES = sc.load()["cases"]
+CASES = [c for c in sc.load()["cases"] if c["set"] in sc.SETS]        # the sets of sq1_packs.py have test_sq_packs.py
 
 
 def test_every_case_once():
@@ -34,7 +34,7 @@ def test_shapes_are_as_short_as_they_can_be():
 
 def test_every_clue_is_short_says_what_is_there_and_names_one_case():
     """Catches a clue of more than 30 words, one that says what is missing, and two cases of a set that read alike."""
-    cases = sc.load()["cases"]
+    cases = CASES
     for c in cases:
         assert len(c["clue"].split()) <= 30, (c["id"], c["clue"])
         assert not any(w in c["clue"] for w in ("no ", "No ", " not ")), (c["id"], c["clue"])

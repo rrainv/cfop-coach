@@ -144,6 +144,15 @@ def joined(parity: str) -> list[dict]:
     return out
 
 
+def _other_way(c: dict, swap: str) -> dict:
+    """A second alg for a case of PLL parity with one: the parity alg first, then a perm that the listed alg does not use."""
+    state = play(c["setup"], N)
+    hold = next(h for h in _holds(state, "pll", swap) if _tail(h["alg"]) not in c["algs"][0]["alg"])
+    text = " ".join(x for x in (swap, hold["before"], _tail(hold["alg"])) if x)
+    turn, last = fits(state, text, N, "pll")
+    return {"alg": text, "turn": turn, "last": last, "moves": nxn.length(text, N), "shortest": False, "from": "app"}
+
+
 def add(data: dict) -> dict:
     four = [c for c in data["four"] if c["set"] != "ollp"]
     first = {c["id"]: c["algs"][0]["alg"] for c in four}
@@ -152,6 +161,8 @@ def add(data: dict) -> dict:
         if c["set"] == "pll" and c["id"] != "pll-opposite-edges":
             h = _holds(play(c["setup"], N), "pll", swap)[0]
             c["way"] = f"{'Turn the top ' + h['turn'] + ', then do' if h['turn'] else 'Do'} the alg for opposite edges. It leaves {_says('pll', h['then'])}."
+            if len(c["algs"]) == 1:
+                c["algs"].append(_other_way(c, swap))
     return {**data, "four": four + joined(first["oll-front"])}
 
 

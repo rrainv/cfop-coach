@@ -12,9 +12,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "counts.json"
 ORDER = ["3x3", "More sets of the 3x3", "One-handed", "Blindfolded", "Fewest moves", "2x2", "4x4", "5x5", "6x6", "7x7", "4x4 and 5x5 blindfolded",
          "Pyraminx", "Skewb", "Megaminx", "Square-1", "FTO"]
-SETS = ("coll", "slot", "cls", "zbll", "vls", "ell", "roux", "ollcp", "zbls", "sbls")
-EVENTS = {"2x2": ("two_cases", "two_packs"), "Pyraminx": ("pyra_cases", "pyra_packs"), "Skewb": ("skewb_cases", "skewb_packs"),
-          "Megaminx": ("mega_cases", "mega_packs"), "Square-1": ("sq_cases",), "FTO": ("fto_cases", "fto_packs")}
+SETS = ("coll", "slot", "cls", "zbll", "vls", "hls", "ell", "roux", "ollcp", "zbls", "sbls")
+EVENTS = {"2x2": ("two_cases", "leg1_cases", "two_packs"), "Pyraminx": ("pyra_cases", "pyra_packs"), "Skewb": ("skewb_cases", "skewb_packs"),
+          "Megaminx": ("mega_cases", "mega_packs"), "Square-1": ("sq_cases", "sq_packs"), "FTO": ("fto_cases", "fto_packs")}
 PUZZLE = {"More sets of the 3x3": "3x3", "One-handed": "3x3", "Blindfolded": "3x3", "Fewest moves": "3x3", "4x4 and 5x5 blindfolded": "big"}
 
 
@@ -32,7 +32,7 @@ def _back(moves: str) -> str:
     return " ".join(m if m.endswith("2") else m[:-1] if m.endswith("'") else m + "'" for m in reversed(moves.split()))
 
 
-def played(setup: str, first: str, second: str) -> str:
+def played(setup: str, first: str, second: str = "") -> str:
     """[setup: [first, second]] written out."""
     return " ".join(x for x in (setup, first, second, _back(first), _back(second), _back(setup)) if x)
 

@@ -4,6 +4,12 @@ twisted corners. Built once by this file into data/bld_library.json, from search
 A case id is ``corner-EBD`` (buffer, first and second target as Speffz stickers), ``flip-AB`` or ``twist-AB`` (one letter
 of each piece; the first corner turns clockwise, the second the other way), or ``op-corner-B`` for a single letter.
 
+Two endings for the last corner target, both of which also swap the edges UB and UL (the pair the parity alg of the app
+swaps), for the buffers UFR and LUB: ``parity-CA`` (buffer and target) and ``ltct-CAF`` (buffer, target, and the sticker
+on which the top or bottom colour of one more, twisted, corner shows). Their rows are [setup, alg]: the alg is one of the
+PLL, ZBLL or COLL algs of the other data files, as it is, mirrored, backwards or from another side. They are rebuilt on
+their own with ``python -m pipeline.bld_library last``.
+
 For the buffers of data/three_style.json (one for each of the twelve edges and eight corners) the listing also holds its full 3-style algs, see ``_merged``.
 Which alg somebody uses is saved as a number, the ``key`` of the alg: the stored ones keep their place (the first of
 them is ``STORED_FIRST`` once the list is sorted anew), your own follow them, the 3-style ones start at ``EXTRA``, and 0
@@ -62,9 +68,32 @@ def _key(cycle: str) -> str:
     return cycle[i:] + cycle[:i]
 
 
+def _swapped(setup: str, core: str) -> dict:
+    """A swap alg between a setup and its undoing."""
+    s = setup.split()
+    alg = cm.cancel([*s, *core.split(), *invert(s)])
+    return {"notation": f"[{setup}: {core}]" if setup else "", "setup": setup, "core": core, "alg": " ".join(alg), "length": len(alg)}
+
+
+LAST = ("parity", "ltct")                                       # the endings, see above
+LAST_BUFFERS = "CE"                                             # UFR and LUB
+LAST_EDGES = ("A", "D")                                         # UB and UL, which both endings swap
+
+
 @lru_cache(maxsize=None)
 def _algs(group: str, key: str) -> tuple[dict, ...]:
-    return tuple(_entry(*x) for x in _data()[group][key])
+    make = _swapped if group in LAST else _entry
+    return tuple(make(*x) for x in _data()[group][key])
+
+
+def _ending(kind: str, tail: str) -> dict:
+    return {"id": f"{kind}-{tail}", "kind": kind, "buffer": tail[0], "first": tail[1], "second": tail[2:], "algs": [dict(a) for a in _algs(kind, tail)]}
+
+
+@lru_cache(maxsize=4)
+def endings(buffer: str) -> list[dict]:
+    """Every parity and LTCT case of one buffer. None for a buffer other than UFR and LUB."""
+    return [_ending(kind, tail) for kind in LAST for tail in _data().get(kind, {}) if tail[0] == buffer]
 
 
 def _cycle(kind: str, cycle: str, algs: list[dict] | None = None) -> dict:
@@ -135,8 +164,8 @@ def exists(case_id: str) -> bool:
     head, _, tail = case_id.rpartition("-")
     if head in LOCS:
         return len(tail) == 3 and set(tail) <= set(ALPHA) and _key(tail) in _data()[head]
-    if head in ("flip", "twist"):
-        return tail in _data()[head]
+    if head in ("flip", "twist", *LAST):
+        return tail in _data().get(head, {})
     method, _, kind = head.partition("-")
     return method in ("op", "m2") and kind in LOCS and tail in tables(method)[kind]
 
@@ -149,6 +178,8 @@ def case(case_id: str) -> dict:
         return {**_cycle(head, tail), "also": [a["alg"] for a in _extras(head, tail)]}
     if head in ("flip", "twist"):
         return _turned(head, tail)
+    if head in LAST:
+        return _ending(head, tail)
     method, _, kind = head.partition("-")
     row = tables(method)[kind][tail]
     return {"id": case_id, "kind": kind, "first": tail, "algs": [{**row, "notation": "", "length": len(row["alg"].split())}]}
@@ -284,12 +315,115 @@ def _build_cycles(kind: str, starts: str) -> dict:
 POOL = 30                                                       # how many of the shortest to choose from
 
 
+# ---------------- the two endings ----------------
+def _sources() -> list[str]:
+    """The algs of the other data files that move the last layer about: PLL, ZBLL and COLL."""
+    read = lambda name: json.loads((bundle_root() / "data" / name).read_text("utf-8"))
+    rows = [*read("cfop_dataset.json")["stages"]["pll"], *read("zbll_cases.json")["cases"], *read("coll_cases.json")["cases"]]
+    return sorted({a["alg"] for row in rows for a in row["algs"]})
+
+
+def _build_last() -> dict:
+    """Every setup of up to three turns around every source alg, mirrored, backwards, from all four sides and with any top
+    turn before and after. Kept are those that swap the buffer with one corner and UB with UL, and leave everything else
+    as it was, but for at most one more corner twisted in place."""
+    from .algs import mirror_alg
+    from .cube import _MOVES, parse_moves
+    num, pad = cm._NUM, cm._PAD
+    tokens = [f + m for f in _MOVES for m in ("", "'", "2")]
+    step = {t: bytes(num[_move_loc(loc, t)] for loc in cm._ALL) + pad for t in tokens}
+
+    def run(moves):
+        state = cm._IDENT
+        for m in moves:
+            state = state.translate(step[m])
+        return state
+    named = {}
+    for t in tokens:
+        named.setdefault(run([t]), t)
+    spins = [{t: named[run([*y, t, *invert(y)])] for t in tokens} for y in ([], ["y"], ["y2"], ["y'"])]
+    aufs = [[], ["U"], ["U2"], ["U'"]]
+    corners, edges, centres = range(24), range(24, 48), range(48, 54)
+
+    pool: dict[bytes, list] = {}
+    seen: set[tuple] = set()
+    for source in _sources():
+        plain = parse_moves(source)
+        mirrored = parse_moves(mirror_alg(source))
+        for form in (plain, mirrored, invert(plain), invert(mirrored)):
+            for spin in spins:
+                turned = tuple(spin[m] for m in form)
+                if turned in seen:
+                    continue
+                seen.add(turned)
+                core = run(turned)
+                for pre in aufs:
+                    for post in aufs:
+                        state = run(pre)[:cm._SIZE].translate(core + pad).translate(run(post) + pad)
+                        if any(state[i] != i for i in centres):
+                            continue
+                        moved = [i for i in edges if state[i] != i]
+                        if len(moved) != 4 or any(state[state[i]] != i for i in moved) or sum(state[i] != i for i in corners) not in (6, 9):
+                            continue
+                        alg = cm.cancel([*pre, *turned, *post])
+                        have = pool.setdefault(state, [])
+                        rank = (effort(" ".join(alg)), len(alg), " ".join(alg))
+                        if rank not in have:
+                            have.append(rank)
+                            have.sort()
+                            del have[3:]
+
+    ub, ul = (num[LOCS["edge"][x]] for x in LAST_EDGES)
+    setups: dict[tuple, list] = {}
+    for n in range(4):
+        for moves, state in cm._setups(n):
+            setups.setdefault((state[ub], state[ul]), []).append((moves, state, run(invert(moves))))
+    number = {x: num[loc] for x, loc in LOCS["corner"].items()}
+    letter = {i: x for x, i in number.items()}
+    out: dict[str, dict] = {k: {} for k in LAST}
+    for core_state, cores in pool.items():
+        for p in [i for i in edges if core_state[i] != i]:
+            for moves, state, back in setups.get((p, core_state[p]), ()):
+                got = state.translate(core_state + pad).translate(back + pad)
+                moved = [i for i in corners if got[i] != i]
+                pieces = {cm._ALL[i][0] for i in moved}
+                twisted = [x for x in pieces if all(cm._ALL[got[i]][0] == x for i in moved if cm._ALL[i][0] == x)]
+                if (len(pieces), len(twisted)) not in ((2, 0), (3, 1)):
+                    continue
+                for buffer in LAST_BUFFERS:
+                    b = number[buffer]
+                    if got[b] == b or cm._ALL[b][0] in twisted:
+                        continue
+                    kind, tail = "parity", buffer + letter[got[b]]
+                    if twisted:
+                        # the sticker on which the top or bottom colour of the twisted piece shows now
+                        s = next(i for i in moved if cm._ALL[i][0] == twisted[0] and cm._ALL[got[i]][1][1])
+                        kind, tail = "ltct", tail + letter[s]
+                    have = out[kind].setdefault(tail, {})
+                    for _, _, core in cores:
+                        row = _swapped(" ".join(moves), core)
+                        rank = (effort(row["alg"]), len(moves), row["alg"])
+                        if row["alg"] not in have or rank < have[row["alg"]][0]:
+                            have[row["alg"]] = (rank, row)
+                    if len(have) > 200:
+                        for k in sorted(have, key=lambda k: have[k][0])[40:]:
+                            del have[k]
+    return {kind: {tail: [[r["setup"], r["core"]] for r in choose([row for _, row in have.values()])]
+                   for tail, have in sorted(out[kind].items())} for kind in LAST}
+
+
 def _part(job: tuple) -> dict:
     return _build_turned() if job[0] == "turned" else {job[0]: _build_cycles(*job)}
 
 
 if __name__ == "__main__":
+    import sys
     from concurrent.futures import ProcessPoolExecutor
+    if sys.argv[1:] == ["last"]:                                # the endings alone, the rest of the file stays
+        data = {**json.loads(FILE.read_text("utf-8")), **_build_last()}
+        FILE.write_text(json.dumps(data, separators=(",", ":")), "utf-8")
+        print({k: len(v) for k, v in data.items()}, FILE.stat().st_size // 1024, "KB")
+        sys.exit()
     # cycles are stored under their first letter, so the early letters have by far the most: one job each
     jobs = [("turned",), *((kind, part) for part in ("A", "B", "C", "D", "E", "F", "GH", "IJ", "KLM", "NOPQRSTUVWX") for kind in LOCS)]
     data: dict[str, dict] = {"corner": {}, "edge": {}}
@@ -297,5 +431,6 @@ if __name__ == "__main__":
         for part in ex.map(_part, jobs):
             for k, v in part.items():
                 data.setdefault(k, {}).update(v)
+    data.update(_build_last())
     FILE.write_text(json.dumps(data, separators=(",", ":")), "utf-8")
     print({k: len(v) for k, v in data.items()}, "missing", [k for v in data.values() for k, x in v.items() if not x][:5], FILE.stat().st_size // 1024, "KB")

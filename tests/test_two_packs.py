@@ -117,7 +117,7 @@ def test_the_file_is_what_the_builder_makes():
 
 # ---------------- in the app ----------------
 def test_the_app_has_the_sets_along_with_the_others():
-    assert Counter(c["set"] for c in tc.load()["cases"]) == {"ortega": 12, "cll": 40, "eg1": 40, "eg2": 40, "tcllp": 43, "tcllm": 43}
+    assert Counter(c["set"] for c in tc.load()["cases"]) == {"ortega": 12, "cll": 40, "eg1": 40, "eg2": 40, "leg1": 40, "tcllp": 43, "tcllm": 43}
     for c in CASES:
         assert tc.check(c["id"], c["algs"][0]["alg"]), c["id"]
 

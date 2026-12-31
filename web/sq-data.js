@@ -8,11 +8,13 @@ export const SQ = dataOf('sq');
 export const SETS = dressed('sq', [
   ['cs', 'Shape', 'Both layers become square again.'], ['co', 'Corners up', 'Bring the yellow corners to the top and the white ones to the bottom.'],
   ['eo', 'Edges up', 'Bring the yellow edges to the top and the white ones to the bottom.'], ['cp', 'Corner places', 'Bring the corners of each layer to their places.'],
-  ['ep', 'Edge places', 'Bring the edges to their places. That ends the solve when there is no parity.'], ['par', 'Parity', 'An odd number of trades is left. These algs change that.']]);
+  ['ep', 'Edge places', 'Bring the edges to their places. That ends the solve when there is no parity.'], ['par', 'Parity', 'An odd number of trades is left. These algs change that.'],
+  ['ori', 'Orientation in one', 'From the square shape, one alg brings the yellow corners and edges to the top. The cases with corners alone or edges alone are in the two sets above.'],
+  ['layer', 'One layer in one', 'One layer is solved. One alg brings the corners and edges of the other layer home, without parity. Edges alone are under Edge places. Cases with both layers unsolved are not here.']]);
 /** Grey for what a step does not look at yet. The first one is about the shape only. */
 export const paint = set => state => {
   const show = layer => layer.map(u => {
-    const corner = u % 3 > 0, sides = ['ep', 'par'].includes(set) || set === 'cp' && corner;
+    const corner = u % 3 > 0, sides = ['ep', 'par', 'layer'].includes(set) || set === 'cp' && corner;
     return { top: set === 'cs' || set === 'co' && !corner ? 'X' : u < 12 ? 'U' : 'D', side: sides ? SIDE[u % 12] : 'X' };
   });
   return { t: show(state.t), b: show(state.b) };
@@ -34,5 +36,5 @@ export const player = (host, o) => {
 };
 export const odds = c => {
   const [n, of] = c.odds;
-  return c.set === 'cs' || c.set === 'par' ? '' : `Comes up ${n === 1 ? 'once' : `${n} times`} in ${of} when you get to this step.`;
+  return ['cs', 'par', 'layer'].includes(c.set) ? '' : `Comes up ${n === 1 ? 'once' : `${n} times`} in ${of} when you get to this step.`;
 };

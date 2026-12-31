@@ -96,7 +96,7 @@ def test_every_clue_of_the_events_that_are_done_is_there(lang):
                 walk(v, inside)
         elif inside and isinstance(x, str) and re.search(r"[a-z]{3}", x):
             clues.update(s for s in re.split(r"\n|(?<=[.?]) (?=[A-Z])", x) if s)
-    for f in ("cfop_dataset", "two_cases", "pyra_cases", "skewb_cases", "mega_cases", "sq_cases", "pyra_packs", "mega_packs", "fto_packs"):
+    for f in ("cfop_dataset", "two_cases", "pyra_cases", "skewb_cases", "mega_cases", "sq_cases", "pyra_packs", "mega_packs", "fto_packs", "sq_packs", "hls_cases", "leg1_cases"):
         walk(json.loads((data / f"{f}.json").read_text("utf-8")))
     # a case or a trigger in a sentence is a part of its own on the page: {0}
     plain = lambda t: re.sub(r"\d+(?:[.:,]\d+)*", "#", re.sub(r"\{\d\}|OLL \d+|Anti-Sune|Sune", "@", t))

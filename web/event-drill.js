@@ -1,4 +1,5 @@
 // Practice with the cases of one event: do the alg on your own puzzle, or name the case on screen.
+import { noteLines } from './case-notes.js';
 import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { OFTEN, often, nextCase } from './case-choice.js';
@@ -75,7 +76,7 @@ export function algDrill(el, p) {
     loading = false;
     const a = D.active(c), st = D.state(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     const playIt = host => p.player(host, { setup: `${c.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), step: c.set, size: 200 });
-    const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
+    const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}${noteLines(p.event, c.id, a.alg)}`;
     // a case never seen is taught before it is asked
     const teach = () => {
       el.innerHTML = `<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><p class="muted">Do the alg until it goes three times without looking.</p><p class="dbar"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p><div class="row center teach">${p.pic(c, 170, p.view())}<div data-player></div></div>${about()}

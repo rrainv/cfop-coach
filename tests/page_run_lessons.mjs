@@ -13,7 +13,7 @@ const my = await import(web + 'myevents.js'), sd = await import(web + 'sets-data
     for (const f of document.ls.keydown.slice()) if (!e.stopped) f(e); return e; };
   const release = () => document.ls.keyup.slice().forEach(f => f({ code: 'Space', key: ' ', target: {}, preventDefault() {} }));
   const rows = async () => (await J('/api/solve-list?event=skewb&session=main')).rows;
-  const start = async () => { await until(() => S.mounted?.timer?.state() === 'idle' && el('#tScr').textContent?.length > 5); press(' '); await wait(30); release(); await until(() => S.mounted.timer.state() === 'running'); await wait(100); };
+  const start = async () => { await until(() => S.mounted?.timer?.state() === 'idle' && /^(?!.*…).{6,}/s.test(el('#tScr').textContent || '')); press(' '); await wait(30); release(); await until(() => S.mounted.timer.state() === 'running'); await wait(100); };
   const el = s => document.querySelector('#tmount').querySelector(s);
   const T = out.timer = {};
   S.settings = { ...S.settings, hold_to_start: false, any_key_stop: false };

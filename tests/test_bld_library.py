@@ -227,6 +227,21 @@ def test_another_buffer_still_has_its_commutators(client):
     assert len([c for c in r["cases"] if c["set"] == "corner"]) == 378
 
 
+def test_the_endings_come_with_a_corner_buffer_at_ufr_or_lub(client):
+    for buffer, spot in (("C", "UFR"), ("E", "LUB"), ("N", None)):
+        client.put("/api/settings", json={"bld_corner_scheme": lib.ALPHA, "bld_edge_scheme": lib.ALPHA, "bld_corner_buffer": buffer})
+        rows = client.get("/api/bld/library").json()["cases"]
+        sets = [[c for c in rows if c["set"] == s] for s in ("parity", "ltct")]
+        assert [len(x) for x in sets] == ([21, 252] if spot else [0, 0])
+        if spot:
+            assert {c["from"] for x in sets for c in x} == {spot}
+    assert client.put("/api/state/bldalg/parity-CB", json={"status": "learning"}).status_code == 200
+    alg = lib.case("parity-CB")["algs"][0]["alg"]
+    r = client.post("/api/custom_alg/bldalg/parity-CB", json={"alg": f"U U' {alg} U U'"})
+    assert r.status_code == 409, r.text                                  # it is in the list already
+    assert client.post("/api/custom_alg/bldalg/parity-CB", json={"alg": lib.case("parity-CD")["algs"][0]["alg"]}).status_code == 422
+
+
 def test_the_swap_question_comes_in_your_own_letters(client):
     for kind in ("corner", "edge"):
         q = client.get("/api/bld/swap-question", params={"kind": kind}).json()
@@ -243,3 +258,60 @@ def test_an_alg_you_already_have_is_not_added_twice(client):
         r = client.post("/api/custom_alg/bldalg/corner-EBG", json={"alg": text})
         assert r.status_code == 409 and r.json()["detail"] == "This one is already in the list."
     assert not client.get("/api/bld/states").json().get("corner-EBG", {}).get("custom_algs")
+
+
+# ---- the two endings: parity and LTCT
+def _swap_and_twist(r):
+    """What an ending has to do, sticker by sticker, worked out from its letters alone: {place: where its sticker goes}."""
+    def turns(loc):                                    # the three stickers of a corner, going round the same way
+        (x, y, z), normal = loc
+        round_ = [(x, 0, 0), (0, y, 0), (0, 0, z)][:: 1 if x * y * z > 0 else -1]
+        i = round_.index(normal)
+        return [(loc[0], round_[(i + k) % 3]) for k in range(3)]
+    buffer, target = (CORNER_LOC[x] for x in (r["buffer"], r["first"]))
+    want = dict(zip(turns(buffer), turns(target)))
+    lost = 0
+    if r["second"]:
+        shows = CORNER_LOC[r["second"]]
+        lost = next(k for k in (1, 2) if turns(shows)[k][1][1])           # that sticker goes to the top or bottom
+        want.update({loc: turns(loc)[lost] for loc in turns(shows)})
+    # the other piece comes back turned so that all twists together stay nothing
+    want.update({loc: turns(buffer)[(i - lost) % 3] for i, loc in enumerate(turns(target))})
+    ub, ul = EDGE_LOC["A"], EDGE_LOC["D"]
+    flip = {x: next(l for l in EDGE_LOC.values() if l[0] == x[0] and l != x) for x in (ub, ul)}
+    want.update({ub: ul, ul: ub, flip[ub]: flip[ul], flip[ul]: flip[ub]})
+    return want
+
+
+def test_every_parity_and_ltct_case_is_there():
+    for b in lib.LAST_BUFFERS:
+        rows = lib.endings(b)
+        others = [x for x in lib.ALPHA if piece("corner", x) != piece("corner", b)]
+        assert {r["first"] for r in rows if r["kind"] == "parity"} == set(others)
+        third = {(t, s) for t in others for s in lib.ALPHA if piece("corner", s) not in (piece("corner", b), piece("corner", t)) and not CORNER_LOC[s][1][1]}
+        assert {(r["first"], r["second"]) for r in rows if r["kind"] == "ltct"} == third
+        assert (len(others), len(third)) == (21, 252)
+    assert not lib.endings("N") and lib.exists("parity-CB") and not lib.exists("parity-CC") and not lib.exists("ltct-CB")
+
+
+def test_the_endings_do_what_their_names_say():
+    colours = {(p, n): c for p, n, c in HELD.stickers}
+    for r in lib.endings("C") + lib.endings("E"):
+        want = dict(colours)
+        for a, b in _swap_and_twist(r).items():
+            want[b] = colours[a]
+        for a in r["algs"]:
+            assert {(p, n): c for p, n, c in HELD.apply(a["alg"]).stickers} == want, (r["id"], a["alg"])
+            assert a["length"] == len(a["alg"].split())
+
+
+def test_the_parity_edges_are_the_ones_the_app_swaps():
+    moved = bld_moves._moved(bld_moves.tables("op")["parity"])
+    assert {a[0] for a in moved if a in EDGE_LOC.values()} == {piece("edge", x) for x in lib.LAST_EDGES}
+
+
+def test_how_often_an_ending_is_done_to_bring_the_cube_back():
+    for case_id, n in (("parity-CB", 2), ("parity-EM", 2), ("ltct-CBM", 6), ("ltct-ECJ", 6)):
+        if lib.exists(case_id):
+            for a in lib.case(case_id)["algs"]:
+                assert Cube.solved().apply(" ".join([a["alg"]] * n)).is_solved(), case_id

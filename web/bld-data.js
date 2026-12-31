@@ -3,7 +3,13 @@ import { api, put } from './core.js';
 import { esc } from './html.js';
 import { KNOWN } from './event-data.js';
 
-export const SETS = [['letters', 'Single letters'], ['corner', 'Corner pairs'], ['edge', 'Edge pairs'], ['turned', 'Flips and twists']];
+export const SETS = [['letters', 'Single letters'], ['corner', 'Corner pairs'], ['edge', 'Edge pairs'], ['turned', 'Flips and twists'], ['parity', 'Parity'], ['ltct', 'LTCT']];
+/** The sets that have cases: single letters need a method, parity and LTCT a corner buffer at UFR or LUB. */
+export const haveSets = () => SETS.filter(s => SB.cases.some(c => c.set === s[0]));
+/** A last corner target that swaps the edges UB and UL too. */
+export const ending = c => c.set === 'parity' || c.set === 'ltct';
+/** The pieces a case is about, for its picture. */
+export const paintPieces = (c, buffer) => [...(c.set === 'turned' ? [] : [buffer]), ...c.pieces, ...(ending(c) ? ['UB', 'UL'] : [])];
 export const setName = id => SETS.find(s => s[0] === id)[1];
 export const SB = { cases: null, by: {}, states: {}, method: null, buffers: {}, others: {}, from: {} };
 /** The letter of the buffer a pair starts from: your own, or the one you float to. */
@@ -42,9 +48,9 @@ export const algsFor = c => {
 export const activeIndex = (c, algs = algsFor(c)) => { const v = bldState(c.id).active_alg; return v ? Math.max(0, algs.findIndex(a => a.key === v)) : 0; };
 export const activeFor = c => { const a = algsFor(c); return a[activeIndex(c, a)]; };
 const thing = c => c.kind === 'edge' ? 'edge' : 'corner';
-export const fullName = c => c.set === 'letters' ? `${c.name}, ${thing(c)}` : c.set === 'turned' ? `${c.turn === 'flip' ? 'Flip' : 'Twist'} ${c.name}` : `${c.name}, ${thing(c)}s${c.buffer ? ` from ${SB.others[c.kind].find(o => o.letter === c.buffer)?.spot || c.buffer}` : ''}`;
+export const fullName = c => ending(c) ? `${setName(c.set)} ${c.name}` : c.set === 'letters' ? `${c.name}, ${thing(c)}` : c.set === 'turned' ? `${c.turn === 'flip' ? 'Flip' : 'Twist'} ${c.name}` : `${c.name}, ${thing(c)}s${c.buffer ? ` from ${SB.others[c.kind].find(o => o.letter === c.buffer)?.spot || c.buffer}` : ''}`;
 /** Where the pieces are, in words. */
-export const where = c => c.set === 'letters' ? c.spots[0] : c.set === 'turned' ? c.turn === 'flip' ? 'Both edges flip in place' : `${c.pieces[0]} clockwise, ${c.pieces[1]} the other way` : `${c.spots[0]}, then ${c.spots[1]}`;
+export const where = c => c.set === 'parity' ? `${c.from} swaps with ${c.spots[0]}, and UB with UL` : c.set === 'ltct' ? `${c.from} swaps with ${c.spots[0]}, UB with UL, and the top or bottom colour of ${c.pieces[1]} is on ${c.spots[1]}` : c.set === 'letters' ? c.spots[0] : c.set === 'turned' ? c.turn === 'flip' ? 'Both edges flip in place' : `${c.pieces[0]} clockwise, ${c.pieces[1]} the other way` : `${c.spots[0]}, then ${c.spots[1]}`;
 /** As people write it: a commutator in brackets, or the setup in front of the swap. */
 /** "UBL (L sticker)" the short way, with the side of the sticker first: LUB. */
 export const spot = name => { const [piece, side] = name.replace('(', '').split(' '); return side + piece.replace(side, ''); };

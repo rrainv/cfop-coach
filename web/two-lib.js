@@ -14,7 +14,7 @@ export const T = {
   others: c => c.kind === 'both' ? `The other ${setName(c.set)} cases with this shape` : 'The other cases of this step',
   more: c => c.same_top && ['The same top with another bottom', c.same_top.map(i => S2.by[i])],
   setupNote: 'Do this on a solved cube, yellow on top, to get the case.', example: "Sune 3, EG-1 or R U R'", ownExample: "R U R' U R U2 R'",
-  credit: 'Algs from <a href="https://speedcubedb.com/a/2x2" target="_blank" rel="noopener">SpeedCubeDB</a>, and shortest ones from this app. The TCLL algs all come from the app\'s own search. Every alg is checked on the simulator.',
+  credit: 'Algs from <a href="https://speedcubedb.com/a/2x2" target="_blank" rel="noopener">SpeedCubeDB</a>, and shortest ones from this app. The LEG-1 and TCLL algs all come from the app\'s own search. Every alg is checked on the simulator.',
   start: 'Start from a solved cube with yellow on top and green in front.',
   task: c => c.kind === 'top' ? 'The white side is done, at the bottom. Now make the top yellow.' : c.kind === 'bars' ? 'Top and bottom are done. Finish both layers.' : `${setName(c.set)}. One alg solves the cube.`,
 };

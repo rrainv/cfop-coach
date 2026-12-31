@@ -1,5 +1,6 @@
 // Start-up, navigation and global keys.
 import { store, loadStore } from './store.js';
+import { loadNotes } from './case-notes.js';
 import { setTriggers, triggers } from './triggers.js';
 import { onConnection, connected } from './net.js';
 import { arrive, watchValues, watchChoices } from './motion.js';
@@ -184,7 +185,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.t
 
 (async function init() {
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
-  await loadStore(); keepReadBefore();
+  await Promise.all([loadStore(), loadNotes()]); keepReadBefore();
   applyTheme(); await applyLang(); applyColours(); applyIcons(); applyTextSize(); applyMenu();
   initProfiles(() => S.data && switchTab('settings', 'profiles'));
   document.documentElement.dataset.motion = store.getItem('motion') || ''; watchValues($('#view')); watchChoices();

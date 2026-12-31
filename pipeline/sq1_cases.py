@@ -30,7 +30,7 @@ SETS = ("cs", "co", "eo", "cp", "ep", "par")
 KEEP = 5
 AHEAD = {"co": 2, "eo": 2, "cp": 3}                                       # the search goes this many slices from the case, and BACK from the end
 BACK, DEEP = 3, 4                                                         # for the edges DEEP slices from either side
-LATER = {"cs": "eo", "co": "cp", "eo": "cp", "cp": "ep"}
+LATER = {"cs": "eo", "co": "cp", "eo": "cp", "cp": "ep", "ori": "cp"}
 AUF = [(x, y) for x in (0, 3, 6, -3) for y in (0, 3, 6, -3)]
 E_AT = ["in front", "on the right", "at the back", "on the left"]
 C_AT = ["at the front right", "at the back right", "at the back left", "at the front left"]
@@ -328,8 +328,10 @@ _RANK = {n: i for i, n in enumerate(SETS)}
 def done(name: str, s: tuple) -> bool:
     """The step is done; what comes later may be open."""
     k = key(s)
-    if name in ("ep", "par"):                         # the last step of all: a parity that is left is not done
+    if name in ("ep", "par", "layer"):                # the last step of all: a parity that is left is not done
         return k is None
+    if name == "ori":                                 # sq1_packs.py: both orientations in one
+        return k is None or _RANK[k[0]] >= _RANK["cp"]
     return k is None or _RANK[k[0]] > _RANK[name]
 
 
@@ -360,7 +362,7 @@ def fits(name: str, s: tuple, core: str, start: tuple | None = None) -> dict | N
 
 def _last(name: str, t: tuple) -> tuple:
     """The turn that ends a step: square to the front, and in the last steps everything where it belongs."""
-    if name in ("ep", "par"):
+    if name in ("ep", "par", "layer"):
         return next((sq1.small(x), sq1.small(y)) for x in range(12) for y in range(12) if turn(t, x, 0)[0] == TOP and turn(t, 0, y)[1] == BOTTOM)
     return _square(t)
 
@@ -655,7 +657,10 @@ def _place(k: tuple, out: list, far: dict) -> tuple:
 @lru_cache(None)
 def load() -> dict:
     from .paths import bundle_root
-    return json.loads((bundle_root() / "data" / "sq_cases.json").read_text("utf-8"))
+    read = lambda name: json.loads((bundle_root() / "data" / name).read_text("utf-8"))
+    main, packs = read("sq_cases.json"), read("sq_packs.json")          # the extra sets and second algs of sq1_packs.py
+    old = [{**c, "algs": c["algs"] + packs["more"].get(c["id"], [])} for c in main["cases"]]    # at the end: your choice is a place in the list
+    return {**main, "cases": old + packs["cases"]}
 
 
 @lru_cache(None)
@@ -665,7 +670,7 @@ def by_id() -> dict[str, dict]:
 
 @lru_cache(None)
 def _keys() -> dict[tuple, str]:
-    return {key(play(c["setup"])): c["id"] for c in load()["cases"]}
+    return {key(play(c["setup"])): c["id"] for c in load()["cases"] if c["set"] in SETS}
 
 
 def which(s: tuple) -> str | None:

@@ -420,6 +420,9 @@ def _insert_cases() -> list[dict]:
     for cid, name, alg in INSERT:
         setup = undo(alg)
         algs = [alg] + [a for a in _find(setup, far) if a != alg and a.split()[-1][0] != "U"][:3]
+        for more in (1, 2):                                  # no other way as short: the next shortest one
+            if len(algs) == 1:
+                algs += [a for a in _find(setup, far, more) if a.split()[-1][0] != "U"][:1]
         out.append({"id": cid, "set": "insert", "group": "The last edge of a layer", "name": name, "clue": INSERT_CLUE[cid], "setup": setup, "net": pyra.net(setup),
                     "odds": {"insert-flip": 1}.get(cid, 3), "also": [], "angles": [],
                     "algs": [{"alg": a, "turn": "", "last": "", "moves": pyra.length(a), "shortest": pyra.length(a) == far[at(setup)[0] * 81 + at(setup)[1]], "from": "app" if a == alg else "solver"} for a in algs]})

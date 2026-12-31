@@ -8,7 +8,7 @@ from pipeline import two
 from pipeline import two_cases as t
 from pipeline.cube import Cube
 
-CASES = [c for c in t.load()["cases"] if not c["set"].startswith("tcll")]        # TCLL has its own tests
+CASES = [c for c in t.load()["cases"] if c["set"] != "leg1" and not c["set"].startswith("tcll")]        # TCLL and LEG-1 have their own tests
 BIG = [c for c in CASES if c["set"] != "ortega"]
 
 os.environ.setdefault("CFOP_NO_RANDSTATE", "1")

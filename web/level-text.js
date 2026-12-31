@@ -11,24 +11,29 @@ const NO_TIMES = 'There are no time limits yet: the limits of most other events 
 export const LADDER = {
   333: { name: '3x3', unit: 'seconds', ask: 'Your usual average', limits: [30, 16, 9], timer: '3x3', levels: [
     { goal: 'You solve the cube without looking anything up.', work: [
-      ['The route to your first solve', 'One step at a time, on your own cube.', 'Open the route', 'lessons', 'route']] },
+      ['The route to your first solve', 'One step at a time, on your own cube.', 'Open the route', 'lessons', 'route'],
+      ['Two example solves', 'Two whole solves step by step, each with a habit to avoid.', 'Open the first one', 'lessons', 'guide:ex-sides']] },
     { goal: 'You solve with CFOP: cross, four pairs, and the last layer in four looks.', work: [
       ['The cross at the bottom', 'It is the start of every solve, and planning it costs no time on the clock.', 'Practise the cross', 'cross'],
       ['Corner and edge together', 'Pairs replace two steps by one. This is the biggest gain at this level.', 'Open the lesson', 'lessons', 'route:pairs'],
-      ['2-look last layer', 'Few algs, and they finish every cube.', 'Open the guide', 'lessons', 'guide:two-look']] },
+      ['2-look last layer', 'Few algs, and they finish every cube.', 'Open the guide', 'lessons', 'guide:two-look'],
+      ['Two example solves', 'A cross planned as a whole, and corner and edge as one pair.', 'Open the first one', 'lessons', 'guide:ex-cross']] },
     { goal: 'You know full PLL and solve pairs with few cube turns.', work: [
       ['All of PLL', '21 cases, and one of them comes up in almost every solve.', 'Open PLL', 'pll'],
       ['Pairs without turning the cube', 'A turned cube is a pause, and you lose sight of the next pair.', 'Open the guide', 'lessons', 'guide:no-turns'],
-      ['OLL, a stage at a time', 'After PLL, because each case comes up less often.', 'Open your plan', 'plan']] },
+      ['OLL, a stage at a time', 'After PLL, because each case comes up less often.', 'Open your plan', 'plan'],
+      ['Two example solves', 'No cube turns, and the easy pair before the hard one.', 'Open the first one', 'lessons', 'guide:ex-hold']] },
     { goal: 'You know every OLL and PLL and rarely stop between steps.', work: [
       ['The rest of OLL', 'Every case you know saves you a second look.', 'Open your plan', 'plan'],
       ['The next pair while you solve this one', 'Most of the time left is in the pauses, not in the turning.', 'Open the guide', 'lessons', 'guide:next-pair'],
       ['Better pairs', 'Look up the pairs you meet often and compare your way with a shorter one.', 'Open F2L', 'f2l'],
-      ['Recognising OLL', 'A case you see at once is as good as a faster alg.', 'Open the guide', 'lessons', 'guide:reading']] },
+      ['Recognising OLL', 'A case you see at once is as good as a faster alg.', 'Open the guide', 'lessons', 'guide:reading'],
+      ['Two example solves', 'A first pair that helps the next, and one look for each half of the last layer.', 'Open the first one', 'lessons', 'guide:ex-next']] },
     { goal: 'The first pair is planned with the cross, and nothing in the last layer surprises you.', work: [
       ['Cross and first pair together', 'You have 15 seconds to look. Use them for more than the cross.', 'Practise the cross', 'cross'],
       ['Your slowest cases', 'With all cases known, the slow ones decide.', 'Open Statistics', 'stats'],
-      ['Extra sets', 'COLL, Winter Variation, OLLCP and ZBLL skip a step or make the next one easier. One set at a time.', 'Open More sets', 'sets']] }] },
+      ['Extra sets', 'COLL, Winter Variation, OLLCP and ZBLL skip a step or make the next one easier. One set at a time.', 'Open More sets', 'sets'],
+      ['Two example solves', 'A pair solved with the cross, and a last pair that finishes the top.', 'Open the first one', 'lessons', 'guide:ex-xcross']] }] },
   oh: { name: 'One-handed', unit: 'seconds', ask: 'Your usual average', limits: [36, 26, 15], timer: '3x3-oh', levels: [
     { goal: 'You finish a solve with one hand.', work: [['Getting started', 'You need no new method. Which hand, the rules, and your first solves.', 'Open the lessons', 'oh', 'lesson:hand']] },
     { goal: 'You solve pairs with two sides where you can, and know which algs suit one hand.', work: [

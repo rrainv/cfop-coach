@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import nxn
+from .handcost import cost
 from .nxn import SIDES, WORD, faces, invert, play
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -467,6 +468,7 @@ def build(raw: Path = ROOT / "data" / "raw") -> dict:
         seven.append(_case("edges-" + slug(ours), 7, "edges", "One edge", ours, pages[name], [name], "scdb"))
     for cases, n in ((five, 5), (six, 6), (seven, 7)):
         _other_hand(cases, n)
+    _second_way(five, seven)
     return {"source": "speedcubedb.com", "four": four, "five": five, "six": six, "seven": seven}
 
 
@@ -504,6 +506,37 @@ def _other_hand(cases: list[dict], n: int) -> None:
             if new:
                 c["was"] = len(c["algs"])
                 c["algs"] += new
+
+
+# ---- a second way for the last edges that have only one
+def _flips(c: dict, n: int, longest: int = 5) -> list[str]:
+    """Algs for the last edges of the 5x5 made of one wide turn, up to `longest` outer turns of R, U and F, and the wide
+    turn back. The shortest of them, the easiest to turn first."""
+    wide, start = "Rw'", play(c["setup"], n)
+    back, found = invert(wide, n), []
+
+    def go(path, states):
+        if path and any(nxn.reduced(play(back, n, s), n) for s in states):
+            found.append(" ".join([wide, *path, back]))
+            return
+        if len(path) < longest:
+            for f in "RUF":
+                if not path or path[-1][0] != f:
+                    for m in ("", "'", "2"):
+                        go([*path, f + m], [play(f + m, n, s) for s in states])
+    go([], [play(wide, n, play(x, n, start) if x else start) for x in BEFORE["edges"]])
+    return sorted(found, key=lambda a: (nxn.length(a, n), cost(a), a))
+
+
+def _second_way(five: list[dict], seven: list[dict]) -> None:
+    """Appends one alg to each case of the last edges with a single alg: found on the 5x5, and on the 7x7 the same turns."""
+    for c in [c for c in five if c["set"] == "edges" and len(c["algs"]) == 1]:
+        alg = next(a for a in _flips(c, 5) if a != c["algs"][0]["alg"])
+        for cases, n, text in ((five, 5, alg), (seven, 7, lift(alg, 5, 7))):
+            to = next(x for x in cases if x["id"] == c["id"])
+            turn = fits(play(to["setup"], n), text, n, "edges")
+            assert turn, (to["id"], text)
+            to["algs"].append({"alg": text, "turn": turn[0], "last": turn[1], "moves": nxn.length(text, n), "shortest": False, "from": "app"})
 
 
 def _edge_groups(cases: list[dict], n: int) -> None:

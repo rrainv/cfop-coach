@@ -1,4 +1,5 @@
 // Settings: a list of tabs at the left and the open one beside it. Only the open tab is built.
+import { tryVoice, wakeVoice } from './calls.js';
 import { store } from './store.js';
 import { setTriggers, triggers } from './triggers.js';
 import { mountPainter } from './painter.js';
@@ -32,7 +33,8 @@ const TIMER = [['hold_ms', 'How long you hold Space before the clock is ready', 
   ['running_clock', 'What the clock shows while a solve is running', [['tenths', 'Tenths'], ['hundredths', 'Hundredths'], ['seconds', 'Whole seconds'], ['inspection', 'Only the inspection'], ['nothing', 'Nothing']]],
   ['time_digits', 'Decimals of a time. Times are saved to the thousandth either way', [[3, 'Thousandths'], [2, 'Hundredths']]],
   ['scramble_size', 'Size of the scramble', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['largest', 'Very large']]],
-  ['inspection_calls', 'Call 8 and 12 seconds of the inspection, with a short beep', 'bool'], ['any_key_stop', 'Any key stops the timer (Esc still cancels)', 'bool']];
+  ['inspection_calls', 'Call 8 and 12 seconds of the inspection', 'bool'],
+  ['call_sound', 'How the inspection is called, here and in a competition round', [['beep', 'A short beep'], ['voice', 'A voice, in English as at competitions']]], ['any_key_stop', 'Any key stops the timer (Esc still cancels)', 'bool']];
 const UPDATE_FIELD = ['auto_update', 'Install new versions automatically', 'bool'];
 const fieldHtml = (cfg, [k, l, t]) => `<div class="field"><label for="set-${k}">${l}</label>${Array.isArray(t) ? `<select id="set-${k}" data-k="${k}" data-t="${typeof t[0][0] === 'number' ? 'int' : 'text'}">${t.map(([v, name]) => `<option value="${v}" ${cfg[k] === v ? 'selected' : ''}>${name}</option>`).join('')}</select>` : t === 'bool' ? `<input id="set-${k}" type="checkbox" data-k="${k}" ${cfg[k] ? 'checked' : ''}>` : `<input id="set-${k}" data-k="${k}" data-t="${t}" type="number" min="0" step="${t === 'int' ? 1 : 0.1}" value="${cfg[k]}">`}</div>`;
 const triggerRow = t => `<div class="trow" data-id="${esc(t.id || '')}"><input type="color" class="co" value="${t.color}" aria-label="Colour"><input class="nm" value="${esc(t.name)}" placeholder="Name" maxlength="30" aria-label="Name"><input class="mv" value="${esc(t.moves)}" placeholder="R U R' U" aria-label="Moves"><button class="ghost sm" data-remove>Remove</button></div>`;
@@ -91,6 +93,7 @@ let made = null;
 const places = () => made ||= prepare(SETTINGS.map(([where, title, name, more]) => ({ kind: 'setting', key: where, title, where, name, names: [...new Set([title, t(title)])], words: [name, t(name), more] })));
 
 export async function renderSettings(want) {
+  wakeVoice();
   cancelTimers(); const gen = S.gen;
   if (TABS[want]) at = want;
   $('#view').innerHTML = `<div class="page setpage">${head('Settings')}</div>`;
@@ -121,7 +124,7 @@ export async function renderSettings(want) {
   $('#view').onchange = async e => { const k = e.target.dataset.k; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.dataset.t === 'int' ? parseInt(e.target.value) : e.target.dataset.t === 'text' ? e.target.value : parseFloat(e.target.value);
     const back = () => { const was = S.settings[k]; if (e.target.type === 'checkbox') e.target.checked = was; else e.target.value = was; };
     if (Number.isNaN(v) || v < 0) { back(); return toast('That needs a number, 0 or more'); }
-    try { S.settings = await put('/api/settings', { [k]: v }); if (k === 'simple_mode') applySimple(); toast('Saved'); } catch (err) { back(); toast(err.message); } };
+    try { S.settings = await put('/api/settings', { [k]: v }); if (k === 'simple_mode') applySimple(); toast(k === 'call_sound' && v === 'voice' && !tryVoice() ? 'Saved, but this computer has no English voice. You will hear the beep.' : 'Saved'); } catch (err) { back(); toast(err.message); } };
   show(at, true);
 }
 const tabOf = name => Object.keys(TABS).find(id => TABS[id][0] === name);
