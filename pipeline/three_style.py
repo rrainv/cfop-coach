@@ -1,5 +1,6 @@
 """Full 3-style for the buffers most people use: edges from UR (Speffz B) and UF (C), corners from LUB (E) and UFR (C),
-and for the places in the top layer people float to: edges from UB (A) and UL (D), corners from UBR (B) and UFL (D).
+and for the other places people float to: edges from UB (A), UL (D), DF (U), FR (J) and FL (L), corners from UBR (B), UFL (D),
+DFR (V) and DFL (U).
 
 ``bld_library`` has short commutators for every buffer. This file goes further for these buffers: edge commutators
 may use wide turns, the choice is made by how well an alg turns, and every alg says what kind it is and which part is the
@@ -31,7 +32,7 @@ from .paths import bundle_root
 
 FILE = bundle_root() / "data" / "three_style.json"
 BUFFERS = {"edge": "B", "corner": "E"}                       # UR (U sticker) and LUB (L sticker)
-MORE = {"edge": ("C", "A", "D"), "corner": ("C", "D", "B")}      # UF, UB, UL and UFR, UFL, UBR, always the U sticker
+MORE = {"edge": ("C", "A", "D", "U", "J", "L"), "corner": ("C", "D", "B", "V", "U")}      # UF, UB, UL, DF, FR, FL and UFR, UFL, UBR, DFR, DFL, always the U, F or D sticker
 KEEP = 4                                                     # algs kept for each case
 POOL = 12                                                    # commutators remembered for each cycle
 MAX_SETUP = 3
@@ -295,8 +296,8 @@ def of(kind: str, buffer: str) -> tuple[dict, list]:
 
 
 def buffers_of(kind: str) -> list[str]:
-    """Every buffer with 3-style algs, in the order people float: front, back, sides."""
-    return sorted((BUFFERS[kind], *MORE[kind]), key="CABD".index if kind == "edge" else "CDBE".index)
+    """Every buffer with 3-style algs, in the order people float: the top layer first, then the places below it."""
+    return sorted((BUFFERS[kind], *MORE[kind]), key="CABDUJL".index if kind == "edge" else "CDBEVU".index)
 
 
 def build() -> dict:

@@ -16,7 +16,7 @@ const link = n => ({ setup: `${MODERN} ${chainTo(n)}`.trim(), alg: CHAIN[n] });
 export const LESSONS = [
   { id: 'rules', level: 'Start here', title: 'How it works', about: 'One scramble, one hour, and the shortest solution you can find.', text: [
     'You get a scramble on paper and have 60 minutes. You may use up to three cubes, pens, paper and stickers, but no notes you brought along. At the end you hand in one solution, written out from start to finish. Only its length counts, and it may not be longer than 80 moves. For that limit, turns of the whole cube count too.',
-    'Every turn of a side counts as one move: U, U\' and U2 are all one. Wide turns such as Rw also count as one. Turning the whole cube with x, y or z costs nothing. Middle layer turns M, E and S are not allowed, so you write them as two turns.',
+    'Every turn of a side counts as one move: U, U\' and U2 are all one. Wide turns such as Rw also count as one. Turning the whole cube with x, y or z adds nothing to your result, only to the limit of 80. Middle layer turns M, E and S are not allowed, so you write them as two turns.',
     'The solution has to solve the scramble exactly as written. One wrong letter and the attempt does not count, so keep the last five minutes for writing it out and checking it on a cube you have just scrambled again.',
     'Your solution has to be your own. You can not take the scramble backwards, or any part of it, and you may be asked to explain your moves.'],
     note: 'These are the WCA rules in short, as of April 2026. Read the regulations themselves before a competition.' },

@@ -85,7 +85,7 @@ export const LESSONS = [
   { id: 'any', level: 'Fewer moves', title: 'A short layer in any colour', about: 'Six colours to choose from save you a whole move.', text: [
     'The best white layer takes 4.9 moves on average. If you take the best of all six colours, it is 3.9. Four of five scrambles have a layer in four moves or fewer, and practically all have one in five.',
     'Begin with what is there: look for two corners that already match, with their centre next to them or one turn away. Then look for the turn that brings a third corner in without parting the first two.',
-    'It helps to know that a corner cannot go everywhere. The eight corners form two groups of four, like the two colours of a chessboard, and a corner always stays within its group. So for every corner only three other places come into question.'],
+    'It helps to know that a corner cannot go everywhere. The eight corners form two groups of four, like the two colours of a chessboard, and a corner always stays within its group. So for every corner only three other places come into question. The corner at the top front right can only go to the top back left, the bottom front left or the bottom back right.'],
     doit: [['practice:layer', 'Practise first layers', 'Make layers in as few moves as you can.']] },
   { id: 'two', level: 'Fewer moves', title: 'Pi and Peanut', about: 'Two names for the corners, read from above.', text: [
     'After a layer the other four corners are right in one of nine solves. In four of nine they are a Pi, and in four of nine a Peanut. These are the two cases you know from your first solve.',

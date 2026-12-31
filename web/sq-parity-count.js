@@ -1,6 +1,7 @@
 // The count of the parity page, without the page: a copy of count() in pipeline/sq1_parity.py (tests/test_sq_parity.py holds
 // the two against each other). Pieces are read clockwise on each layer as you look at it, from the front end of the cut line:
 // the top from place 11 down, the bottom from place 0 up.
+import { apply, solved, turn } from './sq3d.js';
 export const COLOUR_WORDS = ['red', 'green', 'orange', 'blue'];
 export const piece = u => 8 * Math.floor(u / 12) + 2 * Math.floor(u % 12 / 3) + (u % 3 > 0 ? 1 : 0);
 const corner = u => u % 3 > 0;
@@ -62,4 +63,16 @@ export function mix(state, random = Math.random) {
     return out;
   });
   return { ...state, t: layers[0], b: layers[1] };
+}
+
+/** Any order of the pieces in two square layers, turned back by one slice: how many corners will be wrong on top? */
+export function lastSlice() {
+  const pick = list => list[Math.floor(Math.random() * list.length)], shuffled = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const cs = shuffled([...Array(8).keys()]), es = shuffled([...Array(8).keys()]), state = solved(), at = { c: [1, 4, 7, 10], e: [0, 3, 6, 9] };
+  const unit = (n, k) => (n > 3 ? 12 : 0) + at[k][n % 4];
+  ['t', 'b'].forEach((key, l) => [0, 1, 2, 3].forEach(i => {
+    const c = unit(cs[l * 4 + i], 'c'); state[key][at.c[i]] = c; state[key][at.c[i] + 1] = c + 1; state[key][at.e[i]] = unit(es[l * 4 + i], 'e');
+  }));
+  const after = apply(state, pick(['0,0', '0,3', '3,0', '1,0', '0,-1', '1,3', '3,-1'])), before = turn(after, '/'), wrong = after.t.filter((u, i) => u > 11 && (u % 3 === 1)).length;
+  return { before, wrong };
 }

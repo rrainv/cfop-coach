@@ -1,12 +1,12 @@
 // The Square-1 exercises that the app can check: do a step of the solve any way you like.
 import { judged } from './judged.js';
 import { esc, api, failed, post, S } from './core.js';
-import { dressed } from './schemes.js';
+import { dressed, say } from './schemes.js';
 import { openSq } from './sq-lib.js';
 import { SQ, paint, player, slicesWord, stateOf } from './sq-data.js';
 import { choose, pick } from './event-drill.js';
 import { apply, clean, shape, slices, solved, sqLayers, turn, undo } from './sq3d.js';
-import { piece } from './sq-parity-count.js';
+import { lastSlice, piece } from './sq-parity-count.js';
 
 const KIND = { shape: 'cs', corners: 'co', edges: 'eo' };
 export const TASKS = dressed('sq', { shape: ['Solve a shape', 'Make both layers square.', 'Then the layers are not both square.'],
@@ -91,7 +91,12 @@ function middleQ() {
   return { ask: 'The middle fits now. Is it turned over after this alg?', html: `<div class="scrline alg">${esc(alg)}</div>`, right: want ? 'Turned over' : 'It still fits', options: ['It still fits', 'Turned over'],
     why: 'Count the slices. After an odd number the middle is turned over, after an even number it fits again.' };
 }
-const ONE = { name: nameQ, cut: cutQ, parity: parityQ, middle: middleQ };
+function lastSliceQ() {
+  const { before, wrong } = lastSlice();
+  return { ask: 'One slice makes both layers square. How many corners on top will be wrong after it?', html: layers(before, 'co', 170), right: String(wrong), options: ['0', '1', '2', '3', '4'],
+    why: say('sq', 'Count the white corners on the left half of the top and on the right half of the bottom. Those are on top after the slice.') };
+}
+const ONE = { lastslice: lastSliceQ, name: nameQ, cut: cutQ, parity: parityQ, middle: middleQ };
 /** 'short' is a shape of three slices or fewer, to solve your own way. The others are one question with buttons. */
 export function renderDrill(host, kind) {
   const next = () => {

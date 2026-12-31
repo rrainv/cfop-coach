@@ -70,7 +70,7 @@ def test_the_pairs_from_another_place_come_in_your_letters(client):
     own = "BCDEFGHIJKLMNOPQRSTUVWXA"
     client.put("/api/settings", json={"bld_edge_scheme": own, "bld_edge_buffer": "C"})
     page = client.get("/api/bld/library").json()
-    assert [o["spot"] for o in page["others"]["edge"]] == ["UF", "UB", "UL"] and [o["letter"] for o in page["others"]["edge"]] == ["D", "B", "E"]
+    assert [o["spot"] for o in page["others"]["edge"]] == ["UF", "UB", "UL", "DF", "FR", "FL"] and [o["letter"] for o in page["others"]["edge"]] == ["D", "B", "E", "V", "K", "M"]
     cases = client.get("/api/bld/pairs-from?kind=edge&buffer=D").json()["cases"]
     assert len(cases) == 440 and {c["buffer"] for c in cases} == {"D"} and all(c["id"].startswith("edge-C") for c in cases)
     c = cases[0]

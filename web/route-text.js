@@ -88,7 +88,7 @@ export const FIRST = [
 ];
 export const THEN = [
   { id: 'alone', title: 'Solve it without looking anything up', about: 'The same method, until you no longer think about it.', text: [
-    'Solve it as often as you like, and look up less each time. You are ready for the next part when you can finish a solve without this app. How long it takes does not matter.',
+    'Solve it as often as you like, and look up less each time. You are ready for the next part when you can finish three solves in a row without this app. How long it takes does not matter.',
     'This is everything you need to remember.'], sheet: true, links: [['timer', 'Open the timer']] },
   { id: 'real-cross', title: 'The cross at the bottom', about: 'No more turning the cube over. Never more than eight turns.', text: [
     'You build the cross on top and turn the cube over. Now build it at the bottom right away. The moves are the ones you know, seen from the other side. It saves the turn, and while you do it you can already see the pieces that come next.',

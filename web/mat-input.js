@@ -1,10 +1,10 @@
 // The Stackmat at the microphone input. It listens only while a timer is on the page, and the sound goes nowhere but into the decoder.
-import { Decoder, Watch } from './stackmat.js';
+import { Channels, Watch } from './stackmat.js';
 import { store } from './store.js';
 import { ask } from './dialog.js';
 import { esc } from './html.js';
 
-const KEY = 'stackmat', QUIET = 1500;                       // a timer that is on sends about ten lines a second
+const KEY = 'stackmat', AUTO = 'auto', QUIET = 1500;                       // a timer that is on sends about ten lines a second
 const saved = () => { try { return JSON.parse(store.getItem(KEY)); } catch { return null; } };
 export const hasMat = () => !!saved();
 /** How you time: 'space', 'type' or 'mat'. One choice for every timer in the app. */
@@ -13,8 +13,10 @@ export const wantsMat = () => timeBy() === 'mat';
 const WHY = { NotAllowedError: 'The app may not use the microphone. Allow it when Windows or the browser asks.', NotFoundError: 'There is no microphone input on this computer.', NotReadableError: 'Another program is using this input.',
   OverconstrainedError: 'The input you chose is not there any more. Choose another one.' };
 
-const take = id => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(id && id !== 'default' ? { deviceId: { exact: id } } : {}) } });
+const take = id => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, ...(id && id !== 'default' ? { deviceId: { exact: id } } : {}) } });
 const inputs = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+/** Every input once. Windows names its favourites a second time, as "default" and "communications". */
+const single = all => { const own = all.filter(d => !['default', 'communications'].includes(d.deviceId)); return own.length ? own : all; };
 /** Opens the input `want` { id, name }. The window of the app gives the inputs new numbers at every start, so the name decides then. */
 async function openInput({ id, name }) {
   try { return await take(id); }
@@ -26,8 +28,30 @@ async function openInput({ id, name }) {
     return take(same.deviceId);
   }
 }
-/** Listens to one input and calls `seen({ state, ms })` for every line. Answers { alive(), live(), stop() }, or throws an Error with words for the page. */
+/** Listens to one input, or with the id 'auto' to all of them until the timer is heard on one, and calls `seen({ state, ms })` for every line. Answers { alive(), live(), stop(), sound(): the names of the inputs
+ *  with sound on them, count, found: { id, name } once it is known }, or throws an Error with words for the page. */
 async function listen(want, seen) {
+  if (want.id !== AUTO) return one(want, seen);
+  try { (await take()).getTracks().forEach(t => t.stop()); } catch (e) { throw new Error(WHY[e.name] || 'The microphone input could not be opened.'); }     // names and numbers are only given after a yes
+  const got = { found: null, count: 0 }; let lines = [], done = false;
+  const opened = await Promise.all(single(await inputs()).map(async d => {
+    const at = { id: d.deviceId, name: d.label };
+    try {
+      const line = await one(at, x => {
+        if (done || got.found && got.found !== at) return;
+        if (!got.found) { got.found = at; lines.filter(l => l !== line).forEach(l => l.stop()); lines = [line]; }
+        seen(x);
+      });
+      return line;
+    } catch { return null; }                                      // an input that is taken by another program, or has nothing plugged in
+  }));
+  const all = opened.filter(Boolean);
+  if (!all.length) throw new Error('None of the inputs could be opened.');
+  got.count = all.length;
+  if (got.found) { lines = all.filter(l => l.at === got.found.id); all.filter(l => !lines.includes(l)).forEach(l => l.stop()); } else lines = all;
+  return Object.assign(got, { alive: () => lines.some(l => l.alive()), live: () => lines.some(l => l.live()), sound: () => lines.flatMap(l => l.sound()), stop() { done = true; lines.forEach(l => l.stop()); } });
+}
+async function one(want, seen) {
   let stream;
   try { stream = await openInput(want); }
   catch (e) { throw new Error(WHY[e.name] || 'The microphone input could not be opened.'); }
@@ -38,17 +62,17 @@ async function listen(want, seen) {
   } catch { end(); throw new Error('The microphone input could not be opened.'); }
   const wake = () => sound.resume().catch(() => {});             // a page that was just opened may have to wait for the first click or key
   let last = -1e9;
-  const decoder = new Decoder(sound.sampleRate, line => { last = performance.now(); seen(line); });
+  const decoder = new Channels(sound.sampleRate, line => { last = performance.now(); seen(line); });
   node.port.onmessage = e => decoder.push(e.data);
   if (sound.state !== 'running') { wake(); document.addEventListener('pointerdown', wake); document.addEventListener('keydown', wake); }
-  return { alive: () => performance.now() - last < QUIET, live: () => stream.getTracks().every(t => t.readyState === 'live'), stop() { document.removeEventListener('pointerdown', wake); document.removeEventListener('keydown', wake); node.port.onmessage = null; end(); } };
+  return { at: want.id, found: want, count: 1, sound: () => decoder.loud > .02 ? [want.name] : [], alive: () => performance.now() - last < QUIET, live: () => stream.getTracks().every(t => t.readyState === 'live'), stop() { document.removeEventListener('pointerdown', wake); document.removeEventListener('keydown', wake); node.port.onmessage = null; end(); } };
 }
 
 /** For a timer on the page. `on.run(ms)`, `on.stop(ms)`, `on.hands()`, `on.reset()`; `say(text)` puts the state of the cable on the page. */
 export function matFor(on, say) {
   let line = null, dead = false, turn = 0, clock = 0;
   const watch = new Watch((what, ms) => on[what === 'tick' ? 'run' : what]?.(ms));         // kept when the input is opened again in the middle of a solve
-  const show = () => say(line ? line.alive() ? 'Stackmat connected' : 'Stackmat: no signal. Is the timer on and the cable plugged in?' : '');
+  const show = () => { if (line?.found && saved()?.id === AUTO) store.setItem(KEY, JSON.stringify(line.found)); say(line ? line.alive() ? 'Stackmat connected' : 'Stackmat: no signal. Is the timer on and the cable plugged in?' : ''); };
   const close = () => { line?.stop(); line = null; };
   async function open() {
     const mine = ++turn; close(); clearInterval(clock);
@@ -65,9 +89,9 @@ export function matFor(on, say) {
 const plain = ms => `${ms >= 60000 ? `${Math.floor(ms / 60000)}:` : ''}${(ms % 60000 / 1000).toFixed(2).padStart(ms >= 60000 ? 5 : 4, '0')}`;
 /** Choose the input and see at once whether the timer is heard. Answers when the window is closed. */
 export async function chooseMat() {
-  let line = null, turn = 0, device = saved() || { id: 'default', name: '' }, heard = '';
+  let line = null, turn = 0, device = saved() || { id: AUTO, name: '' }, heard = '', since = performance.now(), picked = false;
   const answer = ask({ title: 'Stackmat', body: `<p>Connect the data port of the timer to the microphone input of the computer with an audio cable, and switch the timer on. The app then starts, stops and saves with the timer. Space goes on working.</p>
-      <p><label>Input <select data-mat-in><option value="">Looking for inputs</option></select></label></p><p role="status" data-mat-say>Waiting for the microphone.</p>
+      <p><label>Input <select data-mat-in><option value="${AUTO}">Find it for me</option></select></label></p><p role="status" class="matsay" data-mat-say>Waiting for the microphone.</p>
       <p class="muted">The sound is only read on this computer, and only while a timer is open. Nothing is recorded.</p>`,
     actions: [{ label: 'Use the Stackmat', value: 'on', kind: 'primary' }, ...(hasMat() ? [{ label: 'Turn it off', value: 'off' }] : []), { label: 'Cancel', value: null }] });
   const box = [...document.querySelectorAll('dialog.ask')].at(-1), select = box.querySelector('[data-mat-in]'), say = t => { box.querySelector('[data-mat-say]').textContent = t; };
@@ -77,13 +101,20 @@ export async function chooseMat() {
       const got = await listen(device, x => { heard = plain(x.ms); });
       if (mine !== turn) return got.stop();
       line = got;
-      const all = await inputs(); if (mine !== turn || !all.length) return;
-      const now = all.find(d => d.label && d.label === device.name) || all.find(d => d.deviceId === device.id) || all[0]; device = { id: now.deviceId, name: now.label };
-      select.innerHTML = all.map((d, i) => `<option value="${esc(d.deviceId)}" data-name="${esc(d.label)}"${d === now ? ' selected' : ''}>${esc(d.label || `Input ${i + 1}`)}</option>`).join('');
+      const all = single(await inputs()); if (mine !== turn || !all.length) return;
+      const now = device.id === AUTO ? null : all.find(d => d.deviceId === device.id) || all.find(d => d.label && device.name.endsWith(d.label)); if (now) device = { id: now.deviceId, name: now.label };
+      select.innerHTML = `<option value="${AUTO}">Find it for me</option>` + all.map((d, i) => `<option value="${esc(d.deviceId)}" data-name="${esc(d.label)}"${d === now ? ' selected' : ''}>${esc(d.label || `Input ${i + 1}`)}</option>`).join('');
     } catch (e) { if (mine === turn) say(e.message); }
   }
-  const clock = setInterval(() => { if (line) say(line.alive() ? `The timer is heard. It shows ${heard}.` : 'No timer is heard yet. Try another input, and check that the timer is on.'); }, 300);
-  select.onchange = () => { device = { id: select.value, name: select.selectedOptions[0].dataset.name }; open(); };
+  const clock = setInterval(() => {
+    if (!line) return;
+    if (device.id === AUTO && line.found) { device = line.found; if ([...select.options].some(o => o.value === device.id)) select.value = device.id; }
+    if (line.alive()) return say(`The timer is heard. It shows ${heard}.`);
+    if (!picked && device.id !== AUTO && performance.now() - since > 3000) { device = { id: AUTO, name: '' }; select.value = AUTO; return open(); }      // the input of last time is silent
+    const sound = line.sound().filter(Boolean).join(', ');
+    say(sound ? `Sound comes in, but no timer is heard in it yet: ${sound}. Is the timer on, and the cable in its data port?` : `No sound comes in yet${line.count > 1 ? ` on any of the ${line.count} inputs` : ''}. Switch the timer on and check the cable.`);
+  }, 300);
+  select.onchange = () => { picked = true; device = { id: select.value, name: select.selectedOptions[0].dataset.name || '' }; open(); };
   open();
   const did = await answer;
   turn++; clearInterval(clock); line?.stop();

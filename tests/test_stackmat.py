@@ -70,3 +70,19 @@ def test_a_timer_that_never_sends_s_stops_too():
 def test_a_time_that_stood_there_already_is_no_solve():
     """The timer is switched on, or the cable plugged in, with the last time still on the display."""
     assert node(MAKE + WATCH, [["S", 9870], ["S", 9870], ["I", 9870]]) == []
+
+
+@pytest.mark.parametrize("on", [[0], [1], [0, 1]])
+def test_the_timer_may_be_on_either_channel_and_is_heard_once(on):
+    got = node(MAKE + """const s = sound(data.lines.map(([a, ms]) => line(a, ms, true)), { rate: 48000 }), still = new Float32Array(s.length), got = [];
+      const c = new g.Channels(48000, x => got.push([x.state, x.ms]));
+      for (let i = 0; i < s.length; i += 2048) c.push([0, 1].map(k => (data.on.includes(k) ? s : still).slice(i, i + 2048)));
+      console.log(JSON.stringify(got))""", {"lines": LINES, "on": on})
+    assert got[-len(LINES) + 1:] == LINES[1:] and len(got) <= len(LINES)
+
+
+def test_soft_edges_are_still_read():
+    """A sound card rounds the corners of the signal."""
+    got = node(MAKE + """const s = sound(data.map(([a, ms]) => line(a, ms, true)), { rate: 48000, drift: .003, noise: .05 }); let y = 0;
+      for (let i = 0; i < s.length; i++) s[i] = y += .35 * (s[i] - y); console.log(JSON.stringify(hear(s, 48000)))""", LINES)
+    assert got[-len(LINES) + 1:] == LINES[1:]

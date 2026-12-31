@@ -66,7 +66,7 @@ const ROUNDS = {
     ['When should the cross be planned?', ['All of it before you start', 'Edge by edge while turning', 'After the first pair'], 'Each correction costs more with one hand.'],
     ['Which half turns are the slowest here?', ['F2 and B2', 'R2 and U2', 'U2 only'], 'Half turns of the front or back are the slowest.'],
     ['The cross you found takes eleven moves. What do you know?', ['A shorter one exists, so look again', 'It may be the shortest there is', 'Only a turn of B can shorten it'], 'Every cross can be solved in eight moves or fewer.'],
-  ]], ['do', 'Find two crosses for this scramble. Turn the one with more of your easy side, U and D.', { scramble: true }]], bar: bar() },
+  ]], task('cross')], bar: bar() },
   pairs: { do: [task('two'), ['next', pair]] },
   slots: { do: task('slot', renderSlot) },
   front: { do: [['ask', [

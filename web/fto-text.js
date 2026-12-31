@@ -63,7 +63,7 @@ export const LESSONS = dressed('fto', [
     slips: ['The triple is whole but turned the wrong way round. Carry it away with U, F or BR and bring it in again from the other side.', 'The orange centre broke. Undo your moves and use a run that ends by undoing its first turn.'],
     doit: [['practice:triple', 'One triple', 'Build the bottom left triple next to a finished orange centre.']] },
   { id: 'centres', level: 'Your first solve', title: 'The grey centre', about: 'You can build the grey centre and keep what is done.', text: [
-    'The grey centre is on BR, at the back on the right. The orange centre and the two triples must stay. Two turns never touch them: U and R. Do not turn F, BR or BL alone here, because each of them carries a finished block away. Use these runs instead:',
+    'The grey centre is on BR, at the back on the right. The orange centre and the two triples must stay. Two turns never touch them: U and R. Do not turn F, BR or BL alone here, because each of them carries a finished block away. Use these runs of three moves instead:',
     { table: [['You want to turn', 'Do'], ['the three places on F', "BL F BL' or BL F' BL'"], ['the three places on BR', "BL' BR BL"]] },
     'Now bring in one grey edge after the other. Each one goes to the top, next to R, and R puts it on BR.',
     ["The yellow and grey edge: bring it to the top and turn U until it is next to R. Do R, then BL' BR BL to make room.",
@@ -83,7 +83,7 @@ export const LESSONS = dressed('fto', [
     ['Turn U and look: it moves the three white edge places round, and one turn may be enough.', 'Find a white edge that is not where it belongs, and the edge that is in its place.', 'Find a third edge that is wrong too. If two are wrong, there is always a third.', 'Open the set Last centres and do the case that moves these three edges the way they belong.', 'For the triangles, find a white one that is not on U and a green one that is. The same set has a case that makes them trade places.'],
     'Each case of that set changes only the pieces it names, so what is done stays done. Do one case at a time until white is whole.'],
     cases: [back("R U' L' BL' L R' L' BL L", { t: 'Three edges, one of them white', p: 'This case moves three edges round: one white and two green. White is done afterwards. Green may still need a turn of its own.', ends: 'home', blocks: ['cU'], keep: ['cBL', 'cBR', 't1', 't2'], see: ['cU', 'cBL'] })],
-    slips: ['No case shows your position. Turn U and look again, the set leaves out what one U turn solves.', 'White and green stickers seem to be swapped on two faces. Do one triangle swap, then look again.'],
+    slips: ['No case shows your position. Turn U and look again, the set leaves out what one U turn solves.', 'White and green stickers seem to be swapped on two faces. Do the case of Last centres in which two triangles trade places, then look again.'],
     doit: [['library:centre3', 'Open Last centres', 'Find the case with your three edges or your two triangles.']] },
   { id: 'green-centre', level: 'Your first solve', title: 'The green centre', about: 'You can finish the green centre with three moves.', text: [
     'When white is whole, the green triangles are all green. Only the three green edges can still be wrong, and they can only go round in a ring of three.',

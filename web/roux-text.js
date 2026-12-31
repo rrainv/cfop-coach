@@ -41,7 +41,7 @@ export const LESSONS = [
       { t: 'The back pair comes back', p: 'The same at the back.', setup: "B' U' B", alg: "B' U B", ends: 'fb', left: true }] },
   { id: 'square', level: 'First block', title: 'Square, then pair', about: 'The most common way to build the first block.', practice: 'fb', slips: ['The block has two colours on one side: a pair went in turned. Take that pair out to the top and bring it in again.'], text: [
     'Build the bottom edge and one pair first: a square. Then join the edge and corner of the other pair, anywhere on the cube, and bring them in together.',
-    'A square is short. Over every place its three pieces can be in, the shortest way takes 4.6 moves on average and never more than 7. Choose the square that is nearer: the front one or the back one. Over 200 scrambles the nearer of the two took 4.3 moves on average and at most 6.',
+    'A square is short. Over every place its three pieces can be in, the shortest way takes 4.6 moves on average and never more than 7. Choose the square that needs fewer moves: the front one or the back one. Over 200 scrambles the nearer of the two took 4.3 moves on average and at most 6.',
     'While you join the second pair, keep the square out of the way or bring it back. M, r, U and the back turns are the usual tools, because a square at the front leaves them free.',
     'The example is one scramble from start to finish. It takes seven moves, and no shorter first block exists for it in the app\'s search.'],
     cases: [

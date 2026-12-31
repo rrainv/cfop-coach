@@ -140,7 +140,7 @@ const ROUNDS = {
     ['The shape has the mark and your count is even. What does that mean for the listed way?', ['It ends with parity', 'It ends without parity', 'You cannot know'], 'With the mark the meaning is turned round.'],
     ['Which part of a solve can you plan to its end in the inspection?', ['The way to the square', 'The corner places', 'The edge places'], 'What comes later depends on it.'],
   ]]], bar: BAR3 },
-  'last-slice': { do: [['ask', [
+  'last-slice': { do: [drill('lastslice'), ['ask', [
     ['A white corner lies on the left half of the top. Where is it after the slice?', ['Still on top', 'On the bottom', 'It depends on the middle'], 'The left halves stay.'],
     ['A white corner lies on the right half of the bottom. Where is it after the slice?', ['On top, so it is wrong there', 'On the bottom', 'On the left half of the top'], 'The right halves change places.'],
     ['Before the last slice: one white corner on the left of the top, one on the right of the bottom. How many corners of the new top are wrong?', ['Two', 'One', 'None'], 'Both are on top after the slice.'],

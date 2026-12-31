@@ -37,7 +37,7 @@ export const LESSONS = [
     m2: ['After one edge letter the middle layer is off. That is normal, and the second letter puts it right. So the number of letters here is always even.'] } },
   { id: 'edges', level: 'Tracing', title: 'Tracing the edges', about: 'Read the letters off the cube, one after another.',
     goal: 'Read the letters of the edges off the cube, from the buffer until the cycle ends.', key: 'Look at the sticker on the letter you just wrote. Where it belongs is your next letter.', bar: {}, tasks: ['edge-first'], text: {
-    all: ['Look at the sticker on your buffer, {eb}. It belongs on the side of its own colour, next to the colour on the other side of the piece. The letter of that place is your first letter.',
+    all: ['Look at the sticker on your buffer, {eb}. It belongs on the side of its own colour, next to the colour on the other side of the piece. The letter of that place is your first letter. If you see blue and the other side of the piece is red, it is the place on the blue side, next to red.',
       'Now look at the sticker on the place you just wrote down and ask the same question. You read everything off the cube as it lies in front of you. Nothing moves yet.',
       'Carry on until you meet the piece that belongs in the buffer. It gets no letter. You have come full circle, and that is why this is called a cycle.'] } },
   { id: 'corners', level: 'Tracing', title: 'Tracing the corners', about: 'The same question, with one more colour.',
@@ -56,7 +56,7 @@ export const LESSONS = [
     all: ['A flipped edge or a twisted corner is already in its own place. It is a group of one: it leads only to itself, so no other piece will ever send you there. You have to look for it.',
       'You can not turn a piece where it sits. You take it out and put it back the right way round. That is why it needs two letters.',
       'The first letter takes it out: write any of its letters. The buffer\u2019s piece waits there and the turned piece is in your hand. The second letter puts it back: look at the sticker on the letter you just wrote and ask where it belongs, as always. It is the same place, but another sticker.',
-      'A flipped edge has only one other sticker, so its two letters do it in either order. A twisted corner has two others, and only one of them is right. Let the colours tell you which.',
+      'A flipped edge has only one other sticker, so its two letters do it in either order. A twisted corner has two others, and only one of them is right. Let the colours tell you which. If you began with the letter on the white side and see red there, the second letter is the one of the same corner on the red side.',
       'If the buffer\u2019s own piece is turned, write nothing for it. Each time you put a piece back turned, the buffer\u2019s piece turns as well, and it comes out right once all the others are.'] } },
   { id: 'mixed', level: 'More than one cycle', title: 'Several cycles and turned pieces at once', about: 'An order that finds everything, also on a bad scramble.',
     goal: 'Trace a scramble with several cycles and a turned piece, and miss nothing.', key: 'Turned pieces first, with your eyes. Then the cycles. Then one look over every place.', bar: {}, tasks: ['edge-mixed', 'corner-mixed'], text: {
@@ -227,14 +227,14 @@ export const LESSONS = [
       'Two things to watch. Take the pairs as you memorised them: the first and second letter, the third and fourth, and so on. And do a commutator on its own, not in the middle of a pair.',
       'If one letter is left at the end, do it as a single letter, with the parity alg as before.',
       'Begin with the corners. That is where a commutator saves the most. Learn a pair and the pair the other way round together, because one is the other backwards.'] } },
-  { id: 'floating', level: 'Commutators', title: 'Floating: another place to start', about: 'Two letters less when a new cycle begins.',
+  { id: 'floating', level: 'Commutators', title: 'Floating: another place to start', about: 'Two letters less when a new cycle begins. For later, when you know most pairs from your own buffer.',
     goal: 'Write a new cycle from one of its own pieces.', key: 'A cycle with an odd number of pieces costs two letters less from one of its own places.', bar: {}, show: 'float', text: {
     all: ['A new cycle costs you two letters extra: you reach in with one, and you come back to the same place with another. That is because the pieces of the cycle have nothing to do with your buffer.',
       'For a commutator the buffer is only the place where the three pieces start. So you can start the new cycle on one of its own pieces instead. That place is the buffer for this cycle, and it gets no letter. A cycle of three edges takes four letters from your own buffer and two from one of its own places.',
       'It works out when the cycle has an odd number of pieces: three, five or seven. Then its letters come in whole pairs. With an even number one letter would be left over, so take your own buffer there.',
       'The rest of your memo does not change, because no other piece is touched. Do the floated cycle first and on its own, before the rest of its edges or corners.',
       'You need the pairs from a second buffer for it. Begin with one place, and take one in the top layer: UF or UB for edges, UFR for corners, or the next one if that is your own buffer. The library shows the pairs from each place in the top layer. Choose it above the list of pairs.'],
-    tail: 'With all places in the top layer it helps in about one solve out of four or five. So it is worth it when you know most pairs from your own buffer already, and not before.' } },
+    tail: 'With all places in the top layer it helps in about one solve out of four. The library also has three edges and two corners below it, and with those it is three out of ten. So it is worth it when you know most pairs from your own buffer already, and not before.' } },
 ];
 
 /** Lessons that were joined into another: old id to the one that has its words now. */

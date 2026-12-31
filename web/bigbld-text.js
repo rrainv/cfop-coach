@@ -98,7 +98,7 @@ const FOUR = [
     'If both are odd, you do both. There is no parity for centres, because two centres of one colour can always trade places.'],
     cases: [
       { t: 'The wing swap', p: 'The 15-turn alg on its own swaps the wings C and I.', ...from("2R' U2 2L F2 2L' F2 2R2 U2 2R U2 2R' U2 F2 2R2 F2") },
-      { t: 'The corner parity alg', p: 'It puts back the two whole edges that the Old Pochmann corner alg leaves swapped.', ...from("L2 D F2 2R2 U2 2R2 Uw2 2R2 2U2 F2 D' L2") }] },
+      { t: 'The corner parity alg', p: 'It puts back the two whole edges that the Old Pochmann corner alg leaves swapped. The first three turns are the setup and the last three undo it. The six between them are the alg.', ...from("L2 D F2 2R2 U2 2R2 Uw2 2R2 2U2 F2 D' L2") }] },
   { id: 'order', level: FINISH, title: 'The order', about: 'Centres first, wings second, corners last.', text: [
     'Solve in this order: all the centre pairs, then the wing letters, then the odd wing alg if there is one, then the corners, and last the corner parity alg if there is one.',
     'Centres come first for a reason. The centre commutators move only centres. But the parity algs move centres about on their own side. If you did them first, the centres you traced would no longer be where you remember them.',

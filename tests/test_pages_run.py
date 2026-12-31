@@ -255,7 +255,7 @@ def test_every_event_draws_its_lessons_with_the_shared_parts(ran):
     text, parts, ticked, off = ran["parts"]
     assert text == ('<p>a &lt;b&gt;</p><ol class="lsteps"><li>one</li><li>two</li></ol>'
                     '<div class="tablebox"><table class="table"><tr><th>h</th></tr><tr><td>c</td></tr></table></div>')
-    assert 'data-go="practice:x"' in parts and "It does not look like the picture?" in parts and (ticked, off) == (True, False)
+    assert 'data-go="practice:x"' in parts and "What often goes wrong" in parts and (ticked, off) == (True, False)
 
 
 def test_setting_up_gets_to_its_last_step_with_every_answer(ran):

@@ -59,7 +59,7 @@ def collect() -> dict[str, tuple[int, set[str]]]:
     out["Blindfolded"] = (sum(map(len, lib.values())),
                           {norm(played(*a)) for kind in lib.values() for algs in kind.values() for a in algs}
                           | {norm(x["alg"]) for m in moves.values() for k in ("corner", "edge") for x in m[k].values()}
-                          | {norm(a["m"]) for k in ("edge", "corner") for c in three[k].values() for a in c["algs"]})
+                          | {norm(a["m"]) for k in ("edge", "corner") for t in (three[k], *(m["cases"] for m in three["more"][k].values())) for c in t.values() for a in c["algs"]})
 
     fmc = _load("fmc_library")
     out["Fewest moves"] = (sum(map(len, fmc.values())), {norm(a) for groups in fmc.values() for g in groups for a in g})

@@ -49,6 +49,20 @@ export class Decoder {
   }
 }
 
+/** Several channels of one input. The first one with a timer on it speaks, the others keep quiet: the same line heard twice would look like a stop. */
+export class Channels {
+  constructor(rate, say) { this.rate = rate; this.say = say; this.all = []; this.on = -1; }
+  push(channels) {
+    channels.forEach((samples, i) => {
+      this.all[i] ||= new Decoder(this.rate, line => { if (this.on < 0) this.on = i; if (this.on === i) { this.heard = 0; this.say(line); } });
+      this.all[i].push(samples);
+    });
+    if (this.on >= 0 && (this.heard += channels[0].length) > this.rate * 1.5) this.on = -1;      // quiet for a while: any channel may speak again
+  }
+  /** Does any sound come in at all? */
+  get loud() { return Math.max(0, ...this.all.map(d => d.loud)); }
+}
+
 /** What the lines mean for a clock: 'reset', 'hands' (ready at zero), 'run', 'tick' (still running), 'stop'. Told from the time, because timers
  *  differ in their letters. A run only counts when the timer was seen at zero before it: a time that stood there already, a run from before
  *  this page and a misread line after the stop are no solves. */

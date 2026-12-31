@@ -68,7 +68,7 @@ export const LESSONS = [
     cases: [{ t: 'In the air', p: 'Only the right side and the top.', setup: "M2 U M2 U2 M2 U M2", alg: "R2 U2 R U2 R2 U2 R2 U2 R U2 R2", ends: 'pll' }, { t: 'On the table', p: 'Seven moves, but the middle layer needs support.', setup: "M2 U M2 U2 M2 U M2", alg: "M2 U M2 U2 M2 U M2", ends: 'pll' }] },
 
   { id: 'keep', level: 'The last layer', title: 'Which algs you can keep', about: 'Many of your algs for two hands are fine.', text: [
-    'You do not have to learn 78 algs again. Start with the ones you know, and look at each only once: does it turn mostly R, U and r? Then keep it.',
+    'You do not have to learn all 78 algs of OLL and PLL again. Start with the ones you know, and look at each only once: does it turn mostly R, U and r? Then keep it.',
     'In the library, choose "My two-handed alg is listed" to see the cases where the alg you use with two hands is among the best five for one hand. The others are the ones worth a second look. Open a case and compare.',
     'Change one alg at a time, and practise the new one until it comes without thinking. Knowing two algs for one case and hesitating between them is slower than either.'],
     link: ['library', 'Open the library'] },

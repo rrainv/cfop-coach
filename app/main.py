@@ -38,7 +38,7 @@ from pipeline import mega_cases
 from pipeline import mega as mega_mod
 from pipeline import sq1 as sq1_mod
 from pipeline import sq1_cases
-from pipeline import big_cases, big_tasks, nxn, oh_cases
+from pipeline import big_cases, big_tasks, nxn, oh_cases, oh_cross
 from pipeline import sq1_solver
 from pipeline import fto as fto_mod
 from pipeline import bigbld as bigbld_mod
@@ -2762,6 +2762,8 @@ def oh_drill(case: str, hand: str = "left"):
 
 @app.get("/api/oh/task")
 def oh_task(kind: str, hand: str = "left"):
+    if kind == "cross":
+        return {**oh_cross.make(random.Random()), "hand": _oh_hand(hand)}
     if kind not in oh_cases.KINDS:
         raise HTTPException(422, "unknown exercise")
     return oh_cases.make(kind, _oh_hand(hand), random.Random())
@@ -2771,6 +2773,8 @@ def oh_task(kind: str, hand: str = "left"):
 def oh_task_check(body: dict = Body(...)):
     """Your moves for a pair. Without moves it only lists the good ways."""
     kind, case = body.get("kind"), str(body.get("case"))
+    if kind == "cross":
+        return oh_cross.judge(_oh_hand(body.get("hand")), _oh_moves(body.get("setup")), _oh_moves(body.get("text"), False))
     if kind not in oh_cases.KINDS or not case.startswith("f2l-") or case not in oh_cases.by_id():
         raise HTTPException(422, "unknown exercise")
     return oh_cases.judge(kind, _oh_hand(body.get("hand")), case, _oh_moves(body.get("text"), False))

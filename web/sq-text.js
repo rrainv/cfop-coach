@@ -95,7 +95,7 @@ export const LESSONS = dressed('sq', [
     'From here on the side colours count. Look at one layer and compare the two corners at the ends of each side. If they show the same colour on all four sides, the corners of this layer are done.',
     'If they match on one side only, two neighbours have to trade places. This is called Adj. If they match on no side, two corners across from each other have to trade. This is called Opp.',
     'The case Adj on both layers comes up in almost half of all solves, and it has a short alg. For it, hold the matching corners at the back on both layers.',
-    'In every other case, hold a matching pair on the left or on the right, and a layer without exactly one matching side any way you like. Do the alg once. Now it is Adj on both layers: bring both matching pairs to the back and do it again.'], list: ['cp-2'],
+    'In every other case, hold a matching pair on the left or on the right, and a layer without exactly one matching side any way you like. Do the alg below once. Now it is Adj on both layers: bring both matching pairs to the back and do it again.'], list: ['cp-2'],
     slips: ['The two sides do not show a pair: turn the layer and compare the corners at the ends of one side.'],
     doit: [['library:cp', 'See all eight', 'Every corner places case.']] },
   { id: 'edge-places', level: 'Your first solve', title: 'Edge places', about: 'Two short algs that together solve every case without parity.', text: [

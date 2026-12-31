@@ -266,7 +266,7 @@ const FIVE = [
     doit: [['solver', 'Open the case finder', 'Tap in your two centres to find their case.']] },
   { id: 'edges', level: START, title: 'Joining edges', about: 'Three rounds, one at a time, and why each edge was chosen.', text: [
     'An edge is whole when both outer pieces match the middle one. The outer pieces are called wings. A round is the one of the 4x4: slide, swap, slide back.',
-    ['Pick a middle piece and find a wing that matches it.', 'Hold them in the upright places, so that a slide brings them together: Uw moves the upper wings, Dw the lower ones.', 'Before the swap, look at the wing that the slide took away. The edge to swap in has the middle piece that matches it.', 'Swap with three outer turns, then slide back.'],
+    ['Pick a middle piece and find a wing that matches it.', 'Hold them in two of the four upright edges, front left, front right, back left or back right, so that a slide brings them together: Uw moves the upper wings, Dw the lower ones.', 'Before the swap, look at the wing that the slide took away. The edge to swap in has the middle piece that matches it.', 'Swap with three outer turns, then slide back.'],
     'It is fine if a round joins only one wing. The other comes later. The three rounds below begin the solve from the centre lessons.'],
     cases: [
       { t: 'Round 1: a wing to the front left', p: 'The front left has a white and blue middle. A white and blue wing lies at the top of the front right, so Uw brings it across. The slide takes the green and yellow wing away from the front left. So the green and yellow middle from the top goes in, and Uw\' brings that wing back to it.', ...round5(0), ends: 'any', show: 'edges' },

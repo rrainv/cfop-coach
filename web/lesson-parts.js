@@ -13,10 +13,10 @@ const tableHtml = t => `<div class="tablebox"><table class="table">${cells(t[0],
 const entry = p => Array.isArray(p) ? `<ol class="lsteps">${p.map((s, i) => s.table ? '' : `<li>${esc(s)}${p[i + 1]?.table ? tableHtml(p[i + 1].table) : ''}</li>`).join('')}</ol>`
   : p.table ? tableHtml(p.table) : `<p>${esc(p)}</p>`;
 export const textHtml = text => text.map(entry).join('');
-const SLIPS = 'It does not look like the picture?', DOIT = 'Now do it';
+const DOIT = 'Now do it', slipsHead = l => l.slipsName || (l.cases || l.list ? 'It does not look like the picture?' : 'What often goes wrong');
 /** The top of a lesson: its text, and next to it what the page holds, to jump to. */
 export function introHtml(l) {
-  const parts = [...(l.cases || []).map(c => c.t), ...(l.slips ? [l.slipsName || SLIPS] : []), ...(l.doit ? [DOIT] : [])];
+  const parts = [...(l.cases || []).map(c => c.t), ...(l.slips ? [slipsHead(l)] : []), ...(l.doit ? [DOIT] : [])];
   const brief = l.text.length < 2 && !Array.isArray(l.text[0]) && !l.text[0]?.table;            // one sentence beside a long list would leave a hole
   return `<div class="ltop${parts.length > 1 ? '' : ' alone'}${brief ? ' brief' : ''}"><div class="ltext">${textHtml(l.text)}</div>${parts.length > 1 ? `<nav class="lnav" aria-label="On this page"><b>On this page</b>${parts.map(t => `<button class="ghost" data-jump="${esc(t)}">${esc(t)}</button>`).join('')}</nav>` : ''}</div>`;
 }
@@ -28,7 +28,7 @@ document.addEventListener('click', e => {
 /** The words of a lesson as one list of strings, for tests and for changes that go over every sentence. */
 export const mapText = (text, f) => text.map(p => Array.isArray(p) ? mapText(p, f) : p.table ? { table: p.table.map(r => r.map(f)) } : f(p));
 
-export const partsHtml = l => `${l.slips ? `<section class="gstep slips"><h2>${esc(l.slipsName || SLIPS)}</h2>${l.slips.map(s => `<p>${esc(s)}</p>`).join('')}</section>` : ''}
+export const partsHtml = l => `${l.slips ? `<section class="gstep slips"><h2>${esc(slipsHead(l))}</h2>${l.slips.map(s => `<p>${esc(s)}</p>`).join('')}</section>` : ''}
   ${l.doit ? `<section class="gstep todo"><h2>${DOIT}</h2><div class="doits">${l.doit.map(([to, words, what]) => `<button class="doit" data-go="${esc(to)}"><b>${esc(words)}</b><span>${esc(what)}</span></button>`).join('')}</div></section>` : ''}`;
 
 const keyOf = event => event === '333' ? 'routeDone' : `${event}LessonsDone`;          // the 3x3 had its ticks before the others

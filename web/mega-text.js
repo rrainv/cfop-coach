@@ -36,7 +36,7 @@ export const LESSONS = dressed('mega', [
   { id: 'layer', level: 'Your first solve', title: 'The first layer', about: 'Five pairs of a corner and an edge around the star.', text: [
     'Now the white corners go in, each together with the edge that belongs next to it. This is F2L of a 3x3: bring the two together, then put them in with three moves. There are five slots in place of four.',
     'Hold the puzzle so that the open slot is below the front and the right side, and white is the side under it. The top is then a side that you have not solved, so you can turn it as you like.',
-    'If you do not know F2L yet, put the corner in first and the edge after it. It takes longer, and it works on every slot.'],
+    'If you do not know F2L yet, put the corner in first and the edge after it. It takes longer, and it works on every slot. The moves for both are in the lesson The middle: a corner with its edge.'],
     cases: [back("R U R'", { t: 'They meet on the way in', p: 'The corner has white on the right. One turn of the top, and the edge comes along.', ends: 'pair', held: SLOT }),
       back("F' U' F", { t: 'The mirror image', p: 'White faces the front, and the front side lets the pair in.', ends: 'pair', held: SLOT })],
     slips: ["A corner is in but its colours do not match the sides: take it out with R U R' and put it into its own place.", 'The edge is in the wrong place: put any other top edge into that place with the same moves, and it comes out.'],

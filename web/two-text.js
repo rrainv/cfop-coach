@@ -87,7 +87,7 @@ export const LESSONS = [
     doit: [["practice:top", "Name the top", "Say the shape before you read the alg."]] },
   { id: 'reading', level: 'Ortega', title: 'Reading the bars', about: 'Two sides of the cube are enough to know both layers.', text: [
     'Top and bottom are one colour now, but the corners in them may sit in the wrong place. Each layer is finished, has one bar, or has none. You read the two layers on their own.',
-    'Look at the front and the right side, one layer at a time. Two bars mean that the layer is finished. One bar means that it has a single bar.',
+    'Look at the front and the right side, one layer at a time. Two bars mean that the layer is finished. If only one of the two sides shows a bar, that is the only one the layer has.',
     'If you see no bar, compare the colours. Opposite colours next to each other on both sides mean there is no bar at all. Opposite colours on only one of them mean that there is a bar, and it is on the side straight across from it.',
     'Opposite colours are green and blue, and red and orange, on a cube with white at the bottom.'], list: 'bars',
     doit: [['atlas:read-two', 'Read them with Atlas', 'The tops first, then the bars of both layers. About six minutes.'], ["practice:bars", "Practise reading the bars", "Look at two sides only."]] },
