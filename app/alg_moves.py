@@ -23,7 +23,7 @@ from pipeline.paths import bundle_root
 VERSION = 2                                      # the settings row "alg_lists": 2 once the places are moved
 LLL = "sets:1lll-"
 # (settings row, its value): the 3x3 but 1LLL with the F2L choices, then 1LLL, then the one-handed choices, then the new order,
-# then the longer lists of the 5x5 to 7x7, then the 3-style algs of five more buffers
+# then the longer lists of the 5x5 to 7x7, then the 3-style algs of twelve more buffers
 MARKERS = (("alg_lists", VERSION), ("alg_lists_1lll", 1), ("alg_lists_oh", 1), ("alg_lists_order", 1), ("alg_lists_big", 1), ("alg_lists_bld", 1))
 
 
@@ -128,7 +128,7 @@ def lengthen_rows(con) -> None:
 
 def keep_bld_rows(con) -> None:
     """The first alg of a case you have started on, where the 3-style algs of the buffer came later and changed the order."""
-    for kind, letters in (("edge", "UJL"), ("corner", "VU")):
+    for kind, letters in (("edge", "UJLVXWTR"), ("corner", "VUWX")):
         for b in letters:
             con.execute("UPDATE case_state SET active_alg=? WHERE stage='bldalg' AND active_alg=0 AND status<>'unseen' AND case_id LIKE ?", (bld_library.STORED_FIRST, f"{kind}-{b}__"))
 

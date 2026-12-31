@@ -1,6 +1,7 @@
 """Builds data/mega_packs.json and data/fto_packs.json: the last layer in fewer looks.
 
 Megaminx, "top": edges and corners grey side up in one alg. All 240 ways in which both are wrong.
+Megaminx, "last": edges and corners home in one alg, see mega_last.py.
 FTO, "whole": the corners on top and their triangles go home in one alg. All cases of at most MOST face turns: the search
 lists every sequence of up to five turns and joins any two, so nothing that short is missed.
 
@@ -19,6 +20,7 @@ from pathlib import Path
 from . import fto, mega
 from . import fto_cases as fc
 from . import mega_cases as mc
+from . import mega_last as ml
 
 ROOT = Path(__file__).resolve().parent.parent
 MEGA_OUT = ROOT / "data" / "mega_packs.json"
@@ -152,7 +154,8 @@ def build_mega(pool) -> dict:
             ways.append({"alg": alg, "turn": turn, "last": last, "moves": mega.length(alg), "from": "app"})
         rows.append((*_mega_group(k), mc.cost(ways[0]["alg"]), k, {"set": "top", "odds": [odds, 1296], "setup": setup, "clue": _mega_clue(s), "algs": ways}))
     rows.sort(key=lambda r: r[:2] + r[3:5])
-    return {"source": "app", "cases": [{"id": f"top-{n}", "group": r[2], "name": f"Top {n}", **r[5]} for n, r in enumerate(rows, 1)]}
+    last = ml.build(list(pool.map(ml.search, ml.JOBS)))
+    return {"source": "app", "cases": [{"id": f"top-{n}", "group": r[2], "name": f"Top {n}", **r[5]} for n, r in enumerate(rows, 1)] + last}
 
 
 # ---------------- FTO ----------------

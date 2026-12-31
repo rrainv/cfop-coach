@@ -17,7 +17,10 @@ function stages() {
     of('base', 'Top first: the bottom edges', 'What is left after the corners.', c => c.set === 'base', 'top'),
     of('extra', 'A flipped edge in the V', 'An extra set for after the last four edges.', c => c.set === 'flip', 'extra'),
     of('extra-left', 'The left edge of the V flipped', 'The same from the other side, so that you need not turn the puzzle.', c => c.set === 'vleft', 'extra'),
-    of('extra-front', 'The V edge in front', 'The largest extra set. Leave it for the end.', c => c.set === 'vfront', 'v-front')];
+    of('extra-front', 'The V edge in front', 'A larger set, for when you know the flipped edges.', c => c.set === 'vfront', 'v-front'),
+    of('extra-right', 'The front edge on the right', 'The same the other way round, with the edges traded.', c => c.set === 'vright', 'one-edge'),
+    ...[['Yellow on the left and at the far end', 'both'], ['Yellow on the left', 'left'], ['Yellow at the far end', 'far'], ['No yellow in view', 'none']].map(([g, id]) =>
+      of(`extra-top-${id}`, `Both edges at the top: ${g.toLowerCase()}`, 'The largest extra set, in four parts. Leave it for the end.', c => c.set === 'vtop' && c.group === g, 'one-edge'))];
 }
 const plan = planOf({ event: 'pyra', title: 'Pyraminx study plan', key: 'pyraPlan', stages, state: SP.state, due: SP.due, known: SP.known, name: i => SP.by[i].name, touched: () => Object.keys(SP.states).length > 0,
   row: i => { const c = SP.by[i]; return `${picOf(c, 48)}<b>${esc(c.name)}</b><span class="body">${algHtml(SP.active(c))}</span>`; },

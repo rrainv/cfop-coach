@@ -234,7 +234,7 @@ export const LESSONS = [
       'It works out when the cycle has an odd number of pieces: three, five or seven. Then its letters come in whole pairs. With an even number one letter would be left over, so take your own buffer there.',
       'The rest of your memo does not change, because no other piece is touched. Do the floated cycle first and on its own, before the rest of its edges or corners.',
       'You need the pairs from a second buffer for it. Begin with one place, and take one in the top layer: UF or UB for edges, UFR for corners, or the next one if that is your own buffer. The library shows the pairs from each place in the top layer. Choose it above the list of pairs.'],
-    tail: 'With all places in the top layer it helps in about one solve out of four. The library also has three edges and two corners below it, and with those it is three out of ten. So it is worth it when you know most pairs from your own buffer already, and not before.' } },
+    tail: 'With all places in the top layer it helps in about one solve out of four. The library also has every place below it, and with those it is three out of ten. So it is worth it when you know most pairs from your own buffer already, and not before.' } },
 ];
 
 /** Lessons that were joined into another: old id to the one that has its words now. */

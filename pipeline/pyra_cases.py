@@ -17,8 +17,9 @@ from .pyra import undo
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "pyra_cases.json"
 SPIN, WHOLE = ("", "U", "U'"), ("", "y", "y'")
-SETS = ("insert", "l3e", "l4e", "turn", "base", "flip", "vleft", "vfront")
-WHOLE_SOLVE = ("l3e", "l4e", "base", "flip", "vleft", "vfront")                                     # one alg finishes the puzzle
+SETS = ("insert", "l3e", "l4e", "turn", "base", "flip", "vleft", "vfront", "vright", "vtop")
+EXTRA = ("flip", "vleft", "vfront", "vright", "vtop")                                       # one bottom edge is right, see small_packs.py
+WHOLE_SOLVE = ("l3e", "l4e", "base", *EXTRA)                                     # one alg finishes the puzzle
 TOPS = ("UL", "UR", "UB")
 
 
@@ -140,7 +141,7 @@ def _by_side(seen: list[tuple]) -> str:
             if f == side:
                 things.setdefault(what, []).append(where)
         both = {"on the left and on the right": "on both sides of the top corner", "at the near end and at the far end": "at both ends"}
-        said = [join(what, both.get(w := " and ".join(w for w in where if w), w)) for what, where in things.items()]
+        said = [join(what, both.get(w := _and([w for w in where if w] or [""]), w)) for what, where in things.items()]
         if said:
             out.append(start + _and(said) + ".")
     return " ".join(out)
@@ -507,7 +508,7 @@ NAME = {"G": "green", "R": "red", "B": "blue", "Y": "yellow"}
 
 @lru_cache(None)
 def _packs() -> dict:
-    return {key(at(c["setup"])): c["id"] for c in load()["cases"] if c["set"] in ("flip", "vleft", "vfront")}
+    return {key(at(c["setup"])): c["id"] for c in load()["cases"] if c["set"] in EXTRA}
 
 
 def which(sides: dict) -> list[dict]:
@@ -555,7 +556,16 @@ def _first(n: dict, c: dict) -> dict:
     a = c["algs"][0]
     got = fits(_state_of(pyra._read(pyra._plain(n))[:2]), a["alg"], c)                                   # a tip that is not turned yet changes nothing
     front = NAME[s[pyra.AT["L"], pyra._N["F"]]] if c["set"] not in ("turn", "base") else NAME[s[pyra.AT["U"], pyra._N["F"]]]
-    return {"case": c["id"], "set": c["set"], "bottom": bottom, "front": front, "net": n, "alg": a["alg"], "turn": got[0], "last": got[1]}
+    return {"case": c["id"], "set": c["set"], "bottom": bottom, "front": front, "net": n, "alg": a["alg"], "turn": got[0], "last": got[1], "angle": angle(c, n)}
+
+
+def angle(c: dict, n: dict) -> int | None:
+    """Which of the other pictures (`angles`) this is once the top corner fits, or None for the main one."""
+    if "then" not in (c.get("angles") or [{}])[0]:
+        return None                                                          # sets that are read with the top turned any way
+    tips = lambda x: pyra._read(pyra._plain(x))[:2]
+    ways = [tips(pyra.after(n, u) if u else n) for u in SPIN]
+    return next((i for i, x in enumerate(c["angles"]) if tips(x["net"]) in ways), None)
 
 
 def check(cid: str, alg: str) -> dict | None:
@@ -573,7 +583,7 @@ def drill(cid: str, rng) -> dict:
         es, as_ = pyra._good("layer" if c["set"] == "insert" else "top")[("U", "")][0]
         first = _back((rng.choice(sorted(es)), rng.choice(sorted(as_)) if c["set"] == "insert" else 0))
     s = pyra.play(join(first, c["setup"], rng.choice(WHOLE), rng.choice(SPIN)))
-    return {"case": cid, "scramble": pyra.written(pyra.faces(s), rng, 9)}
+    return {"case": cid, "scramble": pyra.written(pyra.faces(s), rng, 9), "angle": angle(c, pyra.net(join(first, c["setup"])))}
 
 
 if __name__ == "__main__":

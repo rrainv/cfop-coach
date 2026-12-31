@@ -6,6 +6,10 @@ import { openMega } from './mega-lib.js';
 import { MG, algHtml, picOf } from './mega-data.js';
 import { planOf } from './event-plan.js';
 
+/** The groups of the set that brings everything home at once, the ones with short algs first. */
+const LAST = [['near-0', 'Three edges side by side, corners home'], ['apart-0', 'Three edges, one apart, corners home'], ['pairs-0', 'Two pairs of edges, corners home'],
+  ['apart-3', 'Three edges, one apart, three corners'], ['near-3', 'Three edges side by side, three corners'], ['apart-4', 'Three edges, one apart, two pairs of corners'], ['near-4', 'Three edges side by side, two pairs of corners'],
+  ['apart-5', 'Three edges, one apart, five corners'], ['near-5', 'Three edges side by side, five corners'], ['pairs-3', 'Two pairs of edges, three corners'], ['pairs-4', 'Two pairs of edges, two pairs of corners']];
 function stages() {
   const of = (id, name, about, fn, lesson) => ({ id, name, about, lesson, cases: MG.cases.filter(fn).map(c => c.id) }), set = s => c => c.set === s, both = (s, g) => c => c.set === s && c.group === g;
   return [of('eo', 'Edges up', 'Three cases. One of them comes up in almost every solve.', set('eo'), 'edges-up'),
@@ -19,7 +23,8 @@ function stages() {
     of('cp-5', 'Corners home: all five', 'Eight cases. The last four are rare.', both('cp', 'All five corners'), 'corners-home'),
     of('pair-top', 'Pairs: both on top', 'Thirty cases. Compare them with what you do now.', both('pair', 'Both on top'), 'pairs'),
     of('pair-slot', 'Pairs: a piece in the slot', 'Seventeen cases that are easy to do in too many moves.', c => c.set === 'pair' && c.group !== 'Both on top', 'pairs'),
-    ...[['Two edges side by side', 'near'], ['Two edges apart', 'apart'], ['Four edges', 'four']].flatMap(([g, id]) => ['two', 'three', 'four', 'five'].map(n => of(`top-${id}-${n}`, `Top in one: ${g.toLowerCase()}, ${n} corners`, 'An extra set. Edges and corners go up with one alg.', both('top', `${g}, ${n} corners`), 'top-in-one')))];
+    ...[['Two edges side by side', 'near'], ['Two edges apart', 'apart'], ['Four edges', 'four']].flatMap(([g, id]) => ['two', 'three', 'four', 'five'].map(n => of(`top-${id}-${n}`, `Top in one: ${g.toLowerCase()}, ${n} corners`, 'An extra set. Edges and corners go up with one alg.', both('top', `${g}, ${n} corners`), 'top-in-one'))),
+    ...LAST.map(([id, g]) => of(`last-${id}`, `Home in one: ${g.toLowerCase()}`, 'An extra set. Edges and corners go home with one alg.', both('last', g), 'home-in-one'))];
 }
 const plan = planOf({ event: 'mega', title: 'Megaminx study plan', key: 'megaPlan', stages, state: MG.state, due: MG.due, known: MG.known, name: i => MG.by[i].name, touched: () => Object.keys(MG.states).length > 0,
   row: i => { const c = MG.by[i]; return `${picOf(c, 48)}<b>${esc(c.name)}</b><span class="body">${algHtml(MG.active(c))}</span>`; },

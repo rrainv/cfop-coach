@@ -25,5 +25,7 @@ export function homeFits(cases, row) {
   if (edges.length < 5 && given.length === edges.length && edges.length < 3) return [];
   const fits = (c, k, r, list) => list.every(([i, at]) => RING.indexOf(views(c)[k][i]) === (at + r) % 5);
   const find = (set, list) => cases.filter(c => c.set === set).flatMap(c => { for (let k = 0; k < 5; k++) for (let r = 0; r < 5; r++) if (fits(c, k, r, list)) return [[c, RING[(5 - r) % 5], RING[(RING.indexOf(views(c)[0][FRONT]) - r + 5) % 5]]]; return []; });
-  const moved = find('ep', edges); return moved.length ? moved : find('cp', given);
+  const moved = find('ep', edges); if (!moved.length) return find('cp', given);
+  const whole = given.length > edges.length ? find('last', given) : [];     // with the corners given too, the one alg that does both
+  return whole.length === 1 ? [...moved, ...whole] : Object.assign(moved, { clash: given.length > edges.length && !whole.length });
 }

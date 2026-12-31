@@ -42,7 +42,7 @@ def test_the_file_is_what_the_finder_finds():
 
 
 def test_the_first_alg_is_the_easiest_and_a_shortest_one_is_kept():
-    for kind, b in (("corner", "W"), ("edge", "V")):                  # buffers without 3-style algs
+    for kind, b in (("corner", "N"), ("edge", "M")):                  # other stickers than the ones people use, without 3-style algs
         for r in lib.cycles(kind, b):
             efforts = [lib.effort(a["alg"]) for a in r["algs"]]
             assert efforts[0] == min(efforts)
@@ -118,7 +118,7 @@ def test_the_3_style_algs_join_the_stored_ones(kind, buffer):
 
 
 def test_another_buffer_gets_no_3_style_algs():
-    for kind, b in (("corner", "W"), ("edge", "V")):
+    for kind, b in (("corner", "N"), ("edge", "M")):
         for r in lib.cycles(kind, b):
             assert not any({"key", "k", "learn"} & set(a) for a in r["algs"])
             assert lib.case(r["id"])["also"] == []

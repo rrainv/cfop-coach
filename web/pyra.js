@@ -6,7 +6,7 @@ import { preview } from './solver-preview.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { LESSONS } from './pyra-text.js';
-import { SP, SETS, algHtml, picOf, player } from './pyra-data.js';
+import { ONE_EDGE, SP, SETS, cameAs, algHtml, picOf, player, setName } from './pyra-data.js';
 import { P, renderLibrary, openPyra } from './pyra-lib.js';
 import { renderPyraPlan } from './pyra-plan.js';
 import { TASKS, renderTask } from './pyra-tasks.js';
@@ -55,10 +55,10 @@ async function renderLesson(l) {
 // ---- practice
 const MODES = [['alg', 'Do the alg'], ['name', 'Which case'], ['thread', 'Pick up the thread']];
 P.quiz = {
-  ask: 'Which case is this? The colours can be others, and the top can be turned. Drag the puzzle to look around it.', few: c => c.set === 'vfront' ? 8 : 0,
+  ask: 'Which case is this? The colours can be others, and the top can be turned. Drag the puzzle to look around it.', few: c => ['vfront', 'vright', 'vtop'].includes(c.set) ? 8 : 0,
   groups: () => [['l3e', 'Last three edges', SP.cases.filter(c => c.set === 'l3e')], ...[...new Set(SP.cases.filter(c => c.set === 'l4e').map(c => c.group))].map(g => [g, `Last four: ${g.toLowerCase()}`, SP.cases.filter(c => c.set === 'l4e' && c.group === g)]),
-    ...['left', 'right'].map(y => [y, `Last four: yellow edge at the top ${y}`, SP.cases.filter(c => c.set === 'l4e' && c.yellow === y)]), ['turn', 'Turn the corners', SP.cases.filter(c => c.set === 'turn')], ['base', 'Bottom edges', SP.cases.filter(c => c.set === 'base')], ['flip', 'Flipped V edge', SP.cases.filter(c => c.set === 'flip')], ['vleft', 'Left V edge flipped', SP.cases.filter(c => c.set === 'vleft')], ['vfront', 'V edge in front', SP.cases.filter(c => c.set === 'vfront')]],
-  turned: c => c.set === 'l3e' ? `${pick(['', 'y', "y'"])} ${pick(['', 'U', "U'"])}` : ['l4e', 'flip', 'vleft', 'vfront'].includes(c.set) ? pick(['', 'U', "U'"]) : pick(['', 'y', "y'"]) };
+    ...['left', 'right'].map(y => [y, `Last four: yellow edge at the top ${y}`, SP.cases.filter(c => c.set === 'l4e' && c.yellow === y)]), ['turn', 'Turn the corners', SP.cases.filter(c => c.set === 'turn')], ['base', 'Bottom edges', SP.cases.filter(c => c.set === 'base')], ...ONE_EDGE.map(s => [s, setName(s), SP.cases.filter(c => c.set === s)])],
+  turned: c => c.set === 'l3e' ? `${pick(['', 'y', "y'"])} ${pick(['', 'U', "U'"])}` : ['l4e', ...ONE_EDGE].includes(c.set) ? pick(['', 'U', "U'"]) : pick(['', 'y', "y'"]) };
 async function renderPractice(el, want) {
   const mode = MODES.some(m => m[0] === want) || TASKS[want] ? want : store.getItem('pyraMode') || 'alg', gen = S.gen; await SP.load();
   if (gen !== S.gen) return;
@@ -80,7 +80,7 @@ function renderSolver(el) {
     if (gen !== S.gen) return;
     const first = r.cases[0], named = first && SP.by[first.case], all = s => `${s} ${r.tips}`.trim();
     $('#tout').innerHTML = `<div class="twoout"><div>${pyraNet(r.net)}</div><div id="twatch"></div></div>
-      ${named ? `<div class="panel along named">${picOf(named, 120)}<div><b>This is ${esc(named.name)}</b><p class="muted">Hold it with ${first.bottom} at the bottom and ${first.front} in front. ${esc(named.clue)}</p></div><button class="primary" data-case="${named.id}">Open the case</button></div>` : ''}
+      ${named ? `<div class="panel along named">${picOf(named, 120)}<div><b>This is ${esc(named.name)}</b><p class="muted">Hold it with ${first.bottom} at the bottom and ${first.front} in front. ${named.hold && first.angle !== undefined ? `${esc(named.hold)} ` : ''}${first.angle == null ? esc(named.clue) : ''}</p>${cameAs(named, first.angle)}</div><button class="primary" data-case="${named.id}">Open the case</button></div>` : ''}
       <h2>${r.moves ? `Solved in ${movesWord(r.moves)}` : r.tips ? 'Only tips are left' : 'This Pyraminx is solved'}</h2>${r.moves || r.tips ? `<p class="muted">Hold it as in the picture.${r.tips ? ' The small letters at the end are the tips. They do not count here.' : ''} ${r.moves ? r.solutions.length === 1 ? 'There is no other way this short.' : 'All of these are equally short.' : ''}</p>${(r.moves ? r.solutions.slice(0, 8) : ['']).map(s => row(all(s), '')).join('')}` : ''}
       ${r.moves > 1 ? Object.entries(WAY).map(([k, [t, about]]) => `<h2>${t}</h2><p class="muted">${about}</p>${r.ways[k].map(w => row(w.alg, `${k === 'top' ? 'across from ' : ''}${{ G: 'green', R: 'red', B: 'blue', Y: 'yellow' }[w.colour]}, ${w.moves ? movesWord(w.moves) : 'done already'}`, w.case)).join('')}`).join('') : ''}`;
     const watch = alg => mountPyra($('#twatch'), { net: r.net, alg, size: 210 });

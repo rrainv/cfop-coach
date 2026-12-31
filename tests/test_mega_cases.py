@@ -7,12 +7,12 @@ import pytest
 from pipeline import mega
 from pipeline import mega_cases as mc
 
-CASES = [c for c in mc.load()["cases"] if c["set"] != "top"]                # those have tests of their own in test_top_packs.py
+CASES = [c for c in mc.load()["cases"] if c["set"] not in ("top", "last")]                # those have tests of their own in test_top_packs.py
 SET = lambda n: [c for c in CASES if c["set"] == n]
 
 
 def test_every_case_is_there():
-    assert [len(SET(n)) for n in mc.SETS] == [47, 3, 16, 3, 15] and len(CASES) == 84 and len(mc.by_id()) == 84 + 240
+    assert [len(SET(n)) for n in mc.SETS] == [47, 3, 16, 3, 15] and len(CASES) == 84 and len(mc.by_id()) == 84 + 240 + 136
     # counted: all positions of a step, less the ones where it is done already
     assert [sum(c["odds"][0] for c in SET(n)) for n in mc.SETS] == [18 * 12 - 1, 16 - 1, 81 - 1, 60 - 5, 60 - 1]
     want = {**mc._pairs(), **mc._all()}

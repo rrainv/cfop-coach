@@ -253,7 +253,7 @@ def fits(name: str, s: tuple, alg: str) -> tuple[str, str] | None:
     """The turn of the top this alg needs first, and the one that finishes the corners. None when it does not do the case."""
     for turn in TURNS:
         t = mega.play(join(turn, alg), s)
-        for last in TURNS if name == "cp" else ("",):
+        for last in TURNS if name in ("cp", "last") else ("",):
             if done(name, mega.play(last, t)):
                 return turn, last
     return None
@@ -457,7 +457,7 @@ def load() -> dict:
     from .paths import bundle_root
     read = lambda name: json.loads((bundle_root() / "data" / name).read_text("utf-8"))
     main = read("mega_cases.json")
-    return {**main, "cases": main["cases"] + read("mega_packs.json")["cases"]}        # the extra set of top_packs.py
+    return {**main, "cases": main["cases"] + read("mega_packs.json")["cases"]}        # the extra sets of top_packs.py
 
 
 @lru_cache(None)
@@ -467,7 +467,7 @@ def by_id() -> dict[str, dict]:
 
 @lru_cache(None)
 def _keys() -> dict[tuple, str]:
-    return {key(mega.play(c["setup"])): c["id"] for c in load()["cases"] if c["set"] != "top"}
+    return {key(mega.play(c["setup"])): c["id"] for c in load()["cases"] if c["set"] not in ("top", "last")}
 
 
 def which(s: tuple) -> str | None:
@@ -485,13 +485,24 @@ def check(cid: str, alg: str) -> dict | None:
 def drill(cid: str, rng) -> dict:
     """A scramble that leaves this case, from a solved puzzle. What later steps do is mixed as well."""
     c = by_id()[cid]
-    later = {"pair": ("co", "eo"), "eo": ("ep", "co"), "co": ("cp", "ep"), "top": ("cp", "ep"), "ep": ("cp",), "cp": ()}[c["set"]]
-    parts = []
+    later = {"pair": ("co", "eo"), "eo": ("ep", "co"), "co": ("cp", "ep"), "top": ("cp", "ep"), "ep": ("cp",), "cp": (), "last": ()}[c["set"]]
+    parts = [rng.choice(TURNS)] if c["set"] == "last" else []
     for name in later:
         other = rng.choice([x for x in load()["cases"] if x["set"] == name])
         parts += [mega.undo(other["algs"][0]["alg"]), rng.choice(TURNS)]
     parts += [mega.undo(join(rng.choice(c["algs"])["alg"])), rng.choice(TURNS)]
-    return {"case": cid, "scramble": join(*parts)}
+    scramble = join(*parts)
+    return {"case": cid, "scramble": scramble, **({"front": front(c, mega.play(scramble))} if c["set"] == "last" else {})}
+
+
+def front(c: dict, s: tuple) -> str:
+    """The side to hold in front so that a case of the set "last" looks like its picture once the front edge is home."""
+    want, (ep, _, cp, _) = read(mega.play(c["setup"]))[::2], read(s)
+    for r in range(5):
+        for a in range(5):
+            if tuple(tuple((p[(i + a + r) % 5] - r) % 5 for i in range(5)) for p in (ep, cp)) == want:
+                return ("F", "R", "BR", "BL", "L")[r]
+    raise ValueError(c["id"])
 
 
 def pair_task(cid: str, rng) -> dict:

@@ -4,7 +4,7 @@ twisted corners. Built once by this file into data/bld_library.json, from search
 A case id is ``corner-EBD`` (buffer, first and second target as Speffz stickers), ``flip-AB`` or ``twist-AB`` (one letter
 of each piece; the first corner turns clockwise, the second the other way), or ``op-corner-B`` for a single letter.
 
-For the buffers of data/three_style.json (seven edges and six corners) the listing also holds its full 3-style algs, see ``_merged``.
+For the buffers of data/three_style.json (one for each of the twelve edges and eight corners) the listing also holds its full 3-style algs, see ``_merged``.
 Which alg somebody uses is saved as a number, the ``key`` of the alg: the stored ones keep their place (the first of
 them is ``STORED_FIRST`` once the list is sorted anew), your own follow them, the 3-style ones start at ``EXTRA``, and 0
 means none was chosen, which is the first of the list."""

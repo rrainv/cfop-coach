@@ -26,6 +26,7 @@ const KEYS = {
   ways: 'Count how often you have to stop and look, then the moves.',
   extra: 'A flipped V edge needs no repair when you know its set.',
   'v-front': 'With the good edge hidden at the bottom left, the edge in front belongs on the right.',
+  'one-edge': 'Hide the good edge at the bottom left, fit the top corner, then look where the two others are.',
 };
 
 const ASK = {
@@ -72,6 +73,7 @@ const ROUNDS = {
   ways: { do: ['ask', ASK.ways] },
   extra: { do: ['next', ['flip', 'vleft']] },
   'v-front': { do: ['next', 'vfront'] },
+  'one-edge': { do: ['next', ['vright', 'vtop']] },
 };
 
 const STUCK = [

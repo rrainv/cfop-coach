@@ -183,7 +183,7 @@ export const LESSONS = dressed('mega', [
   { id: 'next', level: 'Getting faster', title: 'What to learn next', about: 'Which cases save the most.', text: [
     'First all sixteen cases for the corners up, because you need that step in almost every solve. Then the corners home. That gives you a last layer with four looks and no repeats.',
     'After that, go through the pairs with a piece in the slot. They are the ones where the way you find by thinking is often much longer.',
-    'Some cubers go on and turn edges and corners up in one alg. That is the next lesson. Bringing them home in one is a far larger set, and it is not in the app yet.'],
+    'Some cubers go on and turn edges and corners up in one alg. That is the next lesson. The one after it brings them home in one. With both the last layer is two algs.'],
     doit: [['plan', 'Open your plan', 'Choose what to learn next.']] },
   { id: 'top-in-one', level: 'Extra sets', title: 'Edges and corners up in one alg', about: '240 cases that save a look in nearly every solve.', text: [
     'In 25 of 27 solves both the edges and the corners of the top are wrong. The two steps then take about 16 moves. One alg for both takes about 11, and you look only once.',
@@ -193,6 +193,16 @@ export const LESSONS = dressed('mega', [
     list: ['top-1', 'top-2', 'top-21', 'top-22', 'top-81', 'top-82', 'top-83', 'top-84', 'top-85', 'top-101', 'top-102'],
     slips: ['The alg leaves something behind: the top was not turned as in the picture. Some algs need a turn of the top first, and it stands in front of the alg.', 'Two cases look the same to you: compare the grey in front and on the right, not only the top.'],
     doit: [['library:top', 'See the whole set', 'Twelve groups, sorted by edges and by corners.'], ['plan', 'Open the study plan', 'Add one group at a time.']] },
+  { id: 'home-in-one', level: 'Extra sets', title: 'Edges and corners home in one alg', about: '136 cases that end the solve as soon as the top is grey.', text: [
+    'In 11 of 12 solves the edges are not home when the top turns grey. The two steps after that take about 24 moves. One alg for both takes about 16, and you look only once.',
+    'With the set before this one, the whole last layer is two algs. You can also learn this one first: it does not matter how the top became grey.',
+    ['Turn the top until the front edge is home. That is always possible.', 'Look where the right and the left edge belong. Then you know which edges trade.', 'Look where the corners at the front left, the front right and the right belong. Those five pieces name the case.'],
+    'Each of the five sides gives another view of the same case, and the library shows one of them. If no clue fits, hold the next side in front and bring its edge home. One of the five fits.',
+    'When you do not know a case, do the edges and then the corners as before. So every single alg you learn helps at once.',
+    'Begin with the ten below. They have 7 to 11 moves. The first six use only R and U, in large turns. The first four are two algs and the same two done backwards.'],
+    list: ['last-63', 'last-64', 'last-67', 'last-68', 'last-5', 'last-6', 'last-3', 'last-4', 'last-65', 'last-66'],
+    slips: ['The clue does not fit: you look at the case from another side. Hold the next side in front, bring its edge home and look again.', 'The puzzle is off by a turn of the top at the end. That is normal. The library says which turn it is.'],
+    doit: [['library:last', 'See the whole set', 'Eleven groups, sorted by which edges and how many corners move.'], ['solver', 'Open the case finder', 'Give the colours around the top and it names the case.'], ['plan', 'Open the study plan', 'Add one group at a time.']] },
   { id: 'free-pairs', level: 'Advanced', title: 'Take the pair that is there', about: 'When to leave your order, and when to keep it.', text: [
     'A fixed order shortens the search. But a pair that already lies together costs three or four moves, and the one your order wants next may cost ten.',
     ['Is the pair in the side that is open for you now? Take it, whatever the order says.', 'Does it belong to the light side beside this one? Leave it together, finish here and take it next.', 'Does it belong further away? Go on with your order. A turn of the whole puzzle costs you the view of everything you had found.'],

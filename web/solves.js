@@ -212,7 +212,7 @@ export async function renderSolves(arg) {
       if (r) { moveTimer(old, r.session); await go(r.session); }
       return;
     }
-    if (b?.id === 'smerge') {
+    if (b?.id === 'smerge' && data) {                                      // pressed before the list came: nothing to choose from yet
       const old = view.session, names = [...data.sessions.map(x => x.name), 'main'].filter((n, i, a) => n !== old && a.indexOf(n) === i);
       if (!names.length) return toast('There is no other session to merge into');
       const { pick, name } = await choose(`Merge "${old}" into`, `<p>Everything in "${esc(old)}" (${solves(data.total)}) goes to the session you choose, and "${esc(old)}" is gone. This cannot be undone.</p>`, names, 'Merge');

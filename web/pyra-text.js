@@ -134,7 +134,17 @@ export const LESSONS = [
     'Sometimes one side of the V is right, and the edge for the other side lies in the open place at the bottom. Taking it out and putting it in costs moves. This set solves everything from there in one alg.',
     'Hold the puzzle so that the good edge is hidden at the bottom left. The open place is in front, and the edge that lies there belongs on the right.',
     'There are 64 cases of 4 to 8 moves, between 6 and 7 on average. Only learn them when you know the last four edges and the flipped V edges well.',
-    'First look whether the edge in front shows yellow. Then read the front and the right side against the top corner. In six cases one way of turning the top looks like another case. The clue says so, and one turn of the top settles it.'],
+    'Turn the top until its corner fits the corners below it. Then look whether the edge in front shows yellow, and read the front and the right side against the top corner. Six cases can come in a way that looks like another case. The clue says so, and one turn of the top settles it.'],
     cases: [{ t: 'The shortest one', p: 'The edge in front shows yellow. Four moves solve the whole puzzle.', setup: "R L R' L'", alg: "L R L' R'", ends: 'solved' }],
     doit: [['library:vfront', 'See all the cases', 'Sorted by whether the edge in front shows yellow.'], ['plan', 'Open the study plan', 'Add the cases you want to learn.']] },
+  { id: 'one-edge', level: 'Extra sets', title: 'One good edge is enough', about: 'With all corners right and one bottom edge done, one alg always ends the solve.', text: [
+    'The last four edges begin with two good bottom edges, a V. Together the extra sets need only one. They answer every way in which the two others can lie.',
+    ['One of them is in its place but flipped: the sets Flipped V edge and Left V edge flipped.', 'The edge that belongs on the right sits in front: V edge in front.', 'The edge that belongs in front sits on the right: Front edge on the right, 48 cases.', 'Both are at the top: Both edges at the top, 96 cases.'],
+    'The algs have 4 to 9 moves, between 6 and 7 on average. That is about as long as in the last four edges, and you save the moves for the second edge of the V.',
+    'Hold the good edge hidden at the bottom left and turn the top until its corner fits the corners below. Look where the two missing edges are. That gives you the set. Then read the case as usual.',
+    'The last two sets are 144 cases for people who know everything else. Pick single ones: the case you met today and did not like is a good one to learn.'],
+    cases: [{ t: 'The shortest one', p: 'The edge on the right shows yellow and belongs in front. Four moves solve the whole puzzle.', setup: "L R L' R'", alg: "R L R' L'", ends: 'solved' },
+      { t: 'Both edges at the top', p: 'Five moves put both of them in, and one turn of the top ends the solve.', setup: "U R' U' L R L'", alg: "L R' L' U R U'", ends: 'solved' }],
+    slips: ['The clue does not fit: the top corner was not turned to fit the corners below it. In these sets that comes first.'],
+    doit: [['library:vright', 'See the front edge on the right', 'Sorted by whether that edge shows yellow.'], ['library:vtop', 'See both edges at the top', 'Four groups of 24.'], ['plan', 'Open the study plan', 'Add the cases you want to learn.']] },
 ];

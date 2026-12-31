@@ -2,18 +2,21 @@
 import { dataOf } from './event-data.js';
 import { dressed } from './schemes.js';
 import { esc } from './html.js';
-import { PIECES, SIDES, apply, heldAs, mountMega, megaPic, solved } from './mega3d.js';
+import { NAMES, PIECES, SIDES, apply, heldAs, mountMega, megaPic, solved } from './mega3d.js';
 
 export const MG = dataOf('mega');
 export const SETS = dressed('mega', [
   ['pair', 'Pairs', 'A corner and an edge go into the last slot, below the front and the right side.'], ['eo', 'Edges up', 'Turn the edges of the last layer grey side up.'],
-  ['co', 'Corners up', 'Turn the corners grey side up.'], ['ep', 'Edges home', 'Bring the edges to their sides.'], ['cp', 'Corners home', 'Bring the corners to their places. That ends the solve.'], ['top', 'Top in one', 'Edges and corners grey side up with one alg, for the 240 ways in which both are wrong.']]);
+  ['co', 'Corners up', 'Turn the corners grey side up.'], ['ep', 'Edges home', 'Bring the edges to their sides.'], ['cp', 'Corners home', 'Bring the corners to their places. That ends the solve.'], ['top', 'Top in one', 'Edges and corners grey side up with one alg, for the 240 ways in which both are wrong.'],
+  ['last', 'Home in one', 'The top is grey. Edges and corners go home with one alg, for the 136 ways in which the edges are wrong.']]);
+/** How to hold it, said with colours: the side in front, and the edge the top brings there. */
+export const holdWords = (front, edge) => `Hold it with ${NAMES[front]} in front. Turn the top until the ${front === edge ? `${NAMES[edge]} edge is there too` : `${NAMES[edge]} edge is at the front`}.`;
 /** Every sticker with the piece it is on, as a word. */
 const PIECE = SIDES.flatMap(f => PIECES[f].map(p => [...p].sort().join()));
 const AT = {}; PIECE.forEach((p, i) => { (AT[p] ||= []).push(i); });
 /** Grey for what a step does not look at: later pieces, and colours that do not count yet. */
 export const paint = set => state => {
-  if (!set || set === 'cp') return state;
+  if (!set || set === 'cp' || set === 'last') return state;
   return state.map((c, i) => {
     const mates = AT[PIECE[i]], last = mates.length > 1 && mates.some(j => state[j] === 'U'), corner = mates.length === 3;
     if (!last) return c;

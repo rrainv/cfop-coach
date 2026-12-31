@@ -54,13 +54,13 @@ const KINDS = {
     }, how.next);
   },
   async do(host, C, l, how, text, { scramble, setups, clock = false, from = C.scramble, hold = C.hold || '' } = {}) {
-    const gen = S.gen; let line = '', c = null;
+    const gen = S.gen; let line = '', c = null, got = null;
     if (setups) line = remember(C, l, other(setups, before(C, l)));
     if (scramble) {
       host.innerHTML = '<p class="muted">One moment</p>';
       try {
         if (scramble === true) line = (await api('/api/scramble?event=' + from)).scramble;
-        else { c = remember(C, l, other(casesOf(C.p.data.cases, scramble), before(C, l))); line = (await api(`/api/${C.event}/drill?case=${encodeURIComponent(c.id)}${C.p.query?.() || ''}`)).scramble; }
+        else { c = remember(C, l, other(casesOf(C.p.data.cases, scramble), before(C, l))); got = await api(`/api/${C.event}/drill?case=${encodeURIComponent(c.id)}${C.p.query?.() || ''}`); line = got.scramble; }
       } catch (e) { if (gen === S.gen) failed(host, e, how.next); return; }
       if (gen !== S.gen || !host.isConnected) return;
     }
@@ -68,7 +68,7 @@ const KINDS = {
     const slips = Object.entries(slipsOf(l)).filter(([k]) => k.startsWith(`${l.id}-`));
     host.innerHTML = `<p class="muted">On your own puzzle${line ? `. ${esc(c ? C.p.start || '' : hold)}` : ''}</p>${line ? `<div class="scrline alg${line.includes('\n') ? ' lines' : ''}">${esc(line)}</div>` : ''}<p class="dotext">${esc(text)}</p><p class="row center" data-ask>${clock ? '<button class="primary" data-start>Start the clock</button>' : ''}<button data-ok class="${clock ? '' : 'primary'}">It worked</button><button data-no>It did not work</button></p><div data-out></div>`;
     const q = s => host.querySelector(s), out = q('[data-out]'), ask = q('[data-ask]');
-    const about = () => c ? `<p>${esc(C.p.full?.(c) || c.name)}</p><div class="bigalg">${C.p.algHtml(C.p.data.active(c))}</div>` : '';
+    const about = () => c ? `<p>${esc(C.p.full?.(c) || c.name)}</p><div class="bigalg">${C.p.algHtml(C.p.data.active(c))}</div>${C.p.came?.(c, got) || ''}` : '';
     const end = (ok, slip = '') => { ask.innerHTML = nextRow(how).replace(/<\/?p[^>]*>/g, ''); q('[data-next]').onclick = how.next; how.done({ ok, slip, ms }); };
     if (clock) q('[data-start]').onclick = e => { if (!began) { began = performance.now(); e.currentTarget.textContent = 'Stop'; return; } ms = performance.now() - began; e.currentTarget.style.visibility = 'hidden'; out.innerHTML = `<p><b>${esc(fmt(ms))}</b></p>`; q('[data-ok]').classList.add('primary'); };
     q('[data-ok]').onclick = () => { out.insertAdjacentHTML('beforeend', about()); end(true); };

@@ -4,7 +4,7 @@ import { store } from './store.js';
 import { say } from './schemes.js';
 import { COLOURS, NAMES, megaTop, solved } from './mega3d.js';
 import { BARS, RING, TOP, greyFits, homeFits, isEdge } from './mega-rules.js';
-import { MG, algHtml, picOf } from './mega-data.js';
+import { MG, algHtml, holdWords, picOf } from './mega-data.js';
 import { openMega } from './mega-lib.js';
 import { switchTab } from './app.js';
 
@@ -18,10 +18,9 @@ export async function renderFinder(el) {
   (mode === 'grey' ? grey : home)(el.querySelector('[data-in]'), el.querySelector('[data-out]'));
 }
 const turnWords = turns => turns.includes('') ? 'You hold it as in the picture.' : `Turn the top first: ${turns.map(esc).join(' or ')}.`;
-const holdWords = (front, edge) => `Hold it with ${NAMES[front]} in front. Turn the top until the ${front === edge ? `${NAMES[edge]} edge is there too` : `${NAMES[edge]} edge is at the front`}.`;
 const show = (out, found, words) => {
   out.innerHTML = found.length ? found.map(([c, x, edge]) => { const a = MG.active(c);
-    return `<div class="panel along named">${picOf(c, 110)}<div><b>${esc(c.name)}</b><p class="muted">${edge ? holdWords(x, edge) : turnWords(x)}</p><p>${algHtml(a)}</p></div><button data-case="${c.id}">Open the case</button></div>`; }).join('') : `<p class="muted">${words}</p>`;
+    return `<div class="panel along named">${picOf(c, 110)}<div><b>${esc(c.name)}</b><p class="muted">${edge ? holdWords(x, edge) : turnWords(x)}</p><p>${algHtml(a)}</p>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}</div><button data-case="${c.id}">Open the case</button></div>`; }).join('') : `<p class="muted">${words}</p>`;
   out.querySelectorAll('[data-case]').forEach(b => { b.onclick = () => openMega(b.dataset.case); });
 };
 /** The top as a picture whose stickers can be tapped or reached with the Tab key. */
@@ -50,7 +49,7 @@ function grey(el, out) {
 
 function home(el, out) {
   const row = drafts.home ||= {}; let at = drafts.at ?? -1; const order = [...BARS.filter(isEdge), ...BARS.filter(i => !isEdge(i))];
-  el.innerHTML = `<p>Tap a sticker on a side, then its colour. Start with the five edges. When they are home already, the corners decide.</p><div data-board></div>
+  el.innerHTML = `<p>Tap a sticker on a side, then its colour. Start with the five edges. When they are home already, the corners decide. Otherwise the edges alone name the first step, and with the corners too you also get the one alg that does both.</p><div data-board></div>
     <div class="row">${RING.map(f => `<button class="tcell" data-c="${f}" aria-label="${NAMES[f]}" title="${NAMES[f]}" style="background:${COLOURS[f]}"></button>`).join('')}<button class="sm" data-clear>Start again</button></div>`;
   const draw = () => {
     if (at < 0 || row[at]) at = order.find(i => !row[i]) ?? at;
@@ -61,7 +60,9 @@ function home(el, out) {
     const n = BARS.filter(i => isEdge(i) && row[i]).length;
     if (n < 5) { out.innerHTML = '<p class="muted">Give the five edges first.</p>'; return; }
     const found = homeFits(MG.cases, row);
-    show(out, found.length > 1 ? [] : found, found.length > 1 ? 'The edges are home. Now give the corners until one case is left.' : 'No case looks like this. It may be solved up to a turn of the top. Otherwise check the colours.');
+    const open = found.length > 1 && found[0][0].set === 'cp';
+    show(out, open ? [] : found, open ? 'The edges are home. Now give the corners until one case is left.' : 'No case looks like this. It may be solved up to a turn of the top. Otherwise check the colours.');
+    if (found.clash) out.insertAdjacentHTML('beforeend', '<p class="muted">No one alg fits these corners. Check their colours.</p>');
   };
   el.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { row[at] = b.dataset.c; draw(); }; });
   el.querySelector('[data-clear]').onclick = () => { Object.keys(row).forEach(k => delete row[k]); at = -1; draw(); }; draw();

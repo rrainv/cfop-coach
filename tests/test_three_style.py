@@ -10,8 +10,8 @@ TABLE = {(k, b): ts.of(k, b)[0] for k, b in KINDS}
 
 def test_buffers_are_the_ones_the_app_teaches():
     assert DATA["buffers"] == ts.BUFFERS == {k: bld.PRESETS["op"][k] for k in ("edge", "corner")}
-    assert {k: more[0] for k, more in ts.MORE.items()} == {k: bld.PRESETS["3style"][k] for k in ("edge", "corner")} and ts.of("edge", "V") == ({}, [])
-    for kind, n in (("edge", 7), ("corner", 6)):                # every piece of the top layer first, then some below it, none twice
+    assert {k: more[0] for k, more in ts.MORE.items()} == {k: bld.PRESETS["3style"][k] for k in ("edge", "corner")} and ts.of("edge", "M") == ({}, [])
+    for kind, n in (("edge", 12), ("corner", 8)):                # every piece of the top layer first, then all the others, none twice
         places = [bld.LOCS[kind][b][0] for b in ts.buffers_of(kind)]
         assert len(set(places)) == len(places) == n and [p[1] == 1 for p in places] == [True] * 4 + [False] * (n - 4)
 

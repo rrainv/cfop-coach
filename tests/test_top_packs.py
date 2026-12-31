@@ -1,4 +1,5 @@
 """The last layer in fewer looks: Megaminx edges and corners up in one alg, and the whole top of the FTO."""
+import random
 import json
 from collections import Counter
 from pathlib import Path
@@ -6,11 +7,13 @@ from pathlib import Path
 from pipeline import fto, mega
 from pipeline import fto_cases as fc
 from pipeline import mega_cases as mc
+from pipeline import mega_last as ml
 from pipeline import top_packs as tp
 from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
 DATA = Path(__file__).resolve().parent.parent / "data"
-MEGA = json.loads((DATA / "mega_packs.json").read_text("utf-8"))["cases"]
+_MEGA = json.loads((DATA / "mega_packs.json").read_text("utf-8"))["cases"]
+MEGA, LAST = ([c for c in _MEGA if c["set"] == s] for s in ("top", "last"))
 FTO = json.loads((DATA / "fto_packs.json").read_text("utf-8"))["cases"]
 lesson = lambda event, name: node("globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: {} };"
                                   f"const g = await import(web + '/{event}-text.js'); console.log(JSON.stringify(g.LESSONS.find(l => l.id === '{name}')))", None)
@@ -57,6 +60,79 @@ def test_the_megaminx_lesson():
         one += c["odds"][0] * c["algs"][0]["moves"]
         two += c["odds"][0] * (first["algs"][0]["moves"] + (by[then]["algs"][0]["moves"] if then and by[then]["set"] == "co" else 0))
     assert round(one / 1200) == 11 and round(two / 1200) == 16
+
+
+def test_every_way_the_edges_are_not_home_is_there_once():
+    assert {c["set"] for c in _MEGA} == {"top", "last"}
+    want = ml.every()
+    assert len(LAST) == len(want) == 136 and sum(want.values()) == 3600 * 11 // 12
+    assert {ml._key_of(mega.play(c["setup"])): c["odds"] for c in LAST} == {k: [n // 5, 720] for k, n in want.items()} and all(n % 5 == 0 for n in want.values())
+    for c in LAST:
+        assert mc.which(mega.play(c["setup"])).startswith("ep-") and ml.group(ml._key_of(mega.play(c["setup"])))[1] == c["group"], c["id"]
+    assert len({c["name"] for c in LAST}) == 136 and len({c["group"] for c in LAST}) == 11
+
+
+def test_every_alg_brings_edges_and_corners_home():
+    for c in LAST:
+        s = mega.play(c["setup"])
+        assert 2 <= len(c["algs"]) <= 4 and len({a["alg"] for a in c["algs"]}) == len(c["algs"]), c["id"]
+        for a in c["algs"]:
+            assert mega.play(mc.join(a["turn"], a["alg"], a["last"]), s) == mega.SOLVED, (c["id"], a)
+            sides = [mega.split(m)[0] for m in a["alg"].split()]
+            assert a["moves"] == mega.length(a["alg"]) and all(x != y for x, y in zip(sides, sides[1:])) and sides[0] != "U" != sides[-1]
+
+
+def test_a_clue_with_the_front_edge_home_fits_one_case_only():
+    """Read apart from the code that writes it, against every position with the top grey and the front edge home."""
+    pieces = {"right edge": (0, 1), "left edge": (0, 4), "front left corner": (1, 4), "front right corner": (1, 0), "right corner": (1, 1)}
+    places = {0: ["in front", "on the right", "at the back right", "at the back left", "on the left"],
+              1: ["at the front right", "on the right", "at the back", "on the left", "at the front left"]}
+    every = [(e, k) for e in ml.EVEN if e[0] == 0 for k in ml.EVEN]
+    names = [(s, ml.key(*s)) for s in every]
+    for c in LAST:
+        ep, eo, cp, co = mc.read(mega.play(c["setup"]))
+        assert ep[0] == 0 and c["hold"] == ml.HOLD
+        want = {}
+        for line in c["clue"].rstrip(".").split(". "):
+            if " home" in line:
+                for name in line.lower().replace(" are home", "").replace(" is home", "").replace(" and ", ", ").split(", "):
+                    kind, at = pieces[name.removeprefix("the ")]
+                    want[kind, at] = at
+            else:
+                name, to = line.lower().removeprefix("the ").split(" belongs ")
+                want[pieces[name]] = places[pieces[name][0]].index(to)
+        assert len(want) == 5 and all((ep, cp)[kind][at] == to for (kind, at), to in want.items()), c["id"]
+        assert {k for s, k in names if all(s[kind][at] == to for (kind, at), to in want.items())} == {ml.key(ep, cp)}, c["id"]
+
+
+def test_the_drill_names_the_side_to_hold_in_front():
+    rng, sides = random.Random(8), ["F", "R", "BR", "BL", "L"]
+    seen = set()
+    for c in LAST * 2:
+        got = mc.drill(c["id"], rng)
+        k = sides.index(got["front"])
+        s = mega.play(mc.join(got["scramble"], *["y"] * k))                    # y brings the side on the right to the front
+        a = c["algs"][0]
+        ends = [mega.play(mc.join(u, a["turn"], a["alg"], a["last"]), s) for u in mc.TURNS]
+        assert mega.play(mc.join(*["y"] * k)) in ends, c["id"]
+        seen.add(k)
+    assert seen == set(range(5)) and "front" not in mc.drill("ep-1", rng)
+
+
+def test_the_megaminx_lesson_on_going_home():
+    mine, by = lesson("mega", "home-in-one"), mc.by_id()
+    picked = [by[i] for i in mine["list"]]
+    assert {c["algs"][0]["moves"] for c in picked} == {7, 10, 11} and all(set(m[0] for m in c["algs"][0]["alg"].split()) <= {"R", "U"} for c in picked[:6])
+    assert all(mega.undo(a["algs"][0]["alg"]) == b["algs"][0]["alg"] for a, b in (picked[:2], picked[2:4]))
+    one = two = 0
+    for c in LAST:
+        s = mega.play(c["setup"])
+        first = by[mc.which(s)]["algs"][0]
+        turn, _ = mc.fits("ep", s, first["alg"])
+        then = mc.which(mega.play(mc.join(turn, first["alg"]), s))
+        one += c["odds"][0] * c["algs"][0]["moves"]
+        two += c["odds"][0] * (first["moves"] + (by[then]["algs"][0]["moves"] if then else 0))
+    assert (round(one / 660), round(two / 660)) == (16, 24)
 
 
 def test_the_whole_fto_top():

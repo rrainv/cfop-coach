@@ -63,8 +63,8 @@ export function algDrill(el, p) {
     const list = D.cases.filter(c => c.set === from), free = l => l.filter(x => x !== last && !later.some(y => y.id === x.id)), back = !queue && later.findIndex(x => x.wait <= 0);
     const c = last = queue ? D.by[queue.shift()] : back >= 0 ? D.by[later.splice(back, 1)[0].id] : pick([free(list.filter(x => D.due(x.id))), free(list)].find(l => l.length) || soonest(list));
     shown = c.id; asked++; later.forEach(x => x.wait--);
-    let scramble; loading = true;
-    try { ({ scramble } = await api(`/api/${p.event}/drill?case=${c.id}${p.query?.() || ''}`)); }
+    let scramble, got; loading = true;
+    try { ({ scramble } = got = await api(`/api/${p.event}/drill?case=${c.id}${p.query?.() || ''}`)); }
     catch (e) { if (gen === S.gen && !gone()) { loading = false; queue?.unshift(c.id); asked--; toast(`That did not work: ${e.message}`); } return; }
     if (gen !== S.gen || gone()) return;
     loading = false;
@@ -96,7 +96,7 @@ export function algDrill(el, p) {
       if (!el.querySelector('[data-show]')) return;
       const usual = usualMs(st); el.querySelector('[data-timing]').innerHTML = took === null ? '' : `<p><b>${(took / 1000).toFixed(2)} s</b>${usual ? `, usually ${(usual / 1000).toFixed(2)} s` : ''}</p>`;
       const out = el.querySelector('[data-out]');
-      out.innerHTML = `<h3>${esc(p.full?.(c) || c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}${about()}`;
+      out.innerHTML = `<h3>${esc(p.full?.(c) || c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}${about()}${p.came?.(c, got) || ''}`;
       if (fresh) playIt(out.querySelector('[data-player]'));
       el.querySelector('[data-ask]').innerHTML = `<span class="muted">How did it go?</span>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-rate="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}<button class="ghost" data-open>Open the case</button>`;
       el.querySelectorAll('[data-rate]').forEach(b => { b.onclick = () => rate(+b.dataset.rate); }); el.querySelector('[data-open]').onclick = () => p.open(c.id);

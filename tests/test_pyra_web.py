@@ -1,5 +1,6 @@
 """The Pyraminx on screen turns like the simulator, and every example of the lessons does what it says."""
 import os, random, re, tempfile
+from collections import Counter
 from pathlib import Path
 
 os.environ.setdefault("CFOP_DB", os.path.join(tempfile.mkdtemp(), "t.db"))
@@ -104,6 +105,16 @@ def test_what_the_lesson_on_the_extra_sets_claims():
     for c in flip:                                                           # the front bottom edge is not solved: no V
         assert c["net"]["F"][6] != c["net"]["F"][7] or c["net"]["D"][1] != "Y" or ("U", "LR") not in pyra.done(c["net"], "v")
     assert all(c["net"]["R"][6] == "Y" for c in flip)
+
+
+def test_what_the_lesson_on_one_good_edge_claims():
+    size = lambda *s: [c for c in pc.load()["cases"] if c["set"] in s]
+    best = lambda c: min(a["moves"] for a in c["algs"])
+    assert (len(size("vright")), len(size("vtop"))) == (48, 96) and set(Counter(c["group"] for c in size("vtop")).values()) == {24}
+    for s in ("vfront", "vright", "vtop"):
+        assert 4 <= min(map(best, size(s))) <= max(map(best, size(s))) <= 8
+        assert 6 < sum(c["odds"] * best(c) for c in size(s)) / sum(c["odds"] for c in size(s)) < 7
+    assert sum(any("look again" in t for t in [c["clue"], *[a["clue"] for a in c["angles"]]]) for c in size("vfront")) == 6      # the lesson before it says so
 
 
 def test_the_names_of_the_last_three_edges_are_read_as_the_lesson_says():

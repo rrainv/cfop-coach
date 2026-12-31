@@ -61,7 +61,7 @@ def test_the_top_corner_tells_the_last_turn():
 
 def test_the_library_and_the_states():
     lib = c.get("/api/pyra/cases").json()
-    assert len(lib["cases"]) == 83 + 94
+    assert len(lib["cases"]) == 83 + 94 + 144
     r = c.put("/api/state/pyra/l4e-sledge", json={"status": "learning"})
     assert r.status_code == 200 and c.get("/api/pyra/states").json()["l4e-sledge"]["status"] == "learning"
     assert c.post("/api/pyra/known", json={"ids": ["l3e-sune", "l4e-hedge"]}).json()["l3e-sune"]["status"] == "comfortable"

@@ -8,6 +8,7 @@ import { linksOf, slipSum, standsStill, watchOf } from './course-rules.js';
 
 const task = kind => ['task', kind, renderTask], { lesson, page } = linksOf('mega', LESSONS), titled = id => LESSONS.find(l => l.id === id).title;
 const TOP = ['top-1', 'top-2', 'top-21', 'top-22', 'top-81', 'top-82', 'top-83', 'top-84', 'top-85', 'top-101', 'top-102'];
+const HOME = ['last-63', 'last-64', 'last-67', 'last-68', 'last-5', 'last-6', 'last-3', 'last-4', 'last-65', 'last-66'];
 const FOUR = ['cp-1', 'cp-2', 'cp-3', 'cp-4'], THREE = ['co-5', 'co-6', 'co-7', 'co-8'];
 const BAR3 = { need: 3, of: 4, check: 1 };
 
@@ -32,6 +33,7 @@ const KEYS = {
   hands: 'Hold it by the lower half, so that the top stays free.',
   next: 'Corners up first, because nearly every solve needs that step.',
   'top-in-one': 'Edges first, then count the twisted corners, then the grey in front and on the right.',
+  'home-in-one': 'Front edge home first, then two more edges and three corners.',
   'free-pairs': 'A pair that lies together for your open side goes first. For everything else, keep the order.',
   'even-pace': 'Turn as fast as your eyes can follow. A solve without stops beats a quick one with many.',
   'top-early': 'Look at the edges of the top while the last pair goes in.',
@@ -98,7 +100,7 @@ const ASK = {
     ['Your last layer takes long, and you know few corner cases. What do you learn first?', ['All sixteen cases for the corners up', 'The cases with all five corners home', 'Edges and corners up in one alg'], 'You need the corners up in almost every solve.'],
     ['You know all the corners up. What comes next?', ['The corners home', 'The star', 'Bringing everything home in one alg'], 'Then the last layer takes four looks and no repeats.'],
     ['Your last layer is four looks now. Where do you look for more time?', ['The pairs with a piece in the slot', 'Harder scrambles', 'The names of the sides'], 'The way you find by thinking is often much longer there.'],
-    ['A friend wants one alg that brings edges and corners home. What do you answer?', ['That set is far larger and not in the app yet', 'It has the same size as the corners up', 'It is in the lesson on edges up'], 'Only edges and corners up in one alg is in the app.'],
+    ['A friend wants one alg that brings edges and corners home. What do you answer?', ['There is a set of 136 cases for that', 'No such set exists', 'It is the lesson on edges up'], 'It comes after the single steps, and it saves one look.'],
     ['You do the steps one by one and nearly never have both edges and corners done. Which set saves a look?', ['Edges and corners up in one alg', 'Edges up alone', 'The pairs on top'], 'It is for the ways in which both are wrong.'],
     ['You do not yet know all four looks. Should you start the set of 240?', ['No, learn the single steps first', 'Yes, it replaces them', 'Yes, but only its last group'], 'When you do not know a case of the set, you still need the single steps.'],
   ],
@@ -125,6 +127,7 @@ const ROUNDS = {
   hands: { do: ['do', 'Do R U R\' U R U2\' R\' six times without a pause, holding it by the lower half. A solved puzzle ends solved.', { clock: true }], bar: BAR3 },
   next: { do: ['ask', ASK.next] },
   'top-in-one': { do: [['read', TOP], ['next', TOP], ['do', 'Name the case from the top, the front and the right, then do its alg.', { scramble: TOP }]], bar: BAR3 },
+  'home-in-one': { do: [['read', HOME], ['next', HOME], ['do', 'Turn the top until the front edge is home, name the case, then do its alg.', { scramble: HOME }]], bar: BAR3 },
   'free-pairs': { do: [task('pair'), ['ask', [
     ['A pair lies together, and it belongs in the side in front of you. Your order says another one. What do you do?', ['Take the pair that lies together', 'Keep the order', 'Take it apart first'], 'Three or four moves instead of about ten.'],
     ['A pair lies together, but it belongs on the far side of the puzzle. What do you do?', ['Go on with your order', 'Turn the whole puzzle at once', 'Take it apart so it is not in the way'], 'A turn of the whole puzzle costs you the view of what you had found.'],

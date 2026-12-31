@@ -145,7 +145,7 @@ export const LADDER = {
       ['One look', 'The V and the case after it, both planned.', 'Open the lesson', 'pyra', 'lesson:one'],
       ['More than one way in', 'Compare the short starts of a scramble and what each one leaves.', 'Open the solver', 'pyra', 'solver'],
       ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'pyra', 'library'],
-      ['Ends with an unfinished V', 'One V edge is flipped, or still in front. One alg does the rest.', 'Open the lesson', 'pyra', 'lesson:extra']] }] },
+      ['Ends with an unfinished V', 'One good bottom edge is enough. One alg does the rest.', 'Open the lesson', 'pyra', 'lesson:one-edge']] }] },
   mega: { name: 'Megaminx', unit: 'seconds', ask: 'Your usual average', limits: [106, 80, 48], timer: 'megaminx', levels: [
     { goal: 'You solve the Megaminx without looking anything up.', work: [['Your first solve', 'Most of it is the first two layers of a 3x3, only more of them.', 'Open the lessons', 'mega', 'lesson:parts']] },
     { goal: 'You solve pairs all the way up, and the last layer in four steps.', work: [
@@ -163,7 +163,8 @@ export const LADDER = {
     { goal: 'You find the next pair while you solve this one, all the way to the top.', work: [
       ['Better algs for the same case', 'Each case has more than one. Keep the one that fits your hands.', 'Open the library', 'mega', 'library'],
       ['Turning well', 'How to hold it, and which version of an alg to keep.', 'Open the lesson', 'mega', 'lesson:hands'],
-      ['Edges and corners up in one alg', '240 cases that save a look in nearly every solve.', 'Open the lesson', 'mega', 'lesson:top-in-one']], later: 'Edges and corners home in one alg are not in the app yet.' }] },
+      ['Edges and corners up in one alg', '240 cases that save a look in nearly every solve.', 'Open the lesson', 'mega', 'lesson:top-in-one'],
+      ['Edges and corners home in one alg', '136 cases. With them the last layer is two algs.', 'Open the lesson', 'mega', 'lesson:home-in-one']] }] },
   fto: { name: 'FTO', unit: 'seconds', ask: 'Your usual average', limits: [120, 60, 30], timer: 'fto', levels: [
     { goal: 'You solve the FTO without looking anything up.', work: [['Your first solve', 'Centres, triples and a few short moves for the top.', 'Open the lessons', 'fto', 'lesson:parts']] },
     { goal: 'You build blocks without breaking the ones you have.', work: [

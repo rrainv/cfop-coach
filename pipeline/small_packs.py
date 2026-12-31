@@ -6,6 +6,9 @@ Pyraminx (held as in the app: the layer at the bottom, the edge at the bottom in
   "flip"  the hidden left bottom edge is solved, the right one is in its place but flipped, and the front one is not solved.
   "vleft"  the other way round: the right bottom edge is solved, the hidden left one is in its place but flipped,
   "vfront" the left bottom edge is solved, and the right one sits in front, in the open place.
+  "vright" the left bottom edge is solved, and the front one sits on the right, in the other open place.
+  "vtop"   the left bottom edge is solved, and the two others are both among the edges of the top.
+With the last four edges these are all positions in which the corners are right and at least one bottom edge is.
 One alg finishes the whole puzzle. Turning the top before or after makes no new case. With the front one solved too, two
 bottom edges are right: that is a V, and the position is a case of the last four edges, so it is not listed again.
 
@@ -47,7 +50,15 @@ def in_front(p: tuple, f: tuple) -> bool:
     return p[_LB] == _LB and not f[_LB] and p[_LR] == _RB
 
 
-PYRA_SETS = {"flip": in_flip, "vleft": in_left, "vfront": in_front}
+def in_right(p: tuple, f: tuple) -> bool:
+    return p[_LB] == _LB and not f[_LB] and p[_RB] == _LR and p[_LR] != _RB
+
+
+def in_top(p: tuple, f: tuple) -> bool:
+    return p[_LB] == _LB and not f[_LB] and not {p[_LR], p[_RB]} & {_LR, _RB}
+
+
+PYRA_SETS = {"flip": in_flip, "vleft": in_left, "vfront": in_front, "vright": in_right, "vtop": in_top}
 
 
 def positions(which: str) -> list[int]:
@@ -104,45 +115,76 @@ def flip_clue(s: dict, others: list[dict]) -> str:
     return pc.clue(s, others).replace("The layer is done.", "The front bottom edge is done.")
 
 
-_SPOT = {**pc.SPOT, ("RB", "R"): "at the bottom"}
-del _SPOT["LR", "F"]
+_SPOTS = {**pc.SPOT, ("RB", "R"): "at the bottom"}
+_BOTTOM = {("LR", "F"), ("RB", "R")}
+# In these sets some yellow edges hide their yellow, so a clue may name their other colour. That one stands still when the top
+# turns, and the colours of the top do not. So these cases are read with the top corner turned to fit the corners below it.
+OPEN = {"vfront": ("LR", "F"), "vright": ("RB", "R"), "vtop": None}          # the open place that holds a yellow edge
+HOLD = "The solved bottom edge is hidden on the left. Turn the top until its corner fits the corners below, then read."
+AGAIN = "Another case looks the same from here, so do U and look again."       # what follows it is what you see then
+SOLVED_LOOK = "From here the puzzle looks solved, so do U and look again."
 
 
-TWIN = "Another case looks the same from here, so turn the top once."
-
-
-def _front_facts(s: dict) -> tuple[str, dict]:
-    """How the edge in front lies, and the other stickers you see, by the side of the top corner that shows the same colour."""
+def _seen(s: dict) -> dict:
+    """Every sticker of an edge you see in front and on the right, by the side of the top corner that shows the same colour."""
     where = {pc._colour(s, "U", f): f for f in "FLR"} | {"Y": "Y"}
-    return where[pc._colour(s, "LR", "F")], {k: where[pc._colour(s, *k)] for k in _SPOT}
+    return {k: where[pc._colour(s, *k)] for k in _SPOTS}
 
 
-def _view(setup: str) -> tuple:
-    here, seen = _front_facts(pyra.play(setup))
-    return here == "Y", tuple(seen.values())
+def fitting(setup: str) -> list[str]:
+    """The case in the three ways it can come with the top corner turned to fit: as pictured, and with U or U' first."""
+    return [pc.join(u, setup, undo) for u, undo in zip(pc.SPIN, ("", "U'", "U"))]
 
 
-def front_clue(s: dict, others: list[dict]) -> str:
-    """For "vfront": yellow or not on the edge in front, then the fewest stickers that no other case shows."""
-    # turning the top moves the colours of the top corner, so the edge in front is read by yellow only
-    here, mine = _front_facts(s)
-    rest = [f for h, f in map(_front_facts, others) if (h == "Y") == (here == "Y")]
-    found = [c for n in range(len(mine) + 1) for c in combinations(mine, n) if not any(all(o[k] == mine[k] for k in c) for o in rest)]
-    first = "The bottom edge in front shows yellow." if here == "Y" else "The bottom edge in front hides its yellow."
-    if not found:
-        return pc.join(first, TWIN)
-    size = len(found[0])
-    best = min((c for c in found if len(c) == size), key=lambda c: sum(1 if mine[k] == k[1] else 1.5 if mine[k] == "Y" else 2.3 if mine[k] == "L" else 2 for k in c))
-    seen = [(k[1], ("a bar pointing down" if k[0] == "RB" else "a bar") if mine[k] == k[1] else pc.HUE[mine[k]],
-             "" if k[0] == "RB" and mine[k] == k[1] else _SPOT[k]) for k in _SPOT if k in best]
-    return pc.join(first, pc._by_side(seen))
+def _first(which: str, seen: dict) -> str:
+    where = {"vfront": "in front", "vright": "on the right side"}.get(which)
+    return where and f"The bottom edge {where} {'shows' if seen[OPEN[which]] == 'Y' else 'hides its'} yellow." or ""
+
+
+def _words(mine: dict, best: tuple) -> str:
+    return pc._by_side([(k[1], ("a bar pointing down" if k in _BOTTOM else "a bar") if mine[k] == k[1] else pc.HUE[mine[k]],
+                         "" if k in _BOTTOM and mine[k] == k[1] else _SPOTS[k]) for k in _SPOTS if k in best])
+
+
+def _fewest(mine: dict, theirs: list[dict], spots: list) -> tuple | None:
+    """The fewest stickers that none of the others shows, the easiest to name among those."""
+    found = [c for n in range(len(spots) + 1) for c in combinations(spots, n) if not any(all(o[k] == mine[k] for k in c) for o in theirs)]
+    cost = lambda k: {k[1]: 1, "Y": 1.2, "L": 2.3}.get(mine[k], 2)
+    return min((c for c in found if len(c) == len(found[0])), key=lambda c: sum(map(cost, c))) if found else None
+
+
+def open_clue(which: str, s: dict, others: list[dict]) -> str:
+    """For the sets of OPEN: first how the yellow edge in the open place lies, then the fewest other stickers. The others are
+    pictured with the top corner fitting, as this one is."""
+    mine = _seen(s)
+    first = _first(which, mine)
+    alike = [o for o in others if _first(which, _seen(o)) == first]
+    best = _fewest(mine, [_seen(o) for o in alike], [k for k in mine if k != OPEN[which]])
+    if best is not None:
+        return pc.join(first, _words(mine, best))
+    # what tells it from most cases, and then one turn of the top for those that look the same now
+    look = _fewest(mine, [n for o in alike if (n := _seen(o)) != mine], [k for k in mine if k != OPEN[which]])
+    then = _seen(pyra.play("U", s))
+    twins = [o for o in alike if _seen(o) == mine]
+    after = _words(then, _fewest(then, [_seen(pyra.play("U", o)) for o in twins], list(then)))
+    return pc.join(SOLVED_LOOK, after) if all(map(pyra.solved, twins)) else pc.join(first, _words(mine, look), AGAIN, after)
 
 
 # ---------------- Pyraminx: the file ----------------
 _FLIP_GROUPS = {"flipped": "Front edge flipped", "left": "Yellow edge on the left", "right": "Yellow edge on the right"}
 _LEFT_GROUPS = {"flipped": "Left V, front edge flipped", "left": "Left V, yellow edge on the left", "right": "Left V, yellow edge on the right"}
 _FRONT_GROUPS = {"hidden": "Front edge hides its yellow", "shown": "Front edge shows yellow"}
-CLUES = {"flip": flip_clue, "vleft": flip_clue, "vfront": front_clue}
+_RIGHT_GROUPS = {"hidden": "Right edge hides its yellow", "shown": "Right edge shows yellow"}
+_TOP_GROUPS = {"both": "Yellow on the left and at the far end", "left": "Yellow on the left", "far": "Yellow at the far end", "none": "No yellow in view"}
+def _yellows(s: dict) -> str:
+    """Which of the two yellow edges at the top show their yellow, pictured with the third edge at the front right."""
+    left, far = (_seen(s)[k] == "Y" for k in (("UL", "F"), ("UB", "R")))
+    return "both" if left and far else "left" if left else "far" if far else "none"
+
+
+def _open_edge(s: dict) -> bool:
+    """Is one of the bottom edges at the front right of the top?"""
+    return "Y" in {pc._colour(s, "UR", f) for f in "FR"}
 
 
 def _side_of(s: dict) -> str:
@@ -150,31 +192,48 @@ def _side_of(s: dict) -> str:
     return ("done" if f == "D" else "flipped") if e == "LR" else "left" if (e, f) in (("UL", "F"), ("UR", "R"), ("UB", "L")) else "right"
 
 
+def _kind(which: str, s: dict) -> str:
+    if which == "vtop":
+        return _yellows(s)
+    return ("shown" if _seen(s)[OPEN[which]] == "Y" else "hidden") if which in OPEN else _side_of(s)
+
+
 def pyra_cases(which: str, pool) -> list[dict]:
-    cases, groups, clue = [], {"flip": _FLIP_GROUPS, "vleft": _LEFT_GROUPS, "vfront": _FRONT_GROUPS}[which], CLUES[which]
+    cases = []
+    groups = {"flip": _FLIP_GROUPS, "vleft": _LEFT_GROUPS, "vfront": _FRONT_GROUPS, "vright": _RIGHT_GROUPS, "vtop": _TOP_GROUPS}[which]
     order = list(groups)
-    kind = (lambda s: "shown" if pc._colour(s, "LR", "F") == "Y" else "hidden") if which == "vfront" else _side_of
-    views = Counter(_view(pc._back((e, 0))) for e in positions(which)) if which == "vfront" else {}
-    for k, es in pyra_classes(which).items():
-        pictures = [(pc._back((e, 0)), e) for e in es]
-        # pictured from an angle that no other case shares
-        clear = [m for m, _ in pictures if which != "vfront" or views[_view(m)] == 1]
-        setup = min(clear, key=lambda m: (order.index(kind(pyra.play(m))), m.count("B"), len(m), m))
-        yellow = kind(pyra.play(setup))
+    view = lambda m: tuple(_seen(pyra.play(m)).items())
+    views = Counter(view(pc._back((e, 0))) for e in positions(which)) if which in OPEN else {}
+    for es in pyra_classes(which).values():
+        pictures = [pc._back((e, 0)) for e in es]
+        if which == "vtop":
+            clear = [m for m in pictures if not _open_edge(pyra.play(m))]
+        else:                                                                # pictured from an angle that no other case shares
+            clear = [m for m in pictures if which not in OPEN or views[view(m)] == 1]
+        setup = min(clear, key=lambda m: (order.index(_kind(which, pyra.play(m))), m.count("B"), len(m), m))
+        yellow = _kind(which, pyra.play(setup))
         cases.append({"set": which, "group": groups[yellow], "setup": setup, "net": pyra.net(setup), "also": [], "odds": len(es), "yellow": yellow})
     for c, algs in zip(cases, pool.map(pyra_algs, [c["setup"] for c in cases], chunksize=2)):
         c["algs"] = algs
     cases.sort(key=lambda c: (order.index(c["yellow"]), min(a["moves"] for a in c["algs"]), c["algs"][0]["alg"]))
-    states = [pyra.play(c["setup"]) for c in cases]
+    if which in OPEN:
+        ways = [[pyra.play(m) for m in fitting(c["setup"])] for c in cases]
+        write = lambda s, others: open_clue(which, s, others)
+    else:
+        ways = [pc._views(pyra.play(c["setup"])) for c in cases]
+        write = flip_clue
     done = pyra.play("")
     count: dict[str, int] = {}
-    for n, (c, s) in enumerate(zip(cases, states)):
-        others = [v for i, o in enumerate(states) if i != n for v in pc._views(o)] + [done]
+    for n, (c, mine) in enumerate(zip(cases, ways)):
+        others = [v for i, o in enumerate(ways) if i != n for v in o] + [done]
         c["id"] = f"{which}-{n + 1}"
         count[c["group"]] = count.get(c["group"], 0) + 1
         c["name"] = f"{c['group']} {count[c['group']]}"
-        c["clue"] = clue(s, others)
-        c["angles"] = [{"turn": u, "net": pyra.faces(v), "clue": clue(v, others)} for u, v in zip(pc.SPIN[1:], pc._views(s)[1:])]
+        c["clue"] = write(mine[0], others)
+        if which in OPEN:
+            c["hold"] = HOLD
+        after = {"U": "U'", "U'": "U"} if which in OPEN else {}               # the turn that brings the top back at the end
+        c["angles"] = [{"turn": u, **({"then": after[u]} if after else {}), "net": pyra.faces(v), "clue": write(v, others)} for u, v in zip(pc.SPIN[1:], mine[1:])]
     return cases
 
 
@@ -182,7 +241,9 @@ def build_pyra(pool) -> dict:
     return {"source": "our own search", "sets": {
         "flip": {"name": "Flipped V edge", "about": "One bottom edge of the V is solved, the other is in its place but flipped. One alg finishes the puzzle."},
         "vleft": {"name": "Left V edge flipped", "about": "The right bottom edge is solved, the hidden left one is in its place but flipped. One alg finishes the puzzle."},
-        "vfront": {"name": "V edge in front", "about": "The edge that belongs on the right sits in front, in the open place. One alg finishes the puzzle."}},
+        "vfront": {"name": "V edge in front", "about": "The edge that belongs on the right sits in front, in the open place. One alg finishes the puzzle."},
+        "vright": {"name": "Front edge on the right", "about": "The edge that belongs in front sits on the right, in the other open place. One alg finishes the puzzle."},
+        "vtop": {"name": "Both edges at the top", "about": "One bottom edge is solved and the two others are at the top. One alg finishes the puzzle."}},
         "cases": [c for s in PYRA_SETS for c in pyra_cases(s, pool)]}
 
 
