@@ -8,6 +8,7 @@ import re
 from datetime import datetime
 
 SCR_EVENT = {"333": "3x3", "333ni": "3bld", "444bld": "4bld", "555bld": "5bld", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "sqrs": "square1", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7", "ftoso": "fto", "fto": "fto", "oll": "oll", "pll": "pll", "f2l": "f2l", "coll": "coll", "zbll": "zbll", "lsll2": "lsll", "2gen": "rug", "corners": "corners", "edges": "edges", "easyc": "easycross"}
+WAS_FREE = {"oll", "pll", "f2l", "coll", "zbll", "lsll", "rug", "corners", "edges", "easycross"}
 # a word of a scramble on any puzzle here: R, Uw2, 3Rw', BR', R++, D--, (1,0), -3,-1 and /
 _MOVE = re.compile(r"\d?(?:B[RL]|[UDFBRLMESudfbrlxyz]w?)\d?'?|[RD](?:\+\+|--)|\(?-?\d+,-?\d+\)?|/")
 

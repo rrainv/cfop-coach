@@ -3,7 +3,7 @@
 import { $, S, api, esc, stateOf, toast } from './core.js';
 import { store } from './store.js';
 import { ask } from './dialog.js';
-import { OFTEN, choiceOf, keepChoice, take } from './case-choice.js';
+import { OFTEN, choiceOf, keepChoice, take, solved } from './case-choice.js';
 import { diagram, activeAlg } from './cases.js';
 import { randomState } from './scrambler.js';
 import { topSvg } from './svg.js';
@@ -18,7 +18,7 @@ export const LABEL = Object.fromEntries(GROUPS.flatMap(g => g[1]));
 export const optionsHtml = now => GROUPS.map(([name, list]) => `<optgroup label="${name}">${list.map(([k, v]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${v}</option>`).join('')}</optgroup>`).join('');
 
 // how the cube is held for the scramble, where it is not white on top
-const YELLOW = ['oll', 'pll', 'll', 'f2l', 'coll', 'zbll', 'cmll', 'lsll', 'rug', 'lse', '4x4-ll'];
+const YELLOW = ['oll', 'pll', 'll', 'f2l', 'coll', 'zbll', 'cmll', 'lsll', 'rug', 'lse', '4x4-ll', '2x2-ortega', '2x2-cll', '2x2-eg1', '2x2-eg2'];
 export const isPart = ev => GROUPS[2][1].some(x => x[0] === ev);
 const SAY = { easycross: 'White cross, on top while you scramble', lsll: 'Scramble with yellow on top and green in front. The cross and three pairs stay solved.', corners: 'The edges stay solved', edges: 'The corners stay solved',
   rug: 'Yellow on top, green in front. Solve it with R and U alone.', lse: 'Yellow on top, green in front. Solve it with M and U alone.', '4x4-edges': 'The centres stay solved', '4x4-three': 'Centres and edges are done. There may be parity.', '4x4-ll': 'Scramble with yellow on top and green in front. Only the last layer is open, and there may be parity.' };
@@ -48,6 +48,10 @@ async function caseScramble(ev) {
   const round = got.filter(x => x.how === 'once').map(x => `${x.of - x.left.length} of ${x.of}`).join(' and ');
   return { scramble: r.scramble, extra: ev === 'll' ? { case: null, oll: a.id, pll: b.id } : { case: a.id }, html: `<span class="pill">${got.map(x => esc(x.name)).join(' and ')}</span>${round ? ` <span class="pill">${round} in this round</span>` : ''}` };
 }
+/** A case was solved: the round of "each one once" goes on. A case solved again does not count twice. */
+export function caseSolved(ev, extra) {
+  (CASES[ev] || []).forEach(([key, , from], i) => { const id = ev === 'll' ? [extra.oll, extra.pll][i] : extra.case; if (id) solved(store, key, from.all(), id); });
+}
 const count = ([key, , from]) => { const c = choiceOf(store, key); return c.ids ? `${c.ids.length} chosen` : 'all'; };
 /** The line under the clock with the cases that take part. */
 export const casesLine = ev => CASES[ev] ? `<div class="row center tcases">${CASES[ev].map((x, i) => `<button class="sm" data-cases="${i}">${x[1]}: ${count(x)}</button>`).join('')}<label class="muted">They come <select data-often aria-label="How often a case comes">${OFTEN.map(([v, l]) => `<option value="${v}" ${choiceOf(store, CASES[ev][0][0]).how === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`
@@ -58,7 +62,7 @@ const LEARNING = ['learning', 'shaky'], KNOWN = ['comfortable', 'mastered'];
 /** Asks which cases take part. True when that changed. */
 export async function chooseCases([key, , from]) {
   await from.load?.();
-  const all = from.all(), was = choiceOf(store, key), on = new Set(was.ids || all.map(c => c.id)), groups = [...new Set(all.map(c => c.group))];
+  const all = from.all(), was = choiceOf(store, key), there = new Set(all.map(c => c.id)), known = (was.ids || []).filter(id => there.has(id)), on = new Set(known.length ? known : there), groups = [...new Set(all.map(c => c.group))];
   const answer = ask({ title: 'Cases that take part', body: `<div class="row cpick"><button type="button" data-set="all">All</button><button type="button" data-set="none">None</button><button type="button" data-set="learning">What you are learning</button><button type="button" data-set="known">What you know</button><span class="muted" data-count></span></div>
       <div class="cgroups">${groups.map((g, i) => `<details data-g="${i}" ${groups.length < 4 ? 'open' : ''}><summary><input type="checkbox" data-group="${i}" aria-label="${esc(g)}"> <b>${esc(g)}</b> <span class="muted" data-part="${i}"></span></summary><div class="ctiles"></div></details>`).join('')}</div>`,
     actions: [{ label: 'Use these', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });

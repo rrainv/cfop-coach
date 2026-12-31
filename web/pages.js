@@ -24,7 +24,7 @@ import { startQuiz, startDrill } from './practice-screens.js';
 import { startLookalikes } from './lookalikes.js';
 import { bldScrambleUrl, mountConditions, bldContext } from './bld.js';
 import { mountAcross } from './all-sessions.js';
-import { optionsHtml, casesLine, wireCases as wireChoice, isPart, heldTop, waitingHtml, timerScramble, officialScramble } from './timer-events.js';
+import { optionsHtml, casesLine, wireCases as wireChoice, isPart, heldTop, caseSolved, waitingHtml, timerScramble, officialScramble } from './timer-events.js';
 import { mountFinder } from './bld-solve.js';
 import { weekHtml } from './progress.js';
 import { casesHtml, wireCases, firstTimed } from './stats-cases.js';
@@ -75,7 +75,7 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
   const more = timerMore(ev, cur), inspects = store.getItem(`inspect:${ev}`);       // what you chose last for this event
   S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, below, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), session: cur, event: ev, steps, lookBack: ['3x3', '3x3-oh'].includes(ev), inspection: inspects ? inspects === '1' : ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', ...BIG].includes(ev),
-    top: ev === '3bld' ? 'BLD' : heldTop(ev), first: waitingHtml(ev), tools: timerTools(ev),
+    top: ev === '3bld' ? 'BLD' : heldTop(ev), first: waitingHtml(ev), solved: x => caseSolved(ev, x), tools: timerTools(ev),
     scramble: async () => {
       const old = takeScramble(S, ev) || takeOwn(ev); if (old) return old;
       if (ev !== '3bld') return timerScramble(ev);

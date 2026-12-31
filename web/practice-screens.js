@@ -13,11 +13,11 @@ import { comesBack, comeAgain, oncemore } from './event-data.js';
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
 function caseLabel(stage, c) { return `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ' · ' + c.name : ''}`; }
-let quizLeft = [], quizLast = null;
+let quizLeft = [], quizLast = null, quizOf = '';
 function pickQuizCase(stage, ids) {
   let pool = S.data.stages[stage].filter(c => stateOf(stage, c.id).status !== 'suspended' && (!ids || ids.includes(String(c.id))));
   if (pool.length < 4) pool = S.data.stages[stage].filter(c => stateOf(stage, c.id).status !== 'suspended');
-  const how = store.getItem('quizOften');
+  const how = store.getItem('quizOften'); if (quizOf !== stage) { quizOf = stage; quizLeft = []; quizLast = null; }        // OLL and F2L use the same numbers
   if (OFTEN.some(x => x[0] === how)) { const x = nextCase(pool.map(c => ({ id: String(c.id), weight: c.weight })), { how, left: quizLeft, last: quizLast }); quizLeft = x.left; quizLast = x.id; return pool.find(c => String(c.id) === x.id); }
   const w = pool.map(c => { const s = stateOf(stage, c.id).status; return (c.weight || 1) * ({ shaky: 4, learning: 3, unseen: 2, comfortable: 1, mastered: .5 }[s] || 1); });
   let r = Math.random() * w.reduce((a, b) => a + b, 0);

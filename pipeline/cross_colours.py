@@ -32,6 +32,27 @@ def frame(color: str, held: str = "W") -> dict:
             "slots": {a + b: "-".join(sorted((mid[a], mid[b]), key=["green", "blue", "white", "yellow", "red", "orange"].index)) for a, b in ("FR", "FL", "BL", "BR")}}
 
 
+# a wide turn, a slice or a rotation as turns of sides and a turn of the whole cube after them
+_SAME = {"r": (("L", 1), "x"), "l": (("R", 1), "x'"), "u": (("D", 1), "y"), "d": (("U", 1), "y'"), "f": (("B", 1), "z"), "b": (("F", 1), "z'"),
+         "M": (("R", 1), ("L", -1), "x'"), "E": (("U", 1), ("D", -1), "y'"), "S": (("F", -1), ("B", 1), "z"), "x": ("x",), "y": ("y",), "z": ("z",)}
+_ENDS = ("", "", "2", "'")
+
+
+def sides_only(scramble: str) -> list[str]:
+    """The scramble in turns of the six sides. The cube may end up held another way, which is no matter to a solver."""
+    now, out = {f: f for f in "URFDLB"}, []                    # which side stands where at the moment
+    for t in parse_moves(scramble):
+        times = {"": 1, "2": 2, "'": 3}[t[1:]]
+        parts = _SAME.get(t[0], ((t[0], 1),))
+        out += [now[p[0]] + _ENDS[times * p[1] % 4] for p in parts if isinstance(p, tuple)]
+        for p in parts:
+            if isinstance(p, str):
+                goes = _sides(p)
+                for _ in range(times):
+                    now = {goes[f]: now[f] for f in now}
+    return out
+
+
 def renamed(scramble: str, f: dict) -> str:
     """The scramble as the solvers see it."""
-    return " ".join(f["sides"][t[0]] + t[1:] for t in parse_moves(scramble))
+    return " ".join(f["sides"][t[0]] + t[1:] for t in sides_only(scramble))

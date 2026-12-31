@@ -22,9 +22,15 @@ export function choiceOf(store, key) {
   return { ids: Array.isArray(x.ids) && x.ids.length ? x.ids.map(String) : null, how: often(x.how), left: Array.isArray(x.left) ? x.left.map(String) : [] };
 }
 export const keepChoice = (store, key, x) => store.setItem(`cases:${key}`, JSON.stringify(x));
-/** Takes the next case out of the ones chosen, and remembers the round. */
+const partOf = (c, all) => { const mine = c.ids ? all.filter(x => c.ids.includes(x.id)) : all; return mine.length ? mine : all; };
+/** The next of the chosen cases. A round counts a case only when it was solved (`solved` below), not when it was shown. */
 export function take(store, key, all, last = null, rnd = Math.random) {
-  const c = choiceOf(store, key), mine = c.ids ? all.filter(x => c.ids.includes(x.id)) : all, list = mine.length ? mine : all, got = nextCase(list, { ...c, last }, rnd);
-  if (c.how === 'once') keepChoice(store, key, { ...c, left: got.left });
-  return { ...got, of: list.length, how: c.how };
+  const c = choiceOf(store, key), list = partOf(c, all);
+  return { ...nextCase(list, { ...c, last }, rnd), of: list.length, how: c.how };
+}
+/** Takes a solved case out of the round. */
+export function solved(store, key, all, id) {
+  const c = choiceOf(store, key); if (c.how !== 'once') return;
+  const list = partOf(c, all), still = list.filter(x => c.left.includes(x.id)), left = (still.length ? still : list).map(x => x.id);
+  if (left.includes(String(id))) keepChoice(store, key, { ...c, left: left.filter(x => x !== String(id)) });
 }

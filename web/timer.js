@@ -78,7 +78,7 @@ export function mountTimer(root, opts) {
   async function newScramble(keep) {
     const mine = ++wanted; let next;
     if (st.lock && st.cur) { show(st.cur, keep); return; }
-    const slow = setTimeout(() => { if (!st.dead && mine === wanted && !st.cur) $('#tScr').textContent = 'Making a random position…'; }, 700);
+    const slow = setTimeout(() => { if (!st.dead && mine === wanted && ['idle', 'done'].includes(st.state)) { st.cur = null; $('#tScr').textContent = 'Making a random position…'; } }, 700);
     try { next = await opts.scramble(); }
     catch (e) { if (st.dead || mine !== wanted) return; st.cur = null; $('#tScr').textContent = e.message; $('#tScr').classList.remove('scrlines'); st.state = 'idle'; return; } finally { clearTimeout(slow); }
     if (st.dead || mine !== wanted) return;
@@ -120,7 +120,7 @@ export function mountTimer(root, opts) {
     let r; const before = st.stats;
     try { r = await send('POST', '/api/solves', body); }
     catch (e) { st.state = 'idle'; st.splits = []; dropLast(); setHint(); strip(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
-    st.last = { id: r.id, ...body }; st.before = before; clock.textContent = solveStr(body);
+    opts.solved?.(body.extra); st.last = { id: r.id, ...body }; st.before = before; clock.textContent = solveStr(body);
     strip(); $('#tAfter').innerHTML = '';
     if (['3bld', '4bld', '5bld'].includes(opts.event) && splits.length === 2) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
     if (opts.lookBack || opts.steps?.kind) lookBack(st.last, 'The solve you just did');       // in other events only the steps
@@ -302,7 +302,7 @@ export function mountTimer(root, opts) {
     let r; const before = st.stats; st.state = 'saving'; wanted++;                       // a Stackmat that starts now has to wait
     try { r = await send('POST', '/api/solves', body); }
     catch (err) { st.state = 'idle'; dropLast(); read.classList.add('bad'); read.textContent = `That time was not saved: ${err.message}`; return; }
-    st.last = { id: r.id, ...body }; st.before = before; field.value = ''; field.placeholder = clock.textContent = solveStr(body);
+    opts.solved?.(body.extra); st.last = { id: r.id, ...body }; st.before = before; field.value = ''; field.placeholder = clock.textContent = solveStr(body);
     $('#tMissed').innerHTML = ''; $('#tAfter').innerHTML = ''; if (opts.lookBack && t.ms) lookBack(st.last, 'The solve you just did');
     const more = opts.after && st.cur ? await Promise.resolve(opts.after(st.last, st.cur)).catch(() => '') : '';
     if (more && st.last?.id === r.id) $('#tAfter').innerHTML += more;

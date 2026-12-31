@@ -1211,7 +1211,8 @@ def import_cstimer(body: dict = Body(...)):
         # what was there before this import, counted: dated solves, and solves by time and scramble (in any session)
         dated, mixed = Counter(), Counter()
         for event in {e for e, _ in incoming}:
-            for r in con.execute("SELECT scramble,time_ms,penalty,ts FROM solves WHERE event=?", (event,)):
+            # cases and parts of a solve came in as "free" before 0.14: they are known there too
+            for r in con.execute("SELECT scramble,time_ms,penalty,ts FROM solves WHERE event=? OR event=?", (event, "free" if event in cstimer.WAS_FREE else event)):
                 dated[(event, r["ts"], r["time_ms"], r["scramble"])] += 1
                 mixed[(event, *_sig(r)[::2])] += 1
         # A solve with no date and no scramble: an equal time proves nothing. It is known only when the file repeats the
@@ -1219,6 +1220,8 @@ def import_cstimer(body: dict = Body(...)):
         known = {}
         for (event, name), new in incoming.items():
             old = [_sig(r) for r in con.execute("SELECT scramble,time_ms,penalty FROM solves WHERE event=? AND session=? ORDER BY id", (event, name))]
+            if not old and event in cstimer.WAS_FREE:
+                old = [_sig(r) for r in con.execute("SELECT scramble,time_ms,penalty FROM solves WHERE event='free' AND session=? ORDER BY id", (name,))]
             n = min(len(new), len(old))
             known[event, name] = n if new[:n] == old[:n] else 0
             # or the whole file is how the session ends (a list added after another, sent again). One equal time proves nothing.
@@ -1649,7 +1652,7 @@ LONG_PREFS = {"mbldRoutes": 20000, "mbldRoute": 20000, "readBefore": 20000}     
 @app.put("/api/prefs")
 def put_prefs(body: dict = Body(...)):
     """Merge a patch; a null value removes the key."""
-    if any(len(k) > 40 or (v is not None and (not isinstance(v, str) or len(v) > LONG_PREFS.get(k, 2000))) for k, v in body.items()):
+    if any(len(k) > 40 or (v is not None and (not isinstance(v, str) or len(v) > LONG_PREFS.get(k, 20000 if k.startswith("cases:") else 2000))) for k, v in body.items()):
         raise HTTPException(422, "preferences are short strings")
     with con:
         prefs = get_prefs()

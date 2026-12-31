@@ -85,13 +85,14 @@ def test_a_4x4_with_finished_parts_is_held_as_it_says(kind):
 
 @needs_node
 def test_a_case_choice_follows_the_odds_asks_all_equally_or_each_once():
-    got = node("""const { nextCase, take, choiceOf, keepChoice } = await import(web + '/case-choice.js'); const l = [{ id: 'a', weight: 8 }, { id: 'b', weight: 1 }, { id: 'c', weight: 1 }], count = how => { const n = {}; let last = null, left = []; for (let i = 0; i < 6000; i++) { const x = nextCase(l, { how, last, left }); n[x.id] = (n[x.id] || 0) + 1; if (how !== 'real' && x.id === last) n.twice = 1; last = x.id; left = x.left; } return n; };
+    got = node("""const { nextCase, take, solved, choiceOf, keepChoice } = await import(web + '/case-choice.js'); const l = [{ id: 'a', weight: 8 }, { id: 'b', weight: 1 }, { id: 'c', weight: 1 }], count = how => { const n = {}; let last = null, left = []; for (let i = 0; i < 6000; i++) { const x = nextCase(l, { how, last, left }); n[x.id] = (n[x.id] || 0) + 1; if (how !== 'real' && x.id === last) n.twice = 1; last = x.id; left = x.left; } return n; };
       const kept = {}, store = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } }; keepChoice(store, 'x', { ids: ['a', 'c'], how: 'once', left: [] });
-      const four = [0, 1, 2, 3].map(() => take(store, 'x', l).id); kept['cases:bad'] = '{"ids":5,"how":"x"'; keepChoice(store, 'gone', { ids: ['z'], how: 'equal' });
-      console.log(JSON.stringify([count('real'), count('equal'), count('once'), four, choiceOf(store, 'bad'), 'abc'.includes(take(store, 'gone', l).id), nextCase([], {}).id]));""")
+      const shown = [take(store, 'x', l).left.length, take(store, 'x', l).left.length], four = [0, 1, 2, 3].map(() => { const id = take(store, 'x', l).id; solved(store, 'x', l, id); solved(store, 'x', l, 'b'); return id; }); kept['cases:bad'] = '{"ids":5,"how":"x"'; keepChoice(store, 'gone', { ids: ['z'], how: 'equal' });
+      console.log(JSON.stringify([count('real'), count('equal'), count('once'), four, choiceOf(store, 'bad'), 'abc'.includes(take(store, 'gone', l).id), nextCase([], {}).id, shown]));""")
     assert 0.76 < got[0]["a"] / 6000 < 0.84 and all(1800 < got[1][k] < 2200 for k in "abc") and "twice" not in got[1]
     assert got[2] == {"a": 2000, "b": 2000, "c": 2000}
     assert set(got[3][:2]) == {"a", "c"} == set(got[3][2:]) and got[4] == {"ids": None, "how": "real", "left": []} and got[5] and got[6] is None
+    assert got[7] == [1, 1]                                  # a case that was only shown is not used up
 
 
 @needs_node
@@ -114,6 +115,38 @@ def test_the_cross_of_every_colour_is_solved_the_way_the_answer_says(color, held
     front = cross_colours.NAME[cube.net()["F"][4]]
     assert r["hold"].endswith(f"({color} on the bottom, {front} in front)")
     assert c.get("/api/tools/cross", params={"scramble": s, "color": "pink"}).status_code == 422
+
+
+@pytest.mark.parametrize("s", ["Rw U R' F D2", "x R U F", "M U R F", "R U F2 y", "E' S2 l' b2 U z x' M2 d R u' f"])
+def test_wide_turns_slices_and_rotations_are_read_as_turns_of_sides(s):
+    flat = cross_colours.sides_only(s)
+    assert all(m[0] in "URFDLB" for m in flat) and Cube.solved().apply(flat).normalised().facelets() == Cube.solved().apply(s).normalised().facelets()
+    for path in ("cross", "pairs"):
+        assert c.get(f"/api/tools/{path}", params={"scramble": s, "color": "green", **({"slot": "FR"} if path == "pairs" else {})}).status_code == 200
+
+
+@needs_node
+def test_the_background_does_one_job_at_a_time_and_a_quick_scramble_does_not_wait_for_a_slow_one():
+    got = node("""await import(web + '/../tests/page_stub.mjs'); const jobs = []; let workers = 0, ended = 0;
+      globalThis.Worker = class { constructor() { workers++; } postMessage(m) { jobs.push([this, m]); } terminate() { ended++; } };
+      const { randomState } = await import(web + '/scrambler.js'), tick = () => new Promise(r => setTimeout(r, 5)), out = [];
+      const same = ['4x4-edges', '4x4-edges', '4x4-edges'].map(randomState), quick = randomState('easy:3'); await tick();
+      const first = jobs.length, kinds = jobs.map(j => j[1].kind); const say = (i, x) => jobs[i][0].onmessage({ data: { id: jobs[i][1].id, ...x } });
+      say(1, { scramble: 'Q' }); say(0, { scramble: 'S' }); const all = await Promise.all([...same, quick]); await tick();
+      const bad = randomState('4x4'); await tick(); jobs.filter(j => j[1].kind === '4x4-edges').at(-1)[0].onerror(); await tick(); jobs.find(j => j[1].kind === '4x4')[0].onmessage({ data: { id: jobs.find(j => j[1].kind === '4x4')[1].id, error: 'no' } });
+      console.log(JSON.stringify([first, kinds, all, await bad.catch(e => e.message), workers])); process.exit(0);""")
+    assert got == [2, ["4x4-edges", "easy:3"], ["S", "S", "S", "Q"], "no", 3]
+
+
+def test_a_long_choice_of_cases_is_kept_and_old_imports_are_known_again():
+    ids = json.dumps({"ids": ["ZBLL T " + "x" * 6 + str(i) for i in range(471)], "how": "once"})
+    assert c.put("/api/prefs", json={"cases:zbll": ids}).status_code == 200 and c.put("/api/prefs", json={"other": ids}).status_code == 422
+    c.put("/api/prefs", json={"cases:zbll": None})
+    with main.con:
+        main.con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,ts) VALUES('free','cs:my oll','R U',1230,'','2026-01-01T00:00:00+00:00')")
+    data = {"session1": [[[0, 1230], "R U", "", 1767225600]], "properties": {"sessionData": json.dumps({"1": {"name": "my oll", "opt": {"scrType": "oll"}}})}}
+    r = c.post("/api/import/cstimer", json={"data": data}).json()
+    assert r["skipped"] == 1 and sum(x["count"] for x in r["imported"]) == 0
 
 
 def test_a_cross_with_a_pair_works_for_a_side_colour():
