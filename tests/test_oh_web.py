@@ -16,16 +16,26 @@ def cross_done(c: Cube) -> bool:
     return all(home[p, n] == x for p, n, x in c.held().stickers if p[1] == -1 and sum(map(abs, p)) == 2)
 
 
+def slots(c: Cube) -> int:
+    """How many pairs are in."""
+    home = {(p, n): x for p, n, x in Cube.solved().stickers}
+    now = [(p, home[p, n] == x) for p, n, x in c.held().stickers]
+    return sum(all(ok for p, ok in now if p in ((x, -1, z), (x, 0, z))) for x in (1, -1) for z in (1, -1))
+
+
 def test_every_lesson_does_what_it_says():
     lessons = node("const g = await import(web + '/oh-text.js'); console.log(JSON.stringify(g.LESSONS))", None)
-    assert len({x["id"] for x in lessons}) == len(lessons) == 15
-    ends = {"cross": cross_done, "f2l": lambda c: c.held().f2l_solved(), "oll": lambda c: c.held().u_layer_solved_below(), "pll": lambda c: c.held().is_solved()}
+    assert len({x["id"] for x in lessons}) == len(lessons) == 17
+    ends = {"cross": cross_done, "pair": None, "f2l": lambda c: c.held().f2l_solved(), "oll": lambda c: c.held().u_layer_solved_below(), "pll": lambda c: c.held().is_solved()}
     for x in lessons:
         assert x["text"] and x["about"].endswith(".")
         assert all(i in oh.by_id() for i in x.get("list", [])), x["id"]
         for c in x.get("cases", []):
             for turn in (str, mirror_alg):
                 start = Cube.solved().apply(turn(c["setup"])) if c["setup"] else Cube.solved()
+                if c["ends"] == "pair":                                    # one more slot is filled, and the cross stays
+                    assert slots(start.apply(turn(c["alg"]))) == slots(start) + 1 and cross_done(start.apply(turn(c["alg"])))
+                    continue
                 assert not c["setup"] or not ends[c["ends"]](start), (x["id"], c["t"])
                 assert c["ends"] in ("cross", "f2l") or start.held().f2l_solved(), (x["id"], c["t"])
                 assert ends[c["ends"]](start.apply(turn(c["alg"]))), (x["id"], c["t"])
@@ -107,3 +117,14 @@ def test_the_plan_has_every_case_once():
 def test_words_have_no_dashes():
     for f in WEB.glob("oh*.js"):
         assert not re.search("[\u2013\u2014]", f.read_text("utf-8")), f.name
+
+
+def test_the_solve_chosen_for_one_hand():
+    """47 turns, no L and no B, two turns of the whole cube between the pairs' slots, solved at the end."""
+    solve = next(x for x in node("const g = await import(web + '/oh-text.js'); console.log(JSON.stringify(g.LESSONS))", None) if x["id"] == "commented")
+    algs = [c["alg"] for c in solve["cases"]]
+    turns = [t for a in algs for t in a.split() if t[0] not in "xyz"]
+    assert len(turns) == 47 and not {t[0] for t in turns} & set("LBMESlrb")
+    assert sum(t[0] == "y" for a in algs for t in a.split()) == 2
+    assert Cube.solved().apply(" ".join([solve["cases"][0]["setup"], *algs])).held().is_solved()
+    assert solve["cases"][0]["setup"] in solve["text"] and set("".join(algs[0].split())) <= set("RD2'") and set(algs[3][3:]) <= set("RU2' ")

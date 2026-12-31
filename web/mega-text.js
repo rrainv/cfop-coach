@@ -193,4 +193,24 @@ export const LESSONS = dressed('mega', [
     list: ['top-1', 'top-2', 'top-21', 'top-22', 'top-81', 'top-82', 'top-83', 'top-84', 'top-85', 'top-101', 'top-102'],
     slips: ['The alg leaves something behind: the top was not turned as in the picture. Some algs need a turn of the top first, and it stands in front of the alg.', 'Two cases look the same to you: compare the grey in front and on the right, not only the top.'],
     doit: [['library:top', 'See the whole set', 'Twelve groups, sorted by edges and by corners.'], ['plan', 'Open the study plan', 'Add one group at a time.']] },
+  { id: 'free-pairs', level: 'Advanced', title: 'Take the pair that is there', about: 'When to leave your order, and when to keep it.', text: [
+    'A fixed order shortens the search. But a pair that already lies together costs three or four moves, and the one your order wants next may cost ten.',
+    ['Is the pair in the side that is open for you now? Take it, whatever the order says.', 'Does it belong to the light side beside this one? Leave it together, finish here and take it next.', 'Does it belong further away? Go on with your order. A turn of the whole puzzle costs you the view of everything you had found.'],
+    'Do not break a pair that lies together only because it is in the way. Turn the free side once, so that it is out of the way, and it stays whole.',
+    'You have free places for a long time. While the upper sides are open, a turn of them disturbs nothing, so you can join two pieces there before you know where they go.'],
+    slips: ['You jump from side to side: then the order is still worth more than the short pairs. Use only the first of the three rules for a week.'],
+    doit: [['practice:pair', 'Practise pairs', 'Compare your way with the short ones.'], ['timer', 'Open the timer', 'With Steps on, the middle shows whether it helps.']] },
+  { id: 'even-pace', level: 'Advanced', title: 'An even pace', about: 'A long solve is won by the parts without a stop.', text: [
+    'There are about twenty pieces to put in before the last layer. One second of looking for each of them is twenty seconds, and no faster alg brings that back.',
+    ['Do one solve at half your speed and count how often you stand still.', 'Do the next one a little faster. When you stop more often than before, that pace is too fast for your eyes.', 'Stay at the pace just below it for a week.'],
+    'Look at the open sides, not at the piece you are putting in. The last two turns of a pair are always the same, so they need no eyes.',
+    'Your hands tire in a long solve, and tired hands lock. Hold it loosely, turn from the wrist as little as you can, and rest between solves rather than in them.'],
+    slips: ['Your times get worse in the first days: that is the slower turning. Compare the number of stops, not the time.'],
+    doit: [['timer', 'Open the timer', 'One slow solve before the normal ones.']] },
+  { id: 'top-early', level: 'Advanced', title: 'The next look, one alg earlier', about: 'Four steps in the last layer, and three stops you can lose.', text: [
+    'In the last layer you do four algs, and before each of them you look. The first look can happen during the last pair, and the others during the alg before.',
+    ['During the last pair: how many edges are grey on top already? One, three or five. After that you know the kind of case.', 'During the edges up: watch one corner. If you know where it ends, you find the case for the corners faster.', 'During the corners up: pick two edges beside each other and compare their side colours as soon as they lie still.', 'During the edges home: look for a corner that already fits between its two colours.'],
+    'Do not try all four at once. Begin with the last pair, because it goes in slowly and the top is in view the whole time.'],
+    slips: ['You see a case early, and it is another one: the alg turned the top afterwards. Follow a piece, not a place.'],
+    doit: [['practice:name', 'Name the cases', 'Say the case before you turn.'], ['library:co', 'See the corners up', 'The step with the most cases.']] },
 ]);

@@ -24,9 +24,9 @@ def words(text):
             yield from (x for row in p["table"] for x in row)
 
 
-def test_nine_plain_lessons_that_lead_somewhere():
+def test_plain_lessons_that_lead_somewhere():
     ls, _ = lessons()
-    assert len(ls) == 9 and len({l["id"] for l in ls}) == 9
+    assert len(ls) == 12 == len({l["id"] for l in ls})
     assert {"ready", "two", "words", "places", "review", "order", "count", "score"} <= {l["id"] for l in ls}
     for l in ls:
         assert l["doit"], l["id"]
@@ -41,8 +41,9 @@ def test_the_examples_and_rules_of_the_last_lesson():
     for c in checks:
         r = mbld.result([{"ok": i < c["solved"]} for i in range(c["tried"])], 1000)
         assert (r["points"], r["dnf"]) == (c["points"], c["dnf"]), c
-    score = " ".join(words(ls[-1]["text"]))
-    assert [r[:3] for r in next(p for p in ls[-1]["text"] if isinstance(p, dict))["table"][1:]] == [[str(c[k]) for k in ("solved", "tried", "points")] for c in checks]
+    last = next(l for l in ls if l["id"] == "score")
+    score = " ".join(words(last["text"]))
+    assert [r[:3] for r in next(p for p in last["text"] if isinstance(p, dict))["table"][1:]] == [[str(c[k]) for k in ("solved", "tried", "points")] for c in checks]
     assert "10 minutes for each cube below 6" in score and "60 minutes from 6" in score
     assert f"2 cubes get {mbld.limit_ms(2) // 60000} minutes and 5 cubes get {mbld.limit_ms(5) // 60000}" in score
 
@@ -71,3 +72,13 @@ def test_a_cube_is_about_twenty_letters():
         m = client.get("/api/bld/memo", params={"scramble": random_scramble(rng, 25)}).json()
         sizes.append(len(m["corners"]) + len(m["edges"]))
     assert 17 <= sum(sizes) / len(sizes) <= 23
+
+
+def test_the_tables_about_points_and_minutes():
+    """Points on average are solved minus missed; from six cubes on there is an hour."""
+    by = {l["id"]: next(p["table"] for p in l["text"] if isinstance(p, dict)) for l in lessons()[0] if l["id"] in ("risk", "clock-plan")}
+    assert [r[0] for r in by["risk"][1:]] == ["4", "6", "8", "10"]
+    for n, *cells in by["risk"][1:]:
+        assert cells == [f"{int(n) * p / 10 - int(n) * (10 - p) / 10:.1f}" for p in (6, 7, 8, 9)]
+    for n, minutes in by["clock-plan"][1:]:
+        assert float(minutes) * int(n) * 60000 == mbld.limit_ms(int(n))

@@ -33,6 +33,8 @@ const KEYS = dressed('fto', {
   ahead: 'Plan the first half while you inspect, and watch the next block while your hands work.',
   triangles: 'Say which faces the wrong triangles are on and what colour each has, then look the case up.',
   'whole-top': 'Count the loose triangles first. Two or three may have one short alg for the whole top.',
+  'first-plan': 'The plan ends with the place of the next corner, not with the centre.',
+  'no-stops': 'While a known alg runs, look at the pieces it leaves alone.',
 });
 
 const ROUNDS = dressed('fto', {
@@ -112,6 +114,20 @@ const ROUNDS = dressed('fto', {
     ['The finder shows nothing for your top. What does it mean?', ['No short alg, so use the two steps', 'You must scramble again', 'Your puzzle is broken'], 'The set holds only tops of ten moves or fewer.'],
     ['When should you learn this set?', ['After the triple cases and the three triangles', 'Before the first solve', 'Before the bottom triples'], 'You need those two steps in all the other solves.'],
   ]], ['next', 'whole'], ['do', 'Count the loose triangles, then solve the top with one alg.', { scramble: 'whole' }]], bar: bar() },
+  'first-plan': { do: [task('centre'), ['ask', [
+    ['Your way for the first centre has nine moves. What do you do?', ['Look for another start', 'Take it, that is normal', 'Leave out the last piece'], 'Most scrambles have a way of five or six moves.'],
+    ['Your centre is planned and there are five seconds left. What now?', ['Follow one corner of the next triple through the plan', 'Go over the plan a third time', 'Start at once'], 'Then you know where to look when the centre is done.'],
+    ['Your hands do the planned centre. Where are your eyes?', ['On the corner of the next triple', 'On the centre', 'On your fingers'], 'You know the moves already.'],
+    ['You lose the corner after three moves. How do you practise?', ['Follow it through the last three moves only', 'Follow two corners at once', 'Turn faster'], 'A short way first, then one move more.'],
+    ['Where should a good plan end?', ['With the place of the next piece', 'With the last move of the centre', 'With the first half'], 'Otherwise the solve stops right after it.'],
+  ]]], bar: bar() },
+  'no-stops': { do: [['ask', [
+    ['You are putting in the last bottom triple. What can you look at already?', ['The three top corners', 'The yellow triangles', 'The orange centre'], 'They decide the first alg of the top.'],
+    ['Which moment of an alg is best for looking?', ['Its first turns', 'Its last turn', 'After it'], 'The pieces it does not touch are lying still, and there is time left.'],
+    ['You look ahead and turn wrongly. What does that tell you?', ['The alg is not safe enough yet', 'Looking ahead is not for you', 'You turn too slowly'], 'Your eyes are only free when the hands know the way.'],
+    ['How do you find your longest stop?', ['Compare slow and usual times of each step', 'Count the moves', 'Ask which step feels hard'], 'A step with a wide gap is a step in which you search.'],
+    ['The grey centre is nearly done. What comes next, and what do you look for?', ['White, so the white edges on U', 'The top corners', 'The yellow triangles'], 'White is built on U, and some of its edges are often there.'],
+  ]], ['do', 'Solve at half your speed and never stand still. If you stop, say what you were looking for.', { scramble: true, clock: true }]], bar: bar() },
 });
 
 const STUCK = dressed('fto', [

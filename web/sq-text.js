@@ -5,6 +5,8 @@ import { dressed } from './schemes.js';
 const back = (alg, rest) => ({ setup: undo(alg), alg, ...rest });
 // `cases`: a setup and moves, with `ends`: what is true afterwards, a step that is done or 'solved'. `step`: what the picture leaves grey.
 // `list`: cases of the library shown below the text.
+/** A solve in steps: each picture starts where the one before it ended. */
+const chain = (start, steps) => { let setup = start; return steps.map(x => { const k = { ...x, setup }; setup = `${setup} ${x.alg}`; return k; }); };
 export const LESSONS = dressed('sq', [
   { id: 'pieces', level: 'Your first solve', title: 'What is on a Square-1', about: 'Wide corners, narrow edges, and a middle in two parts.', text: [
     'A Square-1 has a top layer, a bottom layer and a thin middle. Each of the two layers has four corners and four edges when it is solved. The middle is only two parts.',
@@ -151,4 +153,32 @@ export const LESSONS = dressed('sq', [
     'First all the short steps in one alg each, then the edge places. The shapes can grow beside them, a few at a time.',
     'The fastest cubers see during the inspection whether there will be parity, and choose the way to the square so that none is left. That needs a second way for every shape and a way to count trades. The app has both, on the page Parity in the shape.'],
     doit: [['plan', 'Open your plan', 'Choose what to learn next.'], ['parity', 'Count parity before the first slice', 'How to count, the two ways of each shape, and practice.']] },
+  { id: 'inspect', level: 'Advanced', title: 'Fifteen seconds of looking', about: 'What to do with the inspection, in this order.', text: [
+    'The way to the square is the only part you can plan to its end. After it nothing is certain, so the inspection belongs to it.',
+    ['Name both layers. That gives you the way you know.', 'Count for parity, if you have learned the count.', 'Choose the way: the listed one, or the second one when the count says parity.', 'Go through it once in your head, slice by slice, up to the last one.', 'With the time that is left, look which corners will be on the left half before the last slice.'],
+    'What is the second way worth? Over all shapes the listed ways take 4.6 slices on average and the second ones 5.1. In seven of ten shapes the second way is not longer at all. A parity alg costs about ten slices.',
+    'So the count pays even when it is slow: it saves ten slices in every other solve. If fifteen seconds are too short, leave out the last two points first, and never the first one.'],
+    slips: ['The count is right and parity still comes: check whether the shape has the mark. With it, even means parity.', 'You run out of time in the count: practise the corners alone until they take five seconds, then the edges.'],
+    doit: [['parity', 'Count parity before the first slice', 'How to count, and both ways of each shape.'], ['practice:shape', 'Solve a shape', 'See the whole way before the first slice.']] },
+  { id: 'last-slice', level: 'Advanced', title: 'See through the last slice', about: 'Know the corners case before the layers are square.', text: [
+    'Most solvers stop after the shape and look for yellow. You need not wait: the last slice only exchanges the right halves of the two layers.',
+    ['What is on the left half of the top stays on top, and what is on the left half of the bottom stays below.', 'What is on the right half of the top goes below, and the other way round.', 'So before the last slice count the white corners on the left of the top and on the right of the bottom. Those are the wrong corners of the top layer after it.'],
+    'The same thought works in every step. Before the last slice of an alg, look at the half that stays. When it stands still for a moment, your eyes can read it while your hand turns.',
+    'Begin with solves without a clock: stop before the last slice, say the case of the corners, then slice and check.'],
+    cases: [{ t: 'The last slice of a shape', p: 'Both layers are kites. Stop here and look at the left halves: they stay where they are. Then slice.', setup: '/', alg: '/', step: 'cs', ends: 'solved' }],
+    slips: ['You said the wrong case: you looked at the top only. Half of the new top comes from below.'],
+    doit: [['practice:shape', 'Solve a shape', 'Say the corners before the last slice.'], ['timer', 'Open the timer', 'With Steps on you see whether the gap after the shape gets smaller.']] },
+  { id: 'fast-solve', level: 'Advanced', title: 'A solve without parity', about: 'Sixteen slices, with the choice that saves ten.', text: [
+    'Yellow on top, red in front, the narrow part of the middle on the left. Scramble with these moves:',
+    '0,2 / 0,3 / -5,-2 / -3,6 / 3,0 / 2,5 / 1,6 / 6,3 / -2,5 / 6,-2 / -4,6 / -4,0 / 6,0',
+    'The top is the shape Perpendicular edges, the bottom 4-1-1. The count gives 6 for the corners, 1 and 2 and 3, and 8 for the edges, 2 and 3 and 3. That is 14, an even number. But this shape has the mark, so even means parity.',
+    'The listed way has four slices and would end with parity. The second way has four slices as well and ends without it. The choice costs nothing here and saves the ten slices of the parity alg.'],
+    cases: chain('0,2 / 0,3 / -5,-2 / -3,6 / 3,0 / 2,5 / 1,6 / 6,3 / -2,5 / 6,-2 / -4,6 / -4,0 / 6,0', [
+      { t: 'Shape, the second way', p: 'Four slices, planned before the first. Before the last one, look at the halves that stay.', alg: '-2,2 / 2,0 / -1,-2 / -3,0 /', step: 'cs', ends: 'cs' },
+      { t: 'Corners', p: 'Two neighbours are wrong on both layers, and they are on the right already. One slice.', alg: '0,-1 / 0,1', step: 'co', ends: 'co' },
+      { t: 'Edges', p: 'Two across are wrong on both layers. Two slices.', alg: '4,3 / -1,-1 / 0,1', step: 'eo', ends: 'eo' },
+      { t: 'Corner places', p: 'The top is solved and the bottom is Opp. There is one alg for it, six slices. With the short alg you would need two looks.', alg: '/ -3,-3 / 0,-3 / 3,3 / -3,0 / 3,3 /', ends: 'cp' },
+      { t: 'Edge places', p: 'Opp on both layers: three slices. Sixteen slices in all is an even number, so the middle fits as well.', alg: '4,3 / 5,-1 / -5,1 / 5,6', ends: 'solved' }]),
+    slips: ['Your puzzle looks different after the scramble: solve it, check the middle, and do the moves again.'],
+    doit: [['parity', 'Practise the count', 'On random shapes, with every step shown.'], ['timer', 'Do your own solves', 'Say before the first slice whether there will be parity.']] },
 ]);

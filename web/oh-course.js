@@ -29,6 +29,8 @@ const KEYS = {
   edges: 'Watch where your fingers move to another place. It is mostly the same two or three spots.',
   look: 'Turn at half speed, without a stop, and look for the next pair while you work.',
   right: 'The other hand is a mirror image: every turn goes the other way on the other side.',
+  commented: 'Choose the way your hand can turn, also when it is not the shortest.',
+  spend: 'Film one solve. Looking, gripping or a tired hand: work on the one that comes up most.',
 };
 
 const ROUNDS = {
@@ -113,6 +115,21 @@ const ROUNDS = {
     ['You use the right hand and know your two-handed algs. What can you try before you learn mirrors?', ['A turn of the whole cube, to keep your algs', 'Turning with both hands', 'Only L turns'], 'Some people turn the cube and keep what they know.'],
     ['Where do you find the algs for your hand?', ['Each case has its own list for that hand', 'You mirror them all yourself', 'Only in the lessons'], 'The app keeps a sorted list for each hand.'],
     ["In the mirror, what does U' become?", ['U', "U'", 'D'], 'U keeps its side and turns the other way.'],
+  ]] },
+  commented: { do: [['ask', [
+    ['Two ways for the same pair: seven turns with the side in your palm, or eight with your easy side and U. Which one?', ['The eight easy ones', 'The seven', 'Neither, turn the cube over'], 'One more easy turn costs less than one from the palm.'],
+    ['When is a turn of the whole cube worth it?', ['When it brings the next open slot to your easy side', 'When you want to see the back', 'Before every pair'], 'A turn only for looking is lost time.'],
+    ['A cross has a way with your easy side and D only, one move longer than the shortest. What do you take?', ['The longer one', 'The shorter one', 'The one you saw first'], 'The grip does not change in it.'],
+    ['Your pair needs one turn of F or a turn of the whole cube. How do you decide?', ['Always the one you practised', 'By how many moves are left', 'F is never allowed'], 'Hesitating costs more than either.'],
+    ['An alg begins with the cube tipped once, and then stays in one grip. Is that bad?', ['No, one tip at the start is cheap', 'Yes, always avoid it', 'Only with the other hand'], 'What costs is changing the grip in the middle.'],
+  ]], ['do', 'Solve slowly. After each step, name one other way you could have taken, and why yours was easier for the hand.', { scramble: true }]], bar: bar() },
+  spend: { do: ['ask', [
+    ['The film shows the cube standing still while your fingers are ready. What is it?', ['You are looking', 'A change of grip', 'A tired hand'], 'Nothing is wrong with the hand in that moment.'],
+    ['Your fingers walk to another place before the same alg each time. What helps?', ['Another alg for that case', 'Turning faster', 'Longer practice'], 'The change of grip belongs to the alg.'],
+    ['Turns start twice at the end of a long practice. What do you do?', ['Stop for today', 'Go on until it works', 'Press harder'], 'A tired hand learns bad turns.'],
+    ['You find all three kinds in your film. What do you work on?', ['The one that comes up most', 'All three at once', 'The easiest one'], 'Two weeks for one thing.'],
+    ['Which of these gets better by itself with many solves?', ['The strength of the hand', 'Looking ahead', 'The choice of algs'], 'The other two need attention.'],
+    ['How long is a good round of practice with one hand?', ['Ten to fifteen minutes, then a rest', 'An hour without a break', 'Until it hurts'], 'Pain means stop at once.'],
   ]] },
 };
 

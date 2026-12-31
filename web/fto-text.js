@@ -191,4 +191,18 @@ export const LESSONS = dressed('fto', [
       back("R' F' BL F R F' BL' F", { t: 'The other way round', p: 'Also eight moves. One face goes away and back, and the others work around it.', ends: 'solved' })],
     slips: ['The finder shows nothing: this top has no alg that short. Do the corners first, then the triangles.'],
     doit: [['library:whole', 'See all the cases', 'Sorted by how the corners lie and how many triangles are loose.'], ['solver', 'Open the case finder', 'Choose The whole top and give the colours.']] },
+  { id: 'first-plan', level: 'Advanced', title: 'A plan with a next step', about: 'Plan the centre, and know where to look when it is done.', text: [
+    'The first centre takes five or six moves on most scrambles, if you find the short way. That is few enough to plan to its end.',
+    ['Find the way for the whole centre and count its moves.', 'If you count more than seven, look for another start. There is a shorter one.', 'Go through the moves once more and watch one corner that belongs to the first two triples. Where is it when the centre is done?', 'Start your hands, and look at that corner, not at the centre.'],
+    'The third point is what makes the difference. A plan that ends with the centre ends with a stop. A plan that ends with the place of the next piece has no stop in it.',
+    'When you cannot follow a corner through six moves, begin with the last three. Follow it from there on, and add a move each week.'],
+    slips: ['The corner is not where you thought: say its place out loud after each move, once, slowly. You will hear at which move you lost it.', 'Your centre needs eight or nine moves: you build the halves one after the other. Look whether one turn helps both.'],
+    doit: [['practice:centre', 'First centre', 'It shows the short ways after yours.'], ['practice:triple', 'Build a triple', 'The step you want to be ready for.']] },
+  { id: 'no-stops', level: 'Advanced', title: 'Where the stops hide', about: 'Five places where most solves stand still, and what to look at instead.', text: [
+    'Between two blocks you look for pieces, and nothing turns. That is more time than all your turns together may save. Each of these stops has something you can look at a little earlier.',
+    { table: [['The stop', 'Look at this before'], ['After the first centre', 'The corner of a bottom triple'], ['After the first two triples', 'The grey triangles and edges at the back'], ['After the grey centre', 'Which white edges are already on U'], ['After the white and green centres', 'Which half of the last triple is where'], ['Before the top', 'The three top corners, while the triple goes in']] },
+    'You know the moves of these algs by heart, so your eyes are free. The first turns of an alg are the best moment: the pieces it does not touch are lying still.',
+    'Take one stop a week. Turn on Steps in the timer and watch the step after it. When its slow times come closer to its usual time, take the next.'],
+    slips: ['You look ahead and make mistakes in the alg: the alg is not safe enough yet. Do it twenty times without looking, then try again.'],
+    doit: [['timer', 'Open the timer', 'With Steps on: compare the slow and the usual time of each step.'], ['practice:finish', 'Build the grey centre', 'Say where the next piece is before the last move.']] },
 ]);

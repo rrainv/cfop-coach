@@ -7,6 +7,9 @@ export const CROSS = "D' U' L2 F2 B' L F R' L F2 U' L' F B' R' U2 F2 B2 L' U' D'
 
 // `cases`: moves on a cube with yellow on top, and `ends`: what is true afterwards (cross, f2l, oll or pll). `list`: cases of the library shown below the text,
 // and `other`: the ones for the right hand, where they differ.
+/** A solve in steps: each picture starts where the one before it ended. */
+const chain = (start, steps) => { let setup = start; return steps.map(x => { const k = { ...x, setup }; setup = `${setup} ${x.alg}`; return k; }); };
+const SOLVE = "D2 L' B2 U' D' R B L2 U2 R D' B2 F D U R L' D2 U R";
 export const LESSONS = [
   { id: 'hand', both: true, level: 'Getting started', title: 'Which hand', about: 'The hand that holds the cube also turns it.', doit: [['practice:two', 'Practise pairs with two sides', 'Put pairs in with one hand, turning only the two easy sides.']], text: [
     'One-handed is the normal 3x3, solved with one hand. That hand holds the cube and turns it at the same time: the palm and some fingers keep it still while the others turn.',
@@ -93,4 +96,21 @@ export const LESSONS = [
     'The app does this for you. Set your hand, and every case has its own list of algs, sorted for that hand and checked in the same way.',
     'If you use the right hand and know your algs from two hands, look at both lists before you decide. Some people turn the cube instead and keep the algs they know.'],
     cases: [{ t: 'For the left hand', p: 'Sune with R and U.', setup: undo("R U R' U R U2 R'"), alg: "R U R' U R U2 R'", ends: 'oll', fixed: true }, { t: 'Its mirror image', p: 'The same alg for the right hand, with L and U.', setup: undo("L' U' L U' L' U2 L"), alg: "L' U' L U' L' U2 L", ends: 'oll', fixed: true }] },
+  { id: 'commented', level: 'Going further', title: 'One solve, chosen for one hand', about: '47 turns, no L and no B, and the reason for each choice.', doit: [['timer', 'Open the timer', 'Do a solve, then ask for each step whether your hand had an easier way.']], text: [
+    'This solve was not picked for few moves. With two hands you would find shorter ways. It was picked for what one hand turns easily: there is no turn of the left side and none of the back in it.',
+    'Hold white at the bottom and green in front, and scramble so that yellow is on top. The player shows the moves:', SOLVE,
+    'Read each step in the same way: what is there, which ways exist, and why this one. Two turns of the whole cube are in it. Each brings the next open slot to the front right, and neither is there only to see something.'],
+    cases: chain(SOLVE, [
+      { t: 'The cross', p: 'Five turns, all of the right side and the bottom, so the grip never changes. One slot at the left is filled by luck when the cross is done.', alg: "R' D2 R D' R'", ends: 'cross' },
+      { t: 'The first pair', p: 'Corner and edge are both on top, but they do not fit each other yet. The front turns away, the edge moves over, and then R and U finish it. F costs a little, a turn of the cube would cost more.', alg: "U F' U F U2 R U R'", ends: 'pair' },
+      { t: 'The second pair', p: 'One turn of the whole cube brings the next open slot to the front right. The pair goes in with the same idea as before, so your fingers are already in place.', alg: "y U2 F' U F U R U R'", ends: 'pair' },
+      { t: 'The third pair', p: 'The last open slot, again after one y. Only R and U. While they run, the yellow edges on top lie in view.', alg: "y U' R U2 R' U' R U2 R'", ends: 'f2l' },
+      { t: 'OLL', p: 'The yellow cross is there, so it is one of the seven cases without a turned edge. This is Anti-Sune, written with R and U alone.', alg: "U R' U' R U' R' U2 R", ends: 'oll' },
+      { t: 'PLL', p: 'Three corners go round: an A perm. x\' tips the cube once, and then only R, U and D turn. It is one grip for the whole alg.', alg: "U x' R U' R D2 R' U R D2 R2", ends: 'pll' }]) },
+  { id: 'spend', level: 'Going further', title: 'Where one hand loses time', about: 'Three kinds of lost time, and which one is yours.', doit: [['timer', 'Open the timer', 'Turn on Steps, and film one solve of the twelve.'], ['practice:two', 'Practise pairs with two sides', 'If the pairs are what costs you.']], text: [
+    'Film one solve and watch it at a quarter of the speed. Sort every moment in which nothing turns, or in which it turns badly, into one of three kinds.',
+    ['The cube stands still and your fingers are ready: you are looking. Slower turning helps, with your eyes on the next pair.', 'Your fingers walk to another place: a change of grip. Another alg helps, or another order of the pairs.', 'A turn starts twice or stops halfway: the hand is tired or the cube too tight. Shorter practice and a looser cube help.'],
+    'Most people guess wrongly. They believe that their hand is slow, and the film shows that they look.',
+    'Take only the kind that comes up most, for two weeks. A strong hand grows by itself with the solves, looking does not.',
+    'Practise in short rounds: ten or fifteen minutes, then a rest. A tired hand learns bad turns. Stop at once when it hurts.'] },
 ];

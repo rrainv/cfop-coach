@@ -18,7 +18,7 @@ import { renderLevels } from './levels.js';
 import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 import { mountLessonCases } from './lesson-cases.js';
 
-const go = (arg = '') => switchTab('fto', arg);
+const go = (arg = '') => arg === 'timer' ? switchTab('timer', 'fto') : switchTab('fto', arg);
 const opened = () => (store.getItem('ftoOpened') || '').split(',').filter(Boolean);
 export function renderFto(arg = '') {
   cancelTimers(); FT.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;

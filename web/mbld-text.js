@@ -78,4 +78,28 @@ export const LESSONS = [
     { table: [['Solved', 'Tried', 'Points', 'The attempt'], ...CHECKS.map(c => [`${c.solved}`, `${c.tried}`, `${c.points}`, c.dnf ? 'DNF' : 'counts'])] },
     'When two results have the same points, the shorter time is better. When the time is the same too, the one with fewer unsolved cubes is better.'],
     doit: [['attempt', 'Open an attempt', 'The app counts the time, the points and the limit for you.']] },
+  { id: 'risk', level: 'Advanced', title: 'More cubes or surer cubes', about: 'What one more cube is worth, in points.', text: [
+    'A solved cube gives a point and a missed one takes a point. So a cube is worth something as soon as you solve it more often than not. But another cube also makes all the others less sure.',
+    'The table shows how many points you can expect on average, by the number of cubes and by how many of ten you solve.',
+    { table: [['Cubes', '6 of 10', '7 of 10', '8 of 10', '9 of 10'], ...[4, 6, 8, 10].map(n => [`${n}`, ...[6, 7, 8, 9].map(p => (n * (2 * p - 10) / 10).toFixed(1))])] },
+    'Six cubes at nine of ten give 4.8 points. Ten cubes at seven of ten give 4.0. So the bigger attempt is the worse one if your rate falls that far.',
+    'How to use it: take your last five attempts, count solved and tried cubes over all of them, and find your column. Add a cube only if you believe that the rate stays in its column.',
+    'For practice the rule is another one. Now and then try two cubes more than you can. You will miss some, but the memo of your normal number feels short afterwards.'],
+    slips: ['You judge by the last attempt only. One attempt says little, five together say something.'],
+    doit: [['results', 'Look at your results', 'Solved and tried cubes of your last attempts.']] },
+  { id: 'clock-plan', level: 'Advanced', title: 'A plan for the hour', about: 'How much time each cube may take, before you start.', text: [
+    'From six cubes on you have 60 minutes. Divide them before the attempt, not in it.',
+    { table: [['Cubes', 'Minutes for each, in all'], ...[6, 8, 10, 12].map(n => [`${n}`, `${60 / n}`.replace(/\.0$/, '')])] },
+    ['Time one cube of a normal attempt: the memo, its share of the reviews, and the solving.', 'Add the three and multiply by the number of cubes. Keep five minutes free for a cube you have to come back to.', 'If it does not fit, one cube less is the answer. A quicker memo on the day is not.'],
+    'Write down one time only: the minute at which you put the blindfold on. When it comes, you stop reviewing, also if one cube feels weak.',
+    'To need less time, look at the largest of the three. For most people it is the reviews: they go back to cubes they already know. Review a cube quickly when it comes at once, and slowly only where a picture is missing.'],
+    slips: ['You are still memorising when the minute comes: leave out the last cube you began. Two half memorised cubes cost more than one.'],
+    doit: [['attempt', 'Open an attempt', 'Say your minute for the blindfold before the clock starts.']] },
+  { id: 'lost-cube', level: 'Advanced', title: 'When a picture is gone', about: 'Ways to get a pair back, and when to let the cube go.', text: [
+    'You have the blindfold on, and a place in your route is empty. You lose less than you think if you have an order for it.',
+    ['Go on to the next place in your head. Often it pulls the missing picture back.', 'Go back two places and walk in again at normal speed.', 'Ask what kind of thing it was: a person, an animal, something loud? One detail is often enough.', 'Still nothing: if you have not begun this cube, put it down and take the next one. Come back at the end.'],
+    'If the gap is in the middle of a cube you have begun, remember where you stopped, and keep the cube the way you hold it. Put it down with the same side towards you.',
+    'With one missing pair you can sometimes find it out. If you know which letters you have, only a few are left, and a word that fits may come to mind. Try it only when no other cube is waiting.'],
+    slips: ['The same place is empty in many attempts: the place is weak, not the memory. Take another place for your route.'],
+    doit: [['practice:delayed', 'Practise delayed recall', 'Use the order above when a pair does not come.']] },
 ];

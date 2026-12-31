@@ -15,6 +15,9 @@ const KEYS = {
   order: 'Solve the last cube first if it is fresh. A cube whose memory is gone, skip and come back.',
   count: 'Points are solved minus unsolved, so add a cube only when the last attempts were nearly clean.',
   score: 'Ten minutes a cube up to five cubes, an hour from six. Below zero points, or one solved cube, is a DNF.',
+  risk: 'Six sure cubes give more points than ten unsure ones. Count over five attempts.',
+  'clock-plan': 'Decide before the start at which minute the blindfold goes on.',
+  'lost-cube': 'Next place, two places back, one detail. Then take another cube.',
 };
 
 const READY_Q = [
@@ -106,6 +109,28 @@ const ROUNDS = {
   order: { do: ['ask', ORDER_Q] },
   count: { do: ['ask', COUNT_Q] },
   score: { do: task('score') },
+  risk: { do: ['ask', [
+    ['You solve about nine of ten cubes when you try six. With ten cubes it would be about seven of ten. Which gives more points on average?', ['Six cubes', 'Ten cubes', 'Both the same'], 'Six cubes give 4.8, ten give 4.0.'],
+    ['From which rate on is a cube worth a point or a part of it?', ['When you solve it more often than not', 'Only when it always works', 'From one in ten'], 'A miss takes away as much as a success gives.'],
+    ['Your last attempt was perfect, the four before were not. What do you count?', ['All five together', 'The last one', 'The best one'], 'One attempt says little.'],
+    ['You solve eight of ten on average and try ten cubes. How many points can you expect?', ['6', '8', '10', '4'], 'Eight solved minus two missed.'],
+    ['Why try two cubes too many now and then in practice?', ['Your normal number feels short afterwards', 'It gives the best results', 'The rules ask for it'], 'It is practice for the memory, not for the points.'],
+  ]] },
+  'clock-plan': { do: ['ask', [
+    ['You try eight cubes. How many minutes are there for each, with everything in it?', ['7.5', '10', '6', '5'], 'Sixty minutes for eight cubes.'],
+    ['The minute for the blindfold comes, and one cube feels weak. What do you do?', ['Put the blindfold on', 'Review it once more', 'Review all of them again'], 'The minute was chosen when you were calm.'],
+    ['Your plan needs 66 minutes for nine cubes. What do you change?', ['Try eight', 'Hope for a quicker memo', 'Leave out the reviews'], 'A plan that does not fit at home will not fit on the day.'],
+    ['Which part is the largest for most people, next to the first memo?', ['Reviews of cubes they already know', 'Putting the cubes in a row', 'The last cube'], 'A cube that comes back at once needs only a quick look.'],
+    ['Why keep five minutes free?', ['For a cube you have to come back to', 'To rest', 'To check the solved cubes'], 'A lost picture often comes back later.'],
+    ['When do you decide how the time is divided?', ['Before the attempt', 'After the first memo', 'When half of the time is over'], 'In the attempt you have no head for it.'],
+  ]] },
+  'lost-cube': { do: ['ask', [
+    ['A place is empty, and you have not begun this cube. You have tried three ways to get it back. What now?', ['Put it down and take the next cube', 'Wait until it comes', 'Guess the letters'], 'Come back at the end.'],
+    ['What do you try first when a picture does not come?', ['Go on to the next place', 'Start the route from the beginning', 'Take off the blindfold'], 'The next picture often pulls the missing one back.'],
+    ['You stop in the middle of a cube. What must you remember?', ['The letter you stopped at and how you held the cube', 'Only the time', 'Nothing, start it again'], 'Otherwise the rest of its letters is useless.'],
+    ['The same place is empty again and again. What do you change?', ['The place', 'The words of all pairs', 'The number of cubes'], 'A weak place loses whatever you put there.'],
+    ['One pair is missing and no other cube is waiting. What may help?', ['Ask which letters are not in your memo', 'Turn anything and look', 'Say the memo faster'], 'Only a few letters are left, and a word may come to mind.'],
+  ]] },
 };
 
 const { lesson, page } = linksOf('mbld', LESSONS), titled = id => LESSONS.find(l => l.id === id).title;

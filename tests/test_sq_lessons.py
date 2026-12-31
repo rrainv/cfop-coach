@@ -19,7 +19,7 @@ n = lambda s: [k for k in CASES if k["set"] == s]
 
 def test_every_lesson_does_what_it_says():
     lessons = node(STUB + "const g = await import(web + '/sq-text.js'); console.log(JSON.stringify(g.LESSONS))", None)
-    assert len({x["id"] for x in lessons}) == len(lessons) == 17
+    assert len({x["id"] for x in lessons}) == len(lessons) == 20
     for x in lessons:
         assert x["text"] and x["about"].endswith(".") and all(i in sc.by_id() for i in x.get("list", []))
         for k in x.get("cases", []):
@@ -316,3 +316,23 @@ def test_the_whole_solve_goes_from_the_scramble_to_solved():
         assert sq1.play(k["setup"]) == done, k["t"]                     # each picture starts where the one before ended
         done = sq1.play(k["alg"], done)
     assert done == sq1.SOLVED
+
+
+def test_the_numbers_about_the_second_way():
+    from pipeline import sq1_parity
+    rows = sq1_parity.load()["shapes"]
+    total, mean = sum(r["weight"] for r in rows), lambda i: sum(r["slices"][i] * r["weight"] for r in rows) / sum(r["weight"] for r in rows)
+    assert (round(mean(0), 1), round(mean(1), 1)) == (4.6, 5.1)
+    assert .68 < sum(r["weight"] for r in rows if r["slices"][1] <= r["slices"][0]) / total < .75
+
+
+def test_the_solve_without_parity_is_what_it_says():
+    from pipeline import sq1_parity
+    solve = next(x for x in node(STUB + "const g = await import(web + '/sq-text.js'); console.log(JSON.stringify(g.LESSONS))", None) if x["id"] == "fast-solve")
+    first = solve["cases"][0]
+    start, shape = sq1.play(first["setup"]), next(r for r in sq1_parity.load()["shapes"] if r["id"] == "cs-39")
+    n = sq1_parity.count(start)
+    assert first["setup"] == solve["text"][1] and first["alg"].strip() == shape["other"].strip() and shape["slices"] == [4, 4] and shape["mark"] == 1
+    assert (n["corners"], n["edges"], n["total"]) == ((1, 2, 3), (2, 3, 3), 14)
+    assert sq1_parity.odd(sq1.play(shape["first"], start)) == 1 and sq1_parity.odd(sq1.play(shape["other"], start)) == 0
+    assert sum(sq1.slices(c["alg"]) for c in solve["cases"]) == 16

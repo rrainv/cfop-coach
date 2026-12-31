@@ -31,6 +31,9 @@ const KEYS = {
   look: 'Learn what comes up most, and turn the layer into place with the last move before it.',
   hands: 'Small steps such as 1,0 need care, or the next slice is blocked.',
   next: 'All the short steps in one alg each come before the parity count.',
+  inspect: 'Name the shape, count, choose the way, then go through it once in your head.',
+  'last-slice': 'A slice exchanges the right halves. The left halves stay, so read them before you slice.',
+  'fast-solve': 'The second way costs half a slice on average. A parity alg costs ten.',
 };
 
 const ASK = {
@@ -129,6 +132,23 @@ const ROUNDS = {
   look: { do: [['ask', ASK.look], which(often, 'Which edge case is this?')] },
   hands: { do: ['do', 'Do 1,0 / -1,-1 / 0,1 six times slowly. The slice never sticks, and the puzzle ends as it began.', { clock: true }], bar: BAR3 },
   next: { do: ['ask', ASK.next] },
+  inspect: { do: [drill('parity'), ['ask', [
+    ['The count says that the listed way ends with parity. What do you do?', ['Take the second way', 'Take the listed way and do the parity alg', 'Turn the middle over first'], 'The second way is rarely longer, and a parity alg has about ten slices.'],
+    ['How much longer is the second way on average?', ['About half a slice', 'About three slices', 'About ten slices'], 'The listed ways take 4.6 slices on average, the second ones 5.1.'],
+    ['Your inspection is over and you have not finished the count. What now?', ['Take the way you know and start', 'Go on counting', 'Guess the second way'], 'An even chance is still there. After 15 seconds you lose time for sure.'],
+    ['What comes first in the inspection?', ['Name both layers', 'Count the edges', 'Look for the yellow corners'], 'Without the name you have no way to choose between.'],
+    ['The shape has the mark and your count is even. What does that mean for the listed way?', ['It ends with parity', 'It ends without parity', 'You cannot know'], 'With the mark the meaning is turned round.'],
+    ['Which part of a solve can you plan to its end in the inspection?', ['The way to the square', 'The corner places', 'The edge places'], 'What comes later depends on it.'],
+  ]]], bar: BAR3 },
+  'last-slice': { do: [['ask', [
+    ['A white corner lies on the left half of the top. Where is it after the slice?', ['Still on top', 'On the bottom', 'It depends on the middle'], 'The left halves stay.'],
+    ['A white corner lies on the right half of the bottom. Where is it after the slice?', ['On top, so it is wrong there', 'On the bottom', 'On the left half of the top'], 'The right halves change places.'],
+    ['Before the last slice: one white corner on the left of the top, one on the right of the bottom. How many corners of the new top are wrong?', ['Two', 'One', 'None'], 'Both are on top after the slice.'],
+    ['Before the last slice: two yellow corners on the right of the top. Where are they after it?', ['On the bottom, wrong', 'On top, right', 'One on each layer'], 'The whole right half goes down.'],
+    ['You want to know the next case early. Which half do you look at first?', ['The left one, because it stands still', 'The right one, because it moves', 'The front of the middle'], 'What stands still is easy to read.'],
+    ['Before the last slice there is no white corner on the left of the top and none on the right of the bottom. What do you know?', ['The corners are done after the slice', 'All corners are wrong', 'Nothing yet'], 'The new top is made of those two halves.'],
+  ]], ['do', 'Make the layers square, but stop before the last slice. Say which corners will be wrong, then slice and check.', { scramble: true }]], bar: BAR3 },
+  'fast-solve': { do: ['do', 'Say parity or not before the first slice and choose the way. Then solve, and check at the end whether you were right.', { scramble: true, clock: true }], bar: { need: 2, of: 3, check: 1 } },
 };
 
 const STUCK = [

@@ -32,6 +32,9 @@ const KEYS = {
   hands: 'Hold it by the lower half, so that the top stays free.',
   next: 'Corners up first, because nearly every solve needs that step.',
   'top-in-one': 'Edges first, then count the twisted corners, then the grey in front and on the right.',
+  'free-pairs': 'A pair that lies together for your open side goes first. For everything else, keep the order.',
+  'even-pace': 'Turn as fast as your eyes can follow. A solve without stops beats a quick one with many.',
+  'top-early': 'Look at the edges of the top while the last pair goes in.',
 };
 
 const ASK = {
@@ -122,6 +125,28 @@ const ROUNDS = {
   hands: { do: ['do', 'Do R U R\' U R U2\' R\' six times without a pause, holding it by the lower half. A solved puzzle ends solved.', { clock: true }], bar: BAR3 },
   next: { do: ['ask', ASK.next] },
   'top-in-one': { do: [['read', TOP], ['next', TOP], ['do', 'Name the case from the top, the front and the right, then do its alg.', { scramble: TOP }]], bar: BAR3 },
+  'free-pairs': { do: [task('pair'), ['ask', [
+    ['A pair lies together, and it belongs in the side in front of you. Your order says another one. What do you do?', ['Take the pair that lies together', 'Keep the order', 'Take it apart first'], 'Three or four moves instead of about ten.'],
+    ['A pair lies together, but it belongs on the far side of the puzzle. What do you do?', ['Go on with your order', 'Turn the whole puzzle at once', 'Take it apart so it is not in the way'], 'A turn of the whole puzzle costs you the view of what you had found.'],
+    ['A finished pair is in the way of the piece you want. What now?', ['Turn the free side once, so that it stays whole', 'Break it, it is only one pair', 'Put it in anywhere'], 'One turn is cheaper than joining it again.'],
+    ['A pair belongs to the light side beside the one you work on. When does it go in?', ['Next, after this side', 'At the very end', 'Before anything else, always'], 'Your order leads there anyway.'],
+    ['Why can you join pieces freely while the upper sides are open?', ['Nothing solved is there yet', 'The app allows it', 'The centres move with them'], 'A turn there disturbs nothing.'],
+    ['You try to take every pair you see and get slower. What do you do?', ['Use only the rule for the open side', 'Learn more algs', 'Give up the order'], 'The order is worth more until you see such pairs at a glance.'],
+  ]]], bar: BAR3 },
+  'even-pace': { do: [['do', 'Solve at half your speed. The round is right when you stood still three times at the most before the last layer.', { scramble: true, clock: true }], ['ask', [
+    ['About twenty pieces go in before the last layer, and you search one second for each. What does it cost?', ['About twenty seconds', 'About two seconds', 'Nothing you can change'], 'It is one of the largest parts of the solve.'],
+    ['You go a little faster and stop more often. What does that say?', ['The pace is too fast for your eyes', 'You need more algs', 'Your puzzle is too slow'], 'Stay just below it for a week.'],
+    ['Where do you look during the last two turns of a pair?', ['At the open sides', 'At the pair', 'At the last layer'], 'Those two turns are always the same.'],
+    ['Which number shows that slow solves help?', ['The number of stops', 'The best single', 'The number of turns'], 'The time gets worse at first.'],
+    ['Your hands lock near the end. What helps?', ['A looser hold and rests between solves', 'Pressing harder', 'A pause in the middle of each solve'], 'Tired hands lock.'],
+  ]]], bar: BAR3 },
+  'top-early': { do: [['read', 'eo'], ['ask', [
+    ['The last pair goes in. What can you see on top already?', ['How many edges are grey on top', 'Which corners are home', 'Whether the star is right'], 'That tells you the kind of the first case.'],
+    ['Which step should you practise first for looking early?', ['The last pair', 'The corners home', 'All four at once'], 'It goes in slowly, with the top in view.'],
+    ['You foresaw a case, and it was another one. Why, most often?', ['The alg turned the top, and you followed a place', 'The puzzle was scrambled wrongly', 'The case has two names'], 'Follow a piece, not a place.'],
+    ['During the corners up, what do you prepare?', ['Two edges side by side and their colours', 'The star', 'The number of grey edges'], 'The edges home come next.'],
+    ['How many looks can a last layer in four steps lose this way?', ['Up to three between the algs, and the first one too', 'None', 'Only the last one'], 'Each look can move into the alg before it.'],
+  ]]], bar: BAR3 },
 };
 
 const STUCK = [

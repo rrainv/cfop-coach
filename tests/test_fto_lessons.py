@@ -12,7 +12,7 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 MINE = ["fto.js", "fto-data.js", "fto-lib.js", "fto-plan.js", "fto-text.js", "fto-tasks.js", "fto-find.js", "fto-rules.js", "read-fto.js"]
 STUB = "globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: {} };"
 IDS = ["parts", "moves", "blocks", "scramble", "first-centre", "first-triples", "centres", "white-centre", "green-centre",
-       "last-bottom", "first-triangle", "three-corner", "pair", "finish", "whole-solve", "order", "ahead", "triangles", "whole-top"]
+       "last-bottom", "first-triangle", "three-corner", "pair", "finish", "whole-solve", "order", "ahead", "triangles", "whole-top", "first-plan", "no-stops"]
 TOP = ("u1", "u2", "u3")
 BOTTOM = ("cBL", "cBR", "cU", "cF", "t1", "t2")
 # the pieces that are done when each of these examples is shown
@@ -173,8 +173,8 @@ def test_every_lesson_does_what_it_says():
     got = lessons()
     assert [x["id"] for x in got] == IDS
     for x in got:
-        assert x["text"] and x["about"].endswith(".") and x["cases"] and x["level"] in ("Your first solve", "Getting faster", "Extra sets")
-        for k in x["cases"]:
+        assert x["text"] and x["about"].endswith(".") and (x.get("cases") or x["level"] == "Advanced") and x["level"] in ("Your first solve", "Getting faster", "Extra sets", "Advanced")
+        for k in x.get("cases", []):
             name = (x["id"], k["t"])
             start = fto.play(k["setup"])
             end = fto.play(k["alg"], start)
@@ -232,7 +232,7 @@ def test_the_claims_in_the_words():
     for _ in range(50):
         s = fto.play(" ".join(rng.choice("U F BR BL".split()) + rng.choice(["", "'"]) for _ in range(12)))
         assert all(ft.whole(s, (b,)) for b in ft.BLOCKS if b != "half")
-    moves = {x["id"]: [fto.length(k["alg"]) for k in x["cases"]] for x in by.values()}
+    moves = {x["id"]: [fto.length(k["alg"]) for k in x.get("cases", [])] for x in by.values()}
     # R L R' L' moves no edge and takes all four centres apart
     s = fto.play("R L R' L'")
     assert not any(fto.KEYS[i][0][0] == "edge" and s[i] != fto.SOLVED[i] for i in range(72))
@@ -340,7 +340,7 @@ def test_the_whole_solve_follows_on():
 def test_first_solve_lessons_say_what_went_wrong_and_link_real_pages():
     """Every lesson of the first solve has `slips` and `doit`, and no page named there is one the app does not have."""
     from pipeline import fto_cases as fc
-    pages = {"solver", "atlas:read-fto", *(f"library:{s}" for s in (*fc.SETS, "whole")), *(f"practice:{m}" for m in ("alg", "name", *ft.KINDS))}
+    pages = {"solver", "timer", "atlas:read-fto", *(f"library:{s}" for s in (*fc.SETS, "whole")), *(f"practice:{m}" for m in ("alg", "name", *ft.KINDS))}
     for x in lessons():
         assert all(d[0] in pages and d[1] and d[2] for d in x.get("doit", [])), x["id"]
         assert "link" not in x, x["id"]
