@@ -708,24 +708,45 @@ def fits(c: dict, alg: str) -> tuple[str, str] | None:
     return None
 
 
+def as_held(cid: str, alg: str) -> str | None:
+    """An alg you typed, written for the way the picture is held, or None when it does not do the case. You may know the alg of a
+    whole top from holding the puzzle another way, which no turn of U can stand for."""
+    ways = [_relabel(alg, k) for k in range(3 if by_id()[cid]["set"] == "whole" else 1)]
+    return next((a for a in ways if fits(by_id()[cid], a)), None)
+
+
 def check(cid: str, alg: str) -> dict | None:
     """What an alg of your own needs before and after it from the picture, or None when it does not do the case."""
     got = fits(by_id()[cid], alg)
     return got and {"turn": got[0], "last": got[1], "moves": fto.length(alg)}
 
 
+def holding(k: int) -> str:
+    """The side that comes to F when the whole puzzle goes k thirds round, clockwise as you look at U."""
+    face = "F"
+    for _ in range(-k % 3):
+        face = _FACE_TURNED[face]
+    return face
+
+
+def advice(name: str, k: int) -> dict:
+    """How to get from what you see to the picture of a case, k thirds round. In a whole top the alg may change a triangle on top
+    with one of its colour below, so a turn of U before it would not do: there the whole puzzle is held another way."""
+    return {"hold": holding(k), "turn": "", "last": ""} if name == "whole" else {"turn": TURNS[k], "last": fto.undo(TURNS[k])}
+
+
 def matches(s) -> list[dict]:
-    """Every case a position shows: {"case", "turn", "last"}. s is 72 face names, as fto.play gives them.
+    """Every case a position shows: {"case", "turn", "last"}, and "hold" for a whole top, see advice(). s is 72 face names, as fto.play gives them.
     The sets come in the order of a solve, so a finished piece of work comes before an unfinished one."""
     now = bytes(COLOURS.index(x) for x in s)
-    out = []
+    out, held = [], {top: [turned(now, k, top) for k in range(3)] for top in (False, True)}
     for c in load()["cases"]:
         name, pattern = c["set"], _pattern(c)
         if name == "join" and _whole_triple(now):
             continue
         for k in range(1 if name == "centre3" else 3):
-            if _holds(turned(now, k, name in TOPSETS), pattern):
-                out.append({"case": c["id"], "turn": TURNS[k], "last": fto.undo(TURNS[k])})
+            if _holds(held[name in TOPSETS][k], pattern):
+                out.append({"case": c["id"], **advice(name, k)})
                 break
     return out
 
@@ -741,7 +762,10 @@ def drill(cid: str, rng) -> dict:
     for _ in range(200):
         turn = rng.choice(TURNS)
         row = rng.choice(c["algs"])
-        back = fto.undo(join(turn, _whole(row), fto.undo(turn))) if c["set"] in TOPSETS else fto.undo(_whole(row))
+        if c["set"] == "whole":
+            back = fto.undo(_relabel(_whole(row), TURNS.index(turn)))        # the puzzle held another way
+        else:
+            back = fto.undo(join(turn, _whole(row), fto.undo(turn))) if c["set"] in TOPSETS else fto.undo(_whole(row))
         scramble = join(*tidy(join(_fill(c["set"], rng), back).split()))
         if any(m["case"] == cid for m in matches(fto.play(scramble))):
             return {"case": cid, "scramble": scramble}

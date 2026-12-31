@@ -284,7 +284,7 @@ def test_the_way_to_the_top_from_every_position():
     free = set(fc.FREE_TOP)
     kept = [i for i in range(72) if i not in free]
     corners = [i for i in fc.FREE_TOP if fto.KEYS[i][0][0] == "corner"]
-    cases = [x for x in fc.load()["cases"] if x["set"] in fc.TOPSETS]
+    cases = [x for x in fc.load()["cases"] if x["set"] in fc.TOPSETS and x["set"] != "whole"]      # those do both steps at once
 
     def perm(alg):                                                      # moves as positions, to be quick
         p = tuple(range(72))

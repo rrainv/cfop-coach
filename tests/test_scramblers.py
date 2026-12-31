@@ -165,3 +165,48 @@ def test_a_cross_with_a_pair_works_for_a_side_colour():
     assert r["slots"][0]["colours"] == "-".join(sorted((cross_colours.NAME[net["F"][4]], cross_colours.NAME[net["R"][4]]), key=["green", "blue", "white", "yellow"].index))
     white, yellow = (c.get("/api/tools/pairs", params={"scramble": "R", "color": k, "slot": "FR"}).json()["slots"][0]["colours"] for k in ("white", "yellow"))
     assert (white, yellow) == ("green-orange", "green-red")
+
+
+# the tables of solver4.js, as first 16 letters of their SHA-256: a faster way to build them must give the very same bytes
+TABLES = {"m1": "d50d6df9e7940545", "one": "7be85f7bd69e79f3", "n3": "4523540f1504cd17", "axis": "8b385dd037978c1c", "swap": "24c85116ba6b8bfc",
+          "centre": "2b46519938380c1b", "setTo": "f0cfe8fa7c090337", "order": "93e0aa1a52c1b6d6", "moved": "0a98d7cde48950a0", "edge": "f0851917e58f3446", "n2": "535fa30d7e25dd8a", "m2": "c15dcda0ab08a8ae", "side": "bdd4230a7be9034e", "odd": "cec065530f9acfcb", "two": "f07e2137e738fa64"}
+
+
+@needs_node
+def test_the_tables_of_the_4x4_solver_are_the_known_ones():
+    got = node("""const { createHash } = await import('node:crypto'), { tables } = await import(web + '/solver4.js'), out = {};
+      for (const [k, v] of Object.entries(tables())) {
+        const list = ArrayBuffer.isView(v) ? [v] : Array.isArray(v) && ArrayBuffer.isView(v[0]) ? v : null, h = createHash('sha256');
+        if (list) for (const x of list) { h.update(x.constructor.name + x.length); h.update(Buffer.from(x.buffer, x.byteOffset, x.byteLength)); } else h.update(JSON.stringify(v));
+        out[k] = h.digest('hex').slice(0, 16);
+      }
+      console.log(JSON.stringify(out));""")
+    assert got == TABLES
+
+
+@needs_node
+@pytest.mark.parametrize("held", [False, True])
+def test_a_4x4_that_takes_too_long_is_tried_again_and_is_still_the_same_position(held):
+    # a solver that gives up twice, and then does its work: the position asked for must not change
+    start = "Rw U2 F' Rw D B2 Uw' R"
+    got = node("""const { write4 } = await import(web + '/random-state.js'), four = await import(web + '/solver4.js'), asked = [];
+      const solver = (state, options) => { asked.push(options.ms); return asked.length < 3 ? null : four.solveFour(state, options); };
+      const state = four.play(four.SOLVED, `""" + start + """`.split(' '));
+      console.log(JSON.stringify([write4(state, """ + str(held).lower() + """, solver), asked]));""")
+    text, asked = got
+    assert len(asked) == 3 and asked == sorted(set(asked))          # more time every try
+    turns = [""] if held else ["x", "x2", "x'", "z", "z'", ""]
+    reached = lambda s: {nxn.play(f"{a} {b} {s}", 4) for a in turns for b in ([""] if held else ["", "y", "y2", "y'"])}
+    assert reached(text) & reached(start)                           # a whole cube may end up with its colours named from another side
+
+
+@needs_node
+def test_five_4x4_scrambles_are_kept_and_none_are_made_until_one_is_asked_for():
+    got = node("""await import(web + '/../tests/page_stub.mjs'); let workers = 0, made = 0;
+      globalThis.Worker = class { constructor() { workers++; } postMessage(m) { made++; setTimeout(() => this.onmessage({ data: { id: m.id, scramble: 'S' + made } })); } terminate() {} };
+      const { randomState } = await import(web + '/scrambler.js'), { store } = await import(web + '/store.js'), wait = () => new Promise(r => setTimeout(r, 100));
+      await wait(); const before = workers; const first = await randomState('4x4'), kept = () => JSON.parse(store.getItem('ahead:4x4') || '[]');
+      for (let i = 0; i < 100 && kept().length < 5; i++) await wait();
+      await wait();
+      console.log(JSON.stringify([before, first, made, kept()])); process.exit(0);""")
+    assert got == [0, "S1", 6, ["S2", "S3", "S4", "S5", "S6"]]

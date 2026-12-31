@@ -9,7 +9,7 @@ import { openFto } from './fto-lib.js';
 const MODES = [['formed', 'Triples are formed'], ['triangles', 'Only triangles are wrong'], ['whole', 'The whole top']], drafts = {};           // kept while the app is open
 const ASK = { formed: 'Tap a sticker of a top corner, then its colour, and go on until one case is left. Only the corners are read, so this also finds the alg for them while the triangles are still wrong.',
   triangles: 'The top corners are home. Give the colours of the six top triangles: tap one, then its colour.',
-  whole: 'Give all 18 colours, of the corners and of the triangles beside them. This finds the short algs that do the whole top at once. When nothing fits, do the corners first, then the triangles.' };
+  whole: 'Give the colours of the corners and of the triangles beside them, until one case is left. This finds the alg that does the whole top at once.' };
 export async function renderFinder(el) {
   const gen = S.gen, kept = store.getItem('ftoFind'), mode = ASK[kept] ? kept : 'formed';
   await FT.load(); if (gen !== S.gen) return;
@@ -17,7 +17,7 @@ export async function renderFinder(el) {
   el.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { store.setItem('ftoFind', b.dataset.mode); renderFinder(el); }; });
   board(el.querySelector('[data-in]'), el.querySelector('[data-out]'), mode);
 }
-const turnWords = x => x.turn ? `Turn the top with ${x.turn} first, then do the alg, then ${x.last}.` : 'You hold it as in the picture.';
+const turnWords = x => x.hold && x.hold !== 'F' ? `Turn the whole puzzle, with U still in its place, until this side is at F: <b>${NAMES[x.hold]}</b>` : x.turn ? `Turn the top with ${x.turn} first, then do the alg, then ${x.last}.` : 'You hold it as in the picture.';
 
 function board(el, out, mode) {
   const d = drafts[mode] ||= { row: {}, at: null }, can = { formed: TOP_CORNERS, triangles: TOP_TRIANGLES, whole: [...TOP_CORNERS, ...TOP_TRIANGLES] }[mode];
@@ -32,11 +32,10 @@ function board(el, out, mode) {
     if (mine !== asked || !out.isConnected) return;
     const found = r.cases.map(x => [FT.by[x.case], x]);
     if (r.solved && given === can.length) out.innerHTML = '<p>That is solved already.</p>';
-    else if (!found.length) out.innerHTML = mode === 'whole' ? '<p class="muted">No alg in the set does this whole top. Do the corners first, then the triangles.</p>' : '<p class="muted">No case looks like this. Check the colours, or turn U and give them again.</p>';
-    // most whole tops have no alg in the set, so one case left over proves nothing before every colour is given
-    else if (mode === 'whole' && given < can.length) out.innerHTML = `<p class="muted">${given} of ${can.length} colours. A short alg is still possible.</p>`;
+    else if (!found.length) out.innerHTML = mode === 'whole' ? '<p class="muted">No whole top looks like this. Check the colours. If the corners are home or the triples are formed, choose that above.</p>' : '<p class="muted">No case looks like this. Check the colours, or turn U and give them again.</p>';
     else if (found.length > 4) out.innerHTML = `<p class="muted">${found.length} cases still fit. Give more stickers.</p>`;
     else out.innerHTML = found.map(([c, x]) => `<div class="panel along named">${picOf(c, 110)}<div><b>${esc(c.name)}</b><p class="muted">${turnWords(x)}</p><p>${algHtml(FT.active(c))}</p></div><button data-case="${c.id}">Open the case</button></div>`).join('');
+    if (mode === 'whole' && found.length && found.length <= 4 && given < can.length) out.insertAdjacentHTML('beforeend', '<p class="muted">Give the remaining colours to be sure.</p>');     // with the triples formed it is no whole top, and that may show late
     out.querySelectorAll('[data-case]').forEach(b => { b.onclick = () => openFto(b.dataset.case); });
   };
   const draw = () => {

@@ -15,7 +15,7 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 _MEGA = json.loads((DATA / "mega_packs.json").read_text("utf-8"))["cases"]
 MEGA, LAST = ([c for c in _MEGA if c["set"] == s] for s in ("top", "last"))
 FTO = json.loads((DATA / "fto_packs.json").read_text("utf-8"))["cases"]
-SHORT, LONGER = FTO[:73], FTO[73:]
+SHORT, LONGER = FTO[:101], FTO[101:]
 lesson = lambda event, name: node("globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: {} };"
                                   f"const g = await import(web + '/{event}-text.js'); console.log(JSON.stringify(g.LESSONS.find(l => l.id === '{name}')))", None)
 
@@ -137,53 +137,70 @@ def test_the_megaminx_lesson_on_going_home():
 
 
 def test_the_whole_fto_top():
+    """Every top is there once, whichever way it is held, and every alg does its case."""
     everything = tp.fto_all()
-    assert len(everything) == 11 * 90 - 11 and len(SHORT) == 73 and len(LONGER) == 37
+    assert len(everything) == 11 * 90 - 11 and len(FTO) == 337 and (len(SHORT), len(LONGER)) == (101, 236)
     mine = [{fc.turned(fc._pattern(c), k, True) for k in range(3)} for c in FTO]
-    assert sum(map(len, mine)) == len(set().union(*mine)) and sum(map(len, mine[:73])) == 207 and set().union(*mine) <= everything
-    assert [c["id"] for c in FTO] == [f"whole-{n}" for n in range(1, 111)]
+    assert sum(map(len, mine)) == len(set().union(*mine)) and set().union(*mine) == everything
+    assert sorted(int(c["id"].split("-")[1]) for c in FTO) == list(range(1, 338)) and all(c["name"] == f"Whole top {c['id'][6:]}" for c in FTO)
     assert [c["odds"] for c in FTO] == [[len(m), 1080] for m in mine]
     for c in FTO:
         s = fc._pattern(c)
-        assert fc._after(c["setup"], fc.SOLVED) == s and c["clue"] == tp._fto_clue(s) and 2 <= len(c["algs"]) <= 4
+        assert fc._after(c["setup"], fc.SOLVED) == s and c["clue"] == tp._fto_clue(s) and 1 <= len(c["algs"]) <= 4
         assert all(fc._after(a["alg"], s) == fc.SOLVED and a["moves"] == fto.length(a["alg"]) for a in c["algs"]), c["id"]
-    assert all(c["algs"][0]["moves"] <= tp.MOST and not c["group"].startswith("Longer") for c in SHORT)
-    assert len({c["clue"] for c in FTO}) == 110
+    assert all(c["algs"][0]["moves"] <= tp.MOST for c in SHORT) and all(tp.MOST < min(a["moves"] for a in c["algs"]) <= tp.LONGEST for c in LONGER)
+    assert len({c["clue"] for c in FTO}) == 337 and sum(len(c["algs"]) < 2 for c in FTO) == 2
 
 
-def test_a_longer_whole_top_is_worth_its_moves():
-    main = json.loads(fc.OUT.read_text("utf-8"))["cases"]
-    for c in LONGER:
-        first = c["algs"][0]["moves"]
-        assert c["group"].startswith("Longer: ") and tp.MOST < first <= tp.LONGEST, c["id"]
-        assert tp.two_steps(fc._pattern(c), main) - first >= tp.SAVING, c["id"]
-        # nothing as short as MOST is among them, and nothing past it is called shortest
-        assert all(a["moves"] > tp.MOST and not a["shortest"] for a in c["algs"]), c["id"]
+def test_the_first_73_whole_tops_are_the_ones_they_were():
+    """Your progress is kept by the number of a case, and your own algs fit how it is held."""
+    by = {c["id"]: c for c in FTO}
+    old = json.loads(tp.FIRST.read_text("utf-8"))
+    assert len(old) == 73
+    for n, (setup, algs) in enumerate(old, 1):
+        c = by[f"whole-{n}"]
+        assert fc._after(setup, fc.SOLVED) == fc._pattern(c) and not c["group"].startswith("Longer")
+        assert c.get("was", [a["alg"] for a in c["algs"]]) == algs
+    assert not any("was" in c for c in FTO if int(c["id"][6:]) > 73)
 
 
-def test_no_whole_top_of_eight_moves_or_fewer_is_missing():
-    """Read again another way: five turns from the solved puzzle and three from each top."""
+def test_what_is_called_shortest_for_a_whole_top_is():
+    """Read again another way, by colours only: five turns from the solved puzzle and four from each top. Nine turns or fewer are
+    proven here, the rest by the search of pipeline/fto_whole.py."""
     *_, (_, back) = fc._reach(fc.SOLVED, tuple(fto.FACES), 5)
-    have = {fc.turned(fc._pattern(c), k, True) for c in FTO for k in range(3)}
-    left = tp.fto_all() - have
-    # held another way it is the same top with the same number of turns, so one of the three ways is enough
-    left = {s for s in left if s == min(fc.turned(s, k, True) for k in range(3))}
-    for s in left:
-        for front, _ in fc._reach(s, tuple(fto.FACES), 3):
-            assert not any(t in back for t, *_ in front)
+    known = {s: n for s, (n, _) in tp.fto_whole.read().items()}
+    held = {fc.turned(s, k, True): n for s, n in known.items() for k in range(3)}
+    for c in FTO:
+        least = held[fc._pattern(c)]
+        assert [a["moves"] for a in c["algs"] if a["shortest"]] and all(a["shortest"] == (a["moves"] == least) and a["moves"] >= least for a in c["algs"]), c["id"]
+    for i, c in enumerate(FTO):
+        least = held[fc._pattern(c)]
+        if least > 9 and i % 3:                          # a third of the longer ones is enough here
+            continue
+        n = min((level + len(back[t]) for level, (front, _) in enumerate(fc._reach(fc._pattern(c), tuple(fto.FACES), 4)) for t, *_ in front if t in back), default=99)
+        assert n == least if least <= 9 else n > 9, c["id"]
+
+
+def test_the_algs_of_the_search_do_their_tops():
+    known = tp.fto_whole.read()
+    assert len(known) == 337 and all(least == min(map(fto.length, algs)) for least, algs in known.values())
+    assert all(fc._after(a, s) == fc.SOLVED for s, (_, algs) in known.items() for a in algs)
 
 
 def test_the_fto_lesson():
-    mine = {fc.turned(fc._pattern(c), k, True) for c in SHORT for k in range(3)}
-    every, short = Counter(), Counter()
-    for s in tp.fto_all():
+    main = json.loads(fc.OUT.read_text("utf-8"))["cases"]
+    every, short, one, two = Counter(), Counter(), 0, 0
+    for c in FTO:
+        s, ways = fc._pattern(c), c["odds"][0]
         n = len(tp.loose(s))
-        every[n] += 1
-        short[n] += s in mine
+        every[n] += ways
+        short[n] += ways * (c in SHORT)
+        one += ways * c["algs"][0]["moves"]
+        two += ways * tp.two_steps(s, main)
     share = {n: short[n] / every[n] for n in every}
-    assert set(share) == {2, 3, 4, 5, 6} and share[2] > .5 and round(share[3], 1) == .3 and share[6] < .02
-    assert round((short[4] + short[5]) / (every[4] + every[5]), 2) == .15
-    assert .18 < 207 / 1080 < .2
+    assert set(share) == {2, 3, 4, 5, 6} and round(share[2], 1) == .6 and round(share[3], 2) == .33 and round(1 / share[6]) == 14
+    assert abs((short[4] + short[5]) / (every[4] + every[5]) - .25) < .02
+    assert .25 < sum(short.values()) / 1080 < .3 and (round(one / 979), round(two / 979)) == (12, 22)
     for k in lesson("fto", "whole-top")["cases"]:
         assert fto.length(k["alg"]) == 8 and fto.play(k["alg"], fto.play(k["setup"])) == fto.SOLVED
         assert len(tp.loose(fc._after(k["setup"], fc.SOLVED))) == 2

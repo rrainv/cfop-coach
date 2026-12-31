@@ -81,8 +81,8 @@ function tables() {
   });
   // how far a pair of numbers is from the goal
   const far = (a, na, b, nb, width, goalA, goalB) => {
-    const d = new Uint8Array(na * nb).fill(255); let now = [goalA * nb + goalB]; d[now[0]] = 0;
-    for (let depth = 1; now.length; depth++) { const next = []; for (const x of now) { const p = Math.floor(x / nb) * width, q = x % nb * width; for (let k = 0; k < width; k++) { const y = a[p + k] * nb + b[q + k]; if (d[y] === 255) { d[y] = depth; next.push(y); } } } now = next; }
+    const d = new Uint8Array(na * nb).fill(255), queue = new Int32Array(na * nb); queue[0] = goalA * nb + goalB; d[queue[0]] = 0;
+    for (let at = 0, end = 1; at < end; at++) { const x = queue[at], depth = d[x] + 1, p = (x / nb | 0) * width, q = x % nb * width; for (let k = 0; k < width; k++) { const y = a[p + k] * nb + b[q + k]; if (d[y] === 255) { d[y] = depth; queue[end++] = y; } } }
     return d;
   };
   const home = MASK_NO[0b111100000000];

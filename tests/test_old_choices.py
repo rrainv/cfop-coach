@@ -9,7 +9,7 @@ from app import alg_moves, db, main
 from pipeline import normal
 from tests.test_profiles import c, fresh, make, p, switch      # noqa: F401  (fresh: a database of its own for each test)
 
-MARKERS = ("alg_lists", "alg_lists_1lll", "alg_lists_oh", "alg_lists_order", "alg_lists_big", "alg_lists_bld")
+MARKERS = ("alg_lists", "alg_lists_1lll", "alg_lists_oh", "alg_lists_order", "alg_lists_big", "alg_lists_bld", "alg_lists_second", "alg_lists_fto")
 
 
 def listed(key):

@@ -17,14 +17,15 @@ import json
 import logging
 from functools import lru_cache
 
-from pipeline import big_cases, bld_library, normal, oh_cases, sets, two_cases
+from pipeline import big_cases, bld_library, fto_cases, normal, oh_cases, sets, two_cases
 from pipeline.paths import bundle_root
 
 VERSION = 2                                      # the settings row "alg_lists": 2 once the places are moved
 LLL = "sets:1lll-"
 # (settings row, its value): the 3x3 but 1LLL with the F2L choices, then 1LLL, then the one-handed choices, then the new order,
-# then the longer lists of the 5x5 to 7x7, then the 3-style algs of twelve more buffers, then a second alg where there was one
-MARKERS = (("alg_lists", VERSION), ("alg_lists_1lll", 1), ("alg_lists_oh", 1), ("alg_lists_order", 1), ("alg_lists_big", 1), ("alg_lists_bld", 1), ("alg_lists_second", 1))
+# then the longer lists of the 5x5 to 7x7, then the 3-style algs of twelve more buffers, then a second alg where there was one, then the FTO whole tops
+MARKERS = (("alg_lists", VERSION), ("alg_lists_1lll", 1), ("alg_lists_oh", 1), ("alg_lists_order", 1), ("alg_lists_big", 1), ("alg_lists_bld", 1), ("alg_lists_second", 1),
+           ("alg_lists_fto", 1))
 # the cases that had one listed alg and got a second one: your own algs of these move one place down
 SECOND = (("four", "pll-sa"), ("four", "pll-sb"), ("five", "edges-1"), ("seven", "edges-1"), ("pyra", "insert-right"), ("pyra", "insert-left"),
           *(("sq", c) for c in ("cs-1", "co-1", "par-1", "par-2", "par-3", "par-4", "par-5")))
@@ -135,6 +136,38 @@ def second_rows(con) -> None:
         con.execute("UPDATE case_state SET active_alg=active_alg+1 WHERE stage=? AND case_id=? AND active_alg>=1", (stage, cid))
 
 
+def whole_top_rows(con) -> None:
+    """The first 73 whole tops of the FTO got easier algs. `was` is the list as it was: a case you have started on keeps its alg,
+    and an alg with a note of yours stays in the list as one of your own."""
+    for cid, c in fto_cases.by_id().items():
+        if c["set"] != "whole" or "was" not in c:
+            continue
+        listed = {a["alg"] for a in c["algs"]}
+        noted = [r["alg"] for r in con.execute("SELECT alg FROM notes WHERE stage='fto' AND case_id=? ORDER BY alg", (cid,)) if r["alg"] in c["was"] and r["alg"] not in listed]
+        if noted:
+            con.execute("INSERT OR IGNORE INTO case_state(stage,case_id,status) VALUES('fto',?,'unseen')", (cid,))
+        row = con.execute("SELECT status,active_alg,custom_algs FROM case_state WHERE stage='fto' AND case_id=?", (cid,)).fetchone()
+        started = row and (row["active_alg"] > 0 or row["status"] != "unseen")
+        if not started and not noted:
+            continue
+        try:                                         # a row that cannot be read stays as it is
+            own = json.loads(row["custom_algs"])
+            old, new, active = c["was"], [a["alg"] for a in c["algs"]], max(row["active_alg"], 0)      # by their text: normal.py reads the 3x3 only
+            if not started:
+                kept = own
+            elif active >= len(old):                     # one of your own: they come after the listed ones
+                active, kept = len(new) + active - len(old), own
+            elif old[active] in new:
+                active, kept = new.index(old[active]), own
+            else:
+                kept = own if old[active] in own else [*own, old[active]]
+                active = len(new) + kept.index(old[active])
+            kept = [*kept, *(a for a in noted if a not in kept)]
+            con.execute("UPDATE case_state SET active_alg=?, custom_algs=? WHERE stage='fto' AND case_id=?", (active, json.dumps(kept), cid))
+        except Exception:
+            logging.warning("the chosen alg of fto:%s could not be moved", cid, exc_info=True)
+
+
 def keep_bld_rows(con) -> None:
     """The first alg of a case you have started on, where the 3-style algs of the buffer came later and changed the order."""
     for kind, letters in (("edge", "UJLVXWTR"), ("corner", "VUWX")):
@@ -195,7 +228,8 @@ def run(con, cases: dict) -> None:
              lambda: reorder_rows(con, cases),
              lambda: lengthen_rows(con),
              lambda: keep_bld_rows(con),
-             lambda: second_rows(con))
+             lambda: second_rows(con),
+             lambda: whole_top_rows(con))
     for (name, version), step in zip(MARKERS, steps):
         if not _done(con, name, version):
             with con:

@@ -52,9 +52,23 @@ const S8 = subsets(8, 4), S12 = subsets(12, 4);
 const shifted = (perm, mask, n) => { let to = 0; for (let p = 0; p < n; p++) if (mask >> perm[p] & 1) to |= 1 << p; return to; };
 /** Moves of a set of places in pieces of eight bits: three lookups for 24 places. */
 const byBytes = (perms, n) => perms.map(perm => { const t = new Int32Array(Math.ceil(n / 8) * 256); for (let b = 0; b < n; b += 8) for (let v = 0; v < 256; v++) t[b * 32 + v] = shifted(perm, v << b, n); return t; });
-function spreadOut(size, starts, next) {
-  const far = new Uint8Array(size).fill(255); let now = starts; now.forEach(x => { far[x] = 0; });
-  for (let d = 1; now.length; d++) { const more = []; for (const x of now) next(x, y => { if (far[y] === 255) { far[y] = d; more.push(y); } }); now = more; }
+/** How many turns every state is from the goals, 255 when no turns lead there. `next` writes the `n` neighbours of a state into
+ *  `to`. The queue is one array with room for every state that can be reached. */
+function spreadOut(size, reached, starts, n, next) {
+  const far = new Uint8Array(size).fill(255), queue = new Int32Array(reached), to = new Int32Array(n);
+  let end = 0, at = 0, d = 1; for (const x of starts) if (far[x] === 255) { far[x] = 0; queue[end++] = x; }
+  for (; at < end && !(reached === size && (end - at) * 6 > size - end); d++) for (const last = end; at < last; at++) {
+    next(queue[at], to);
+    for (let k = 0; k < n; k++) { const y = to[k]; if (far[y] === 255) { far[y] = d; queue[end++] = y; } }
+  }
+  // when every state can be reached and few are left, it is quicker to ask each of those whether a turn leads one step back
+  if (at < end) for (let more = true; more; d++) {
+    more = false;
+    for (let x = 0; x < size; x++) if (far[x] === 255) {
+      next(x, to);
+      for (let k = 0; k < n; k++) if (far[to[k]] === d - 1) { far[x] = d; more = true; break; }
+    }
+  }
   return far;
 }
 const FOURS = (() => { const out = []; for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) if (b !== a) for (let c = 0; c < 12; c++) if (c !== a && c !== b) for (let d = 0; d < 12; d++) if (d !== a && d !== b && d !== c) out.push([a, b, c, d]); return out; })();
@@ -63,27 +77,47 @@ const ORDERS = (() => { const out = []; for (let a = 0; a < 4; a++) for (let b =
 const bitsOf = mask => { const l = []; for (let i = 0; i < 12; i++) if (mask >> i & 1) l.push(i); return l; };
 
 let T = null;
-function tables() {
+/** Built once, then kept. */
+export function tables() {
   if (T) return T;
   // part one: where the eight centres of one pair of colours are, as 24 bits
-  const m1 = byBytes(CMOVE, 24), one = spreadOut(1 << 24, [0xff], (x, put) => { for (const t of m1) put(t[x & 255] | t[256 + (x >> 8 & 255)] | t[512 + (x >> 16)]); });
+  const m1 = byBytes(CMOVE, 24), all1 = new Int32Array(ALL.length * 768); m1.forEach((t, k) => all1.set(t, k * 768));
+  const one = spreadOut(1 << 24, 735471, [0xff], ALL.length, (x, to) => {                                  // 735471 ways to choose 8 places of 24
+    const i = x & 255, j = 256 + (x >> 8 & 255), h = 512 + (x >> 16);
+    for (let k = 0, o = 0; k < to.length; k++, o += 768) to[k] = all1[o + i] | all1[o + j] | all1[o + h];
+  });
   // part three: every pair of sides by itself, and whether corners and edges can still be put right without swapping two
   const n3 = third.length, axis = [0, 8, 16].map(o => rows(third, 70, (v, m) => S8.at[shifted(CMOVE[m].slice(o, o + 8).map(q => q - o), S8.list[v], 8)]));
-  const swap = third.map(m => parity(WMOVE[m].slice(0, 12).map(q => q)) ^ parity(KMOVE[m][0]));
-  const a = S8.at[0x0f], b = S8.at[0xf0], centre = spreadOut(70 * 70 * 70 * 2, [[a, a, a], [a, b, b], [b, a, b], [b, b, a]].map(([x, y, z]) => ((x * 70 + y) * 70 + z) * 2),
-    (v, put) => { const s = v & 1, z = (v >> 1) % 70, y = Math.floor(v / 140) % 70, x = Math.floor(v / 9800); for (let k = 0; k < n3; k++) put(((axis[0][x * n3 + k] * 70 + axis[1][y * n3 + k]) * 70 + axis[2][z * n3 + k]) * 2 + (s ^ swap[k])); });
+  const swap = third.map(m => parity(WMOVE[m].slice(0, 12)) ^ parity(KMOVE[m][0]));
+  const a = S8.at[0x0f], b = S8.at[0xf0], [ax, ay, az] = axis;
+  const centre = spreadOut(70 * 70 * 70 * 2, 70 * 70 * 70 * 2, [[a, a, a], [a, b, b], [b, a, b], [b, b, a]].map(([x, y, z]) => ((x * 70 + y) * 70 + z) * 2), n3, (v, to) => {
+    const s = v & 1, w = v >> 1, z = w % 70, y = (w / 70 | 0) % 70, x = w / 4900 | 0;
+    for (let k = 0; k < n3; k++) to[k] = ((ax[x * n3 + k] * 70 + ay[y * n3 + k]) * 70 + az[z * n3 + k]) * 2 + (s ^ swap[k]);
+  });
   // edges, four at a time: the places of the four in one half, and where their other halves are
   const lift = third.map(m => WMOVE[m].slice(0, 12)), other = third.map(m => WMOVE[m].slice(12).map(q => q - 12)), inv = p => { const r = []; p.forEach((q, i) => { r[q] = i; }); return r; };
   const toA = lift.map(inv), toB = other.map(inv);
   const setTo = rows(third, 495, (v, m) => S12.at[shifted(WMOVE[m].slice(0, 12), S12.list[v], 12)]), order = new Uint8Array(495 * n3);
   for (let v = 0; v < 495; v++) for (let k = 0; k < n3; k++) { const to = bitsOf(S12.list[v]).map(p => toA[k][p]), sorted = [...to].sort((x, y) => x - y); order[v * n3 + k] = ORDERS.findIndex(o => o.every((q, i) => to[q] === sorted[i])); }
-  const moved = new Int16Array(11880 * n3 * 24);
-  FOURS.forEach((f, v) => { for (let k = 0; k < n3; k++) { const g = f.map(p => toB[k][p]); ORDERS.forEach((o, j) => { moved[(v * n3 + k) * 24 + j] = FOUR_NO[fourKey(g[o[0]], g[o[1]], g[o[2]], g[o[3]])]; }); } });
-  const edge = spreadOut(495 * 11880, S12.list.map((m, v) => v * 11880 + FOUR_NO[fourKey(...bitsOf(m))]), (x, put) => { const v = Math.floor(x / 11880), f = x % 11880; for (let k = 0; k < n3; k++) put(setTo[v * n3 + k] * 11880 + moved[(f * n3 + k) * 24 + order[v * n3 + k]]); });
+  const moved = new Int16Array(11880 * n3 * 24), flat = Uint8Array.from(ORDERS.flat()), g = new Uint8Array(4);
+  FOURS.forEach((f, v) => {
+    for (let k = 0; k < n3; k++) {
+      for (let i = 0; i < 4; i++) g[i] = toB[k][f[i]];
+      for (let j = 0, o = (v * n3 + k) * 24; j < 24; j++) moved[o + j] = FOUR_NO[fourKey(g[flat[j * 4]], g[flat[j * 4 + 1]], g[flat[j * 4 + 2]], g[flat[j * 4 + 3]])];
+    }
+  });
+  const edge = spreadOut(495 * 11880, 495 * 11880, S12.list.map((m, v) => v * 11880 + FOUR_NO[fourKey(...bitsOf(m))]), n3, (x, to) => {
+    const v = x / 11880 | 0, f = x - v * 11880;
+    for (let k = 0, i = v * n3, j = f * n3 * 24; k < n3; k++, i++, j += 24) to[k] = setTo[i] * 11880 + moved[j + order[i]];
+  });
   // part two: the first pair of colours has to lie so that part three can finish it, the others have to be on their sides
   const n2 = second.length, m2 = byBytes(second.map(m => CMOVE[m].slice(8).map(q => q - 8)), 16), side = rows(second, 70, (v, m) => S8.at[shifted(CMOVE[m].slice(0, 8), S8.list[v], 8)]), odd = second.map(m => oddWings[m]);
   const goals = []; for (let v = 0; v < 70; v++) if (centre[((v * 70 + a) * 70 + a) * 2] !== 255 || centre[((v * 70 + a) * 70 + a) * 2 + 1] !== 255) goals.push((v * 65536 + 0x00ff) * 2, (v * 65536 + 0xff00) * 2);
-  const two = spreadOut(70 * 65536 * 2, goals, (x, put) => { const p = x & 1, mask = x >> 1 & 65535, v = x >> 17; for (let k = 0; k < n2; k++) { const t = m2[k]; put((side[v * n2 + k] * 65536 + (t[mask & 255] | t[256 + (mask >> 8)])) * 2 + (p ^ odd[k])); } });
+  const all2 = new Int32Array(n2 * 512), flip = Uint8Array.from(odd); m2.forEach((t, k) => all2.set(t, k * 512));
+  const two = spreadOut(70 * 65536 * 2, 70 * 12870 * 2, goals, n2, (x, to) => {                               // 12870 ways to choose 8 places of 16
+    const p = x & 1, i = x >> 1 & 255, j = 256 + (x >> 9 & 255), v = x >> 17;
+    for (let k = 0, o = 0, at = v * n2; k < n2; k++, o += 512, at++) to[k] = (side[at] * 65536 + (all2[o + i] | all2[o + j])) * 2 + (p ^ flip[k]);
+  });
   axis.forEach((x, i) => { axis[i] = Uint8Array.from(x, v => v); });
   return T = { m1, one, n3, axis, swap, centre, setTo, order, moved, edge, n2, m2, side, odd, two };
 }
@@ -92,7 +126,7 @@ export const warm = () => { warmThree(); tables(); };
 // ---------------- the search ----------------
 // what may still be missing with so many turns left, one more than it. A position that looks far away for the turns it has left
 // is given up early: that loses a few ways and saves most of the time
-const LOOK = [0, 1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, ...Array(30).fill(9)], HURRY = [0, 1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, ...Array(30).fill(9)];
+const LOOK = [0, 1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8, ...Array(50).fill(9)], HURRY = [0, 1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, ...Array(50).fill(9)];
 const PAIRS = [['R', 'L'], ['U', 'D'], ['F', 'B']];
 const maskOf = (list, test) => list.reduce((m, x, i) => test(x) ? m | 1 << i : m, 0);
 /** Two turns of one axis may be written either way round: only one of them is tried. */
@@ -153,9 +187,11 @@ function openings(state, want) {
 const lies = (r, u, f) => { const t = { U: [0, 1, 0], R: [1, 0, 0], F: [0, 0, 1], D: [0, -1, 0], L: [-1, 0, 0], B: [0, 0, -1] }, [a, b, c] = [t[r], t[u], t[f]]; return a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]) > 0; };
 
 /** Moves that solve the position, up to how the cube is held at the end, or null when it took too long: then begin with other turns.
- *  `tries`: how many ways through part three are compared. */
-export function solveFour(state, { openingsWanted = 300, tries = 3, ms = 6000 } = {}) {
-  const t = tables(), end = performance.now() + ms, hurry = end - ms * .6, n3 = t.n3;
+ *  `groupings`: how many of the ways to part the edges rule turns out. More are quicker on a mixed cube, one finds shorter ways when
+ *  most of the cube is done. `tries`: how many ways through part three are compared. `patience`: how long to go on after `ms` when nothing was found yet.
+ *  `hurry`: after how long positions that look far away are given up sooner. */
+export function solveFour(state, { openingsWanted = 300, tries = 1, groupings = 5, ms = 6000, patience = 60000, hurry = Infinity } = {}) {
+  const t = tables(), begun = performance.now(), end = begun + ms, n3 = t.n3;
   const met = new Set(), list = openings(state, openingsWanted).map(o => {
     const s = o.moves.reduce(step, state), upper = s.centres[8], ahead = PAIRS.find(p => p.includes(s.centres[16]))[0], r = o.pair[0], u = PAIRS.find(p => p.includes(upper))[0], f = lies(r, u, ahead) ? ahead : PAIRS.find(p => p[0] === ahead)[1];
     const c = [S8.at[maskOf(s.centres.slice(0, 8), x => x === r)], S8.at[maskOf(s.centres.slice(8, 16), x => x === u)], S8.at[maskOf(s.centres.slice(16), x => x === f)]];
@@ -163,34 +199,43 @@ export function solveFour(state, { openingsWanted = 300, tries = 3, ms = 6000 } 
     const round = parity([o.pair, PAIRS.find(q => q.includes(u)), PAIRS.find(q => q.includes(f))].map(q => PAIRS.indexOf(q)));
     const p = parity(s.wings.slice(0, 12).map(x => x % 12)) ^ parity(s.cp) ^ round, where = Array(12); s.wings.slice(12).forEach((x, i) => { where[x % 12] = i; });
     const names = s.wings.slice(0, 12).map(x => x % 12), group = spots => [S12.at[spots.reduce((m, i) => m | 1 << i, 0)], FOUR_NO[fourKey(...spots.map(i => where[names[i]]))]], away = ([v, q]) => t.edge[v * 11880 + q];
-    // the edges can be grouped in many ways, and the one that looks furthest away cuts the search shortest
-    let e = null, most = -1; for (const g of GROUPS) { const x = g.map(group), d = x.map(away), sum = Math.max(...d) * 100 + d[0] + d[1] + d[2]; if (sum > most) { most = sum; e = x; } }
-    const far = Math.max(t.centre[((c[0] * 70 + c[1]) * 70 + c[2]) * 2 + p], ...e.map(away)); e = e.flat();
+    // the edges can be grouped in many ways, and those that look furthest away cut the search shortest. Several of them together cut it far
+    // shorter than one, because a turn may be no good for any one of them
+    const scored = GROUPS.map(g => { const x = g.map(group), d = x.map(away); return [Math.max(...d) * 100 + d[0] + d[1] + d[2], x]; }).sort((u, w) => w[0] - u[0]);
+    const best = scored.slice(0, groupings).flatMap(x => x[1]), far = Math.max(t.centre[((c[0] * 70 + c[1]) * 70 + c[2]) * 2 + p], ...best.map(away)), e = best.flat();
     return { ...o, s, c, p, e, far };
   }).filter(o => { const key = o.s.centres.join('') + o.s.wings; return o.far < 255 && !met.has(key) && met.add(key); });      // two ways to the same position are one
   if (!list.length) return null;
   const path = [], done = []; let nodes = 0, stop = false, from = null, look = LOOK;
   const { centre, edge, swap, setTo, order, moved } = t, [ax, ay, az] = t.axis;
-  // three groups of four edges, each as [where the four are in one half, where their other halves are]
-  const go = (x, y, z, p, v0, f0, v1, f1, v2, f2, left, last) => {
+  // the position after every turn of part three: the three pairs of sides and the swapping, then every group of four edges as
+  // [where the four are in one half, where their other halves are, how far they are from being pairs]
+  const G = 3 * groupings, W = 4 + 3 * G, st = new Int32Array(64 * W), turnOf = new Uint8Array(64 * G);
+  const go = (d, left, last) => {
     if (!left) { done.push([...from.moves, ...path]); return; }
-    if (!(++nodes & 65535)) { const now = performance.now(); if (now > end && done.length) { stop = true; return; } if (now > end + ms) { stop = true; return; } if (now > hurry) look = HURRY; }
+    if (!(++nodes & 4095)) { const now = performance.now(); if (now > end && done.length) { stop = true; return; } if (now > end + patience) { stop = true; return; } if (now > begun + hurry) look = HURRY; }
     const free = last < 0 ? THIRD_FREE : THIRD_AFTER[last];
-    const most1 = look[left];
-    for (let j = 0; j < free.length; j++) {
-      const k = free[j], x1 = ax[x * n3 + k], y1 = ay[y * n3 + k], z1 = az[z * n3 + k], p1 = p ^ swap[k]; if (centre[((x1 * 70 + y1) * 70 + z1) * 2 + p1] >= most1) continue;
-      const a0 = v0 * n3 + k, w0 = setTo[a0], g0 = moved[(f0 * n3 + k) * 24 + order[a0]]; if (edge[w0 * 11880 + g0] >= most1) continue;
-      const a1 = v1 * n3 + k, w1 = setTo[a1], g1 = moved[(f1 * n3 + k) * 24 + order[a1]]; if (edge[w1 * 11880 + g1] >= most1) continue;
-      const a2 = v2 * n3 + k, w2 = setTo[a2], g2 = moved[(f2 * n3 + k) * 24 + order[a2]]; if (edge[w2 * 11880 + g2] >= most1) continue;
-      path.push(third[k]); go(x1, y1, z1, p1, w0, g0, w1, g1, w2, g2, left - 1, third[k]); path.pop();
+    const most1 = look[left], here = d * W, there = here + W, x = st[here] * n3, y = st[here + 1] * n3, z = st[here + 2] * n3, p = st[here + 3];
+    // the groups that must come nearer first, then those that may not go further away; the others cannot rule a turn out
+    const o0 = d * G; let hot = o0, cold = o0 + G;
+    for (let g = 0; g < G; g++) if (st[here + 6 + 3 * g] >= most1) turnOf[hot++] = g;
+    for (let g = 0; g < G; g++) { const f = st[here + 6 + 3 * g]; if (f === most1 - 1) turnOf[hot++] = g; else if (f < most1 - 1) turnOf[--cold] = g; }
+    next: for (let j = 0; j < free.length; j++) {
+      const k = free[j], x1 = ax[x + k], y1 = ay[y + k], z1 = az[z + k], p1 = p ^ swap[k]; if (centre[((x1 * 70 + y1) * 70 + z1) * 2 + p1] >= most1) continue;
+      for (let q = o0; q < o0 + G; q++) {
+        const i = 4 + 3 * turnOf[q], a = st[here + i] * n3 + k, w = setTo[a], g = moved[(st[here + i + 1] * n3 + k) * 24 + order[a]], f = edge[w * 11880 + g]; if (f >= most1) continue next;
+        st[there + i] = w; st[there + i + 1] = g; st[there + i + 2] = f;
+      }
+      st[there] = x1; st[there + 1] = y1; st[there + 2] = z1; st[there + 3] = p1;
+      path.push(third[k]); go(d + 1, left - 1, third[k]); path.pop();
       if (stop || done.length >= tries) return;
     }
   };
   for (let total = Math.min(...list.map(o => o.moves.length + o.far)); done.length < tries && !stop && total < 60; total++)
-    for (const o of list) { const left = total - o.moves.length; if (left < o.far || o.far > look[left]) continue; from = o; go(...o.c, o.p, ...o.e, left, o.moves.at(-1) ?? -1); if (stop || done.length >= tries) break; }
+    for (const o of list) { const left = total - o.moves.length; if (left < o.far || o.far > look[left]) continue; from = o; st.set(o.c); st[3] = o.p; for (let g = 0; g < G; g++) { const v = o.e[2 * g], q = o.e[2 * g + 1]; st[4 + 3 * g] = v; st[5 + 3 * g] = q; st[6 + 3 * g] = edge[v * 11880 + q]; } go(0, left, o.moves.at(-1) ?? -1); if (stop || done.length >= tries) break; }
   let best = null;
   for (const moves of done) {
-    const rest = solve(threeOf(moves.reduce(step, state)), 20, 120), all = shorten([...moves.map(m => ALL[m]), ...rest]);
+    const rest = solve(threeOf(moves.reduce(step, state)), 20, 400), all = shorten([...moves.map(m => ALL[m]), ...rest]);
     if (!best || all.length < best.length) best = all;
   }
   return best;

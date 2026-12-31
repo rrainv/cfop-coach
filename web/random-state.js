@@ -66,12 +66,19 @@ export function straight(moves, start) {
   }
   return null;
 }
-function write4(state, held) {
-  // a cube with finished parts is a poor start for the solver, so a few turns break them up first
-  const first = ['Rw', 'Uw', 'Fw', 'Rw'].map((t, i) => t + one(i < 3 ? ["'", ''] : ['', '2', "'"])), rest = held ? four.solveFour(four.play(state, first), { ms: 2500 }) : four.solveFour(state); if (!rest) return null;
-  const way = held ? four.shorten([...first, ...rest]) : rest, back = three.undo(way); if (!held) return back.join(' ');
-  const end = four.facesOf(four.play(state, way)), start = Object.fromEntries([...'URFDLB'].map((f, i) => [f, end[i * 16]]));
-  return straight(back, start)?.join(' ') ?? null;
+export function write4(state, held, solver = four.solveFour) {
+  // A try that ran out of time, or could not be written so that the cube ends as it should be held, is made again for the same
+  // position, with more time. To draw another position instead would leave the hard ones out. Turns in front make the scramble
+  // longer, so a whole cube gets them only when more time was not enough
+  for (let again = 0; again < 12; again++) {
+    // a cube with finished parts is a poor start for the solver, so a few turns break them up first
+    const first = held || again > 1 ? ['Rw', 'Uw', 'Fw', 'Rw'].map((t, i) => t + one(i < 3 ? ["'", ''] : ['', '2', "'"])) : [];
+    const rest = solver(four.play(state, first), !held ? { ms: 6000 * (again + 1) } : again ? { ms: 2500 + 500 * again, patience: 2500 + 500 * again } : { tries: 3, groupings: 1, ms: 2500, patience: 500, hurry: 1000 }); if (!rest) continue;
+    const way = first.length ? four.shorten([...first, ...rest]) : rest, back = three.undo(way); if (!held) return back.join(' ');
+    const end = four.facesOf(four.play(state, way)), start = Object.fromEntries([...'URFDLB'].map((f, i) => [f, end[i * 16]])), text = straight(back, start);
+    if (text) return text.join(' ');
+  }
+  throw new Error('No scramble was found. Try again.');
 }
 
 const MAKE = {

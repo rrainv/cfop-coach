@@ -76,7 +76,7 @@ def _solves(stage: str, cid: str, c: dict, moves: str) -> bool:
         return False
     lib = {"sets": sets, "two": two_cases, "pyra": pyra_cases, "skewb": skewb_cases, "mega": mega_cases,
            "oh": oh_cases, "fto": fto_cases}[stage]
-    return bool(lib.check(cid, moves))
+    return bool(fto_cases.as_held(cid, moves) if stage == "fto" else lib.check(cid, moves))
 
 
 def _known(stage: str, cid: str, c: dict) -> list[str]:

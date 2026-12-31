@@ -40,10 +40,10 @@ def moves(text) -> str:
 
 
 def own(case_id: str, alg: str) -> str:
-    """An alg of your own for a case, once the simulator has checked it."""
+    """An alg of your own for a case, once the simulator has checked it, written for the way the picture is held."""
     case(case_id)
-    out = moves(alg)
-    if not fto_cases.check(case_id, out):
+    out = fto_cases.as_held(case_id, moves(alg))
+    if not out:
         raise HTTPException(422, "This alg does not solve the case from any angle.")
     return out
 
@@ -124,7 +124,7 @@ def task_check(body: dict = Body(...)):
 @router.post("/api/fto/finder")
 def finder(body: dict = Body(...)):
     """The cases of the top that agree with the stickers given: {"mode", "stickers": {number: face}}.
-    Each comes with the turn of U to do before its alg and the one to do after it."""
+    Each comes with the turn of U to do before its alg and the one to do after it, a whole top with the side to hold at F."""
     mode, given = body.get("mode"), body.get("stickers")
     if mode not in FINDER or not isinstance(given, dict):
         raise HTTPException(422, "need mode and stickers")
@@ -142,6 +142,6 @@ def finder(body: dict = Body(...)):
         for k in range(3):
             now = fto_cases.colours(fto_cases.turned(pattern, -k % 3, True))
             if all(now[i] == f for i, f in seen.items()):
-                found.append({"case": c["id"], "turn": fto_cases.TURNS[k], "last": fto.undo(fto_cases.TURNS[k])})
+                found.append({"case": c["id"], **fto_cases.advice(c["set"], k)})
                 break
     return {"cases": found, "solved": solved}

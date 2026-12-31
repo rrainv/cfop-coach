@@ -32,7 +32,7 @@ const KEYS = dressed('fto', {
   order: 'Start with the half that borders D. Join pieces at the back while your eyes are on the front.',
   ahead: 'Plan the first half while you inspect, and watch the next block while your hands work.',
   triangles: 'Say which faces the wrong triangles are on and what colour each has, then look the case up.',
-  'whole-top': 'Count the loose triangles first. Two or three may have one short alg for the whole top.',
+  'whole-top': 'Count the loose triangles first. Two or three often have a short alg for the whole top.',
   'first-plan': 'The plan ends with the place of the next corner, not with the centre.',
   'no-stops': 'While a known alg runs, look at the pieces it leaves alone.',
 });
@@ -109,10 +109,10 @@ const ROUNDS = dressed('fto', {
   ahead: { do: ['do', 'Look for up to 15 seconds, plan the first half of the orange centre, then build the whole centre without a stop.', { scramble: true, clock: true }], bar: bar() },
   triangles: { do: [['read', 'tri3', look], ['next', 'tri3'], ['do', 'Name the three wrong triangles and their colours, then do the case.', { scramble: 'tri3' }]], bar: bar() },
   'whole-top': { do: [['ask', [
-    ['You count two loose triangles. What is worth doing?', ['Give the colours to the finder under The whole top', 'Always do the two algs', 'Start the solve again'], 'With two loose triangles there is a short alg more than half of the time.'],
-    ['You count six loose triangles. What do you do?', ['Corners first, then triangles', 'Look through the whole set', 'Turn U until there are fewer'], 'Six loose triangles almost never have a short alg.'],
+    ['You count two loose triangles. What is worth doing?', ['Give the colours to the finder under The whole top', 'Always do the two algs', 'Start the solve again'], 'With two loose triangles there is an alg of ten moves or fewer more than half of the time.'],
+    ['You count six loose triangles and do not know the case. What do you do?', ['Corners first, then triangles', 'Look through the whole set', 'Turn U until there are fewer'], 'The two steps always work, and six loose triangles rarely have a short alg.'],
     ['What makes a triangle loose?', ['Its colour differs from the corner beside it on the same side', 'It is not on its home face', 'It touches no edge'], 'The corner can be anywhere, only the side beside it counts.'],
-    ['The finder shows nothing for your top. What does it mean?', ['No short alg, so use the two steps', 'You must scramble again', 'Your puzzle is broken'], 'The set does not hold every top. The two steps always work.'],
+    ['The finder shows nothing for your top. What does it mean?', ['A colour is wrong, or the corners or triples are done', 'This top has no alg', 'Your puzzle is broken'], 'Every whole top is in the set. When the corners are home or the triples are formed, another choice in the finder fits.'],
     ['When should you learn this set?', ['After the triple cases and the three triangles', 'Before the first solve', 'Before the bottom triples'], 'You need those two steps in all the other solves.'],
   ]], ['next', shortTop], ['do', 'Count the loose triangles, then solve the top with one alg.', { scramble: shortTop }]], bar: bar() },
   'first-plan': { do: [task('centre'), ['ask', [

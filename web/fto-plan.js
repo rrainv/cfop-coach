@@ -14,7 +14,7 @@ function stages() {
     of('centre3', 'Finish the last centres', 'Three edges, or two triangles that trade places, in the white and green centres. Learn them as you meet them.', 'white-centre'),
     of('tri3', 'Three triangles', 'For when only three top triangles are left.', 'triangles'),
     of('tri', 'The other triangles', 'Two, four, five or six wrong triangles. For later: most take a longer alg.', 'triangles'),
-    of('whole', 'The whole top at once', 'An extra set: corners and triangles with one alg of ten moves or fewer, then longer ones of 12 or 13.', 'whole-top')].filter(s => s.cases.length);
+    of('whole', 'The whole top at once', 'An extra set: corners and triangles with one alg. First those of ten moves or fewer, then longer ones of up to 14.', 'whole-top')].filter(s => s.cases.length);
 }
 const plan = planOf({ event: 'fto', title: 'FTO study plan', key: 'ftoPlan', stages, state: FT.state, due: FT.due, known: FT.known, name: i => FT.by[i].name, touched: () => Object.keys(FT.states).length > 0,
   row: i => { const c = FT.by[i]; return `${picOf(c, 48)}<b>${esc(c.name)}</b><span class="body">${algHtml(FT.active(c))}</span>`; },

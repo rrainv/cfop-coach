@@ -6,7 +6,6 @@ The goal is the most complete collection there is, also with sets of thousands o
 the big sources are asked for permission before a wide release.
 
 - The niche sets and other methods of the newer events.
-- FTO: the whole top at once beyond the set. In are all cases up to ten moves and 37 of 12 or 13 moves found by the search.
 - Fingertricks for each alg (shelved for now).
 
 **Timer and input**

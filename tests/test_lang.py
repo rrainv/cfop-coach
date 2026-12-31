@@ -105,6 +105,20 @@ def test_every_clue_of_the_events_that_are_done_is_there(lang):
     assert len(clues) > 200 and not missing, missing[:20]
 
 
+@pytest.mark.parametrize("lang", DONE)
+def test_whole_clues_come_out_translated(lang):
+    """As the page does it: a clue is only translated when every sentence of it is an entry of its own."""
+    files = ["two_cases", "pyra_cases", "skewb_cases", "mega_cases", "sq_cases", "fto_cases", "pyra_packs", "mega_packs", "fto_packs", "sq_packs",
+             "hls_cases", "leg1_cases", "two_packs", "skewb_packs", "big_cases"]
+    left = node(START + f"""const fs = await import('node:fs'), root = new URL(web + '/../').pathname.replace(/^\\/(?=[A-Z]:)/, '');
+const read = f => JSON.parse(fs.readFileSync(decodeURI(root) + f, 'utf8')); L.useWords(read('web/lang/{lang}.json')); const bad = []; let all = 0;
+const walk = (x, inside) => {{ if (x && typeof x === 'object') Object.entries(x).forEach(([k, v]) => walk(v, inside || k === 'clue' || k === 'clues'));
+  else if (inside && typeof x === 'string' && /[a-z]{{3}}/.test(x)) {{ all++; if (L.t(x) === x) bad.push(x); }} }};
+for (const f of {json.dumps(files)}) walk(read(`data/${{f}}.json`), false);
+console.log(JSON.stringify([all, bad.length, bad.slice(0, 10)])); process.exit(0)""", None)
+    assert left[0] > 4000 and left[1] == 0, left
+
+
 GUIDES = ("first-solve", "first-case", "read-picture", "learn-alg", "first-pair", "plan-cross", "read-pll", "read-oll", "read-pyra", "read-two", "read-skewb", "read-mega", "read-fto", "event-guide-text")
 
 

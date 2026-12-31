@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app import fto_api, main
 from pipeline import fto, fto_cases, fto_tasks
+from tests.test_fto_cases import solved_when_held
 from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
 # the addresses on their own, so that this works before and after app/main.py includes the router
@@ -49,11 +50,16 @@ def test_the_finder_finds_every_case_of_the_top():
         for turn in fto_cases.TURNS:
             alg = x["algs"][0]
             s = fto.play(fto.undo(fto_cases.join(turn, alg["turn"], alg["alg"], alg["last"], fto.undo(turn))))
+            if mode == "whole":                              # the puzzle itself held another way
+                s = fto.play(fto.undo(fto_cases._relabel(alg["alg"], fto_cases.TURNS.index(turn))))
             given = {i: s[i] for i in fto_cases.FREE_TOP if mode == "whole" or (fto.KEYS[i][0][0] == "corner") == (mode == "formed")}
             r = c.post("/api/fto/finder", json={"mode": mode, "stickers": given}).json()
             hit = next((h for h in r["cases"] if h["case"] == x["id"]), None)
             assert hit and not r["solved"], (x["id"], turn)
             # what it says to do solves it
+            if mode == "whole":
+                assert solved_when_held(s, hit["hold"], alg["alg"]) and not hit["turn"], (x["id"], turn)
+                continue
             way = fto_cases.join(hit["turn"], alg["turn"], alg["alg"], alg["last"], hit["last"])
             assert fto.solved(fto.play(way, s)), (x["id"], turn)
 

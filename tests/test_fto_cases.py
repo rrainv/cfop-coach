@@ -21,7 +21,7 @@ def does(c, a):
 
 
 def test_every_case_is_there_once():
-    assert [len(SET(n)) for n in fc.SETS] == [3, 24, 47, 5, 8, 27] and len(fc.by_id()) == len(CASES) == 114 + 110      # and the whole tops of test_top_packs.py
+    assert [len(SET(n)) for n in fc.SETS] == [3, 24, 47, 5, 8, 27] and len(fc.by_id()) == len(CASES) == 114 + 337      # and the whole tops of test_top_packs.py
     # positions: the slot's triple away from home (7), corner and two triangles (72), 40 ways three edges go round and 9
     # trades of two triangles less the two a U turn solves, the formed triples (11), and the 89 ways of six triangles, 16 of them with three wrong
     assert [sum(c["odds"][0] for c in SET(n)) for n in ("insert", "triple", "tri3", "tri")] == [7, 11, 16, 73]
@@ -44,14 +44,14 @@ def test_the_setup_shows_the_picture():
 
 def test_every_alg_does_its_case():
     for c in CASES:
-        assert 2 <= len(c["algs"]) <= 4 and len({a["alg"] for a in c["algs"]}) == len(c["algs"]), c["id"]
+        assert (1 if c["set"] == "whole" else 2) <= len(c["algs"]) <= 4 and len({a["alg"] for a in c["algs"]}) == len(c["algs"]), c["id"]
         for a in c["algs"]:
             assert does(c, a), (c["id"], a)
             assert a["last"] == fto.undo(a["turn"]) and a["turn"] in fc.TURNS and a["from"] == "app"
             assert a["moves"] == fto.length(a["alg"]) and fc.tidy(a["alg"].split()) == a["alg"].split(), (c["id"], a)
             assert fc.check(c["id"], a["alg"])["moves"] == a["moves"]
         price = [fc.cost(a["alg"]) for a in c["algs"]]
-        late = [c["set"] == "whole" and a["moves"] > (13 if c["group"].startswith("Longer") else 10) for a in c["algs"]]        # a whole top starts with an alg as short as its group promises
+        late = [c["set"] == "whole" and a["moves"] > (14 if c["group"].startswith("Longer") else 10) for a in c["algs"]]        # a whole top starts with an alg as short as its group promises
         assert list(zip(late, price)) == sorted(zip(late, price)), c["id"]
     assert fc.check("triple-1", "R U") is None
 
@@ -76,7 +76,7 @@ def test_what_is_called_shortest_is():
     """Read again for the short ones: no sequence of fewer face turns does the case as pictured."""
     short = [(c, a) for c in CASES for a in c["algs"] if a["shortest"] and a["moves"] <= 8]
     assert len(short) >= 8 and any(c["set"] == "triple" for c, _ in short)
-    assert all(not a["turn"] and a["moves"] <= fc.LONG for c in CASES for a in c["algs"] if a["shortest"])
+    assert all(not a["turn"] and a["moves"] <= fc.LONG for c in CASES for a in c["algs"] if a["shortest"] and c["set"] != "whole")      # those are in test_top_packs.py
     back = {}
     for c, a in short[::max(1, len(short) // 8)]:
         goal = fc.GOAL[c["set"]]
@@ -100,6 +100,18 @@ def test_what_a_triangle_clue_says_is_what_you_see():
         s = fto.play(c["setup"])
         for i in fc.TOP_TRIANGLES:
             assert (fc._place(i).lower() in c["clue"].lower()) == (s[i] != fto.SOLVED[i]), (c["id"], fc._place(i))
+
+
+def solved_when_held(s, side, alg):
+    """Turns the whole puzzle about U until `side` is at F, all 72 stickers of it, then plays the alg."""
+    at = fto.SOLVED.index("F")
+    for _ in range(3):
+        if s[next(i for i in fc.EDGES[frozenset(("F", "D"))] if fc.KEYS[i][1] == "F")] == side:
+            break
+        s = fto._moved(fc._SPIN, s)
+    else:
+        raise AssertionError((side, at))
+    return fto.solved(fto.play(alg, s))
 
 
 def test_the_finder():
@@ -129,6 +141,9 @@ def test_drills_leave_the_case():
             found = [m for m in fc.matches(s) if m["case"] == c["id"]]
             assert found, (c["id"], scramble)
             m = found[0]
+            if c["set"] == "whole":                      # held as it says, the first alg solves it
+                assert solved_when_held(s, m["hold"], c["algs"][0]["alg"]), (c["id"], scramble)
+                continue
             after = fto.play(fc.join(m["turn"], c["algs"][0]["turn"], c["algs"][0]["alg"], c["algs"][0]["last"], m["last"]), s)
             assert all(not g or fc.COLOURS[g] == x for g, x in zip(fc.GOAL[c["set"]], after)), (c["id"], scramble)
 
