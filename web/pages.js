@@ -57,9 +57,10 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerSession = S.timerSession || {}; const cur = S.timerSession[ev] || 'main', steps = timerSteps(store, ev, cur);
   const names = JSON.stringify(Object.fromEntries(Object.entries(S.timerSession).filter(([, n]) => n && n !== 'main'))); if ((store.getItem('timerSession') || '{}') !== names) store.setItem('timerSession', names);
   $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${Object.entries(EVENT_LABEL).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select>
-    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session">New</button><button id="tall" class="ghost">All solves</button><button id="tround" class="ghost">Competition round</button>`)}${/^\dbld$/.test(ev) || steps ? `<div class="filters center">${ev === '3bld' ? '<div id="tcond" style="width:100%"></div>' : ''} <span class="muted">${/^\dbld$/.test(ev) ? `${steps ? 'Press Space when your memo is done, and again at the end. ' : ''}Mark DNF if the solve failed.` : `${ev === '3x3' ? `Steps are on for the session ${esc(cur)} only.` : 'Steps stay on for this event until you turn them off.'} The extra presses cost a little time, so a session of its own is a good idea.`}</span></div>` : ''}<div id="tmount"></div>`;
+    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session">New</button><button id="tall" class="ghost">All solves</button><button id="tround" class="ghost">Competition round</button>`)}<div id="tmount"></div>`;
+  // under the clock, so that the clock stays where it is when you change the event or turn steps on
+  const below = /^\dbld$/.test(ev) || steps ? `<div class="tbelow"><p class="muted">${/^\dbld$/.test(ev) ? `${steps ? 'Press Space when your memo is done, and again at the end. ' : ''}Mark DNF if the solve failed.` : `${ev === '3x3' ? `Steps are on for the session ${esc(cur)} only.` : 'Steps stay on for this event until you turn them off.'} The extra presses cost a little time, so a session of its own is a good idea.`}</p>${ev === '3bld' ? '<div id="tcond"></div>' : ''}</div>` : '';
   $('#tev').onchange = e => renderTimer(e.target.value); $('#tround').onclick = () => switchTab('round'); $('#tall').onclick = () => switchTab('solves', { event: ev, session: cur });
-  if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
   const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...r.sessions.map(x => x.name)])]; $('#tsess').innerHTML = names.map(n => `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join(''); });
   $('#tsess').onchange = e => { S.timerSession[ev] = e.target.value; renderTimer(ev); };
   $('#tnew').onclick = async () => { const n = await ask({ title: 'New session', input: '' }); if (n) { S.timerSession[ev] = n.slice(0, 40); renderTimer(ev); } };
@@ -67,11 +68,11 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   const why = ev !== '3bld' ? {} : { after: last => `<div id="twhy"><button class="ghost" data-why="${esc(last.scramble || '')}">Not solved? Find the mistake</button></div>` };
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
   const more = timerMore(ev, cur), inspects = store.getItem(`inspect:${ev}`);       // what you chose last for this event
-  S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: inspects ? inspects === '1' : ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', ...BIG].includes(ev),
+  S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, below, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), hold: S.settings?.hold_to_start ? 300 : 0, session: cur, event: ev, steps, lookBack: ev === '3x3', inspection: inspects ? inspects === '1' : ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', ...BIG].includes(ev),
     top: ['3x3', '3x3-oh', '2x2', 'skewb', '4bld', '5bld', ...BIG].includes(ev) ? 'W' : ev === '3bld' ? 'BLD' : 'Y', tools: ev === 'fto' ? ['pictureF', 'metronome'] : ev === 'square1' ? ['pictureS', 'metronome'] : ev === 'megaminx' ? ['pictureM', 'metronome'] : [...BIG, '4bld', '5bld'].includes(ev) ? ['pictureN', 'metronome'] : ev === '2x2' ? ['picture2', 'short2'] : ev === 'pyra' ? ['pictureP', 'shortP'] : ev === 'skewb' ? ['pictureK', 'shortK'] : ev === '3bld' ? ['picture', 'memo'] : ev === 'f2l' ? ['picture', 'metronome'] : ['3x3', '3x3-oh'].includes(ev) ? ['picture', 'cross', 'pairs', 'metronome'] : ['picture'],
     scramble: async () => { const old = takeScramble(S, ev) || takeOwn(ev); if (old) return old; const r = await api(ev === '3bld' ? bldScrambleUrl() : '/api/scramble?event=' + ev); const pill = r.case_scramble ? `<span class="pill">case scramble${r.case ? ' · ' + ev.toUpperCase() + ' ' + esc(r.case) : ''}${r.oll ? ' · OLL ' + esc(r.oll) + ' + PLL ' + esc(r.pll) : ''}</span>` : r.random_state || r.random_moves ? '' : '<span class="pill">random-move scramble (random-state tables still building)</span>';
       return { scramble: r.scramble, extra: { case: r.case || null, oll: r.oll || null, pll: r.pll || null, random_state: r.random_state }, html: pill }; } });
-  S.mounted = more.attach($('#tmount'), S.mounted);
+  S.mounted = more.attach($('#tmount'), S.mounted); if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
   if ($('#tsteps')) $('#tsteps').onchange = e => { chooseSteps(store, ev, cur, e.target.value); renderTimer(ev); };
 }
 
@@ -81,10 +82,10 @@ export function renderCross() {
   const mode = store.getItem('crossPage');
   if (mode) return renderOpening(mode, renderCross);
   const cfg = JSON.parse(store.getItem('crossCfg') || '{"n":4,"face":"D","plus1":false}');
-  $('#view').innerHTML = `${head('Cross', `${modeSeg('')}
+  $('#view').innerHTML = `${head('Cross', modeSeg(''))}<div class="filters crossbar">
     <label>Optimal moves <select id="cn">${[3, 4, 5, 6, 7, 8].map(n => `<option ${n === cfg.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Cross <select id="cf"><option value="D" ${cfg.face === 'D' ? 'selected' : ''}>White (D)</option><option value="U" ${cfg.face === 'U' ? 'selected' : ''}>Yellow (U)</option><option value="dual" ${cfg.face === 'dual' ? 'selected' : ''}>Dual (random)</option></select></label>
-    <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (add a pair)</label>`)}<p class="muted">Practise the cross on scrambles whose shortest cross has the number of moves you choose.</p><div id="tmount"></div>`;
+    <label><input type="checkbox" id="cp" ${cfg.plus1 ? 'checked' : ''}> Cross+1 (add a pair)</label></div><p class="muted">Practise the cross on scrambles whose shortest cross has the number of moves you choose.</p><div id="tmount"></div>`;
   const save = () => store.setItem('crossCfg', JSON.stringify({ n: +$('#cn').value, face: $('#cf').value, plus1: $('#cp').checked }));
   wireModes(renderCross);
   ['cn', 'cf', 'cp'].forEach(i => $('#' + i).onchange = () => { save(); renderCross(); });

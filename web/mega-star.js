@@ -52,7 +52,7 @@ export function renderStar(host, { size } = {}) {
       <p class="muted">${hold === 'top' ? task.full ? 'The scramble moves the centres. Hold white on top and green in front again, then plan the star.' : 'Plan the star with white on top and green in front.' : 'Then hold white at the bottom and light green in front, and plan the star.'}${task.full ? '' : ` It needs ${turns(best.n)}.`}</p>
       <div class="fsplit"><div data-cube></div><div data-side></div></div><div data-out aria-live="polite"></div>`;
     const side = body.querySelector('[data-side]'), out = body.querySelector('[data-out]'), pic = body.querySelector('[data-cube]');
-    const picture = () => { pic.innerHTML = `<div data-puzzle></div><p class="row center"><button class="sm" data-only>${only ? 'Show all colours' : 'Show only the star'}</button></p>`; cube(pic.querySelector('[data-puzzle]'), { alg: '', bare: true }); pic.querySelector('[data-only]').onclick = () => { only = !only; picture(); }; };
+    const picture = () => { pic.innerHTML = `<div data-puzzle></div><p class="row center"><button class="sm flip" data-only>${only ? 'Show all colours' : 'Show only the star'}</button></p>`; cube(pic.querySelector('[data-puzzle]'), { alg: '', bare: true }); pic.querySelector('[data-only]').onclick = () => { only = !only; picture(); }; };
     const covered = text => { pic.innerHTML = `<p class="muted">${text}</p>`; };
 
     const form = () => {

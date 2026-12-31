@@ -9,6 +9,7 @@ import { effective, possible } from './solve-stats.js';
 import { timerKeys } from './timer-keys.js';
 import { chooseMat, hasMat, matFor, timeBy } from './mat-input.js';
 import { typedTime } from './typed-time.js';
+import { longest, steady } from './steady.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(new Error(typeof e.detail === 'string' ? e.detail : `the request failed (${r.status})`))));
 const send = (m, u, b) => api(u, { method: m, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
@@ -23,6 +24,7 @@ const solveStr = s => s.penalty === 'DNF' ? 'DNF' : fmt(s.time_ms + (s.penalty =
 
 /** Mounts a timer in `root`. opts: {event, steps({kind, names}|null: press Space after each), inspection(bool), scramble: async()=>({scramble,extra,html}), after: async(solve)=>html}
  *  Returns {destroy()}; destroy cancels every rAF loop and key listener. */
+const heights = {};                                         // how tall the scramble of each event has been, by width: known before the first one is there
 const WAYS = { space: 'Space bar', type: 'Typing', mat: 'Stackmat' };
 
 export function mountTimer(root, opts) {
@@ -31,31 +33,31 @@ export function mountTimer(root, opts) {
   let by = timeBy();
   root.innerHTML = `<div class="timer by-${by}">
     <div class="tcol tmid">
-    <div class="thow"><div class="seg" id="tBy" role="group" aria-label="How you time">${Object.entries(WAYS).map(([k, l]) => `<button data-by="${k}" class="${k === by ? 'on' : ''}" aria-pressed="${k === by}">${l}</button>`).join('')}</div>
-      <label class="tinsp"><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label>${opts.how || ''}</div>
+    <div class="thow"><label class="tinsp"><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label><div class="seg" id="tBy" role="group" aria-label="How you time">${Object.entries(WAYS).map(([k, l]) => `<button data-by="${k}" class="${k === by ? 'on' : ''}" aria-pressed="${k === by}">${l}</button>`).join('')}</div>
+      <span class="tsteps">${opts.how || ''}</span></div>
     <div class="scr alg" id="tScr">…</div><div class="muted" id="tExtra"></div>
     <div class="row center scr-nav"><button class="ghost sm" id="tPrev">Previous</button><button class="ghost sm" id="tCopy">Copy</button><button class="ghost sm" id="tNew">Next scramble</button></div>
-    <div class="clock" id="tClock" tabindex="0" role="button" aria-label="timer">0.00</div>
-    <div class="tfield"><input id="tField" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Your time" placeholder="0.00"><p class="muted" id="tRead" aria-live="polite"></p></div>
-    <div id="tSteps"></div><div class="muted" id="tHint"></div><div class="tcable"><span class="muted" id="tMat"></span> <button class="ghost sm" id="tMatSet">Stackmat input</button></div>
+    <div class="tface"><div class="clock" id="tClock" tabindex="0" role="button" aria-label="timer">0.00</div>
+      <div class="tfield"><input id="tField" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Your time" placeholder="0.00"></div></div>
+    <div id="tSteps"></div><div class="tsay"><div class="muted" id="tHint"></div><div class="muted" id="tRead" aria-live="polite"></div></div>
     <div class="tbar"><button id="tPlus">+2</button><button id="tDnf">DNF</button><button id="tDel" class="danger">Delete</button></div>
+    <div class="tcable"><span class="muted" id="tMat"></span> <button class="ghost sm" id="tMatSet">Stackmat input</button></div>${opts.below || ''}
     <div id="tMissed"></div><div id="tAfter"></div></div>
-    <div class="tcol tleft"><h2>Times</h2><div id="tStats" class="tstats"></div><div id="tNext" class="muted"></div><div id="tList" class="tlist"></div></div>
+    <div class="tcol tleft"><h2>Times</h2><div id="tStats" class="tstats"></div><div id="tNext" class="tstats tnext"></div><div id="tList" class="tlist"></div></div>
     <div class="tcol tright"><h2>Tools</h2><div id="tTools" class="tools"></div></div></div>`;
   const $ = s => root.querySelector(s);
   const clock = $('#tClock'), hint = $('#tHint');
   const tools = opts.tools?.length ? mountTools($('#tTools'), opts.event, opts.tools) : null;
   const history = [];
   // `keep` leaves the last result on the clock while the next scramble is already up
-  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); steady(); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); fade($('#tScr')); tools?.update(cur.scramble, opts.top || 'W', cur.extra); };
-  /** The clock does not jump when the next scramble has a line less: the place for it only grows. */
-  let tall = 0, broad = 0;
-  const steady = () => { const box = $('#tScr'), w = box.clientWidth; box.style.minHeight = ''; tall = w === broad ? Math.max(tall, box.offsetHeight) : box.offsetHeight; broad = w; box.style.minHeight = `${tall}px`; };
-  const setHint = () => hint.textContent = by === 'type' ? '' : ({
+  const show = (cur, keep) => { st.cur = cur; $('#tScr').textContent = cur.scramble; $('#tScr').classList.toggle('scrlines', cur.scramble.includes('\n')); holdScr(); $('#tExtra').innerHTML = cur.html || ''; if (!keep) { $('#tAfter').innerHTML = ''; clock.textContent = '0.00'; clock.className = 'clock'; } st.state = 'idle'; setHint(); if (!keep) strip(); fade($('#tScr')); tools?.update(cur.scramble, opts.top || 'W', cur.extra); };
+  // The clock does not jump when the next scramble has a line less or a hint is shorter: the places for them only grow
+  const holdScr = steady($('#tScr'), heights[opts.event] ||= {}, () => longest(st.cur?.scramble)), holdSay = steady(root.querySelector('.tsay'));
+  const setHint = () => { hint.textContent = ({
     idle: by === 'mat' ? 'Start with the Stackmat. Space works too.' : `Hold Space until green, release to start. ${names.length ? `Press Space after each step${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection. Hold Space and release to start',
     running: more() ? `${names[st.splits.length]}. Press Space when it is done` : st.mat ? `${names.length ? `${names.at(-1)}. ` : ''}Stop with the Stackmat` : names.length ? `${names.at(-1)}. Press Space to stop` : 'Press Space to stop', done: ''
-  })[st.state] || '';
+  })[st.state] || ''; holdSay(); };
   const sayCall = () => { if (st.call && st.insp0) hint.textContent = `${st.call} seconds. ${hint.textContent}`; };
   let audio = null;
   const beep = () => { try { audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); g.gain.value = .15; o.frequency.value = 880; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .15); } catch { } };   // no sound is not an error
@@ -108,7 +110,7 @@ export function mountTimer(root, opts) {
     try { r = await send('POST', '/api/solves', body); }
     catch (e) { st.state = 'idle'; st.splits = []; dropLast(); setHint(); strip(); $('#tAfter').innerHTML = `<p class="bad">That time was not saved: ${esc(e.message)}</p>`; return; }
     st.last = { id: r.id, ...body }; clock.textContent = solveStr(body);
-    $('#tSteps').innerHTML = ''; $('#tAfter').innerHTML = '';
+    strip(); $('#tAfter').innerHTML = '';
     if (['3bld', '4bld', '5bld'].includes(opts.event) && splits.length === 2) $('#tAfter').innerHTML = `<div class="panel">Memo <b>${fmt(splits[0])}</b>, execution <b>${fmt(splits[1])}</b> (${Math.round(100 * splits[0] / total)}% memo)</div>`;
     if (opts.lookBack || opts.steps?.kind) lookBack(st.last, 'The solve you just did');       // in other events only the steps
     let next = null;
@@ -164,9 +166,9 @@ export function mountTimer(root, opts) {
   async function refreshList() {
     const r = await api(`/api/solves?event=${opts.event}&session=${encodeURIComponent(st.session)}&limit=30`), s = r.stats;
     if (st.dead) return;
-    $('#tStats').innerHTML = !s.count ? '' : [['best', s.best], ['ao5', s.ao5], ['ao12', s.ao12], ['ao100', s.ao100], ['mean', s.mean]].filter(x => x[1] != null).map(([k, v]) => `<span><b>${k}</b> ${fmt(v)}</span>`).join('') + `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>`;
+    $('#tStats').innerHTML = [['best', s.best], ['ao5', s.ao5], ['ao12', s.ao12], ['ao100', s.ao100], ['mean', s.mean]].map(([k, v]) => `<span><b>${k}</b> ${fmt(v)}</span>`).join('') + `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>`;
     const times = r.solves.map(effective).reverse(), show = v => v == null ? 'DNF' : fmt(v);
-    $('#tNext').textContent = [5, 12].map(n => { const p = possible(times, n); return p ? `Next ao${n}: ${show(p.best)} to ${show(p.worst)}.` : ''; }).filter(Boolean).join(' ');
+    $('#tNext').innerHTML = [5, 12].map(n => { const p = possible(times, n); return `<span><b>next ao${n}</b> <i>${p ? `${show(p.best)} to ${show(p.worst)}` : '—'}</i></span>`; }).join('');
     ['#tPlus', '#tDnf', '#tDel'].forEach(k => { $(k).disabled = !st.last; });      // they act on the solve you just did
     $('#tList').innerHTML = r.solves.map((x, i) => `<button class="tchip ${x.penalty === 'DNF' ? 'bad' : ''}" data-solve="${x.id}" title="${x.note ? 'Details, has a comment' : 'Details'}"><small>${s.count - i}</small>${solveStr(x)}${x.note ? '<sup>*</sup>' : ''}${x.splits.length === 2 ? ` <i>(${fmt(x.splits[0])}/${fmt(x.splits[1])})</i>` : ''}</button>`).join('');
     st.rows = r.solves; await loadUsual();
@@ -294,11 +296,12 @@ export function mountTimer(root, opts) {
   };
   read.textContent = SAYS; wake();
   // a clicked button must not keep the keyboard, or the next Space presses it instead of starting the timer
-  const letGo = e => { if (e.detail && !e.target.closest?.('#tTools,#tAfter')) { e.target.closest?.('button,input[type=checkbox]')?.blur(); wake(); } else if (e.detail) e.target.closest?.('button,input[type=checkbox]')?.blur(); };
+  const letGo = e => { if (e.detail && !e.target.closest?.('#tTools,#tAfter,.tbelow')) { e.target.closest?.('button,input[type=checkbox]')?.blur(); wake(); } else if (e.detail) e.target.closest?.('button,input[type=checkbox]')?.blur(); };
   root.addEventListener('click', letGo);
-  newScramble(); refreshList();
+  const hold = () => { holdScr(); holdSay(); };
+  const sizes = new AbortController(); addEventListener('resize', hold, { signal: sizes.signal }); hold(); newScramble(); refreshList();
   // what the keys and the additions around the clock work with
-  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, forget, mat, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList };
+  const timer = { state: () => st.state, stopped: () => st.stopped ?? -1e9, last: () => st.last, setLast: x => { st.last = x; }, forget, mat, dropped: () => st.dropped, rows: () => st.rows || [], press: down, refresh: refreshList, hold };
   const noKeys = timerKeys(timer, root, opts);
-  return { timer, destroy() { noKeys(); mat.destroy(); tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
+  return { timer, destroy() { sizes.abort(); noKeys(); mat.destroy(); tools?.destroy(); st.dead = true; root.removeEventListener('click', letGo); stopLoop(); clearTimeout(st.armTimer); audio?.close(); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); } };
 }

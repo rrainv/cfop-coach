@@ -58,19 +58,19 @@ export async function renderThread() {
     x = from[Math.floor(Math.random() * from.length)]; done = false;
     alg = x.alg; setup = x.setup; q = ask(setup, alg);
     $('#thbox').innerHTML = `<h2>${esc(x.name)}</h2><div class="thpic">${viewSvg(q.view, 210)}</div>
-      <p class="thmoves alg" id="thmoves" hidden></p>
+      <p class="thmoves alg" id="thmoves" style="visibility:hidden">${q.moves.map(t => `<b>${esc(t)}</b>`).join(' ')}</p>
       <div class="rate quiz still" id="thopt">${q.options.map((m, i) => `<button data-m="${esc(m)}"><kbd>${i + 1}</kbd> <span class="alg">${esc(m)}</span></button>`).join('')}</div>
-      <div id="thres" class="panel" aria-live="polite" hidden></div>`;
+      <div class="dbar" id="thbar"></div><div id="thres" class="panel" aria-live="polite" hidden></div>`;
   };
   const answer = m => {
     if (done || gen !== S.gen) return; done = true;
     const ok = m === q.next, res = $('#thres');
     $('#thopt').querySelectorAll('button').forEach(b => { b.disabled = true; b.classList.toggle('yes', b.dataset.m === q.next); b.classList.toggle('no', !ok && b.dataset.m === m); });
-    $('#thmoves').hidden = false; $('#thmoves').innerHTML = q.moves.map((t, i) => `<b class="${i < q.at ? 'was' : i === q.at ? 'now' : ''}">${esc(t)}</b>`).join(' ');
+    $('#thmoves').style.visibility = ''; $('#thmoves').innerHTML = q.moves.map((t, i) => `<b class="${i < q.at ? 'was' : i === q.at ? 'now' : ''}">${esc(t)}</b>`).join(' ');
     res.hidden = false;
-    res.innerHTML = `<p>${ok ? `Yes, ${esc(q.next)}.` : `${esc(q.next)} comes next, not ${esc(m)}.`}</p>${x.story ? `<p>${awayHtml(setup, alg, q.at)}</p>` : ''}<div id="thplay"></div>
-      <p class="row center"><button class="primary" data-th="next">Another one</button><button data-th="play">Watch the rest</button><button class="ghost" data-th="case">Open the case</button></p>`;
-    res.querySelector('[data-th=next]').focus({ preventScroll: true });
+    res.innerHTML = `<p>${ok ? `Yes, ${esc(q.next)}.` : `${esc(q.next)} comes next, not ${esc(m)}.`}</p>${x.story ? `<p>${awayHtml(setup, alg, q.at)}</p>` : ''}<div id="thplay"></div>`;
+    $('#thbar').innerHTML = '<button class="primary" data-th="next">Another one</button><button data-th="play">Watch the rest</button><button class="ghost" data-th="case">Open the case</button>';
+    $('#thbar').querySelector('[data-th=next]').focus({ preventScroll: true });
   };
   $('#view').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;

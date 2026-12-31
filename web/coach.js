@@ -48,8 +48,8 @@ export function run(items, source, back = ['session']) {
     $('#view').innerHTML = `<div class="drill"><div class="muted">${at + 1} of ${queue.length}. ${name}${source === 'checkup' ? '' : ': ' + esc(it.reason)}</div>
       <div class="scr alg coach-scr">${esc(it.scramble)}</div><div class="muted">${it.hold}. ${WHAT[it.skill]}</div>
       <div class="big" id="clock">0.00</div><div id="hint" class="muted">Apply the scramble, then press Space to start</div>
-      <div id="after" class="panel" hidden></div><div class="rate" id="verdict" hidden><button class="primary" data-ok="1">Space: it worked</button><button data-ok="0">N: missed</button><button data-ok="">R: time it again</button></div>
-      <p><button id="skip">Skip</button> <button id="quit">Stop here</button></p></div>`;
+      <div class="dbar"><div class="dmain dkeep"><div class="rate" id="verdict" hidden><button class="primary" data-ok="1">Space: it worked</button><button data-ok="0">N: missed</button><button data-ok="">R: time it again</button></div></div>
+      <button id="skip">Skip</button><button id="quit">Stop here</button></div><div id="after" class="panel" hidden></div></div>`;
     const hint = $('#hint');
     const advance = () => {
       if (phase === 0) { phase = 1; timer = startTimer($('#clock')); hint.textContent = 'Press Space when finished'; }

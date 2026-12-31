@@ -73,8 +73,8 @@ export function algDrill(el, p) {
     const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}`;
     // a case never seen is taught before it is asked
     const teach = () => {
-      el.innerHTML = `<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><p class="muted">Do the alg until it goes three times without looking.</p><div class="row center teach">${p.pic(c, 170, p.view())}<div data-player></div></div>${about()}
-        <p class="row center"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p>`;
+      el.innerHTML = `<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><p class="muted">Do the alg until it goes three times without looking.</p><p class="dbar"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p><div class="row center teach">${p.pic(c, 170, p.view())}<div data-player></div></div>${about()}
+        `;
       playIt(el.querySelector('[data-player]'));
       el.querySelector('[data-try]').onclick = () => { if (gone()) return; off(); ask(); }; el.querySelector('[data-skip]').onclick = () => next(); el.querySelector('[data-open]').onclick = () => p.open(c.id);
       off = onViewKey(e => { if (!typing(e) && e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); off(); ask(); } });
@@ -84,9 +84,9 @@ export function algDrill(el, p) {
     const timing = store.getItem('drillClock') === '1'; let began = 0, took = null;       // the clock is a choice, off unless you turn it on
     el.innerHTML = `${queue ? `<p class="muted">${asked} of ${total + added}</p>` : `<div class="seg wrapseg">${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
-      <p>${esc(p.task(c))}</p><div data-out></div>
-      <p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p>
-      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label>${!queue && slowest(D).length ? ` <button class="ghost sm" data-slow>Practise your ${slowest(D).length} slowest</button>` : ''}</div>`;
+      <p>${esc(p.task(c))}</p><p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>
+      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label>${!queue && slowest(D).length ? ` <button class="ghost sm" data-slow>Practise your ${slowest(D).length} slowest</button>` : ''}</div>
+      `;
     const slow = el.querySelector('[data-slow]'); if (slow) slow.onclick = () => { off(); store.setItem('drillClock', '1'); S[ids] = slowest(D).map(x => x[0]); algDrill(el, p); };
     const clock = () => {
       if (!began) { began = performance.now(); el.querySelector('[data-clock]').textContent = 'Done'; el.querySelector('[data-clocksay]').textContent = 'The clock is running.'; return; }
@@ -135,7 +135,7 @@ export function nameDrill(el, p) {
     const view = p.player(el.querySelector('[data-pic]'), { setup: `${before} ${c.setup} ${after}`.trim(), alg: '', size: 230, bare: true, case: c });
     choose(el.querySelector('[data-ans]'), shown.map(x => [x.id, x]), c.id, ok => {
       p.quiz.judged?.(ok);
-      el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.hold || '')} ${esc(c.clue)}</p>${p.quiz.extra?.(c, t) || ''}<div>${p.algHtml(D.active(c))}</div><p class="row center">${view.look ? '<button class="ghost" data-behind>See the back</button>' : ''}<button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
+      el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.hold || '')} ${esc(c.clue)}</p>${p.quiz.extra?.(c, t) || ''}<div>${p.algHtml(D.active(c))}</div><p class="row center">${view.look ? '<button class="ghost flip" data-behind>See the back</button>' : ''}<button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
       let back = false; if (view.look) el.querySelector('[data-behind]').onclick = e => { back = !back; view.look(back); e.currentTarget.textContent = back ? 'See the front' : 'See the back'; };
       el.querySelector('[data-next]').onclick = p.quiz.go || ask; if (p.quiz.fresh) el.querySelector('[data-next]').textContent = p.quiz.fresh; el.querySelector('[data-open]').onclick = () => p.open(c.id); applyFocus(el);
     }, p.quiz.go || ask, x => p.quiz.label ? p.quiz.label(x) : p.quiz.words ? esc(x.name) : `${p.pic(x, 104, p.home || p.views[0][0])}<span>${esc(x.name)}</span>`);

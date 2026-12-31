@@ -269,9 +269,9 @@ async function bldPairs() {
     if (i >= list.length) { body.innerHTML = '<div class="drill"><h3>That was the last pair</h3><button class="primary" id="again">More pairs</button></div>'; $('#again').onclick = bldPairs; return; }
     const p = list[i]; revealed = false;
     body.innerHTML = `<div class="drill"><div class="muted">${i + 1}/${list.length} ${p.due ? '· due for review' : '· new pair'}</div><div class="pairc">${p.pair}</div>
-      <div id="prev" class="panel" hidden><div>Your image: <input id="pw" value="${esc(p.word)}" placeholder="type your word/image" style="width:60%"></div></div>
-      <div class="muted" id="phint">Think of your image, then press Space</div><div class="rate" id="prate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}">${k} ${l}</button>`).join('')}</div>
-      <p><button id="pquit">End</button></p></div>`;
+      <div class="dbar dkeep"><div class="rate" id="prate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}">${k} ${l}</button>`).join('')}</div>
+      <button class="ghost dend" id="pquit">End</button></div><div class="dkeep"><div id="prev" class="panel" hidden><div>Your image: <input id="pw" value="${esc(p.word)}" placeholder="type your word/image" style="width:60%"></div></div></div>
+      <div class="muted" id="phint">Think of your image, then press Space</div></div>`;
     const t0 = performance.now();
     let off, rated = false;
     const rate = async r => { if (rated) return; rated = true; const w = $('#pw').value; try { if (w !== p.word) await put('/api/bld/word/' + p.pair, { word: w }); await post('/api/review', { stage: 'bld', case_id: p.pair, rating: r, total_ms: performance.now() - t0 }); } catch (e) { rated = false; return toast(`That was not saved: ${e.message}`); } off(); i++; step(); };

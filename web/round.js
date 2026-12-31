@@ -48,7 +48,7 @@ export function mountRound(root) {
       <section class="panel"><div class="filters center">
         <label>Event <select id="rEvent">${Object.entries(EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v.name}</option>`).join('')}</select></label>
       </div><p class="muted" id="rFormat"></p>
-      <div class="filters center" id="rCutRow"><label>Cutoff <input id="rCut" size="7" inputmode="decimal" placeholder="none"></label>
+      <div class="filters center keep" id="rCutRow"><label>Cutoff <input id="rCut" size="7" inputmode="decimal" placeholder="none"></label>
         <label>in the first <select id="rCutN"></select></label></div>
       <div class="filters center"><label>Time limit for each attempt <input id="rLimit" size="7"></label>
         <label>Seconds of waiting between attempts <input id="rWait" type="number" min="0" max="1800" style="width:90px"></label></div>
@@ -56,7 +56,7 @@ export function mountRound(root) {
       <details class="roundshare"${code ? ' open' : ''}><summary>The same scrambles as a friend</summary>
         <p class="muted">A code gives the same scrambles on every computer with this app. Make one and send it, or type the one you got. Nothing goes over the internet. The 3x3, blindfolded and Square-1 get random moves here instead of a random position.</p>
         <div class="filters center"><label>Code <input id="rCode" size="10" maxlength="12" placeholder="none" autocomplete="off" spellcheck="false" value="${esc(code)}"></label>
-          <button id="rMake">Make a code</button><button id="rCopy"${code ? '' : ' hidden'}>Copy</button></div></details>
+          <button id="rMake">Make a code</button><button class="keep" id="rCopy"${code ? '' : ' hidden'}>Copy</button></div></details>
       <div class="row center"><button class="primary" id="rStart">Start the round</button><button class="ghost" id="rMatSet">Stackmat</button></div>
       <p class="bad" id="rErr">${esc(problem)}</p></section><div id="rPast"></div></div>`;
     const fill = () => {
@@ -141,7 +141,7 @@ export function mountRound(root) {
     pending();
   }
   function waiting() {
-    frame(`${sofar()}${table()}<div class="clock" id="rWaitClock"></div><p class="muted" id="rWaitText"></p><div class="row center"><button class="primary" id="rShow" hidden>Show scramble ${number()}</button></div>`);
+    frame(`${sofar()}${table()}<div class="clock keep" id="rWaitClock"></div><p class="muted" id="rWaitText"></p><div class="row center"><button class="primary keep" id="rShow" hidden>Show scramble ${number()}</button></div>`);
     const paint = () => {
       const left = Math.ceil((round.until - Date.now()) / 1000);
       q('#rWaitClock').hidden = left <= 0; q('#rShow').hidden = left > 0;
@@ -169,7 +169,7 @@ export function mountRound(root) {
 
   function inspect() {
     started(); clockState = 'inspect'; insp0 = performance.now(); call = 0;
-    q('#rScr').hidden = true;                                  // the cube is in your hands now
+    q('#rScr').style.visibility = 'hidden';                                  // the cube is in your hands now
     q('#rHint').textContent = wantsMat() ? 'Inspection. Start with the Stackmat, or hold Space until green and release.' : 'Inspection. Hold Space until green, release to start.';
     const loop = () => {
       if (dead) return;
@@ -189,7 +189,7 @@ export function mountRound(root) {
     insp = insp0 ? inspectionPenalty(t0 - insp0) : '';
     started(); clockState = 'run';
     const clock = q('#rClock'); clock.className = 'clock run';
-    q('#rScr').hidden = true; q('#rCall').textContent = ''; q('#rLeave').hidden = true;
+    q('#rScr').style.visibility = 'hidden'; q('#rCall').textContent = ''; q('#rLeave').style.visibility = 'hidden';
     q('#rHint').textContent = timed ? 'Stop with the Stackmat' : 'Press Space to stop.';
     const loop = () => {
       if (dead) return;
@@ -212,7 +212,7 @@ export function mountRound(root) {
     const p = round.pending, r = scored(), fixed = p.left || p.over || p.insp === 'DNF';
     const why = [p.left && 'You left while this attempt was under way, so it is a DNF.', p.over && 'The time limit was reached, so the solve was stopped.',
       !p.left && p.insp === 'DNF' && 'Inspection went to 17 seconds: DNF.', p.insp === '+2' && 'Inspection went over 15 seconds: +2.', !p.over && r.late && 'With the penalty the time is not under the limit.'].filter(Boolean);
-    frame(`<div class="clock" id="rResult">${shown(r)}</div><p class="muted">${why.join(' ')}</p>
+    frame(`<div class="clock" id="rResult">${shown(r)}</div><p class="muted rwhy">${why.join(' ')}</p>
       ${fixed ? '' : `<div class="tbar"><label><input type="checkbox" id="rPlus" ${p.plus2 ? 'checked' : ''}> +2 (not fully turned at the end)</label><label><input type="checkbox" id="rDnf" ${p.dnf ? 'checked' : ''}> DNF (not solved)</label></div>`}
       <div class="row center"><button class="primary" id="rOk">Confirm attempt ${number()}</button></div><p class="bad">${esc(problem)}</p>`);
     if (!fixed) {

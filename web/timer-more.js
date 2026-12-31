@@ -3,6 +3,7 @@ import { api, put, toast } from './core.js';
 import { ask, blocked } from './dialog.js';
 import { store } from './store.js';
 import { fmt } from './timer.js';
+import { steady } from './steady.js';
 import { needed } from './solve-stats.js';
 import { parseTime, goalText } from './solve-list.js';
 import { askOwn, dropList, inUse, rewind } from './own-scrambles.js';
@@ -12,12 +13,11 @@ export const AVERAGES = [['mo3', 3], ['ao5', 5], ['ao12', 12], ['ao25', 25], ['a
 const USUAL = ['ao5', 'ao12', 'ao100', 'mean'];
 export const chosen = () => { const s = store.getItem('timerAvg'); return s === null ? USUAL : s.split(',').filter(k => AVERAGES.some(([n]) => n === k)); };
 
-/** The bar under the clock. An average there are enough solves for and no value is a DNF. */
+/** The averages beside the clock. One with enough solves and no value is a DNF. Every line is there from the start, so that the list under them stays still. */
 export function barHtml(s, names = chosen()) {
-  if (!s?.count) return '';
-  const items = [['best', s.best], ...AVERAGES.filter(([k, n]) => names.includes(k) && s.count >= n).map(([k]) => [k, s[k]])];
-  return items.filter(([k, v]) => v != null || (k !== 'best' && k !== 'mean'))
-    .map(([k, v]) => `<span><b>${k}</b> ${v == null ? 'DNF' : fmt(v)}</span>`).join('') + `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>`;
+  if (!s) return '';
+  const items = [['best', s.best, 0], ...AVERAGES.filter(([k]) => names.includes(k)).map(([k, n]) => [k, s[k], n])];
+  return items.map(([k, v, n]) => `<span><b>${k}</b> ${v == null && k !== 'best' && k !== 'mean' && s.count >= n ? 'DNF' : fmt(v)}</span>`).join('') + `<span class="muted">${s.count} ${s.count === 1 ? 'solve' : 'solves'}</span>`;
 }
 
 /** What the next solve has to be for the ao5 to read under the goal. `times`: oldest first, null for DNF. */
@@ -30,7 +30,7 @@ export function neededText(times, goal) {
 }
 
 export function timerMore(event, session) {
-  let root = null, timer = null, dead = false, asked = 0;
+  let root = null, timer = null, dead = false, asked = 0, holdGoal;
   const $ = s => root.querySelector(s);
   rewind(event);                                     // before the timer mounts: it takes its first scramble at once
 
@@ -42,6 +42,7 @@ export function timerMore(event, session) {
     if (!x || dead || n !== asked) return;
     const goal = x.info.goal_ms;
     $('#tGoal').textContent = goal ? `${goalText(x.under_goal, x.total, goal, fmt)} ${neededText(times, goal)}`.trim() : '';
+    holdGoal?.();
     $('#tGoalSet').textContent = goal ? 'Change goal' : 'Set a goal time';
   }
   async function setGoal() {
@@ -62,7 +63,7 @@ export function timerMore(event, session) {
   }
   const large = on => {
     $('.timer').classList[on ? 'add' : 'remove']('big');
-    $('#tBig').setAttribute('aria-pressed', String(on));
+    $('#tBig').setAttribute('aria-pressed', String(on)); timer.hold();
   };
   const isLarge = () => $('.timer').classList.contains('big');
   const fresh = () => { if (timer.state() === 'idle' || timer.state() === 'inspecting') $('#tNew').onclick(); };
@@ -77,6 +78,7 @@ export function timerMore(event, session) {
       root = mount; timer = mounted.timer;
       $('.scr-nav').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tOwn">Your scrambles</button><button class="ghost sm" id="tBig" aria-pressed="false" title="Only the scramble, the clock and the averages (L)">Large timer</button>');
       $('#tStats').insertAdjacentHTML('afterend', '<div class="tgoal muted" id="tGoal" aria-live="polite"></div><div class="row center tset"><button class="ghost sm" id="tGoalSet">Set a goal time</button><button class="ghost sm" id="tAvgSet">Averages</button></div>');
+      holdGoal = steady($('#tGoal'));
       $('.timer').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tLeave">Leave large timer (Esc)</button>');
       $('#tBig').onclick = () => large(!isLarge()); $('#tLeave').onclick = () => large(false);
       $('#tGoalSet').onclick = setGoal; $('#tAvgSet').onclick = setAverages;

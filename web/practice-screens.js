@@ -38,7 +38,7 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
     $('#view').innerHTML = `<div class="drill"><div class="muted"><span id="qscore">${score()}</span></div>${svg}
       <div class="clock" style="font-size:34px;padding:6px" id="qclock">0.00</div>
       <div class="rate quiz" id="qch">${choices.map((x, i) => `<button data-id="${esc(x.id)}"><kbd>${i + 1}</kbd> ${esc(caseLabel(stage, x))}</button>`).join('')}</div>
-      <div id="qres" class="panel" hidden></div><p><button class="ghost" id="qquit">${back ? esc(back[0]) : 'End quiz'}</button></p></div>`;
+      <div class="dbar" id="qbar"><button class="ghost dend" id="qquit">${back ? esc(back[0]) : 'End quiz'}</button></div><div id="qres" class="panel" hidden></div></div>`;
     fade($('#view .drill > svg'));
     const timer = startTimer($('#qclock')); let answered = false;
     const AUFS = [['', 'none'], ['U', 'U'], ["U'", "U'"], ['U2', 'U2']];
@@ -52,18 +52,19 @@ export function startQuiz(stage, forcedPair, withAuf = false, ids = null, back =
       $('#qres').hidden = false;
       const r = recognition(stage, c, a), secs = (recogMs / 1000).toFixed(2);
       $('#qres').innerHTML = `<b class="${ok ? 'good' : 'bad'}">${!caseOk ? `✗ It was ${esc(caseLabel(stage, c))}` : aufOk ? `✓ Right, in ${secs} s` : `✗ Right case, but the top turn was ${needed.map(t => t || 'none').join(' or ')}`}</b><div>${chunksHtml(a)}</div>
-        <dl class="recog">${r.rows.slice(0, 2).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><button class="primary" id="qnext">Next <kbd>Space</kbd></button>`;
+        <dl class="recog">${r.rows.slice(0, 2).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+      $('#qbar').insertAdjacentHTML('afterbegin', '<button class="primary" id="qnext">Next <kbd>Space</kbd></button>');
       appear($('#qres')); applyFocus($('#qres')); $('#qnext').onclick = () => { off(); next(); };
       shown = true;
     };
     const answer = async id => {
       if (answered) return;
-      if (stage2) { stage2 = false; answered = true; $('#qch').innerHTML = ''; return finalize(needed.includes(id)); }
+      if (stage2) { stage2 = false; answered = true; return finalize(needed.includes(id)); }
       answered = true; recogMs = timer.stop(); caseChoice = id; caseOk = String(id) === String(c.id);
       $('#qch').querySelectorAll('button').forEach(b => { b.disabled = true; b.classList.toggle('yes', String(b.dataset.id) === String(c.id)); b.classList.toggle('no', !caseOk && b.dataset.id === String(id)); });
       if (withAuf && caseOk) {
         answered = false; stage2 = true;
-        $('#qch').insertAdjacentHTML('afterend', `<div class="muted" id="qa">Which turn of the top brings it to the angle your alg starts from?</div><div class="rate" id="qauf">${AUFS.map(([v, l], i) => `<button data-auf="${v}">${i + 1} ${l}</button>`).join('')}</div>`);
+        $('#qbar').insertAdjacentHTML('afterend', `<div class="muted" id="qa">Which turn of the top brings it to the angle your alg starts from?</div><div class="rate" id="qauf">${AUFS.map(([v, l], i) => `<button data-auf="${v}">${i + 1} ${l}</button>`).join('')}</div>`);
         $('#qauf').onclick = e => { if (e.target.dataset.auf !== undefined && stage2) { $('#qauf').remove(); $('#qa').remove(); answer(e.target.dataset.auf); } };
         return;
       }
@@ -129,15 +130,15 @@ export function startDrill(items, back = null) {      // back = [label, function
     const idle = study ? 'Watch the alg, then do it on your cube until it goes three times without looking. Start when you want to be timed.' : 'Do the scramble on your cube, then start.';
     const HINT = ['Which case is it? Stop the clock as soon as you know.', 'Now do the alg.'], GO = ['I know it', 'Done'];
     $('#view').innerHTML = `<div class="drill"><div class="muted">${queue.length > 1 ? `${idx + 1} of ${queue.length}. ` : ''}${['new', 'overdue'].includes(it.kind) ? `<span class="kind kind-${it.kind}">${it.kind === 'new' ? 'New' : 'Overdue'}</span>` : `<span class="why">${esc(it.reason)}</span>`}</div>
-      ${svg}<div class="big" id="clock">0.00</div><div id="hint" class="muted">${phase === -1 ? idle : HINT[0]}</div>
-      <div class="row go"><button class="primary" id="go">${phase === -1 ? 'Start' : GO[0]} <kbd>Space</kbd></button></div>
-      <div id="reveal" class="panel" hidden></div><div class="rate" id="rate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}</div>
-      <p><button class="ghost" id="peek" ${study ? 'hidden' : ''}>Show the alg <kbd>H</kbd></button> ${queue.length > 1 ? '<button class="ghost" id="skip">Skip</button> ' : ''}<button class="ghost" id="quit">${back ? esc(back[0]) : 'End session'}</button></p></div>`;
+      ${svg}<div class="big" id="clock">0.00</div><div id="hint" class="muted">${phase === -1 ? idle : HINT[0]}</div><div class="forcube"></div>
+      <div class="dbar"><div class="dmain"><div class="row go"><button class="primary" id="go">${phase === -1 ? 'Start' : GO[0]} <kbd>Space</kbd></button></div>
+      <div class="rate" id="rate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}</div></div>
+      <div class="dkeep"><button class="ghost" id="peek" ${study ? 'hidden' : ''}>Show the alg <kbd>H</kbd></button> ${queue.length > 1 ? '<button class="ghost" id="skip">Skip</button> ' : ''}<button class="ghost" id="quit">${back ? esc(back[0]) : 'End session'}</button></div></div><div id="reveal" class="panel" hidden></div></div>`;
     fade($('#view .drill > svg'));
     const began = performance.now(), whole = () => !(S.cut > began);      // the window was not hidden in between
     const startClock = () => { timer = startTimer($('#clock')); };
     if (phase === 0) startClock();
-    if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('.drill .go'); if (h && gen === S.gen && queue[idx] === it) h.insertAdjacentHTML('afterend', `<details class="muted"><summary>Scramble for your cube</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
+    if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('.drill .forcube'); if (h && gen === S.gen && queue[idx] === it) h.insertAdjacentHTML('beforeend', `<details class="muted"><summary>Scramble for your cube</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
     // what is about the picture may show while the alg is timed; the alg itself only afterwards, or when asked for
     const held = `${(stage === 'oll' || stage === 'pll') && !physical ? `${rot ? `Turn the top ${["", "U'", 'U2', 'U'][rot]} first` : 'No turn of the top needed first'}` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}`;
     const reveal = (full = true) => { $('#reveal').hidden = !full && !held; $('#reveal').innerHTML = `${full ? `<b>${stage.toUpperCase()} ${esc(c.id)}</b> ${esc(c.group)}<div>${chunksHtml(a)}</div>` : ''}<div class="muted">${held}</div>`; applyFocus($('#reveal')); appear($('#reveal')); };
@@ -167,7 +168,7 @@ export function startDrill(items, back = null) {      // back = [label, function
       if (phase === -1) { phase = 0; $('#studycube')?.remove(); if (study) $('#reveal').hidden = true; $('#peek').hidden = peeked !== null; startClock(); $('#hint').textContent = HINT[0]; label(GO[0]); }
       else if (phase === 0) { recog = timer.stop(); phase = 1; startClock(); $('#hint').textContent = HINT[1]; label(GO[1]); reveal(peeked !== null); }
       else if (phase === 1) {
-        exec = timer.stop(); phase = 2; $('#rate').hidden = false; $('.drill .go').style.visibility = 'hidden';      // keeps its place, so nothing under it jumps
+        exec = timer.stop(); phase = 2; $('#rate').hidden = false; $('.drill .go').style.visibility = 'hidden';      // the four answers stand in its place
         $('#clock').textContent = ((recog + exec) / 1000).toFixed(2);
         reveal(); $('#peek').hidden = true;
         $('#rate').innerHTML = [['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}" ${peeked !== null && k > 2 ? 'disabled' : ''}><kbd>${k}</kbd> ${l}</button>`).join('');

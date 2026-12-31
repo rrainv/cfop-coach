@@ -145,7 +145,7 @@ def test_any_key_stops_only_when_chosen_and_escape_still_cancels(ran):
 
 def test_the_chosen_averages_and_the_time_needed_for_the_goal(ran):
     t = ran["timer"]
-    assert "<b>ao25</b> 11.00" in t["bar"] and "<b>mo3</b> DNF" in t["bar"] and "<b>ao50</b>" not in t["bar"]      # 30 solves are too few
+    assert "<b>ao25</b> 11.00" in t["bar"] and "<b>mo3</b> DNF" in t["bar"] and "<b>ao50</b> —" in t["bar"]      # 30 solves are too few, and its line is there already
     assert t["needed"][0] == "For an ao5 under the goal, the next solve has to be 14.98 or faster."
     assert t["needed"][1] == "The next ao5 cannot be under the goal." and t["needed"][2] == ""
 

@@ -45,7 +45,7 @@ export async function mountTimed(host, ctx) {
       const c = SB.by[queue[tries.length]], a = activeFor(c);
       const count = tries.length < first ? `${tries.length + 1} of ${first}` : 'Once more';
       host.innerHTML = `<div class="panel drill"><p class="muted">${count}</p>${c.set === 'turned' ? '' : `<p class="muted">${{ letters: { edge: 'Edge', corner: 'Corner' }, edge: { edge: 'Edges' }, corner: { corner: 'Corners' } }[c.set][c.kind]}, from your buffer ${esc(SB.buffers[c.kind])}</p>`}<div class="${c.set === 'turned' ? 'bigname' : 'pairc'}">${esc(c.name)}</div>${c.set === 'turned' ? `<p>${esc(where(c))}</p>` : ''}<div class="big" id="clock">0.00</div>
-        <div data-out aria-live="polite"></div><p class="row center" data-ask><button class="primary" data-stop>Done <kbd>Space</kbd></button><button class="ghost" data-quit>End the round</button></p></div>`;
+        <p class="row center" data-ask><button class="primary" data-stop>Done <kbd>Space</kbd></button><button class="ghost" data-quit>End the round</button></p><div data-out aria-live="polite"></div></div>`;
       const timer = startTimer($('#clock')); keys = {}; away = false;
       host.querySelector('[data-quit]').onclick = () => { timer.stop(); tries.length ? finish(tries) : start(); };
       button('[data-stop]', ' ', () => {

@@ -2,6 +2,7 @@
 // the app remembers. The rules are in app/suggest.py. Nothing here changes your plan, your algs or a case's status.
 import { $, esc, api, post, S, caseOf, head, toast } from './core.js';
 import { store } from './store.js';
+import { zoomNow } from './textsize.js';
 import { activeAlg, diagram } from './cases.js';
 import { waitText } from './plan.js';
 import { switchTab } from './app.js';
@@ -133,6 +134,6 @@ export async function renderToday() {
   if (!measured) mountCoachNotes($('[data-coachnotes]')).catch(() => {});
   $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
   $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
-  $('#sugon').onchange = async e => { S.settings = await api('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ suggest: e.target.checked }) }); if (gen === S.gen) renderToday(); };      // not over the page you went to
+  $('#sugon').onchange = async e => { const at = e.target.getBoundingClientRect().top; S.settings = await api('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ suggest: e.target.checked }) }); if (gen !== S.gen) return; await renderToday(); const now = $('#sugon'); if (now) $('#main').scrollTop += (now.getBoundingClientRect().top - at) / zoomNow(); };      // not over the page you went to
   $('#train')?.addEventListener('click', async () => { const items = await api('/api/coach/plan'); if (gen === S.gen) items.length ? run(items, 'today') : toast('Nothing to train yet.'); });
 }

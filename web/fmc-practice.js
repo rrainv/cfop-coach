@@ -45,7 +45,7 @@ function cases(host, picked) {
     const c = last = queue ? FM.by[queue.shift()] : pick([due, met, list].find(l => l.length > 1).filter(x => x !== last)), a = activeFor(c), st = fmcState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     host.innerHTML = `<div class="panel drill">${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg">${SETS.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(setName(c.set))}. The shortest way has ${movesOf(c.moves)}.</p><div class="bnet">${netSvg(c.net, 300, marksOf(c))}</div><p>${esc(c.clue)}</p>
-      <div data-out></div><p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p><p class="muted">To set it up, take a solved cube with white on top and green in front and do ${mono(c.setup)}</p></div>`;
+      <p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div><p class="muted">To set it up, take a solved cube with white on top and green in front and do ${mono(c.setup)}</p></div>`;
     const show = () => {
       if (!host.querySelector('[data-show]')) return;
       const out = host.querySelector('[data-out]');

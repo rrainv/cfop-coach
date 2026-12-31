@@ -47,7 +47,7 @@ export function startLookalikes(stage, ids, name, back = ['Other sets', () => sw
     $('#view').innerHTML = `<div class="drill"><div class="muted">${esc(name)}. ${log.length + 1} of ${deal.length}</div>${pic(id, r, 190, false, spin)}
       <div class="clock" style="font-size:34px;padding:6px" id="lclock">0.00</div>
       <div class="rate quiz still" id="lch">${ids.map((x, i) => `<button data-id="${esc(x)}"><kbd>${i + 1}</kbd> ${esc(caseName(stage, x))}</button>`).join('')}</div>
-      <div id="lres" class="panel" hidden></div><p><button class="ghost" id="lquit">${esc(back[0])}</button></p></div>`;
+      <div class="dbar" id="lbar"><button class="ghost dend" id="lquit">${esc(back[0])}</button></div><div id="lres" class="panel" hidden></div></div>`;
     const timer = startTimer($('#lclock'));
     const answer = said => {
       if (answered) return; answered = true;
@@ -61,7 +61,8 @@ export function startLookalikes(stage, ids, name, back = ['Other sets', () => sw
       $('#lres').hidden = false;
       $('#lres').innerHTML = `<b class="bad">It was ${esc(caseName(stage, id))}</b>
         <div class="landrow two"><figure>${pic(id, r, 130, true, spin)}<b>${stage.toUpperCase()} ${esc(id)}</b><figcaption><span>F: ${esc(way.front)}</span><span>R: ${esc(way.right)}</span>${also(way)}<span>Turn to your alg: <b class="alg">${turnsTo(way.r, stage === 'pll' ? alg(id).pre_auf || '' : '').map(turnWord).join(' or ')}</b></span></figcaption></figure>
-        ${sideBySide(said, other, spin)}</div><p class="cmprule">${tokenize(rec.check)}</p><button class="primary" id="lnext">Next <kbd>Space</kbd></button>`;
+        ${sideBySide(said, other, spin)}</div><p class="cmprule">${tokenize(rec.check)}</p>`;
+      $('#lbar').insertAdjacentHTML('afterbegin', '<button class="primary" id="lnext">Next <kbd>Space</kbd></button>');
       applyFocus($('#lres')); appear($('#lres')); $('#lnext').onclick = step;
     };
     const sideBySide = (x, k, sp) => { const w = recognition(stage, caseOf(stage, x), alg(x)).land.find(p => p.r.includes(k)); return `<figure>${pic(x, k, 130, true, sp)}<b>${stage.toUpperCase()} ${esc(x)}</b><figcaption><span>F: ${esc(w.front)}</span><span>R: ${esc(w.right)}</span>${also(w)}</figcaption></figure>`; };

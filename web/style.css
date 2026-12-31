@@ -87,7 +87,7 @@ h2{font-size:16px;font-weight:600;margin:28px 0 10px}
 h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 #view>h3,#view>.page>h3,.today>h3{font-size:16px;margin:32px 0 12px}
 .head .grow{min-width:8px}.head label{color:var(--muted)}.head label select{color:var(--fg);max-width:170px}
-.timer .muted:empty,.tstats:empty,.tlist:empty{display:none}
+.timer>.muted:empty:not(.rwhy,#rMat),#tExtra:empty,.tstats:empty,.tlist:empty{display:none}
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);margin:-24px -28px 8px;padding:22px 28px 2px;border-bottom:1px solid var(--line)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .filters input[type=search]{padding-left:32px;background:var(--side) var(--find) 10px center/15px no-repeat;flex:1 1 106px;min-width:106px;max-width:300px}.bar .filters select{max-width:126px;text-overflow:ellipsis}.bar #fw{max-width:140px}.bar .filters #tplace{max-width:140px}.bar .filters .seg button{padding-inline:9px}#tsteps{max-width:96px}#tev{max-width:180px}
@@ -164,22 +164,40 @@ p .ref:not(.trig),li .ref:not(.trig){display:inline;padding:0;background:none;fo
 .drill .big{font:600 42px var(--mono);margin:8px 0}
 .drill .rate{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .drill #reveal,.drill #qres{margin-top:12px}
+/* The buttons of an exercise stand right under the question, and the answer opens below them: however long it is, it pushes no button.
+   The bar is .dbar, or the row with the next step in the exercises of the events. .dend is the way out, at the right end. */
+.drill:has(.dbar,[data-ans],[data-ask],.row>[data-next]){display:flex;flex-direction:column}
+.drill:has(.dbar,[data-ans],[data-ask],.row>[data-next])>:is(svg,.seg,button,.scrline,.bnet,.pairc){align-self:center}
+.drill>.row:has(>[data-next])~[data-out],.drill>[data-out]:has(~.row>[data-next]){order:2}
+.drill>[data-ans]~[data-out]{display:flex;flex-direction:column;min-height:58px}.drill>[data-out]>.row:has(>[data-next]){order:-1}
+.drill :is(.dbar,.row[data-ask]),.drill>.row:has(>[data-next]),.drill>[data-out]>.row:has(>[data-next]){margin:12px 0 0;min-height:36px}
+.dbar{container-type:inline-size;position:relative;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}.dbar>.dend{position:absolute;right:0}.dbar .row.go,.drill .dbar .rate{margin:0}.dbar>.dmain{display:grid;flex:1 0 100%}.dmain>*{grid-area:1/1}
+.forcube{min-height:21px}.dkeep>[hidden]{display:inline-block !important;visibility:hidden}.dkeep>.rate[hidden]{display:flex !important}.dkeep>.panel[hidden]{display:block !important}.drill .flip{min-width:9.5em}
+@container (max-width:590px){.dbar>.dend{position:static}}
+.row[data-ask]+[data-out]:not(:empty){margin-top:12px}
 .timer{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 28px;max-width:1480px;margin:0 auto;text-align:center}
 .tcol{min-width:0}.tcol>h2{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);text-align:left}
 .tleft,.tright{border-top:1px solid var(--line);padding-top:16px}
 @media (min-width:940px){.timer{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr}.tmid{grid-row:1/3}.tleft,.tright{border-top:0;border-left:1px solid var(--line);padding:0 0 0 24px}.tright{grid-area:1/2}.tleft{grid-area:2/2}}
 @media (min-width:1240px){.timer{grid-template-columns:210px minmax(0,1fr) 300px;grid-template-rows:auto}.tleft{grid-area:1/1;border-left:0;border-right:1px solid var(--line);padding:0 24px 0 0}.tmid{grid-area:1/2}.tright{grid-area:1/3}}
 @media (min-width:1600px){.timer{grid-template-columns:260px minmax(0,1fr) 380px}}
-.thow{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;margin-bottom:12px}
-.tfield{display:none;margin:10px 0}.tfield input{width:100%;box-sizing:border-box;font:600 64px/1.2 var(--mono);text-align:center;padding:24px 12px;border-radius:14px;background:var(--surface)}.tfield p{min-height:21px;margin:8px 0 0}
-.by-type:not(.big) .clock,.by-type #tHint,.by-type .tinsp,.by-type .tcable{display:none}.by-type:not(.big) .tfield{display:block}
-.timer:not(.by-mat) .tcable{display:none}
-.scr{font-size:18px;line-height:1.9;word-spacing:4px;margin:8px 0}
-.clock{font:600 clamp(72px,calc(7.2*var(--vw,1vw)),150px)/1.2 var(--mono);white-space:nowrap;padding:clamp(30px,calc(6*var(--vh,1vh)),90px) 0;margin:10px 0;border-radius:14px;background:var(--surface);cursor:pointer;user-select:none;touch-action:none}
+/* What one way of timing has and another has not keeps its place, unseen: the clock and the field you type in are one box, and nothing around them moves. */
+.tmid{container-type:inline-size}
+.thow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px 14px;align-items:center;min-height:36px;margin-bottom:12px}.tinsp{justify-self:end;white-space:nowrap}.tsteps{justify-self:start;white-space:nowrap}
+@container (max-width:560px){.thow{grid-template-columns:repeat(2,minmax(0,1fr))}.thow .seg{grid-area:1/1/2/3;justify-self:center}.tinsp,.tsteps{grid-row:2;min-height:36px;display:flex;align-items:center;gap:6px}}
+.tface{display:grid;margin:10px 0}.tface>*,.tsay>*{grid-area:1/1;min-width:0}.tface>.clock{margin:0}
+.tfield input{width:100%;height:100%;box-sizing:border-box;font:600 var(--clock)/1.2 var(--mono);text-align:center;padding:0 12px;border-radius:14px;background:var(--surface)}
+.tsay{display:grid;min-height:21px}
+.by-type .clock,.by-type #tHint,.by-type .tinsp,.timer:not(.by-type)>.tcol .tfield,.timer:not(.by-type)>.tcol #tRead,.timer:not(.by-mat) .tcable{visibility:hidden}
+.tcable{min-height:28px}.tbelow{margin:14px 0}.tbelow p{margin:0 0 10px}#tev{width:180px}#tsess{width:120px;text-overflow:ellipsis}
+.scr{font-size:18px;line-height:1.9;word-spacing:4px;margin:8px 0}.tmid>.scr{min-height:2lh;align-content:center}
+.timer{--clock:clamp(72px,calc(7.2*var(--vw,1vw)),150px)}
+.clock{font:600 var(--clock,72px)/1.2 var(--mono);white-space:nowrap;padding:clamp(30px,calc(6*var(--vh,1vh)),90px) 0;margin:10px 0;border-radius:14px;background:var(--surface);cursor:pointer;user-select:none;touch-action:none}
 .clock.arm{color:var(--bad)}.clock.go{color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--surface))}.clock.insp{color:var(--warn)}.clock.insp.warn{color:var(--bad)}
 .tbar{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:10px 0}
 .tstats{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin:18px 0 10px;font:15px var(--mono)}
-.tleft .tstats{display:grid;justify-content:stretch;gap:7px;margin:0 0 12px;text-align:left}.tleft .tstats:empty{display:none}.tleft .tstats span:not(.muted){display:flex;justify-content:space-between}.tleft .muted{text-align:left}
+.tleft .tstats{display:grid;justify-content:stretch;gap:7px;margin:0 0 12px;text-align:left}.tleft .tstats:empty{display:none}.tleft .tstats span:not(.muted){display:flex;justify-content:space-between}.tleft .muted{text-align:left}.tleft .tstats>.muted{font:12px var(--sans)}
+.tleft .tnext{font-size:12px}.tnext i{font-style:normal}
 .tstats b{color:var(--muted);font:12px var(--sans);margin-right:6px}
 .tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px;max-height:420px;overflow:auto;margin-top:12px}.tlist .tchip{display:flex;gap:10px;align-items:baseline;text-align:left;padding:4px 9px;font-size:14px}.tlist .tchip small{color:var(--muted);min-width:3ch;font-size:11px}
 .tchip{font:13px var(--mono);border-radius:6px;padding:2px 9px;background:var(--surface)}.tchip.bad{color:var(--bad)}.tchip i{color:var(--muted);font-style:normal;font-size:12px}
@@ -211,7 +229,7 @@ p .ref:not(.trig),li .ref:not(.trig){display:inline;padding:0;background:none;fo
 .progress.sm{display:inline-block;width:70px;height:6px;vertical-align:middle;margin:0 0 0 6px}
 .empty{padding:48px 0;text-align:center;color:var(--muted)}
 svg text{user-select:none}
-@media (max-width:760px){#app{grid-template-columns:160px minmax(0,1fr)}.brand svg{height:44px;width:28px}#view{padding:16px}.bar{margin:-16px -16px 8px;padding:10px 16px 2px}.set{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.clock{font-size:64px}}
+@media (max-width:760px){#app{grid-template-columns:160px minmax(0,1fr)}.brand svg{height:44px;width:28px}#view{padding:16px}.bar{margin:-16px -16px 8px;padding:10px 16px 2px}.set{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.timer{--clock:64px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation:none !important;transition:none !important}}
 
 /* ---------- painter ---------- */
@@ -225,7 +243,7 @@ svg text{user-select:none}
 
 /* ---------- timer tools and BLD conditions ---------- */
 .scr-nav{gap:4px;margin-bottom:2px}
-.tools{text-align:center}.tools .seg{flex-wrap:wrap;justify-content:center}.tools .tool-body{margin-top:12px;min-height:8px}.tools .tool-body svg{display:block;margin:0 auto 6px}
+.tools{text-align:center}.tools .seg{flex-wrap:wrap;justify-content:center}.tools .tool-body{margin-top:12px;min-height:8px}.tright .tool-body{min-height:230px}.tools .tool-body svg{display:block;margin:0 auto 6px}
 .tools input[type=range]{width:220px;accent-color:var(--solid)}
 .cond{margin-bottom:14px;text-align:left}
 .cgrid{display:grid;grid-template-columns:minmax(130px,1fr) 140px 140px;gap:8px 12px;align-items:center;margin:12px 0;max-width:520px}
@@ -425,7 +443,7 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 @media(max-width:560px){.session-item{flex-wrap:wrap}.drill #lres{grid-template-columns:minmax(0,1fr)}}
 .offline{position:fixed;left:50%;bottom:20px;translate:-50% 0;width:min(560px,calc(100vw - 32px));box-sizing:border-box;background:var(--solid);color:var(--on-solid);padding:12px 16px;border-radius:8px;z-index:80;line-height:1.45}
 /* F2L case finder */
-.page.finder{max-width:980px}.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:14px 0}
+.page.finder,#ahead{max-width:none;margin:0}.page.finder>:not(.head),#ahead>:not(.head){max-width:980px}.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:14px 0}
 .fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px;align-items:start}.fcols>*{min-width:0}
 .finder h2{font-size:16px;margin:12px 0 8px}#fask>h2{min-height:2.9em}.finder h3{font-size:13px;margin:16px 0 2px}
 .f2lboard{display:block;width:100%;max-width:330px;height:auto;margin:0 auto}.f2lboard text{font-size:11.5px;fill:var(--muted);text-anchor:middle}
@@ -681,20 +699,18 @@ body.sheetpage{overflow:auto;background:#fff}body.sheetpage #sheet{position:stat
 .tgoal{margin:6px 0}.tgoal:empty{display:none}.tset{margin:6px 0 12px;gap:4px;justify-content:flex-start}
 .precords{max-width:520px;margin:0}.precords td,.precords th{padding:4px 10px}
 #tLeave{display:none}
-.timer.big{position:fixed;inset:var(--titlebar,0px) 0 0 0;z-index:35;max-width:none;margin:0;padding:10px 24px 14px;background:var(--bg);display:flex;flex-direction:column;gap:6px;container-type:inline-size}
+.timer.big{--clock:clamp(64px,min(calc(17*var(--vw,1vw)),calc(30*var(--vh,1vh))),240px);position:fixed;inset:var(--titlebar,0px) 0 0 0;z-index:35;max-width:none;margin:0;padding:10px 24px 14px;background:var(--bg);display:flex;flex-direction:column;gap:6px;container-type:inline-size}
 .timer.big>.tcol{display:contents}
 .timer.big>*,.timer.big>.tcol>*{display:none}
-.timer.big>.tcol>.scr,.timer.big>.tcol>#tExtra,.timer.big>.tcol>.clock,.timer.big>.tcol>#tHint,.timer.big>#tLeave{display:block}
-.timer.big>.tcol>.tstats{display:flex;order:1;margin:0;font-size:20px;flex:none}
+.timer.big>.tcol>.scr,.timer.big>.tcol>#tExtra,.timer.big>#tLeave{display:block}.timer.big>.tcol>.tsay{display:grid;flex:none}
+.timer.big>.tcol>#tStats{display:flex;order:1;margin:0;font-size:20px;flex:none}
 .timer.big>.tcol>.tstats:empty,.timer.big>.tcol>#tExtra:empty{display:none}
-.timer.big.by-type>.tcol>.clock,.timer.big.by-type>.tcol>#tHint{display:none}.timer.big.by-type>.tcol>.tfield{display:block;margin:auto 0}.timer.big .tfield input{font-size:clamp(64px,calc(14*var(--vw,1vw)),200px)}
 .timer.big>#tLeave{order:-1;align-self:flex-end;flex:none}
-.timer.big>.tcol>.scr{flex:0 1 auto;min-height:0 !important;max-height:calc(46*var(--vh,1vh));overflow:auto;margin:0;font-size:clamp(16px,calc(2.2*var(--vw,1vw)),30px);line-height:1.6}
+.timer.big>.tcol>.scr{flex:0 0 auto;min-height:0;max-height:calc(46*var(--vh,1vh));overflow:auto;margin:0;font-size:clamp(16px,calc(2.2*var(--vw,1vw)),30px);line-height:1.6}
 .timer.big>.tcol>.scr.scrlines{flex-shrink:0;width:fit-content;align-self:center;font-size:clamp(13px,min(calc(2.4*var(--vw,1vw)),calc(3.6*var(--vh,1vh))),28px);line-height:1.5}
 .timer.big>.tcol>#tExtra{flex:none}
-.timer.big>.tcol>.clock{flex:1 0 140px;display:grid;place-items:center;margin:0;padding:0;font-size:clamp(64px,min(calc(17*var(--vw,1vw)),calc(30*var(--vh,1vh))),240px)}
-.timer.big>.tcol>#tHint{flex:none;min-height:21px;visibility:hidden}
-.timer.big>.tcol>.clock:is(.arm,.go,.insp,.run)~#tHint{visibility:visible}
+.timer.big>.tcol>.tface{flex:1 0 140px;display:grid;margin:0}.timer.big .clock{display:grid;place-items:center;padding:0}
+.timer.big .tface:has(.clock:not(.arm,.go,.insp,.run))~.tsay #tHint{visibility:hidden}
 /* 1LLL: the OLL shapes to pick from, each with its picture */
 .lesson-row.bare.shaped{grid-template-columns:56px minmax(0,1fr) auto}
 @media(max-width:560px){.lesson-row.bare.shaped{grid-template-columns:56px minmax(0,1fr)}.lesson-row.bare.shaped .p{grid-column:2}}
@@ -811,3 +827,17 @@ button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,trans
 /* rounds of a lesson */
 .coursesteps .gstep:has([data-rounds]){margin-top:0}.dotext{font-size:17px;max-width:60ch;margin-inline:auto;text-align:center}.qask{max-width:60ch;margin:8px auto 14px;text-align:center}.mvpair{gap:32px}.mvpair figure{margin:0;text-align:center}
 .whyrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}.whyrow>span{flex-basis:100%;text-align:center;color:var(--muted)}
+/* ---------- nothing jumps ---------- */
+/* .keep: a control that is not needed now, but whose place stays empty instead of closing up */
+.keep[hidden]{visibility:hidden;display:inline-block !important}button.keep[hidden],.seg.keep[hidden]{display:inline-flex !important}.filters.keep[hidden]{display:flex !important}.clock.keep[hidden]{display:block !important}
+/* a case panel: the status stands at the right, so it does not move with the length of the name, and the buttons stand at the bottom of the box */
+@media(min-width:561px){.phead:has(.pstatus)>.grow{display:none}.phead:has(.pstatus)>.ptitle{flex:1}}.phead .pstatus select{width:122px}.ppos{min-width:74px;text-align:center}
+.phero{min-height:216px}.pmain{align-self:stretch;display:flex;flex-direction:column;justify-content:center}.pmain>.row{margin-top:auto}.pmain .pplan{margin:6px 0 0}
+/* lists over a library have one width each, whatever they offer at the moment */
+#bfrom{width:190px}#lgroup,#lstat.keep{width:110px}#bkind,#bstat,#bbkind,#bbstat,#bbpart{width:126px}#bdrill,#bbdrill,#ldrill{min-width:172px}.blibhead>.grow{display:none}.blibhead #bcount{min-height:2lh;display:flex;align-items:center}
+.group-head [data-stageby="-1"],.stageabout [data-lesson]{margin-left:auto}.stageabout{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.stageabout>span{flex:1 1 300px}
+.flook>div>p.muted{min-height:3lh}.page.openings{margin:0}
+.sbody{display:flex;flex-direction:column;align-items:center;min-height:392px}.sbody>.panel{align-self:stretch}
+.kinds+[data-out],.thmoves{min-height:3.6em}.twoans:has(>:nth-child(5)){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.twoans.moves:has(>:nth-child(5)){grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+#rCall,#rHint,#rMat,#rWaitText,.rwhy{min-height:1.5em}
+@media(max-width:760px){.phero{min-height:0}.pmain>.row{margin-top:12px}}

@@ -21,8 +21,8 @@ export function startSpeedRound(stage, id, back = null) {      // back: see star
   const slotFor = (x, chosen) => stage !== 'f2l' ? undefined : slotOf(x, chosen);
   const slotName = slot => slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : '';
   const screen = (body, buttons) => {
-    $('#view').innerHTML = `<div class="drill"><div class="muted">Speed round, ${stage.toUpperCase()} ${esc(id)}. ${at + 1} of ${steps}</div>${body}
-      <div class="row go">${buttons}</div><p><button class="ghost" id="quit">${back ? esc(back[0]) : 'End round'}</button></p></div>`;
+    $('#view').innerHTML = `<div class="drill"><div class="muted">Speed round, ${stage.toUpperCase()} ${esc(id)}. ${at + 1} of ${steps}</div><div class="sbody">${body}</div>
+      <div class="dbar"><div class="row go">${buttons}</div><button class="ghost dend" id="quit">${back ? esc(back[0]) : 'End round'}</button></div></div>`;
     $('#quit').onclick = leave;
     keys = {};
   };
@@ -35,7 +35,7 @@ export function startSpeedRound(stage, id, back = null) {      // back: see star
   const shown = (text, more = '') => {
     const slot = slotFor(c, slotNow()), a = activeAlg(stage, c, slot);
     screen(`${practiceDiagram(stage, c, a, 170, 0, 0, slot)}<div class="panel">${chunksHtml(a)}<div class="muted">${slotName(slot)}</div></div>${more}<p class="muted" id="hint">${text}</p>`, GO);
-    applyFocus($('#view')); fade($('#view .drill > svg'));
+    applyFocus($('#view')); fade($('#view .sbody > svg'));
   };
   const slow = () => {
     shown('Do it slowly and without a pause.');
@@ -59,8 +59,9 @@ export function startSpeedRound(stage, id, back = null) {      // back: see star
     const slot = slotFor(x, store.getItem('f2lAny') === '1' ? SLOTS[Math.floor(Math.random() * 4)][0] : slotNow());
     const a = activeAlg(stage, x, slot), spin = Math.floor(Math.random() * 4), rot = Math.floor(Math.random() * 4);
     screen(`${practiceDiagram(stage, x, a, 170, rot, spin, slot)}<div class="big" id="clock">0.00</div><div id="hint" class="muted">Which case is it? Stop the clock as soon as you know.</div>
-      <div id="reveal" class="panel" hidden></div>`, GO);
-    fade($('#view .drill > svg'));
+`, GO);
+    $('#view .dbar').insertAdjacentHTML('afterend', '<div id="reveal" class="panel" hidden></div>');
+    fade($('#view .sbody > svg'));
     let timer = startTimer($('#clock'));
     go('I know it', () => {
       const recog = timer.stop();

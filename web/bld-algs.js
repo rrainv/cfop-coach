@@ -21,7 +21,7 @@ export function mountAlgs(host, ctx) {
     const c = last = queue ? SB.by[queue.shift()] : pick([due, met, list].find(l => l.length > 1).filter(x => x !== last)), a = activeFor(c), st = bldState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     host.innerHTML = `<div class="panel drill">${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg">${have.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : `${c.kind === 'edge' ? 'Edges' : 'Corners'}, ${c.buffer ? 'from the buffer' : 'from your buffer'} ${esc(bufferOf(c))}`}</p><div class="${c.set === 'turned' ? 'bigname' : 'pairc'}">${esc(c.name)}</div><p>${esc(where(c))}</p>
-      <div data-out></div><p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p>${check(c) ? `<p class="muted">${check(c)}</p>` : ''}</div>`;
+      <p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>${check(c) ? `<p class="muted">${check(c)}</p>` : ''}</div>`;
     const show = () => {
       if (!host.querySelector('[data-show]')) return;
       const out = host.querySelector('[data-out]');

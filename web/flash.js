@@ -206,7 +206,7 @@ function play(round) {
       <p class="muted" id="fsay" aria-live="polite">Look.</p>
       <div class="rate quiz still" id="fch">${offered.map((y, i) => `<button data-key="${esc(y.key)}"><kbd>${i + 1}</kbd> ${buttonText(ev, y)}</button>`).join('')}</div>
       <form class="row center" id="fform" style="margin-top:12px"><input id="fname" aria-label="Name of the case" placeholder="Or type the name" autocomplete="off" spellcheck="false"><button class="sm">Answer</button><button type="button" class="sm ghost" id="fnone"><kbd>0</kbd> I do not know</button></form>
-      <div id="qres" class="panel" hidden></div><p class="row center"><button class="ghost" id="fend">End the round</button></p></div>`;
+      <div class="dbar" id="fbar"><button class="ghost dend" id="fend">End the round</button></div><div id="qres" class="panel" hidden></div></div>`;
     draw($('#fpic'), ev, x, pose, all, false, view);
     // the time counts from the moment the picture is on screen
     let seen = 0;
@@ -222,20 +222,20 @@ function play(round) {
       $('#fpic').style.visibility = '';
       $('#fch').querySelectorAll('button').forEach(b => { b.disabled = true; b.classList.toggle('yes', b.dataset.key === key); b.classList.toggle('no', !ok && b.dataset.key === said); });
       const also = fits.filter(k => k !== said).map(k => by[k].label);
-      $('#fform').hidden = true;
+      $('#fform').style.visibility = 'hidden';
       if (ok) { $('#fsay').textContent = `Yes, ${by[said].label}. It was shown for ${secs(shownFor)}.${also.length ? ` From here it looks the same as ${also.join(', ')}.` : ''}`; hide = setTimeout(() => { if (gen === S.gen) ask(); }, also.length ? 2200 : 700); return; }
       waiting = true;
       const whole = all || isPart(ev, x, view);                           // afterwards the whole last layer is shown
       const diff = other ? compare(ev, x, other, pose, whole) : null;
       $('#fsay').textContent = `It was ${x.label}, shown for ${secs(shownFor)}.`;
-      $('#fpic').parentElement.hidden = true;
       const figure = (y, id, words) => `<figure><div id="${id}"></div><b>${esc(y.label)}</b><figcaption><span class="muted">${words}</span><span>${esc(cue(ev, y))}</span></figcaption></figure>`;
       $('#qres').hidden = false;
       $('#qres').innerHTML = `<div class="landrow two">${figure(x, 'fa', 'Shown')}${other ? figure(other, 'fb', 'Your answer') : ''}</div>
-        ${diff?.line ? `<p class="cmprule">${esc(diff.line)}</p>` : ''}<div class="row"><button class="primary" id="fnext">Next <kbd>Space</kbd></button><button data-open="${esc(key)}">Open ${esc(x.label)}</button></div>`;
+        ${diff?.line ? `<p class="cmprule">${esc(diff.line)}</p>` : ''}`;
+      $('#fbar').insertAdjacentHTML('afterbegin', `<button class="primary" id="fnext">Next <kbd>Space</kbd></button><button data-open="${esc(key)}">Open ${esc(x.label)}</button>`);
       draw($('#fa'), ev, x, pose, whole, true); if (other) draw($('#fb'), ev, other, diff.pose, whole, true);
       $('#fnext').onclick = ask;
-      $('#qres').querySelector('[data-open]').onclick = () => EVENTS[ev].open(x.set, x.id);
+      $('#fbar').querySelector('[data-open]').onclick = () => EVENTS[ev].open(x.set, x.id);
     };
     $('#fch').onclick = e => { const b = e.target.closest('button'); if (b) { b.blur(); answer(b.dataset.key); } };
     $('#fnone').onclick = () => answer(null);

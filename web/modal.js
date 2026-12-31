@@ -58,11 +58,10 @@ function renderModal() {
       <div class="ptitle">${prev ? `<button class="ghost sm" id="back">${prev[0].toUpperCase()} ${esc(prev[1])}</button>` : ''}<h2>${stage.toUpperCase()} ${esc(c.id)}</h2><span class="muted nm">${esc(name)}</span></div>
       <label class="pstatus"><span class="dot st-${st.status}"></span><select id="mst" aria-label="Status">${STATUSES.map(s => `<option value="${s}" ${s === st.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select></label>
       <div class="grow"></div><button class="ghost ic" id="mprev" title="Previous case (left arrow)" aria-label="Previous case"></button><span class="muted ppos">${at + 1} of ${ids.length}</span><button class="ghost ic" id="mnext" title="Next case (right arrow)" aria-label="Next case"></button>${CLOSE}</header>
-    ${plan ? `<p class="muted pplan">${esc(plan)}</p>` : ''}${heldText(st) ? `<p class="muted pplan">${heldText(st)}</p>` : ''}
     ${stage === 'f2l' ? `<div class="seg pslots" id="mslots" aria-label="Slot">${SLOTS.map(([k, l]) => `<button data-v="${k}" class="${k === slotOf(c) ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
     <section class="panel phero">
       <div class="pfigs">${diagram(stage, c, act, 150, 'top')}${stage === 'f2l' && slotOf(c) !== 'FR' ? '' : diagram(stage, c, act, 150, 'held')}</div>
-      <div class="pmain"><div class="bigalg">${pre(act)}${chunksHtml(act)}</div><p class="oneclue">${tokenize(rec.rows[0][1])}</p>
+      <div class="pmain"><div class="bigalg">${pre(act)}${chunksHtml(act)}</div><p class="oneclue">${tokenize(rec.rows[0][1])}</p>${plan ? `<p class="muted pplan">${esc(plan)}</p>` : ''}${heldText(st) ? `<p class="muted pplan">${heldText(st)}</p>` : ''}
         <div class="row"><button class="primary" id="mdrill">${fresh ? 'Learn it' : 'Drill'}</button><button data-watch="${use}">Watch</button><button class="ghost" data-copy="${use}">Copy</button></div></div>
     </section>
     <div data-under="${use}"></div>
@@ -83,7 +82,7 @@ function renderModal() {
       ${stage === 'f2l' ? '<div id="mhand"></div>' : '<div id="mkin"></div>'}`],
     ['you', 'You', `${times.length > 1 ? `<div class="yalg"><h3>Your times</h3><span class="muted">The last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}.</span></div>${twoLines(recog, st.telemetry?.exec_ms) || spark(times)}` : '<p class="muted">Drill this case a few times, and your times for it show here.</p>'}
       <h3>Practise it another way</h3>
-      <div class="row">${['comfortable', 'mastered'].includes(st.status) ? '<button id="mspeed" title="Slow, then fast, then timed among other cases">Speed round</button>' : ''}<button id="mtype">Type the alg</button></div>
+      <div class="row"><button id="mtype">Type the alg</button>${['comfortable', 'mastered'].includes(st.status) ? '<button id="mspeed" title="Slow, then fast, then timed among other cases">Speed round</button>' : ''}</div>
       ${stage === 'f2l' && st.status === 'unseen' && st.comfort > 2 ? '' : '<h3>When it goes wrong</h3>'}
     ${stage === 'f2l' ? '' : '<p class="muted" id="mline"></p>'}
     <div class="row pforget">${stage === 'f2l' ? '' : '<button class="sm" id="mwrong" aria-expanded="false">It came out wrong</button>'}${st.status === 'unseen' ? '' : '<button class="sm" id="mforget" aria-expanded="false">I keep forgetting this</button>'}${st.comfort <= 2 ? '<button class="ghost sm flagged" id="munflag" title="Flagged cases come back in every session">Flagged. Clear</button>' : ''}</div>

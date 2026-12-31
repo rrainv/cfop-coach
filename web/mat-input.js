@@ -70,7 +70,7 @@ export async function chooseMat() {
       <p><label>Input <select data-mat-in><option value="">Looking for inputs</option></select></label></p><p role="status" data-mat-say>Waiting for the microphone.</p>
       <p class="muted">The sound is only read on this computer, and only while a timer is open. Nothing is recorded.</p>`,
     actions: [{ label: 'Use the Stackmat', value: 'on', kind: 'primary' }, ...(hasMat() ? [{ label: 'Turn it off', value: 'off' }] : []), { label: 'Cancel', value: null }] });
-  const box = document.querySelector('dialog.ask'), select = box.querySelector('[data-mat-in]'), say = t => { box.querySelector('[data-mat-say]').textContent = t; };
+  const box = [...document.querySelectorAll('dialog.ask')].at(-1), select = box.querySelector('[data-mat-in]'), say = t => { box.querySelector('[data-mat-say]').textContent = t; };
   async function open() {
     const mine = ++turn; line?.stop(); line = null; heard = ''; say('Waiting for the microphone.');
     try {

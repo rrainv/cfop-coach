@@ -60,9 +60,8 @@ function draw(event) {
   const F = filterOf(event), d = BB.events[event], host = $('#bblib');
   host.innerHTML = `${setupHtml(event)}<div class="filters"><div class="seg wrapseg" id="bbset">${d.sets.map(s => `<button data-v="${s.id}">${s.name}</button>`).join('')}</div>
       <input type="search" id="q" placeholder="Search" title="Letters such as BD, places such as UFr DBl, or moves. Press / to jump here" value="${esc(F.q)}">
-      <select id="bbkind" aria-label="Setup"><option value="">With or without setup</option><option value="direct">No setup</option><option value="setup">With setup</option></select>
-      <select id="bbstat" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div>
-    <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><select id="bbpart" aria-label="First letter"></select><div class="seg" id="bbview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="ghost" data-printsheet>Print</button><button class="primary" id="bbdrill"></button></div>
+      <select id="bbstat" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select><select class="keep" id="bbkind" aria-label="Setup"><option value="">Any setup</option><option value="direct">No setup</option><option value="setup">With setup</option></select></div>
+    <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><select class="keep" id="bbpart" aria-label="First letter"></select><div class="seg keep" id="bbview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="ghost" data-printsheet>Print</button><button class="primary" id="bbdrill"></button></div>
     <div id="bblist" data-pics="bigbld"></div><div id="bbpar"></div>
     <p class="muted">The algs were found by the app's own search, or taken from its 3x3 library, and checked on the simulator. Which one comes first is our own judgement of what turns easily, not a measurement. A place is written with the side of the sticker first.</p>`;
   $('#bbstat').value = F.status; $('#bbkind').value = F.kind;
@@ -210,9 +209,9 @@ export async function renderDrill(event) {
     const timing = store.getItem('drillClock') === '1', usual = usualMs(state(event, c.id)); let began = 0, took = null;
     el.innerHTML = `<p class="muted">${total - queue.length} of ${total}</p><p class="muted">Start from a solved cube, held as you memorise it, and do these moves.</p><div class="scrline alg">${esc(r.scramble)}</div>
       <div class="bnet">${markedNet(r.state, { width: 260, label: 'The cube after these moves' })}</div>
-      <p>Now solve it: <b>${esc(fullName(c))}</b></p><p class="muted">${esc(where(c))}</p><div data-out></div>
-      <p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p>
-      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label></div>`;
+      <p>Now solve it: <b>${esc(fullName(c))}</b></p><p class="muted">${esc(where(c))}</p><p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>
+      <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label></div>
+      `;
     let saving = false;
     const clock = () => {
       if (!began) { began = performance.now(); el.querySelector('[data-clock]').textContent = 'Done'; el.querySelector('[data-clocksay]').textContent = 'The clock is running.'; return; }

@@ -48,8 +48,8 @@ export async function start(drill, leave) {
     if (log.length === deal.length) return finish();
     const r = deal[log.length];
     $('#view').innerHTML = `<div class="drill ahead"><div class="muted">${DRILLS[drill][0]}. ${log.length + 1} of ${deal.length}</div>
-      <div id="acube"></div><div class="row acam"><button class="sm" id="aback">See the back</button><span class="muted">or drag the cube</span></div>
-      <div id="ask"></div><div id="ares" class="panel" hidden></div><p><button class="ghost" id="aquit">Stop</button></p></div>`;
+      <div id="acube"></div><div class="row acam"><button class="sm flip" id="aback">See the back</button><span class="muted">or drag the cube</span></div>
+      <div id="ask"></div><div class="dbar" id="abar"><button class="ghost dend" id="aquit">Stop</button></div><div id="ares" class="panel" hidden></div></div>`;
     $('#aquit').onclick = out;
     ROUND[drill](r, { done, step, keys, cube: alg => cubeFor(r.setup, alg) });
     $('#main').scrollTop = 0;
@@ -64,7 +64,7 @@ export async function start(drill, leave) {
     log.push({ ok, ms });
     post('/api/f2l/lookahead', { drill, ok, ms }).catch(() => toast('That answer could not be saved'));
     const box = $('#ares'); box.hidden = false;
-    box.innerHTML = `<b class="${ok ? 'good' : 'bad'}">${ok ? 'Right' : 'Not this time'}</b>${html}<button class="primary" id="anext">Next <kbd>Space</kbd></button>`;
+    box.innerHTML = `<b class="${ok ? 'good' : 'bad'}">${ok ? 'Right' : 'Not this time'}</b>${html}`; $('#abar').insertAdjacentHTML('afterbegin', '<button class="primary" id="anext">Next <kbd>Space</kbd></button>');
     applyFocus(box); appear(box); $('#anext').onclick = step; box.scrollIntoView({ block: 'nearest' });
   };
   const keys = fn => onViewKey(e => {

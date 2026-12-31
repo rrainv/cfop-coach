@@ -90,8 +90,7 @@ export async function renderStep(host, stage) {
   const gen = S.gen; let r; host.innerHTML = '<p class="muted">One moment</p>';
   try { r = await api(`/api/beginner/practice?stage=${stage}${store.getItem('routeGentle') === '1' ? '&gentle=1' : ''}`); } catch (e) { if (gen === S.gen) failed(host, e, () => renderStep(host, stage)); return; }
   if (gen !== S.gen || !host.isConnected) return;
-  host.innerHTML = `<p>Take a solved cube with yellow on top and green in front, and scramble it:</p><div class="scrline alg">${esc(r.setup)}</div><div data-cube></div><p>Now do this step, without looking anything up.</p><div data-out></div>
-    <p class="row center" data-ask><button class="primary" data-ok>It worked</button><button data-how>Show me how</button></p>`;
+  host.innerHTML = `<p>Take a solved cube with yellow on top and green in front, and scramble it:</p><div class="scrline alg">${esc(r.setup)}</div><div data-cube></div><p>Now do this step, without looking anything up.</p><p class="row center" data-ask><button class="primary" data-ok>It worked</button><button data-how>Show me how</button></p><div data-out></div>`;
   const q = s => host.querySelector(s), end = (ok, help) => { q('[data-ask]').innerHTML = '<button class="primary" data-next>Next</button>'; judged(host, ok, help); };
   mountPlayer(q('[data-cube]'), { setup: r.setup, alg: '', bare: true, size: 170 });
   q('[data-ok]').onclick = () => end(true);

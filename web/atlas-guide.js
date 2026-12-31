@@ -22,7 +22,7 @@ export const guiding = () => !!open;
 export function findAny(names) {
   for (const n of names) {
     if (!/^[#.[]/.test(n)) { const el = findTarget([n]); if (el) return el; continue; }
-    for (const el of document.querySelectorAll(n)) { const r = el.getBoundingClientRect(); if (r.width >= 8 && r.height >= 8 && !el.closest('dialog.guide')) return el; }
+    for (const el of document.querySelectorAll(n)) { const r = el.getBoundingClientRect(); if (r.width >= 8 && r.height >= 8 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('dialog.guide')) return el; }
   }
   return null;
 }

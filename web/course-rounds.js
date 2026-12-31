@@ -66,12 +66,11 @@ const KINDS = {
     }
     let began = 0, ms = null;
     const slips = Object.entries(slipsOf(l)).filter(([k]) => k.startsWith(`${l.id}-`));
-    host.innerHTML = `<p class="muted">On your own puzzle${line ? `. ${esc(c ? C.p.start || '' : hold)}` : ''}</p>${line ? `<div class="scrline alg${line.includes('\n') ? ' lines' : ''}">${esc(line)}</div>` : ''}<p class="dotext">${esc(text)}</p><div data-out></div>
-      <p class="row center" data-ask>${clock ? '<button class="primary" data-start>Start the clock</button>' : ''}<button data-ok class="${clock ? '' : 'primary'}">It worked</button><button data-no>It did not work</button></p>`;
+    host.innerHTML = `<p class="muted">On your own puzzle${line ? `. ${esc(c ? C.p.start || '' : hold)}` : ''}</p>${line ? `<div class="scrline alg${line.includes('\n') ? ' lines' : ''}">${esc(line)}</div>` : ''}<p class="dotext">${esc(text)}</p><p class="row center" data-ask>${clock ? '<button class="primary" data-start>Start the clock</button>' : ''}<button data-ok class="${clock ? '' : 'primary'}">It worked</button><button data-no>It did not work</button></p><div data-out></div>`;
     const q = s => host.querySelector(s), out = q('[data-out]'), ask = q('[data-ask]');
     const about = () => c ? `<p>${esc(C.p.full?.(c) || c.name)}</p><div class="bigalg">${C.p.algHtml(C.p.data.active(c))}</div>` : '';
     const end = (ok, slip = '') => { ask.innerHTML = nextRow(how).replace(/<\/?p[^>]*>/g, ''); q('[data-next]').onclick = how.next; how.done({ ok, slip, ms }); };
-    if (clock) q('[data-start]').onclick = e => { if (!began) { began = performance.now(); e.currentTarget.textContent = 'Stop'; return; } ms = performance.now() - began; e.currentTarget.remove(); out.innerHTML = `<p><b>${esc(fmt(ms))}</b></p>`; q('[data-ok]').classList.add('primary'); };
+    if (clock) q('[data-start]').onclick = e => { if (!began) { began = performance.now(); e.currentTarget.textContent = 'Stop'; return; } ms = performance.now() - began; e.currentTarget.style.visibility = 'hidden'; out.innerHTML = `<p><b>${esc(fmt(ms))}</b></p>`; q('[data-ok]').classList.add('primary'); };
     q('[data-ok]').onclick = () => { out.insertAdjacentHTML('beforeend', about()); end(true); };
     q('[data-no]').onclick = () => {
       if (!slips.length) { out.insertAdjacentHTML('beforeend', about()); return end(false, 'moves'); }

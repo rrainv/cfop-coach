@@ -61,7 +61,7 @@ export async function renderType(arg = '') {
   const show = () => {
     $('#tcase').innerHTML = `<h2>${esc(x.label)}</h2><div id="tpic"></div>
       <form class="row center" id="tform"><input id="tin" class="alg" aria-label="Your alg for this case" placeholder="Type an alg for this case" autocomplete="off" spellcheck="false" size="36"><button class="primary">Check</button></form>
-      <div id="tres" class="panel" aria-live="polite" hidden></div><p class="row center"><button id="tnext">Another case</button></p>`;
+      <div class="dbar"><button id="tnext">Another case</button></div><div id="tres" class="panel" aria-live="polite" hidden></div>`;
     picture($('#tpic'), ev, x);
     $('#tnext').onclick = next;
     const at = x;

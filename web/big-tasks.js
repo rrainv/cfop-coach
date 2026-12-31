@@ -81,7 +81,7 @@ function parity(el, event, t, next) {
     await D.load(); const c = t.case && D.by[t.case], here = D.by[oll ? 'oll-front' : t.case] || D.by['pll-opposite-edges'];
     const why = oll ? `${t.up === 1 ? 'One edge shows' : `${['No', 'One', 'Two', 'Three', 'Four'][t.up]} edges show`} yellow upwards. ${t.up % 2 ? 'On a 3x3 that number is always even, so one edge is flipped.' : 'An even number is what a 3x3 has, so there is no parity.'}`
       : t.answer === 'yes' ? `No PLL of the 3x3 looks like this.${c ? ` The case is ${c.name}.` : ' Two edges have to change places, and after that it is a normal PLL.'}` : `This is the PLL ${t.name}.`;
-    el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes. ' : 'Not this time. '}</b>${esc(why)}</p><p class="row center"><button class="ghost" data-behind>See the back</button>${t.answer === 'yes' ? '<button data-open>Open the parity</button>' : ''}<button class="primary" data-next>Next</button></p>`;
+    el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes. ' : 'Not this time. '}</b>${esc(why)}</p><p class="row center"><button class="ghost flip" data-behind>See the back</button><button class="primary" data-next>Next</button><button class="keep" data-open ${t.answer === 'yes' ? '' : 'hidden'}>Open the parity</button></p>`;
     let back = false; el.querySelector('[data-behind]').onclick = e => { back = !back; view.look(back); e.currentTarget.textContent = back ? 'See the front' : 'See the back'; };
     el.querySelector('[data-open]')?.addEventListener('click', () => LIB[event].open(here.id)); el.querySelector('[data-next]').onclick = next;
   }, next);

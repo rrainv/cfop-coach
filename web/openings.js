@@ -23,7 +23,7 @@ const sayBad = n => n === 1 ? '1 bad edge' : `${n} bad edges`;
 export async function renderOpening(mode, redraw) {
   cancelTimers();
   $('#view').onclick = $('#view').onchange = null;
-  $('#view').innerHTML = `<div class="page openings">${head('Cross', modeSeg(mode))}<div id="opbody"></div></div>`;
+  $('#view').innerHTML = `${head('Cross', modeSeg(mode))}<div class="page openings"><div id="opbody"></div></div>`;
   wireModes(redraw);
   await ({ eo: eoTrainer, inspect: planner, lesson, solve: renderMySolve }[mode] || lesson)($('#opbody'), redraw, S.gen);
 }
