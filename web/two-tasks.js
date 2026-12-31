@@ -1,6 +1,6 @@
 // 2x2 exercises that the app can check: a short first side, a first layer, what comes next, the last turn, and cancelling.
 import { judged } from './judged.js';
-import { $, esc, api, post, S } from './core.js';
+import { $, esc, api, failed, post, S } from './core.js';
 import { chunksHtml, applyFocus } from './cases.js';
 import { mountPlayer } from './cube3d.js';
 import { twoNet } from './two-cube.js';
@@ -32,7 +32,7 @@ export function renderTask(host, kind, { over = Infinity } = {}) {
       last = pick(list.filter(c => c !== last)); more = `&case=${last.id}&alg=${encodeURIComponent(S2.active(last).alg)}`;
     }
     try { const t = await api(`/api/two/task?kind=${kind}${more}`); if (mine === n && gen === S.gen) ({ next: top, flow, turn }[kind] || find)(host, { ...t, over }, next); }
-    catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+    catch (e) { if (mine === n && gen === S.gen) failed(host, e, next); }
   };
   return next();
 }

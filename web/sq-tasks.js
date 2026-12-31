@@ -1,6 +1,6 @@
 // The Square-1 exercises that the app can check: do a step of the solve any way you like.
 import { judged } from './judged.js';
-import { esc, api, post, S } from './core.js';
+import { esc, api, failed, post, S } from './core.js';
 import { dressed } from './schemes.js';
 import { openSq } from './sq-lib.js';
 import { SQ, paint, player, slicesWord, stateOf } from './sq-data.js';
@@ -17,7 +17,7 @@ export function renderTask(host, mode) {
   const next = async () => {
     const mine = ++n; host.innerHTML = '<p class="muted">One moment</p>';
     try { const t = await api(`/api/sq/task?kind=${KIND[mode]}`); if (mine === n && gen === S.gen) step(host, mode, t, next); }
-    catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+    catch (e) { if (mine === n && gen === S.gen) failed(host, e, next); }
   };
   return next();
 }

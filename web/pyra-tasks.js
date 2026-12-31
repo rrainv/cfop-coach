@@ -1,6 +1,6 @@
 // Pyraminx exercises that the app can check: a V, a layer or a top on a scramble, where the last edge goes, and the last turn.
 import { judged } from './judged.js';
-import { $, esc, api, post, S } from './core.js';
+import { $, esc, api, failed, post, S } from './core.js';
 import { openPyra } from './pyra-lib.js';
 import { SP, algHtml, player } from './pyra-data.js';
 import { movesWord } from './event-data.js';
@@ -28,7 +28,7 @@ export function renderTask(host, kind) {
       last = pick(list.filter(c => c !== last)); more = `&case=${last.id}&alg=${encodeURIComponent(SP.active(last).alg)}`;
     }
     try { const t = await api(`/api/pyra/task?kind=${kind}${more}`); if (mine === n && gen === S.gen) ({ next: follow, turn }[kind] || find)(host, t, next); }
-    catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+    catch (e) { if (mine === n && gen === S.gen) failed(host, e, next); }
   };
   return next();
 }
@@ -105,7 +105,7 @@ export async function cornersTask(host) {
   let scramble, net;
   try {
     do { scramble = (await api('/api/scramble?event=pyra')).scramble.split(' ').filter(m => m[0] === m[0].toUpperCase()).join(' '); net = apply(solved(), scramble); if (gen !== S.gen) return; } while (oneFace(net));
-  } catch (e) { if (gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; return; }
+  } catch (e) { if (gen === S.gen) failed(host, e, () => cornersTask(host)); return; }
   const next = () => cornersTask(host);
   host.innerHTML = `<div class="fsplit">${pics({ net })}<div><p>Turn three corners so that one side has its three corners in one colour.</p><div class="scrline alg">${esc(scramble)}</div><p class="muted">Yellow at the bottom, green in front. The tips are left out here.</p>
     <form class="row"><input class="alg grow" aria-label="Your moves" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your moves"><button class="primary">Check</button></form>

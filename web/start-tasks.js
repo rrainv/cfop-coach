@@ -1,7 +1,8 @@
 // Exercises for the 3x3 lessons that the app can check: white edges, good and bad edges, a corner on its way through the cross,
 // and pairs. The positions and the checks come from pipeline/start_tasks.py.
 import { judged } from './judged.js';
-import { esc, api, post, S } from './core.js';
+import { esc, api, failed, post, S } from './core.js';
+import { store } from './store.js';
 import { mountPlayer } from './cube3d.js';
 import { movesWord } from './event-data.js';
 import { choose } from './event-drill.js';
@@ -27,8 +28,8 @@ export function renderTask(host, kind) {
   const gen = S.gen; let n = 0;
   const next = async () => {
     const mine = ++n; host.innerHTML = '<p class="muted">One moment</p>';
-    try { const t = await api(`/api/start/task?kind=${kind}`); if (mine === n && gen === S.gen) ({ eo, follow, colours }[kind] || typed)(host, t, next); }
-    catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+    try { const t = await api(`/api/start/task?kind=${kind}`); if (mine === n && gen === S.gen) ({ eo, follow, colours, 'next-corner': nextPair, 'next-edge': nextPair }[kind] || typed)(host, t, next); }
+    catch (e) { if (mine === n && gen === S.gen) failed(host, e, next); }
   };
   return next();
 }
@@ -67,7 +68,7 @@ function typed(el, t, next) {
 
 // ---- look and choose
 function question(el, { ask, setup, look, answers, right, after, next }) {
-  el.innerHTML = `<p>${ask}</p><div data-cube></div><div class="twoans" data-ans></div><div data-out aria-live="polite"></div>`;
+  el.innerHTML = `<p>${ask}</p><div data-cube class="midcube"></div><div class="twoans" data-ans></div><div data-out aria-live="polite"></div>`;
   mountPlayer(el.querySelector('[data-cube]'), { setup, alg: '', size: 230, bare: true, paint: look });
   choose(el.querySelector('[data-ans]'), answers, right, ok => {
     judged(el, ok); const out = el.querySelector('[data-out]'); out.innerHTML = `<p><b>${ok ? 'Yes.' : 'Not quite.'}</b> ${after.say}</p>${after.film ? '<div data-film></div>' : ''}${NEXT}`;
@@ -79,13 +80,15 @@ const eo = (el, t, next) => question(el, { next, setup: t.setup, look: paint(cs 
   ask: `Here is the ${esc(t.name)} edge. Is it good or bad?`, after: { say: esc(t.why) } });
 const follow = (el, t, next) => question(el, { next, setup: t.setup, look: paint(cs => same(cs, t.corner) || cs.length === 2 && cs.includes('W')), right: t.answer, answers: t.choices.map(x => [x, x]),
   ask: `Follow the ${esc(t.name)} corner. Where is it after these moves of the cross? <span class="alg">${esc(t.alg)}</span>`, after: { say: t.from === t.answer ? 'It ends where it began.' : `It goes there: ${esc(t.answer.toLowerCase())}.`, film: t.alg } });
+const nextPair = (el, t, next) => { const corner = t.piece.length === 3; return question(el, { next, setup: t.setup, look: paint(cs => same(cs, t.piece) || ['WGO', 'GO'].some(p => same(cs, p)) || cs.length === 2 && cs.includes('W')), right: t.answer, answers: t.choices.map(x => [x, x]),
+  ask: `The green and orange pair goes in now. Follow the ${esc(t.name)} ${corner ? 'corner' : 'edge'}. Where is it afterwards? <span class="alg">${esc(t.alg)}</span>`, after: { say: t.from === t.answer ? 'It ends where it began.' : `It goes there: ${esc(t.answer.toLowerCase())}.`, film: t.alg } }); };
 const colours = (el, t, next) => question(el, { next, setup: t.setup, look: only('middle'), right: t.answer, answers: [['same', 'Joined, away from the slot'], ['different', 'Apart, over the open slot']],
   ask: 'Look at the green and orange corner and edge. How do they come together?', after: { say: `On top the corner shows ${t.corner} and the edge ${t.edge}. ${t.answer === 'same' ? 'The same colour: they can be joined.' : 'Different colours: turning the top never joins them that way.'}` } });
 
 // ---- on your own cube: one step of the first solve, from where it begins
 export async function renderStep(host, stage) {
   const gen = S.gen; let r; host.innerHTML = '<p class="muted">One moment</p>';
-  try { r = await api(`/api/beginner/practice?stage=${stage}`); } catch (e) { if (gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; return; }
+  try { r = await api(`/api/beginner/practice?stage=${stage}${store.getItem('routeGentle') === '1' ? '&gentle=1' : ''}`); } catch (e) { if (gen === S.gen) failed(host, e, () => renderStep(host, stage)); return; }
   if (gen !== S.gen || !host.isConnected) return;
   host.innerHTML = `<p>Take a solved cube with yellow on top and green in front, and scramble it:</p><div class="scrline alg">${esc(r.setup)}</div><div data-cube></div><p>Now do this step, without looking anything up.</p><div data-out></div>
     <p class="row center" data-ask><button class="primary" data-ok>It worked</button><button data-how>Show me how</button></p>`;

@@ -39,6 +39,12 @@ for (const [id, r] of Object.entries(C.rounds)) {
     out.rounds[id].push(row);
   }
 }
+// a check-up goes on with the number of rounds you have done, and still asks only what the app can judge
+out.selfJudged = [];
+for (const id of C.check) for (const n of [1, 2]) {
+  const host = new El('check'); await runRound(host, C, C.lessons.find(l => l.id === id), { n, judged: true, warm: false, fresh: 'Go on', next() {}, trouble() {}, why() {}, done() {} });
+  if (/data-ok/.test(host.innerHTML)) out.selfJudged.push([id, n]);
+}
 const deep = el => (el.innerHTML || '') + [...(el.kids?.values() || [])].map(deep).join('');                    // the stub keeps what was put into an inner element there
 const inner = () => { const id = /id="(\w+)"><\/div><\/div>$/.exec(view.innerHTML)?.[1]; return id ? deep(document.querySelector('#' + id)) : view.innerHTML.split('</h1>').pop(); };
 const pages = {};

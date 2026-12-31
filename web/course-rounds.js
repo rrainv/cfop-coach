@@ -5,7 +5,7 @@
 //   ['task', kind, mount(host, kind)]         a task of the Practice page, which the app judges (web/judged.js)
 //   ['ask', [[question, [right, wrong, ...], why], ...]]    questions about the lesson, each with its reason
 //   ['do', text, { scramble: true | which, setups, clock, from, hold }]         on your own puzzle; you say how it went. `from`: another event for the scramble, `setups`: one of these instead
-import { esc, api, S } from './core.js';
+import { esc, api, failed, S } from './core.js';
 import { nameDrill, choose, pick } from './event-drill.js';
 import { threadDrill } from './event-thread.js';
 import { casesOf, choicesOf, other, slipsOf } from './course-rules.js';
@@ -61,7 +61,7 @@ const KINDS = {
       try {
         if (scramble === true) line = (await api('/api/scramble?event=' + from)).scramble;
         else { c = remember(C, l, other(casesOf(C.p.data.cases, scramble), before(C, l))); line = (await api(`/api/${C.event}/drill?case=${encodeURIComponent(c.id)}${C.p.query?.() || ''}`)).scramble; }
-      } catch (e) { if (gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; return; }
+      } catch (e) { if (gen === S.gen) failed(host, e, how.next); return; }
       if (gen !== S.gen || !host.isConnected) return;
     }
     let began = 0, ms = null;
@@ -81,9 +81,9 @@ const KINDS = {
     };
   },
 };
-/** One round of lesson `l`. A lesson with several kinds takes them in turn. */
+/** One round of lesson `l`. A lesson with several kinds takes them in turn. `how.judged`: only rounds that the app can judge, for a check-up. */
 export async function runRound(host, C, l, how) {
   if (C.p?.data?.load) { const gen = S.gen; await C.p.data.load(); if (gen !== S.gen || !host.isConnected) return; }
-  const r = C.rounds[l.id], list = typeof r.do[0] === 'string' ? [r.do] : r.do, [kind, ...args] = list[how.n % list.length];
+  const r = C.rounds[l.id], list = typeof r.do[0] === 'string' ? [r.do] : r.do, fair = how.judged ? list.filter(k => k[0] !== 'do') : list, [kind, ...args] = (fair.length ? fair : list)[how.n % (fair.length || list.length)];
   return KINDS[kind](host, C, l, how, ...args);
 }

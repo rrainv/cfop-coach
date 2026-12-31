@@ -5,7 +5,6 @@
 The goal is the most complete collection there is, also with sets of thousands of algs. Every alg is still checked by the simulator, and
 the big sources are asked for permission before a wide release.
 
-- 3x3: two pairs at once as a lesson, and one-handed orders for COLL and ZBLL.
 - The niche sets and other methods of the newer events, such as edges and corners home in one alg on the Megaminx (edges and corners up in one alg are in).
 - Blindfolded: 3-style for the remaining buffers.
 - FTO: the whole top at once with more than ten moves (all cases up to ten are in), and step times.
@@ -26,9 +25,10 @@ the big sources are asked for permission before a wide release.
 - A trademark check of the name, and permission from the people whose algs are used.
 
 ## Done
+- **Learning loops:** every lesson of every event ends in rounds the app checks or you judge, with a bar to reach. A check-up goes through an event in a few minutes, and a page for the days you are stuck gives a reason, a test and a two-week plan.
 - **Guides:** Atlas, a teacher, shows a newcomer their first case step by step, with a cube on the screen that you turn yourself. He also shows how to tell the OLL, PLL, 2x2, Pyraminx, Skewb and Megaminx cases apart, and explains the main pages on request. A list of all guides is under Lessons, his settings are under Settings.
 - **3x3:** case library, study plans, reviews, drills, lookalikes and quizzes, F2L finder and lessons, look-ahead drills, a beginner route.
-- **More 3x3 sets:** COLL, Winter and Summer Variation, CLS, ZBLL, VLS, ELL, CMLL, EO4a and OLLCP.
+- **More 3x3 sets:** one-handed orders for COLL and ZBLL. COLL, Winter and Summer Variation, CLS, ZBLL, VLS, ELL, CMLL, EO4a and OLLCP.
 - **Roux:** lessons, a study plan, levels, exercises and a look-up for the last six edges.
 - **Multi-blind:** attempts, saved routes with a rest between uses, notes on your results, lessons, plan and practice.
 - **Reviews** over all events, a recognition trainer, search over everything, and competition rounds, also with the same scrambles as a friend by a short code.

@@ -125,5 +125,14 @@ def test_what_atlas_says_is_there(name, lang):
 def test_a_name_may_stand_in_one_sentence_of_a_longer_text():
     got = node("""
         const L = await import(web + '/lang.js'); L.useWords({ 'This is the {} before.': 'Este es el {} antes.', 'It moves.': 'Se mueve.', 'Hold 2 of {}.': 'Toma 2 de {}.' });
-        console.log(JSON.stringify([L.t('This is the Skewb before. It moves.'), L.t('It moves. Hold 3 of OLL 45.'), L.t('It moves. Nobody knows this one.'), L.t('Next: 4. This is the T perm before.')])); process.exit(0)""", None)
-    assert got == ["Este es el Skewb antes. Se mueve.", "Se mueve. Toma 3 de OLL 45.", "It moves. Nobody knows this one.", "Next: 4. Este es el T perm antes."]
+        console.log(JSON.stringify([L.t('This is the Skewb before. It moves.'), L.t('It moves. Hold 3 of OLL 45.'), L.t('It moves. Nobody knows this one.'), L.t('Next: 4. This is the T perm before.'), L.t('Next: It moves.')])); process.exit(0)""", None)
+    assert got == ["Este es el Skewb antes. Se mueve.", "Se mueve. Toma 3 de OLL 45.", "It moves. Nobody knows this one.", "Next: 4. Este es el T perm antes.", "Next: Se mueve."]
+
+
+def test_every_lesson_is_translated():
+    """All texts of the lessons and their rounds, looked up as the page does it. Names of cases and triggers stay as they are."""
+    left = node((Path(__file__).parent / "lesson_words.mjs").read_text("utf-8"), None)
+    names = re.compile(r"^(?:Anti-Sune|Barrel|Kite|Muffin|Ortega|Roux|Scallop|Shield|Star|(?:Left Sexy|Super Sledge|Sledge|Good Niky|Hedge)\.?|(?:Corner move|Corners|Edges) \d+)$")
+    # the pictures {e:U}, {parity} and {eb} are filled in by the page
+    missing = [(f, x) for f, list_ in left.items() for x in list_ if not names.match(x) and "{" not in x and "3034 of the 3397" not in x]
+    assert not missing, missing[:15]

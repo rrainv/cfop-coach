@@ -20,7 +20,7 @@ export function clockFor(el, onDone) {
   let off = () => {}, over = false;
   const stop = () => { if (over) return 0; over = true; off(); return t.stop(); };
   const finish = () => { if (!over) onDone(stop()); };
-  off = onViewKey(e => { if (e.code === 'Space' && !e.repeat && !e.target.matches?.('input,select,textarea,button,summary')) { e.preventDefault(); finish(); } });
+  off = onViewKey(e => { if (e.code === 'Space' && !e.repeat && !el.closest?.('[hidden]') && !e.target.matches?.('input,select,textarea,button,summary')) { e.preventDefault(); finish(); } });
   leave = stop;
   return finish;
 }

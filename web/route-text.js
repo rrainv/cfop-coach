@@ -217,6 +217,20 @@ export const THEN = [
       { t: 'Both are in the slot', p: "R U' R' takes both out. Green is on top of both, and they sit apart: they are a case you have met.", setup: CASE_38, alg: "R U' R'", keep: 'GO', check: 'up' }],
     slips: ['The piece went back into the slot: the middle turn was missing. It is open, turn the top, close.'],
     doit: [['f2l', 'Find a solution for any pair', 'Choose where your two pieces are and read the moves.']] },
+  { id: 'next-pair', title: 'The second pair during the first', about: 'Know where the next pair will be before this one is in.', text: [
+    'Most of the time you lose between two pairs is searching. While your hands put one pair in, your eyes can already follow the next.',
+    'One rule tells you where a piece in the top layer goes. When you open a side, the pieces on that side miss the turn of the top. The others turn with it.',
+    ['Know the moves of this pair before you start.',
+      'Choose one corner in the top layer that belongs to another slot.',
+      'Ask whether it lies on the side you open. If it does, it goes down, waits, and comes back to where it was, unless the turn of the top took it away first.',
+      'If it does not, turn it with the top in your head.',
+      'Look at that place while you close the slot. Then look for the edge with the same two colours.'],
+    'Follow only the corner until that is easy, and the edge as well after that.'],
+    cases: [
+      { t: 'The corner misses the turn', p: "The blue and orange corner is at the top back right, and its edge is at the top right. R takes both of them down, so U' does not move them, and R' brings them back. They are where they were, and U' R' U R puts them in.", setup: "R' U' R F R' F' R U", alg: "R U' R' U' R' U R", stage: 'middle', check: { first: 3, colours: 'BO', corner: ['UBR', 'UBR'], edge: ['UR', 'UR'] } },
+      { t: 'The corner turns with the top', p: "Now the corner is at the top front left and the edge at the top left. R does not touch them. U carries both of them to the back, and R' leaves them alone. The corner is at the top back left, the edge is at the top back, and R' U R puts them in.", setup: "R' U' R2 U' R'", alg: "R U R' R' U R", stage: 'middle', check: { first: 3, colours: 'BO', corner: ['UFL', 'UBL'], edge: ['UL', 'UB'] } }],
+    slips: ['The corner is not where you expected: it was on the side you opened, and you turned it with the top. Do the first pair again slowly and watch only that corner.'],
+    doit: [['guide:look-ahead', 'Open Looking ahead', 'How to do this in a whole solve.']] },
   { id: 'two-look', title: 'The last layer without repeating', about: 'You know 6 of the 16 algs already.', text: [
     'In your first method you repeat algs until the case is right. With 2-look you learn one alg for each case, and never repeat: two for the yellow top, two for the rest.',
     'The yellow cross from a line, the Anti-Sune, and the U, H and Z perms stay as they are. Ten are new. The first one to learn is the Sune: it is the Anti-Sune undone.'],

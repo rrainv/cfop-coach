@@ -6,7 +6,7 @@ import { nextLesson, startOf } from './events.js';
 import { eventName, mine } from './myevents.js';
 import { PLANS } from './event-plan.js';
 import { homeHtml, wireHome } from './home.js';
-import { dueSkills, hasSkills, settled } from './skills.js';
+import { dueSkills, hasSkills, openedOf, settled } from './skills.js';
 
 /** The event of /api/timer that goes with a menu group. Fewest moves and multi-blind have none. */
 export const TIMER_OF = { oh: '3x3-oh', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'pyra', skewb: 'skewb', mega: 'megaminx', sq: 'square1', fto: 'fto', bld: '3bld', fourbld: '4bld', fivebld: '5bld' };
@@ -23,11 +23,6 @@ async function lessonsOf(event) {
   const list = (await import(`./${MODULES[event][0]}.js`)).LESSONS;
   if (event === 'oh') { const { forHand } = await import('./oh-data.js'); return list.map(forHand); }          // in the words of your hand
   return event === 'fourbld' || event === 'fivebld' ? list[event] : list;
-}
-/** The ids of the lessons you have opened. */
-export function openedOf(event) {
-  if (event === 'bld' || event === 'mbld') { try { return Object.keys(JSON.parse(store.getItem(`${event}Course`) || '{}')); } catch { return []; } }
-  return (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
 }
 async function planFor(event) {
   if (BIG.includes(event)) {

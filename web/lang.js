@@ -56,6 +56,8 @@ export function t(text) {
   // a lesson with its number: "4. The last corners", "Next: 5. The seven tops", "Pyraminx: 9. Find the yellow edge first"
   const h = to === null && core.match(/^([^.:]{2,30}: )?(\d+\. )(\S[^]*)$/);
   if (h && (words.has(h[3].replace(NUM, '#')) || named(h[3]) !== null)) to = `${h[1] ? h[1] === 'Next: ' ? `${t('Next:')} ` : `${t(h[1].slice(0, -2))}: ` : ''}${h[2]}${t(h[3])}`;
+  const go = to === null && core.match(/^Next: (\S[^]*)$/);        // the button at the end of a lesson: "Next: Planning the cross"
+  if (go && (words.has(go[1].replace(NUM, '#')) || named(go[1]) !== null)) to = `${t('Next:')} ${t(go[1])}`;
   // a button of the cube you turn: the move, then the move in words
   const b = to === null && core.match(/^((?:\d?[A-Z]{1,2}w?|[a-z]|[-\d,]+|\/)[2']{0,2}\. )(\S[^]*)$/);
   if (b && words.has(b[2].replace(NUM, '#'))) to = b[1] + t(b[2]);
@@ -95,7 +97,15 @@ function sentence(el) {
   const kids = [...el.childNodes], own = kids.filter(n => n.nodeType === 3 && WORD.test(n.data)); if (!own.length || own.some(n => was.get(n)?.now === n.data)) return;
   let i = 0; const text = kids.map(n => n.nodeType === 3 ? n.data : `{${i++}}`).join('').trim().replace(/\s+/g, ' ');
   const nums = text.replace(/\{\d\}/g, '').match(NUM) || [], key = text.replace(/\{\d\}|\d+(?:[.:,]\d+)*/g, m => m[0] === '{' ? m : '#'), to = words.get(key) ?? bySentence(key);
-  if (!to) return void missing.add(key);
+  if (!to) {
+    // the glossary may have marked a word first: a sentence the list has only as plain text gives the marks up
+    const marks = kids.filter(n => n.nodeType === 1 && n.classList.contains('gl'));
+    if (marks.length) {
+      let j = 0; const plain = kids.map(n => n.nodeType === 3 ? n.data : marks.includes(n) ? n.textContent : `{${j++}}`).join('').trim().replace(/\s+/g, ' '), bare = plain.replace(/\{\d\}|\d+(?:[.:,]\d+)*/g, m => m[0] === '{' ? m : '#');
+      if (j ? words.has(bare) || bySentence(bare) : t(plain) !== plain) { marks.forEach(m => m.replaceWith(m.textContent)); el.normalize(); return sentence(el); }
+    }
+    return void missing.add(key);
+  }
   const parts = [...el.children], pieces = counted(fill(to, '#', nums)).split(/(\{\d\})/).filter(Boolean);
   el.replaceChildren(...pieces.map(p => { const m = p.match(/^\{(\d)\}$/); if (m) return parts[+m[1]]; const n = document.createTextNode(p); was.set(n, { en: text, now: p }); return n; }));
 }

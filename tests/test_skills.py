@@ -240,3 +240,21 @@ def test_every_slip_and_every_lesson_with_a_bar_is_complete():
     assert out.returncode == 0, out.stderr[-1500:]
     r = json.loads(out.stdout)
     assert r.pop("n") > 5 and not any(r.values()), r
+
+
+def page(code):
+    """Runs code with the page stub, `m` being web/skills.js."""
+    if not shutil.which("node"):
+        pytest.skip("needs node")
+    here = Path(__file__).resolve().parent.as_uri()
+    r = subprocess.run(["node", "--input-type=module", "-e", f"await import('{here}/page_stub.mjs'); const m = await import('{WEB}/skills.js'), {{ store }} = await import('{WEB}/store.js'); {code}; process.exit(0)"],
+                       capture_output=True, text=True, encoding="utf-8", env={**os.environ, "BASE": "http://localhost:9"})
+    assert not r.returncode, r.stderr
+    return json.loads(r.stdout.splitlines()[-1])
+
+
+def test_a_lesson_read_before_it_had_rounds_stays_behind_you():
+    got = page("""store.setItem('twoOpened', 'a,b'); m.keepReadBefore(); store.setItem('twoOpened', 'a,b,c'); m.keepReadBefore();
+        const done = id => m.settled('two', { id, bar: {} }, () => true), first = ['a', 'b', 'c'].map(done);
+        await m.record('two', 'b', { ok: false }); console.log(JSON.stringify([first, done('a'), done('b')]))""")
+    assert got == [[True, True, False], True, False]          # c was opened later, and b has a round now, so its rounds decide

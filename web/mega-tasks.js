@@ -1,6 +1,6 @@
 // The Megaminx exercises that the app can check: put a pair in, any way you like. The other one, the star, is in mega-star.js.
 import { judged } from './judged.js';
-import { esc, api, post, S } from './core.js';
+import { esc, api, failed, post, S } from './core.js';
 import { openMega } from './mega-lib.js';
 import { MG, player } from './mega-data.js';
 import { movesWord } from './event-data.js';
@@ -13,7 +13,7 @@ export function renderTask(host, mode) {
   const next = async () => {
     const mine = ++n; host.innerHTML = '<p class="muted">One moment</p>';
     try { const t = await api('/api/mega/task'); if (mine === n && gen === S.gen) pair(host, t, next); }
-    catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+    catch (e) { if (mine === n && gen === S.gen) failed(host, e, next); }
   };
   return next();
 }

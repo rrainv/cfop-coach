@@ -19,9 +19,13 @@ WORD = {"G": "green", "O": "orange", "B": "blue", "R": "red"}
 #: kinds with typed moves: how many edges, how long the shortest way is
 EDGES = {"edge": (1, (1, 2, 3)), "edges": (2, (3, 4)), "order": (4, (3, 4)), "cross": (4, (4, 5)), "short-cross": (4, (2, 3))}
 PAIRS = ("joined", "same", "different", "white", "stuck")
-KINDS = (*EDGES, "eo", "follow", "colours", *(f"pair-{p}" for p in PAIRS))
+KINDS = (*EDGES, "eo", "follow", "colours", "next-corner", "next-edge", *(f"pair-{p}" for p in PAIRS))
 PLACES = {(1, 1, 1): "Top, front right", (-1, 1, 1): "Top, front left", (1, 1, -1): "Top, back right", (-1, 1, -1): "Top, back left",
           (1, -1, 1): "Bottom, front right", (-1, -1, 1): "Bottom, front left", (1, -1, -1): "Bottom, back right", (-1, -1, -1): "Bottom, back left"}
+
+EDGE_PLACES = {(0, 1, 1): "Top front", (1, 1, 0): "Top right", (0, 1, -1): "Top back", (-1, 1, 0): "Top left"}
+#: ways to take the pair of another slot out: the back right one and the front left one
+OUT = {"BO": ("R' U R", "R' U' R", "R' U2 R"), "GR": ("L' U L", "L' U' L", "L' U2 L")}
 
 
 # ---- white edges
@@ -75,7 +79,7 @@ def _edges(kind: str, rng: random.Random) -> dict:
 
 
 def _check_edges(kind: str, setup: str, text: str, want: str) -> dict:
-    if any(c not in SIDES for c in want) or not want:
+    if any(c not in SIDES for c in want) or not want or len(set(want)) < len(want):
         raise ValueError("unknown edges")
     moves = typed_moves(text)
     if any(t[0] not in FACES for t in moves.split()):
@@ -256,11 +260,31 @@ def _colours(rng: random.Random) -> dict:
     return {"kind": "colours", "setup": setup, "case": str(case), "answer": kind, "corner": name(top), "edge": name(e["stickers"][(0, 1, 0)])}
 
 
+def _next_pair(kind: str, rng: random.Random) -> dict:
+    """One pair goes in; where is a piece of the next one afterwards? Both places are in the top layer."""
+    corner = kind == "next-corner"; places = {p: w for p, w in PLACES.items() if p[1] == 1} if corner else EDGE_PLACES
+    stay = rng.random() < .4                                    # often enough that staying is a real answer
+    while True:
+        case, setup = rng.choice(pairs()[rng.choice(("joined", "different"))]); c = rng.choice(tuple(OUT))
+        setup = f"{rng.choice(OUT[c])} {setup}"; start = Cube.solved().apply(setup)
+        way = next((w for w in _pair_ways(case, setup.split(" ", 3)[3]) if w["moves"] <= 4 and not any(x in w["alg"] for x in "xyz")), None)
+        if not way:
+            continue
+        where = (lambda k: corner_at(k, "W" + c)) if corner else (lambda k: edge_at(k, c)["at"])
+        a, b = where(start), where(start.apply(way["alg"]))
+        if a in places and b in places and a != (-1, 1, -1) and (a == b) == stay:
+            name = f"{WORD[c[0]]} and {WORD[c[1]]}"
+            return {"kind": kind, "setup": setup, "alg": way["alg"], "piece": ("W" if corner else "") + c, "name": f"white, {name}" if corner else name,
+                    "from": places[a], "answer": places[b], "choices": list(places.values())}
+
+
 def make(kind: str, rng: random.Random) -> dict:
     if kind in EDGES:
         return _edges(kind, rng)
     if kind.startswith("pair-") and kind in KINDS:
         return _pair(kind, rng)
+    if kind.startswith("next-"):
+        return _next_pair(kind, rng)
     return {"eo": _eo, "follow": _follow, "colours": _colours}[kind](rng)
 
 

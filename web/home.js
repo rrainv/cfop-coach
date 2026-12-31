@@ -8,7 +8,7 @@ import { repeat, nameOf } from './due.js';
 import { on5only, only4 } from './progress.js';
 import { eventName, isMine, mine } from './myevents.js';
 import { STARTS, startOf } from './events.js';
-import { openedOf } from './today-event.js';
+import { openedOf } from './skills.js';
 import { skillRows, wireSkills } from './skills.js';
 
 const AT_ONCE = 10;

@@ -1,7 +1,7 @@
 // The exercises of the 4x4 and 5x5 blindfolded lessons that the app can check. Tracing, the hold and recall are those of the
 // Practice page; the others are small ones of their own: letters, a ring of three, a commutator written out, the 2nd and
 // 4th r2 letter, parity, and the hold of the 5x5. Every letter is your own letter.
-import { esc, S } from './core.js';
+import { esc, failed, S } from './core.js';
 import { judged } from './judged.js';
 import { choose, pick } from './event-drill.js';
 import { apply, turn } from './big3d.js';
@@ -181,5 +181,5 @@ export async function renderTask(host, kind, event) {
     if (name === 'parity') return await parity(host, a);
     if (name === 'turnhold') return turnhold(host, a);
     throw new Error(`no such exercise: ${kind}`);
-  } catch (e) { if (gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+  } catch (e) { if (gen === S.gen) failed(host, e, () => renderTask(host, kind, event)); }
 }

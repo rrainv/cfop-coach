@@ -1,6 +1,6 @@
 // Roux exercises that the app can check: the two blocks and the three parts of the last six edges.
 import { judged } from './judged.js';
-import { $, esc, api, post, S } from './core.js';
+import { $, esc, api, failed, post, S } from './core.js';
 import { mountPlayer } from './cube3d.js';
 import { store } from './store.js';
 import { movesWord } from './event-data.js';
@@ -53,7 +53,7 @@ export function renderTask(host, kind) {
       const t = await api(`/api/roux/task?kind=${kind === 'count' ? 'eo' : AS[kind] || kind}`); if (mine !== n || gen !== S.gen) return;
       kind === 'count' ? count(host, t.setup, next) : show(host, { ...t, short: kind === 'short' }, next);
     }
-    catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+    catch (e) { if (mine === n && gen === S.gen) failed(host, e, next); }
   };
   return next();
 }

@@ -12,7 +12,7 @@ import { mountSteps } from './lesson-steps.js';
 import { mountRounds, dots, inShort } from './skill-rounds.js';
 import { mountCheckup } from './checkup.js';
 import { mountStuck } from './stuck.js';
-import { comesBack, loadTries, settled, stateFor, triesOf } from './skills.js';
+import { comesBack, loadTries, openedOf, settled, stateFor, triesOf } from './skills.js';
 import { slipsOf } from './course-rules.js';
 import { runRound } from './course-rounds.js';
 
@@ -53,10 +53,10 @@ export async function courseLesson(C, plain) {
 }
 
 /** The pages Check-up and Stuck. `el` is the body under the title. */
-export async function coursePage(el, C, kind) {
+export async function coursePage(el, C, kind, opened = id => openedOf(C.event).includes(id)) {
   const gen = S.gen, go = to => switchTab(C.tab || C.event, to), back = () => go('lessons'); await loadTries(C.event).catch(() => {}); if (gen !== S.gen) return;
   if (kind === 'stuck') return mountStuck(el, { event: C.event, topics: C.stuck, watch: C.watch, back }).catch(e => { if (gen === S.gen) el.innerHTML = `<p class="bad">${esc(e.message)}</p>`; });
-  const list = all(C), next = nextLesson(C.event, list, id => settled(C.event, list.find(l => l.id === id), () => false));
+  const list = all(C), next = nextLesson(C.event, list, id => settled(C.event, list.find(l => l.id === id), opened));
   mountCheckup(el, { event: C.event, slips: Object.assign({}, ...list.map(slipsOf)), open: id => go(`lesson:${id}`), back, fine: next ? [`Next lesson: ${next.title}`, () => go(`lesson:${next.id}`)] : ['Practice', () => go('practice')],
-    tasks: C.check.map(id => { const l = list.find(x => x.id === id); return { id, title: l.title, n: triesOf(C.event, id).length, run: (host, how) => runRound(host, C, l, how) }; }) });
+    tasks: C.check.map(id => { const l = list.find(x => x.id === id); return { id, title: l.title, n: triesOf(C.event, id).length, run: (host, how) => runRound(host, C, l, { ...how, judged: true }) }; }) });
 }

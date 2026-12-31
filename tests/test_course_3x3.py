@@ -11,7 +11,7 @@ from pipeline.cube import Cube, parse_moves
 from pipeline.scrambles import dataset
 from tests.test_player import node, pytestmark  # noqa: F401
 
-NEW = ["cross-order", "cross-plan", "cross-edges", "cross-pair", "cross-mistakes", "f2l-colours", "f2l-hide", "f2l-white", "f2l-stuck"]
+NEW = ["cross-order", "cross-plan", "cross-edges", "cross-pair", "cross-mistakes", "f2l-colours", "f2l-hide", "f2l-white", "f2l-stuck", "next-pair"]
 EDGES = {c: ["W", c] for c in "GOBR"}
 SLOTS = {"FR": "GO", "FL": "GR", "BR": "BO", "BL": "BR"}
 F2L = {int(c["id"]): c for c in dataset()["stages"]["f2l"]}
@@ -87,6 +87,12 @@ def test_every_new_case_is_checked_and_does_what_it_says(route):
                 assert eo.is_bad(m[first], other) == (check == "bad"), label
                 assert any(t in ("F", "F'", "B", "B'") for t in parse_moves(case["alg"])) == (check == "bad"), label
                 assert cross(after), label
+            elif isinstance(check, dict) and "first" in check:          # one pair in, then the next
+                mid = before.apply(parse_moves(case["alg"])[:check["first"]]); c = list(check["colours"])
+                assert cross(mid) and slot(mid, "FR") and not slot(before, "FR") and not slot(mid, "BR"), label
+                assert [name(piece(k, ["W", *c])[0]) for k in (before, mid)] == check["corner"], label
+                assert [name(piece(k, c)[0]) for k in (before, mid)] == check["edge"], label
+                assert after.f2l_solved(), label
             elif isinstance(check, dict):
                 moves = parse_moves(case["alg"])
                 mid = before.apply(moves[:check["cross"]])

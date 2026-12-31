@@ -26,6 +26,11 @@ export function startTimer(el) {
 export const cancelTimers = () => { S.gen++; S.scope.abort(); S.scope = new AbortController(); [...S.timers].forEach(h => h.stop()); S.mounted?.destroy(); S.mounted = null;
   const pop = globalThis.document?.getElementById('pop'); if (pop) pop.hidden = true;                     // its word is gone with the page
 };
+/** Something could not be fetched: say why, and let it be tried again. */
+export const failed = (host, e, again) => {
+  host.innerHTML = `<p>That did not work: ${esc(e.message)}</p><p class="row center"><button data-retry>Try again</button></p>`;
+  const b = host.querySelector('[data-retry]'); if (b) b.onclick = () => again();
+};
 // quiet behind dialogs; the returned function removes the handler, for a screen that redraws itself
 export const onViewKey = fn => {
   const handler = e => { if (!blocked()) fn(e); };

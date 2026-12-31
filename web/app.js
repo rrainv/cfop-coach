@@ -19,6 +19,7 @@ import { FIGURE, MARK } from './logo.js';
 import { applyMenu, reveal, isMine } from './myevents.js';
 import { noteVisit, noteLast, startTarget } from './home.js';
 import { timerOf } from './today-event.js';
+import { keepReadBefore } from './skills.js';
 import { startTour, touring as onTour } from './tour.js';
 import { guiding } from './atlas-guide.js';
 import { offerPage, openingGuide, pageButton, wirePageGuides } from './page-guides.js';
@@ -183,7 +184,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.t
 
 (async function init() {
   $('#view').innerHTML = '<div class="empty">Loading…</div>';
-  await loadStore();
+  await loadStore(); keepReadBefore();
   applyTheme(); await applyLang(); applyColours(); applyIcons(); applyTextSize(); applyMenu();
   initProfiles(() => S.data && switchTab('settings', 'profiles'));
   document.documentElement.dataset.motion = store.getItem('motion') || ''; watchValues($('#view')); watchChoices();

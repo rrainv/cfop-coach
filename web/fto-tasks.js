@@ -1,6 +1,6 @@
 // The FTO exercises that the app can check: build a block, any way you like.
 import { judged } from './judged.js';
-import { esc, api, post, S } from './core.js';
+import { esc, api, failed, post, S } from './core.js';
 import { dressed, say } from './schemes.js';
 import { FT, player } from './fto-data.js';
 import { BLOCKS, PIECES, only } from './fto-rules.js';
@@ -17,7 +17,7 @@ export function renderTask(host, kind) {
   const next = async () => {
     const mine = ++n; host.innerHTML = '<p class="muted">One moment. The first one takes a few seconds.</p>';
     try { const t = await api(`/api/fto/task?kind=${kind}`); if (mine === n && gen === S.gen) task(host, kind, t, next); }
-    catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+    catch (e) { if (mine === n && gen === S.gen) failed(host, e, next); }
   };
   return next();
 }

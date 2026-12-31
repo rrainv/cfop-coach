@@ -2,7 +2,7 @@
 import { judged } from './judged.js';
 import { apply, faceOf, solved } from './cube3d.js';
 import { undo } from './oh-text.js';
-import { esc, api, post, S } from './core.js';
+import { esc, api, failed, post, S } from './core.js';
 import { movesWord } from './event-data.js';
 import { OH, handNow, player, sideOf } from './oh-data.js';
 import { openOh } from './oh-lib.js';
@@ -13,7 +13,7 @@ export function renderTask(el, kind) {
   const next = async () => {
     const mine = ++n; el.innerHTML = '<p class="muted">One moment</p>';
     try { const t = await api(`/api/oh/task?kind=${kind}&hand=${handNow()}`); if (mine === n && gen === S.gen) show(t); }
-    catch (e) { if (mine === n && gen === S.gen) el.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+    catch (e) { if (mine === n && gen === S.gen) failed(el, e, next); }
   };
   function show(t) {
     el.innerHTML = `<div class="fsplit"><div data-cube></div><div><p>${TASKS[kind][1]()}</p><p class="muted">The slot is at the front ${t.hand === 'left' ? 'right' : 'left'}. Drag the cube to look around it.</p>

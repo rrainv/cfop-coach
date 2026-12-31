@@ -75,6 +75,7 @@ def test_the_check_up_has_rounds_the_app_judges(course):
     assert 3 <= len(course["check"]) <= 6
     for lesson in course["check"]:
         assert course["rounds"][lesson][0]["kind"] != "do", lesson
+    assert not course["selfJudged"]
 
 
 def test_every_plan_is_complete_and_leads_somewhere(course):

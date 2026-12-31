@@ -2,6 +2,7 @@
 import { esc, api, post, put, toast } from './core.js';
 import { stateOf } from './skill-rules.js';
 import { isDone } from './lesson-parts.js';
+import { store } from './store.js';
 
 /** Events whose lessons end in rounds: where the lessons are, and where a lesson opens. */
 const never = async () => () => false, course = (tab, name, file = tab) => ({ tab, name, blocked: never,
@@ -30,8 +31,18 @@ export async function record(event, skill, { ok, slip = '', ms = null }) {
 /** What went wrong is sometimes found after the round. */
 export async function correct(row, slip) { row.slip = slip; if (row.id) await put(`/api/tries/${row.id}`, { slip }).catch(() => {}); }
 
-/** Passed, or ticked by you as known. A lesson without rounds is done once you have opened it. */
-export const settled = (event, l, opened) => isDone(event, l.id) || (l.bar ? stateFor(event, l).passed : opened(l.id));
+/** The ids of the lessons you have opened. */
+export function openedOf(event) {
+  if (event === 'bld' || event === 'mbld') { try { return Object.keys(JSON.parse(store.getItem(`${event}Course`) || '{}')); } catch { return []; } }
+  return (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
+}
+/** Lessons read before they had rounds stay behind you: the lists are kept once, when a version with rounds starts for the first time. */
+export function keepReadBefore() {
+  if (store.getItem('readBefore') === null) store.setItem('readBefore', JSON.stringify(Object.fromEntries(Object.keys(COURSES).map(e => [e, openedOf(e)]).filter(x => x[1].length))));
+}
+const readBefore = (event, id) => { try { return !!JSON.parse(store.getItem('readBefore') || '{}')[event]?.includes(id); } catch { return false; } };
+/** Passed, or ticked by you as known. A lesson without rounds is done once you have opened it, and so is one you read before it had any. */
+export const settled = (event, l, opened) => isDone(event, l.id) || (l.bar ? stateFor(event, l).passed || !triesOf(event, l.id).length && readBefore(event, l.id) : opened(l.id));
 /** Time for a check. What you ticked as known is left alone. */
 export const comesBack = (event, l) => !!l.bar && !isDone(event, l.id) && stateFor(event, l).isDue;
 export const inDays = n => n === 1 ? 'tomorrow' : `in ${n} days`;

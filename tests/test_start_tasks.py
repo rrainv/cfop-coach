@@ -74,6 +74,17 @@ def test_a_corner_is_followed_to_where_it_goes():
         assert t["answer"] in t["choices"] and len(set(t["choices"])) == 4
 
 
+def test_a_piece_of_the_next_pair_is_followed_while_the_first_goes_in():
+    stays = set()
+    for n in range(60):
+        t = st.make("next-corner" if n % 2 else "next-edge", RNG); cube = Cube.solved().apply(t["setup"]); after = cube.apply(t["alg"])
+        at = (lambda k: st.PLACES[st.corner_at(k, t["piece"])]) if n % 2 else (lambda k: st.EDGE_PLACES[st.edge_at(k, t["piece"])["at"]])
+        assert at(cube) == t["from"] and at(after) == t["answer"] and len(set(t["choices"])) == 4 and t["answer"] in t["choices"]
+        assert st.corner_at(after, "WGO") == (1, -1, 1) and st.edge_at(after, "GO") == st.edge_at(Cube.solved(), "GO")
+        stays.add(t["from"] == t["answer"])
+    assert stays == {True, False}
+
+
 def test_each_pair_lesson_has_its_own_positions():
     for kind, list_ in st.pairs().items():
         assert len(list_) >= 8, kind
@@ -90,6 +101,7 @@ def test_the_addresses():
         t = c.get("/api/start/task?kind=edge").json()
         assert c.post("/api/start/task", json={**t, "text": "x y"}).status_code == 422
         assert c.post("/api/start/task", json={**t, "want": "Q", "text": "R"}).status_code == 422
+        assert c.post("/api/start/task", json={**t, "want": "GG", "text": "R"}).status_code == 422 and c.post("/api/start/task", json={**t, "want": "GORBGORB", "text": "R"}).status_code == 422
         assert c.post("/api/start/task", json={"kind": "pair-same", "setup": "R U", "text": "R"}).status_code == 422
         assert c.post("/api/start/task", json={"kind": "eo", "setup": "R", "text": "R"}).status_code == 422
         assert c.get("/api/start/task?kind=nothing").status_code == 404

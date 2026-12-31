@@ -10,7 +10,7 @@ import { story } from './alg-story.js';
 import { ask, stops } from './thread-rules.js';
 import { OH, handNow } from './oh-data.js';
 import { openOh } from './oh-lib.js';
-import { SD } from './sets-data.js';
+import { SD, handsNow } from './sets-data.js';
 import { openSetCase } from './sets.js';
 
 const ROUX = ['cmll', 'eo4a', 'sbls'];
@@ -27,7 +27,7 @@ async function casesOf(set) {
     const states = await api('/api/sets/states'), packs = {}; SD.states = states;
     for (const [id, s] of Object.entries(states)) if (KNOWN.includes(s.status)) (packs[id.split('-')[0]] ||= []).push(id);
     const got = await Promise.all(Object.entries(packs).map(([pack, ids]) => post('/api/sets/cases', { pack, ids })));
-    return got.flatMap(x => x.cases).map(c => { const a = SD.active(c); return { name: c.name, started: states[c.id].status, alg: a.alg, setup: `${c.setup} ${a.turn || ''}`, story: !ROUX.includes(c.set), open: () => openSetCase(c.id.split('-')[0], '', c.id) }; });
+    return got.flatMap(x => x.cases).map(c => { const a = SD.active(c); return { name: `${c.name}${c.oh && handsNow() !== 'two' ? `, ${handsNow()} hand` : ''}`, started: states[c.id].status, alg: a.alg, setup: `${c.setup} ${a.turn || ''}`, story: !ROUX.includes(c.set), open: () => openSetCase(c.id.split('-')[0], '', c.id) }; });
   }
   return ['oll', 'pll'].filter(s => set === 'both' || s === set).flatMap(stage => S.data.stages[stage].map(c => { const a = activeAlg(stage, c);
     return { name: nameOf(stage, c), started: stateOf(stage, c.id).status, alg: a.alg, setup: `${setupOf(stage, c)} ${turnOf(stage, c, a)}`, story: true, open: () => openCase(stage, c.id) }; }));

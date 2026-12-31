@@ -19,7 +19,7 @@ export function choose(el, list, right, then, next, label = esc) {
   el.querySelectorAll('[data-say]').forEach(b => { b.onclick = e => { if (e.detail) b.blur(); say(b.dataset.say); }; });
   const off = onViewKey(e => {
     if (!el.isConnected) return off();
-    if (typing(e)) return;
+    if (typing(e) || el.closest?.('[hidden]')) return;      // the step Read is open, and the round waits behind it
     if (!done && list[+e.key - 1]) { e.preventDefault(); say(list[+e.key - 1][0]); }
     else if (done && next && (e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('button')) {
       e.preventDefault(); off();

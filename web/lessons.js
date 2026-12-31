@@ -19,7 +19,7 @@ import { COURSE } from './start-course.js';
 import { TOP_3D, lessonView, onView, viewSwitch } from './lesson-cases.js';
 
 // lessons of the route (route-text.js) that are listed here too, by the step of a solve
-export const CROSS = ['real-cross', 'cross-order', 'cross-plan', 'cross-edges', 'cross-pair', 'cross-mistakes'], PAIRS = ['pairs', 'f2l-colours', 'f2l-hide', 'f2l-white', 'f2l-stuck'];
+export const CROSS = ['real-cross', 'cross-order', 'cross-plan', 'cross-edges', 'cross-pair', 'cross-mistakes'], PAIRS = ['pairs', 'f2l-colours', 'f2l-hide', 'f2l-white', 'f2l-stuck', 'next-pair'];
 const STATE = { new: 'not tried', missed: 'missed', done: 'solved', fast: 'on target' };
 
 export async function renderLessons(open) {

@@ -22,6 +22,7 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `web/stackmat.js`: reads a Stackmat timer from sound (tested with made-up signals only); `web/mat-input.js` opens the microphone for it.
 - `web/app.js` fetches the code of most pages when they open (`FILES`, `load`); `web/subs.js` says which menu entry a page belongs to. A new page needs a line in `PAGES` and its file in `FILES`.
 - `web/case-tabs.js`: the parts of a case panel. `web/typed-time.js`: reads a time you type. `web/skill-rules.js`, `skills.js`, `skill-rounds.js`, `lesson-steps.js`, `checkup.js`, `stuck.js`: lessons you practise in, for any event.
+- `web/course.js`, `course-rules.js`, `course-rounds.js`, `judged.js`: the learning loop of every event: rounds in a lesson, check-up, Stuck page. The words and rounds of an event are in `web/<event>-course.js`; a new lesson needs a key and a round there. `pipeline/start_tasks.py`, `app/start_api.py` and `web/start-tasks.js` are the exercises of the 3x3 lessons.
 - `web/support.js`: the donation link, hidden while `SUPPORT` is empty.
 - `app/front.py`: the outermost layer. It refuses strangers and serves `web/` from memory. `app/fast.py` with `con.version()` keeps an answer until the data changes. `app/joining.py` adds the data of another computer.
 - `desktop.py`: the native window. It runs the backend on a free local port inside pywebview.
@@ -41,7 +42,7 @@ powershell -File build_desktop.ps1 -OneFile # dist\CFOPCoach.exe (the file a rel
 - The rebuild needs the source pages in `data/raw/`. `python -m pipeline.fetch_raw` downloads them from other people's
   sites, so run it only when they are missing.
 - The other data files have a builder each: `python -m pipeline.<name>` with `f2l_finder`, `f2l_pairs`, `two_cases`, `big_cases`,
-  `pyra_cases`, `skewb_cases`, `mega_cases`, `sq1_cases`, `oh_cases`, `bld_moves`, `bld_library`, `fmc_library`,
+  `pyra_cases`, `skewb_cases`, `mega_cases`, `sq1_cases`, `oh_cases`, `oh_sets` (COLL and ZBLL for one hand; after `coll_cases` and `zbll_cases`), `bld_moves`, `bld_library`, `fmc_library`,
   `coll_cases`, `slot_cases` (Winter and Summer Variation), `zbll_cases` (needs `coll_cases` first), `more_sets` (VLS, ELL, Roux), `three_style`, `ollcp_cases`, `cls_cases`, `zbls_cases`, `sbls_cases`, `lll_cases` (1LLL), `sq1_parity`, `parity_join`, `fto_cases`, `bigbld_library` (5 minutes), `two_packs`, `small_packs`, `top_packs` (one alg for the last top of the Megaminx and the FTO) or `counts` (the numbers under Statistics; run it after any other builder).
 - A new data file must also be added to `build_desktop.ps1` and `CFOPCoach.spec`, or the exe will not have it.
 

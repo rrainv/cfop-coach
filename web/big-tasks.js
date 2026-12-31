@@ -1,6 +1,6 @@
 // Exercises for the 4x4 to 7x7 that the app can check: finish centres, join edge pieces, and see whether a parity is there.
 import { judged } from './judged.js';
-import { esc, api, post, S } from './core.js';
+import { esc, api, failed, post, S } from './core.js';
 import { BIG } from './big-data.js';
 import { LIB } from './big-lib.js';
 import { PAINT, apply, mountBig, netOf, netPic, solved } from './big3d.js';
@@ -24,7 +24,7 @@ export function renderTask(host, event, kind) {
   const next = async () => {
     const mine = ++n; host.innerHTML = '<p class="muted">One moment</p>';
     try { const t = await api(`/api/${event}/task?kind=${kind}`); if (mine === n && gen === S.gen) (kind === 'parity' ? parity : find)(host, event, t, next); }
-    catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+    catch (e) { if (mine === n && gen === S.gen) failed(host, e, next); }
   };
   return next();
 }

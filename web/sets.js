@@ -54,7 +54,10 @@ const at = () => { const [pack, group] = (store.getItem('setsAt') || '').split('
 
 const clicks = e => {
   const b = e.target.closest('[data-go]'), h = e.target.closest('[data-hands]');
-  if (h) { setHands(h.dataset.hands); return SD.redraw ? SD.redraw() : cases(); }
+  if (h) {
+    setHands(h.dataset.hands); $('#view').querySelectorAll('[data-hands]').forEach(x => x.classList.toggle('on', x === h));      // only the list is drawn again
+    return SD.redraw ? SD.redraw() : cases();
+  }
   if (b) go(b.dataset.go);
 };
 export async function renderSets(arg) {
@@ -118,8 +121,12 @@ async function renderPractice(want, list = 'library') {
   const mode = MODES.some(m => m[0] === want) ? want : store.getItem('setsMode') || 'alg', gen = S.gen;
   store.setItem('setsMode', mode);
   $('#view').innerHTML = `<div class="page">${head(esc(`Practice: ${O.title}`), `${back()}${list ? `<button data-go="${list}">The cases</button>` : ''}<button data-go="">All sets</button>`)}
-    <div class="seg">${MODES.map(([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div class="panel drill ftask" id="tq"></div></div>`;
-  $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go === 'plan' ? '' : b.dataset.go); };
+    <div class="seg">${MODES.map(([k, l]) => `<button data-go="practice:${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div>${mode === 'alg' && (current().pack || '').split('+').some(handed) ? handsHtml() : ''}<div class="panel drill ftask" id="tq"></div></div>`;
+  $('#view').onclick = e => {
+    const b = e.target.closest('[data-go]'), h = e.target.closest('[data-hands]');
+    if (h) { setHands(h.dataset.hands); return renderPractice(mode, list); }      // the reviews ask for the algs of these hands
+    if (b) go(b.dataset.go === 'plan' ? '' : b.dataset.go);
+  };
   await SD.load(); if (gen !== S.gen) return;
   return mode === 'name' ? nameDrill($('#tq'), O) : algDrill($('#tq'), O);
 }

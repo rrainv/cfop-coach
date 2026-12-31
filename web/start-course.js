@@ -29,6 +29,7 @@ const KEYS = {
   'f2l-hide': 'To change how two pieces sit, take one of them out of the top layer for a moment.',
   'f2l-white': 'White on top never goes straight in. Turn it to a side first.',
   'f2l-stuck': 'Open the slot, turn the top once, close it.',
+  'next-pair': 'What lies on the side you open misses the turn of the top. Everything else turns with it.',
   'two-look': 'One alg for each case, and no alg twice.',
   full: 'Every case you learn saves a look, and 2-look covers the rest.',
 };
@@ -55,6 +56,7 @@ const ROUNDS = {
   'f2l-hide': { do: [task('pair-same'), task('pair-different')], bar: { need: 3, of: 5 } },
   'f2l-white': { do: task('pair-white'), bar: { need: 3, of: 5 } },
   'f2l-stuck': { do: task('pair-stuck'), bar: { need: 3, of: 5 } },
+  'next-pair': { do: [task('next-corner'), task('next-edge')] },
   'two-look': { do: ['do', 'Only the last layer is left. Solve it with four algs at most, and do none of them twice.', { scramble: true, from: 'll', hold: 'Start from a solved cube with yellow on top and green in front.' }], bar: HAND },
 };
 
@@ -80,7 +82,7 @@ const STUCK = [
   { id: 'ahead', title: 'I stop between the pairs to search', watch: 'total',
     why: ['You turn faster than you can see. Then you have to stop and search, and that costs more than slower turning would.', 'Or you look at the pair that is going in. Your hands know it already. Your eyes are needed for the next one.'],
     test: ['Do one solve at half your speed and try never to stop. If the time is almost the same as usual, your pauses cost as much as your fast turning saves.'],
-    plan: [['Days 1 to 5', 'Ten slow solves a day without a stop. If you stop, turn more slowly in the next one.', guide('Looking ahead', 'look-ahead')], ['Days 6 to 10', 'Know the moves of a pair well enough that you do not have to watch them.', page('F2L cases', 'f2l')], ['Days 11 to 14', 'Turn a little faster each day, as long as there are no stops.', page('Timer', 'timer', '3x3')]],
+    plan: [['Days 1 to 5', 'Ten slow solves a day without a stop. If you stop, turn more slowly in the next one.', guide('Looking ahead', 'look-ahead')], ['Days 6 to 10', 'Follow a corner of the next pair while this one goes in, first on the screen.', lesson('next-pair')], ['Days 11 to 14', 'Turn a little faster each day, as long as there are no stops.', page('Timer', 'timer', '3x3')]],
     stop: 'Pauses never go away completely. When most solves have one or two instead of four, choose another part.',
     points: standsStill },
   { id: 'algs', title: 'I forget algs, or stop in the middle of one', watch: 'total',
