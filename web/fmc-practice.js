@@ -7,6 +7,8 @@ import { netSvg } from './tools.js';
 import { movesOf, mono } from './fmc-show.js';
 import { look, wayRows } from './fmc-look.js';
 import { openFmc } from './fmc-lib.js';
+import { judged } from './judged.js';
+import { apply, parse, solved } from './cube3d.js';
 import { FM, SETS, setName, fmcState, activeFor, isDue, setupOf, marksOf, paintOf } from './fmc-data.js';
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -61,7 +63,104 @@ function cases(host, picked) {
   next();
 }
 
+// ---- rounds of lessons only, not tabs of this page: joining lines, writing without wide turns, and a premove
+const SIDES = ['U', 'R', 'F', 'D', 'L', 'B'], AXIS = { U: 0, D: 0, R: 1, L: 1, F: 2, B: 2 }, TIMES = ['', '2', "'"], N = { '': 1, 2: 2, "'": 3 };
+const turn = (not = []) => pick(SIDES.filter(f => !not.includes(AXIS[f]))) + pick(TIMES);
+const back = m => m.endsWith('2') ? m : m.endsWith("'") ? m.slice(0, -1) : `${m}'`;
+/** A run of turns, never two of one pair of sides in a row. */
+const run = n => Array.from({ length: n }).reduce(out => [...out, turn(out.length ? [AXIS[out.at(-1)[0]]] : [])], []);
+/** Turns of one side that meet become one, also across a turn of the opposite side. */
+export function joined(moves) {
+  const out = [];
+  for (const m of moves) {
+    let i = out.length - 1; while (i >= 0 && out[i][0] !== m[0] && AXIS[out[i][0]] === AXIS[m[0]]) i--;
+    if (i < 0 || out[i][0] !== m[0]) { out.push(m); continue; }
+    const n = (N[out[i].slice(1)] + N[m.slice(1)]) % 4;
+    n ? out[i] = m[0] + TIMES[n - 1] : out.splice(i, 1);
+  }
+  return out;
+}
+// a wide turn is the opposite side and a turn of the whole cube; after that, each side has a new name
+const WIDE = { r: ['L', 'x', ''], l: ['R', 'x', "'"], u: ['D', 'y', ''], f: ['B', 'z', ''] };
+const NAMED = { x: { U: 'F', F: 'D', D: 'B', B: 'U' }, y: { F: 'R', R: 'B', B: 'L', L: 'F' }, z: { U: 'L', R: 'U', D: 'R', L: 'D' } };
+/** The same turns with single sides only, for a cube that is never turned. */
+export function singles(line) {
+  let at = Object.fromEntries(SIDES.map(f => [f, f]));
+  return parse(line).map(m => {
+    const wide = WIDE[m[0]]; if (!wide) return at[m[0]] + m.slice(1);
+    const [side, axis, way] = wide, out = at[side] + m.slice(1), times = N[m.slice(1)];
+    for (let i = 0; i < (way ? 4 - times : times); i++) at = Object.fromEntries(SIDES.map(f => [f, at[NAMED[axis][f] || f]]));
+    return out;
+  }).join(' ');
+}
+const ROTATIONS = ['', 'y', 'y2', "y'", 'x', 'x2', "x'", 'z', "z'"].flatMap(a => ['', 'y', 'y2', "y'"].map(b => `${a} ${b}`));
+const looks = stickers => stickers.map(s => `${s[0]}|${s[1]}|${s[2]}`).sort().join(' ');
+/** Whether two lines of moves leave the cube the same, however it is held afterwards. */
+export function sameCube(a, b) { const want = looks(apply(solved(), b)), at = apply(solved(), a); return ROTATIONS.some(r => looks(apply(at, r)) === want); }
+/** A short line with wide turns, and what counts them. */
+export function wideLine() {
+  const wide = pick(['Rw', 'Lw', 'Uw', 'Fw']), side = wide[0], k = pick(['', "'"]);
+  return pick([[`${wide}${k}`, turn([AXIS[side]]), `${wide}${k ? '' : "'"}`], [turn([AXIS[side]]), `${wide}${pick(TIMES)}`, turn([AXIS[side]])], [`${wide}${k}`, ...run(2)]]).join(' ');
+}
+function typed(el, say, check, next) {
+  const input = el.querySelector('input'), out = el.querySelector('[data-say]'); input.focus({ preventScroll: true });
+  el.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); const text = input.value.trim().replace(/[’‘]/g, "'"); if (!text) { out.innerHTML = '<p class="muted">Write your moves first.</p>'; return; }
+    try {
+      const why = await check(text); if (!el.isConnected) return;
+      judged(el, !why); out.innerHTML = why ? `<p>${esc(why)}</p>` : '<p><b>That works.</b></p>';
+      if (!why) el.querySelector('[data-next]').classList.add('primary');
+    } catch (x) { out.innerHTML = `<p>${esc(x.message)}</p>`; }
+  };
+  el.querySelector('[data-show]').onclick = () => { judged(el, false, true); out.innerHTML = `<p>One way: ${mono(say)}</p>`; };
+  el.querySelector('[data-next]').onclick = next;
+}
+const form = `<form class="row"><input class="alg grow" aria-label="Your moves" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your moves"><button class="primary">Check</button></form>
+  <div data-say aria-live="polite"></div><p class="row center"><button data-show>Show the answer</button><button data-next>Next</button></p>`;
+const SMALL = {
+  cancel(el, next) {
+    let a, b, want;
+    do {
+      a = run(5); const end = pick([1, 2]);
+      b = [...a.slice(-end).reverse().map((m, i) => i === end - 1 ? m[0] + pick(TIMES.filter(t => m[0] + t !== back(m))) : back(m)), ...run(3)];
+      want = joined([...a, ...b]);
+    } while (want.length >= a.length + b.length || want.length < 3);
+    el.innerHTML = `<p>Two lines of a draft. Write them as one solution, with every turn that cancels or joins done.</p><p class="alg">${esc(a.join(' '))}</p><p class="alg">${esc(b.join(' '))}</p>${form}`;
+    typed(el, want.join(' '), async text => {
+      const r = await post('/api/fmc/check', { scramble: [...a, ...b].reverse().map(back).join(' '), solution: text });
+      return !r.ok ? r.why : r.shorter || r.moves > want.length ? 'It solves, but turns still meet. Look where one side is turned twice.' : '';
+    }, next);
+  },
+  plain(el, next) {
+    const line = wideLine(), want = line.split(' ').length, answer = singles(line);
+    el.innerHTML = `<p>Write this line with turns of single sides only, so that the cube is never turned. It should do the same to the cube.</p><p class="alg">${esc(line)}</p>${form}`;
+    typed(el, answer, async text => {
+      if (!/^([URFDLB](2|')?\s*)+$/.test(text)) return 'Use only U, R, F, D, L and B, with no wide turns and no turns of the cube.';
+      return parse(text).length > want ? 'That is longer than it needs to be. Each wide turn is one turn of a side.' : sameCube(text, line) ? '' : 'It does not do the same. Name each side as the cube is held before the wide turn, and rename what follows.';
+    }, next);
+  },
+  premove(el, next) {
+    const before = turn(), found = run(3);
+    while (AXIS[found.at(-1)[0]] === AXIS[before[0]]) found[2] = turn([AXIS[found[1][0]]]);
+    const want = [...found, before].join(' ');
+    el.innerHTML = `<p>You put a premove in front of the scramble, and on that cube these moves finish the job. Write the solution for the scramble as it was given.</p><p>Premove: ${mono(before)}</p><p>Found: ${mono(found.join(' '))}</p>${form}`;
+    typed(el, want, async text => parse(text).join(' ') === want ? '' : 'Not yet. The premove is done after the last move of what you found, as it stands.', next);
+  } };
+
 // ---- tasks on a scramble
+const draw = async kind => { const t = await api(`/api/fmc/task?kind=${kind}`); return [t, await api(`/api/tools/draw?top=W&scramble=${encodeURIComponent(`${t.scramble} ${t.skeleton || ''}`.trim())}`)]; };
+const pageOf = t => t.kind === 'count' ? count : t.right ? look : find;
+/** One exercise alone, as a round of a lesson. */
+export function renderTask(host, kind) {
+  const gen = S.gen; let n = 0;
+  const next = async () => {
+    const mine = ++n; host.innerHTML = '<div class="ftask"><p class="muted">Making a scramble</p></div>';
+    const box = host.querySelector('.ftask'); if (SMALL[kind]) return SMALL[kind](box, next);
+    try { const [t, net] = await draw(kind); if (mine === n && gen === S.gen) pageOf(t)(box, t, net, next, TASKS[kind][1]); }
+    catch (e) { if (mine === n && gen === S.gen) box.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
+  };
+  return next();
+}
 const ORDER = [...'ULFRBD'].flatMap(f => [...'012345678'].map(i => f + i));
 function tasks(host) {
   const gen = S.gen; let kind = TASKS[store.getItem('fmcTask')] ? store.getItem('fmcTask') : 'count', n = 0;
@@ -70,10 +169,10 @@ function tasks(host) {
     host.innerHTML = `<div class="panel drill ftask"><div class="seg wrapseg">${Object.entries(TASKS).map(([k, t]) => `<button data-kind="${k}" class="${k === kind ? 'on' : ''}">${t[0]}</button>`).join('')}</div><div data-body><p class="muted">Making a scramble</p></div></div>`;
     host.querySelectorAll('[data-kind]').forEach(b => { b.onclick = () => { store.setItem('fmcTask', kind = b.dataset.kind); next(); }; });
     let t, net;
-    try { t = await api(`/api/fmc/task?kind=${kind}`); net = await api(`/api/tools/draw?top=W&scramble=${encodeURIComponent(`${t.scramble} ${t.skeleton || ''}`.trim())}`); }
+    try { [t, net] = await draw(kind); }
     catch (e) { if (mine === n && gen === S.gen) host.querySelector('[data-body]').innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; return; }
     if (mine !== n || gen !== S.gen) return;
-    (kind === 'count' ? count : t.right ? look : find)(host.querySelector('[data-body]'), t, net, next, TASKS[kind][1]);
+    pageOf(t)(host.querySelector('[data-body]'), t, net, next, TASKS[kind][1]);
   };
   next();
 }
@@ -89,7 +188,7 @@ function count(el, t, net, next) {
   el.querySelector('[data-net]').onclick = e => { const p = cells[e.target.dataset?.cell]; if (!p || over) return; on.has(p) ? on.delete(p) : on.add(p); draw(); };
   el.querySelector('[data-next]').onclick = next;
   el.querySelector('[data-check]').onclick = e => {
-    const missed = t.bad.filter(p => !on.has(p)), extra = [...on].filter(p => !t.bad.includes(p)); over = true; e.currentTarget.remove(); el.querySelector('[data-next]').classList.add('primary'); draw();
+    const missed = t.bad.filter(p => !on.has(p)), extra = [...on].filter(p => !t.bad.includes(p)); judged(el, !missed.length && !extra.length, false, true); over = true; e.currentTarget.remove(); el.querySelector('[data-next]').classList.add('primary'); draw();
     el.querySelector('[data-say]').innerHTML = missed.length || extra.length ? `${[missed.length && `Also bad: <b>${missed.join(', ')}</b>.`, extra.length && `Good after all: <b>${extra.join(', ')}</b>.`].filter(Boolean).join(' ')} There are ${t.bad.length}.` : `All right. There are ${t.bad.length} bad edges.`;
   };
   draw();
@@ -106,11 +205,12 @@ function find(el, t, net, next) {
     try { const r = await post('/api/fmc/task', { ...t, text }); if (gen !== S.gen || !el.isConnected) return; const short = r.best?.length ? Math.min(...r.best.map(b => b.moves)) : null;
       say.innerHTML = !text ? r.best.length ? wayRows(r.best) : '<p class="muted">It is there already.</p>' : !r.ok ? `<p>${esc(r.why)}</p>`
         : `<p><b>${movesOf(r.moves)}. That works.</b> ${k === 'write' || short === null ? '' : r.moves <= short ? 'The app found nothing shorter.' : `The app found a way with ${short}.`}</p>${k === 'write' ? '' : `<button type="button" class="sm" data-list>Show short ways</button>`}`;
+      if (text) judged(el, r.ok);
       say.querySelector('[data-list]')?.addEventListener('click', () => { say.insertAdjacentHTML('beforeend', wayRows(r.best)); say.querySelector('[data-list]').remove(); });
       if (r.ok && text) { el.querySelector('[data-next]').classList.add('primary'); el.querySelector('form button').classList.remove('primary'); }
     } catch (e) { say.innerHTML = `<p>${esc(e.message)}</p>`; }
   };
   el.querySelector('form').onsubmit = e => { e.preventDefault(); if (input.value.trim()) send(input.value.trim()); else say.innerHTML = '<p class="muted">Write your moves first.</p>'; };
-  el.querySelector('[data-show]').onclick = () => send(''); el.querySelector('[data-next]').onclick = next;
+  el.querySelector('[data-show]').onclick = () => { judged(el, false, true); send(''); }; el.querySelector('[data-next]').onclick = next;
   say.onclick = e => { const b = e.target.closest('[data-play]'); if (b) { cube(b.dataset.play).play(); el.querySelector('[data-cube]').scrollIntoView({ block: 'nearest' }); } };
 }

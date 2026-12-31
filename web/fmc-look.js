@@ -3,6 +3,7 @@ import { S, esc } from './core.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
 import { movesOf } from './fmc-show.js';
+import { judged } from './judged.js';
 
 export const wayRows = best => best.map(b => `<div class="algrow"><div class="ralg"><span class="alg">${esc(b.alg)}</span><div class="muted same">${movesOf(b.moves)}</div></div><button class="sm" type="button" data-play="${esc(b.alg)}">Watch</button></div>`).join('');
 const ASK = {
@@ -33,7 +34,7 @@ export function look(el, t, net, next, about) {
   }; });
   asks[0].focus({ preventScroll: true }); q('[data-next]').onclick = next;
   q('[data-check]').onclick = () => {
-    if (over) return; over = true; const v = verdict(t, given), list = tally[t.kind]; list.push([v.ok, away ? null : (performance.now() - begun) / 1000]);
+    if (over) return; over = true; const v = verdict(t, given), list = tally[t.kind]; judged(el, v.ok, false, true); list.push([v.ok, away ? null : (performance.now() - begun) / 1000]);
     asks.forEach(b => { b.disabled = true; });
     q('[data-net]').innerHTML = netSvg(net, 330, Object.fromEntries(t.marks.map(c => [c, { ring: 'to', text: '' }])));
     const right = list.filter(x => x[0]).length, times = list.map(x => x[1]).filter(x => x !== null), took = list[list.length - 1][1];

@@ -1,4 +1,6 @@
 // Skewb: library, study plan, lessons, practice and a solver. An event of its own, with its own puzzle.
+import { COURSE } from './skewb-course.js';
+import { courseLesson, courseList, coursePage } from './course.js';
 import { $, esc, api, post, S, cancelTimers, head } from './core.js';
 import { preview } from './solver-preview.js';
 import { store } from './store.js';
@@ -11,7 +13,6 @@ import { TASKS, WORD, renderTask } from './skewb-tasks.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
 import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
-import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
 import { fromWca, mountSkewb, skewbNet } from './skewb3d.js';
 import { mountSkewbNet } from './skewb-net.js';
@@ -28,17 +29,13 @@ export function renderSkewb(arg = '') {
   if (tab === 'case') return renderLibrary(id);
   if (tab === 'plan') return renderSkewbPlan();
   if (tab === 'levels') return renderLevels('skewb');
-  $('#view').innerHTML = `<div class="page">${head({ lessons: 'Skewb lessons', practice: 'Skewb practice', solver: 'Skewb solver' }[tab] || 'Skewb')}<div id="skewb"></div></div>`;
+  $('#view').innerHTML = `<div class="page">${head({ lessons: 'Skewb lessons', checkup: 'Skewb check-up', stuck: 'Skewb: stuck?', practice: 'Skewb practice', solver: 'Skewb solver' }[tab] || 'Skewb')}<div id="skewb"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
-  return ({ practice: renderPractice, solver: renderSolver }[tab] || renderLessons)($('#skewb'), id);
+  return ({ practice: renderPractice, solver: renderSolver }[tab] || (tab === 'checkup' || tab === 'stuck' ? el => coursePage(el, COURSE, tab) : renderLessons))($('#skewb'), id);
 }
 
 // ---- lessons
-function renderLessons(el) {
-  const next = nextLesson('skewb', LESSONS, id => opened().includes(id)); let level = '';
-  el.innerHTML = '<div id="tstart"></div>' + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('skewb', l.id) ? 'Done' : opened().includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
-  mountStart($('#tstart'), 'skewb', () => go('lessons'));
-}
+const renderLessons = el => courseList(el, COURSE, id => opened().includes(id));
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('skewbOpened', [...opened(), l.id].join(','));
@@ -49,7 +46,8 @@ async function renderLesson(l) {
     <p class="row rfoot">${doneBox('skewb', l.id)}${l.link ? `<button data-go="${l.link[0]}">${esc(l.link[1])}</button>` : ''}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise the cases</button>'}</p></div>`;
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case]; player(el, { setup: `${fromWca(c.scramble || '')} ${c.setup}`, alg: c.alg, size: 210, left: c.left }); });
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'), c = e.target.closest('[data-open]'); if (b) go(b.dataset.go); else if (c) openSkewb(c.dataset.open); };
-  if (!l.list) return;
+  const steps = courseLesson(COURSE, l);                       // the steps move what is on the page, and the cases below go into it
+  if (!l.list) return steps;
   await SK.load(); if (gen !== S.gen) return;
   mountLessonCases($('#llist'), { event: 'skewb', cases: SK.cases.filter(c => c.set === l.list), pic: picOf, alg: algHtml, active: SK.active, count: movesWord, views: [['flat', 'From above'], ['3d', '3D']], home: 'flat' });
 }

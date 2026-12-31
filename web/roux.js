@@ -1,4 +1,6 @@
 // The Roux method, a page of the 3x3: lessons, a study plan, levels, exercises and a look-up for the last six edges.
+import { COURSE } from './roux-course.js';
+import { courseLesson, courseList, coursePage } from './course.js';
 import { $, esc, post, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -8,7 +10,7 @@ import { TASKS, renderTask } from './roux-tasks.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { renderRouxPlan } from './roux-plan.js';
-import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
 
 const go = (arg = '') => switchTab('roux', arg);
 const opened = () => (store.getItem('rouxOpened') || '').split(',').filter(Boolean);
@@ -23,14 +25,12 @@ export function renderRoux(arg = '') {
   if (page === 'levels') return renderLevels('roux', { title: 'Roux', tabs, go });
   $('#view').innerHTML = `<div class="page">${head('Roux', tabs)}<div id="roux"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
+  if (tab === 'checkup' || tab === 'stuck') return coursePage($('#roux'), COURSE, tab);
   return ({ lessons: renderLessons, plan: renderRouxPlan, practice: renderPractice, lookup: renderLookup }[page])($('#roux'), id);
 }
 
 // ---- lessons
-function renderLessons(el) {
-  const done = opened(), next = LESSONS.find(l => !done.includes(l.id)); let level = '';
-  el.innerHTML = '<p>Two blocks, the four top corners, and the last six edges.</p>' + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('roux', l.id) ? 'Done' : done.includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
-}
+const renderLessons = el => courseList(el, COURSE, id => opened().includes(id));
 function renderLesson(l) {
   const n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('rouxOpened', [...opened(), l.id].join(','));
@@ -44,6 +44,7 @@ function renderLesson(l) {
     const b = e.target.closest('[data-go]'), to = e.target.closest('[data-to]')?.dataset.to;
     if (b) go(b.dataset.go); else if (to) switchTab('sets', to.slice(5));
   };
+  return courseLesson(COURSE, l);
 }
 
 // ---- exercises

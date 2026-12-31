@@ -1,4 +1,6 @@
 // Fewest moves: lessons, attempts with a draft the app follows line by line, and what else a scramble had.
+import { COURSE } from './fmc-course.js';
+import { courseLesson, courseList, coursePage } from './course.js';
 import { $, esc, api, post, put, S, cancelTimers, head, toast } from './core.js';
 import { LESSONS } from './fmc-text.js';
 import { mountPlayer } from './cube3d.js';
@@ -6,7 +8,6 @@ import { netSvg } from './tools.js';
 import { ask } from './dialog.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
 import { EO_SIDES, undo, movesOf, mono, startsHtml, showChain, insertionsHtml, lookBack, plays } from './fmc-show.js';
 import { fmcData } from './fmc-data.js';
@@ -14,7 +15,7 @@ import { renderFmcLib } from './fmc-lib.js';
 import { fmcPlan } from './fmc-plan.js';
 import { renderFmcPractice } from './fmc-practice.js';
 import { renderFinder } from './fmc-finder.js';
-import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
 
 const HOUR = 3600e3, WARN = 3300e3;
 const go = (arg = '') => switchTab('fmc', arg);
@@ -31,7 +32,7 @@ export function renderFmc(arg = '') {
   if (['library', 'plan', 'finder'].includes(arg) || arg.startsWith('practice')) return renderCases(arg);
   if (arg === 'attempt') return renderAttempt();
   if (arg.startsWith('result:')) return renderResult(+arg.slice(7));
-  return arg === 'attempts' ? renderHome() : renderLessons();
+  return arg === 'attempts' ? renderHome() : renderLessons(['checkup', 'stuck'].includes(arg) ? arg : '');
 }
 
 // ---- library, plan, practice and finder: the pages that need the cases
@@ -43,12 +44,10 @@ async function renderCases(arg) {
 }
 
 // ---- the lessons, in order
-function renderLessons() {
-  const next = nextLesson('fmc', LESSONS, id => opened().includes(id)); let level = '';
-  $('#view').innerHTML = `<div class="page">${head('Fewest moves: lessons')}<p>One scramble, and the shortest solution you can find. No finger speed needed, only ideas.</p><div id="fstart"></div>
-    ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${LESSONS.indexOf(l) + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('fmc', l.id) ? 'Done' : opened().includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('')}</div>`;
-  mountStart($('#fstart'), 'fmc', () => go('lessons'));
+function renderLessons(page = '') {
+  $('#view').innerHTML = `<div class="page">${head(`Fewest moves: ${{ checkup: 'check-up', stuck: 'stuck?' }[page] || 'lessons'}`)}<div id="fles"></div></div>`;
   $('#view').onclick = e => { const to = e.target.closest('[data-go]'); if (to) go(to.dataset.go); };
+  return page ? coursePage($('#fles'), COURSE, page) : courseList($('#fles'), COURSE, id => opened().includes(id));
 }
 
 // ---- the way in
@@ -91,6 +90,7 @@ function renderLesson(l) {
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case]; mountPlayer(el, { setup: `z2 ${c.setup}`, alg: c.alg, size: 210 }); });
   $('#fback').onclick = () => go('lessons');
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
+  return courseLesson(COURSE, l);
 }
 
 // ---- an attempt

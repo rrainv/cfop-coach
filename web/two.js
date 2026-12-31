@@ -1,4 +1,6 @@
 // 2x2: lessons, cases, practice and a solver. An event of its own, with its own cube.
+import { COURSE } from './two-course.js';
+import { courseLesson, courseList, coursePage } from './course.js';
 import { $, esc, api, post, S, cancelTimers, head } from './core.js';
 import { preview } from './solver-preview.js';
 import { store } from './store.js';
@@ -13,7 +15,6 @@ import { algDrill, nameDrill, pick } from './event-drill.js';
 import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { renderPlan2 } from './two-plan.js';
-import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
 import { S2, SETS, algHtml, picOf, fullName, onlyYellow } from './two-data.js';
 import { TASKS, renderTask } from './two-tasks.js';
@@ -42,17 +43,13 @@ export function renderTwo(arg = '') {
   if (tab === 'case') return renderLibrary(id);
   if (tab === 'plan') return renderPlan2();
   if (tab === 'levels') return renderLevels('two');
-  $('#view').innerHTML = `<div class="page">${head({ lessons: '2x2 lessons', practice: '2x2 practice', solver: '2x2 solver' }[tab] || '2x2')}<div id="two"></div></div>`;
+  $('#view').innerHTML = `<div class="page">${head({ lessons: '2x2 lessons', checkup: '2x2 check-up', stuck: '2x2: stuck?', practice: '2x2 practice', solver: '2x2 solver' }[tab] || '2x2')}<div id="two"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
-  return ({ practice: renderPractice, solver: renderSolver }[tab] || renderLessons)($('#two'), id);
+  return ({ practice: renderPractice, solver: renderSolver }[tab] || (tab === 'checkup' || tab === 'stuck' ? el => coursePage(el, COURSE, tab) : renderLessons))($('#two'), id);
 }
 
 // ---- lessons
-function renderLessons(el) {
-  const next = nextLesson('two', LESSONS, id => opened().includes(id)); let level = '';
-  el.innerHTML = '<div id="tstart"></div>' + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('two', l.id) ? 'Done' : opened().includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
-  mountStart($('#tstart'), 'two', () => go('lessons'));
-}
+const renderLessons = el => courseList(el, COURSE, id => opened().includes(id));
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('twoOpened', [...opened(), l.id].join(','));
@@ -67,7 +64,9 @@ async function renderLesson(l) {
     const b = e.target.closest('[data-go]'), to = e.target.closest('[data-to]')?.dataset.to;
     if (b) go(b.dataset.go); else if (to) to.startsWith('guide:') ? switchTab('lessons', to) : go(to);
   };
+  const steps = courseLesson(COURSE, l);                       // the steps move what is on the page, and the cases below go into it
   if (l.list) { const all = await cases(); if (gen === S.gen) mountCases($('#llist'), all.filter(c => c.kind === l.list)); }
+  return steps;
 }
 
 // ---- cases

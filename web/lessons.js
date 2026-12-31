@@ -13,6 +13,9 @@ import { startFirstCase } from './first-case.js';
 import { leftAt } from './atlas-guide.js';
 import { renderGuideList } from './guide-list.js';
 import { renderTimeGuide } from './time-guide.js';
+import { loadTries } from './skills.js';
+import { coursePage } from './course.js';
+import { COURSE } from './start-course.js';
 import { TOP_3D, lessonView, onView, viewSwitch } from './lesson-cases.js';
 
 // lessons of the route (route-text.js) that are listed here too, by the step of a solve
@@ -22,15 +25,19 @@ const STATE = { new: 'not tried', missed: 'missed', done: 'solved', fast: 'on ta
 export async function renderLessons(open) {
   const gen = S.gen;
   if (open?.startsWith('guide:')) return renderGuide(open.slice(6));
+  if (open === 'lessons') return renderLessons();
   if (open === 'atlas') return renderGuideList();
   if (open === 'time') return renderTimeGuide();
   if (open?.startsWith('route')) return renderRoute(open.slice(6));
+  if (open?.startsWith('lesson:')) return renderRoute(open.slice(7));                 // as the other events name theirs
+  if (open === 'checkup' || open === 'stuck') { $('#view').innerHTML = `<div class="page">${head(open === 'stuck' ? '3x3: stuck?' : '3x3 check-up')}<div id="lcourse"></div></div>`; return coursePage($('#lcourse'), COURSE, open); }
   if (open) return renderLesson(open);
   $('#view').innerHTML = `<div class="page">${head('Lessons')}</div>`;
-  const { lessons, next } = await api('/api/lessons');
+  const [{ lessons, next }] = await Promise.all([api('/api/lessons'), loadTries('333').catch(() => {})]);
   if (gen !== S.gen) return;
   // in the order you meet them in a solve: first solve, cross, pairs, the groups, last layer, putting it together
   $('#view').innerHTML = `<div class="page">${head('Lessons')}
+    <div class="lhelp"><button data-to="checkup"><b>Check-up</b><span class="muted">Five minutes, and you know what to practise.</span></button><button data-to="stuck"><b>Stuck?</b><span class="muted">What to do when it does not get better.</span></button></div>
     ${routeRow()}
     <button class="lesson-row plain bare" data-atlas><span class="t"><b>Your first case, with Atlas</b><span class="muted">For everyone who can solve the cube with a beginner method. You do one alg yourself, step by step. About five minutes.</span></span>
       <span class="p muted">${leftAt('first-case') === 'done' ? 'done' : leftAt('first-case') ? 'go on' : ''}</span></button>
@@ -46,7 +53,7 @@ export async function renderLessons(open) {
     <h2>The last layer</h2>${guideRows(['two-look', 'reading', 'reading-pll', 'learn-alg', 'on-the-way'])}
     <h2>Putting it together</h2>${guideRows(['whole-solve', 'look-ahead', 'stuck'])}
     <h2>Away from home</h2>${guideRows(['competition'])}</div>`;
-  $('#view').onclick = e => { if (e.target.closest('[data-atlas]')) return startFirstCase({ afresh: leftAt('first-case') === 'done' }); if (e.target.closest('[data-guides]')) return switchTab('lessons', 'atlas'); if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
+  $('#view').onclick = e => { const to = e.target.closest('[data-to]'); if (to) return switchTab('lessons', to.dataset.to); if (e.target.closest('[data-atlas]')) return startFirstCase({ afresh: leftAt('first-case') === 'done' }); if (e.target.closest('[data-guides]')) return switchTab('lessons', 'atlas'); if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
 }
 
 async function renderLesson(id) {

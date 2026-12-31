@@ -1,6 +1,7 @@
 // The Megaminx exercise for the start of a solve: plan the star, then compare your turns with the shortest way. Nothing is saved.
 import { api, esc, S } from './core.js';
 import { store } from './store.js';
+import { judged } from './judged.js';
 import { COLOURS, NAMES, SIDES, heldAs, mountMega, parse } from './mega3d.js';
 import { DONE, HOLDS, after, judgeInSteps, named, onlyStar, shortSetup, shortest, strange, turnsOf } from './star-solve.js';
 
@@ -18,11 +19,12 @@ export function lostText(r, words) {
   return `${r.lost.length === 1 ? 'One turn' : `${r.lost.length} turns`} brought the star no closer to done: ${list}.`;
 }
 
-export function renderStar(host) {
+/** `size`: the length to begin with, for a lesson about longer stars. */
+export function renderStar(host, { size } = {}) {
   const gen = S.gen; let kept = {}, turn = 0, tick = null;
   try { kept = JSON.parse(store.getItem('megaStar')) || {}; } catch { /* a broken note is no note */ }
   const pick = (list, v, or) => list.some(x => x[0] === v) ? v : or;
-  const now = { size: pick(SIZES, kept.size, '3'), hold: pick(HOLD, kept.hold, 'top'), look: pick(LOOK, kept.look, '') };
+  const now = { size: pick(SIZES, size || kept.size, '3'), hold: pick(HOLD, kept.hold, 'top'), look: pick(LOOK, kept.look, '') };
   const here = n => n === turn && gen === S.gen && host.isConnected;
   const seg = (what, list) => `<div class="seg wrapseg">${list.map(([v, l]) => `<button data-set="${what}" data-value="${v}" class="${v === now[what] ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 
@@ -32,7 +34,7 @@ export function renderStar(host) {
     let task = same;
     host.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => {
       const { set, value } = b.dataset; if (now[set] === value) return;
-      now[set] = value; store.setItem('megaStar', JSON.stringify(now)); next(set === 'size' ? null : task);
+      now[set] = value; store.setItem('megaStar', JSON.stringify(size ? { ...kept, hold: now.hold, look: now.look } : now)); next(set === 'size' ? null : task);
     }; });
     const body = host.querySelector('[data-body]');
     await new Promise(r => setTimeout(r, 20)); if (!here(n)) return;         // the first time, the tables take about a second to fill
@@ -60,8 +62,8 @@ export function renderStar(host) {
       const input = side.querySelector('input'), hint = side.querySelector('[data-hint]'); input.focus({ preventScroll: true });
       side.querySelector('form').onsubmit = e => { e.preventDefault(); check(input.value.trim()); };
       const count = side.querySelector('[data-many]'); if (count) count.onclick = () => { hint.textContent = `The shortest way has ${turns(best.n)}.`; };
-      side.querySelector('[data-first]').onclick = () => { hint.innerHTML = `One of the shortest ways starts with ${dotted(best.ways[0].slice(0, 1), hold)}.`; };
-      side.querySelector('[data-ways]').onclick = () => { checks++; picture(); out.innerHTML = ways(); };
+      side.querySelector('[data-first]').onclick = () => { judged(host, false, true); hint.innerHTML = `One of the shortest ways starts with ${dotted(best.ways[0].slice(0, 1), hold)}.`; };
+      side.querySelector('[data-ways]').onclick = () => { checks++; judged(host, false, true); picture(); out.innerHTML = ways(); };
       side.querySelector('[data-next]').onclick = () => next();
     };
     const row = (list, words) => `<div class="algrow"><div class="ralg"><span class="alg">${dotted(list, hold)}</span></div><span class="meta">${turns(list.length)}</span><button class="sm" type="button" data-play="${esc(words || named(list, hold))}">Watch</button></div>`;
@@ -77,7 +79,7 @@ export function renderStar(host) {
       const r = await judgeInSteps(star, mine, () => here(n) && mark === checks); if (!r) return;
       const extra = mine.length - best.n, last = r.left[r.left.length - 1], from = r.lost[0];
       const good = from === undefined ? [] : [...mine.slice(0, from), ...shortest(after(star, mine.slice(0, from)), hold, 1).ways[0]];
-      picture();
+      picture(); judged(host, r.ok);
       out.innerHTML = `<p>${r.ok ? `<b>The star is done in ${turns(mine.length)}.</b> ${extra ? `The shortest way has ${best.n}.` : 'There is no shorter way.'}`
         : `<b>The star is not done yet.</b> ${r.home === 1 ? 'One white edge is' : `${r.home || 'None'} of the white edges are`} in place, and it still needs ${turns(last)}.`}</p>
         ${lostText(r, words) ? `<p>${esc(lostText(r, words))}</p>` : ''}

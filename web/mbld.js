@@ -1,4 +1,6 @@
 // Multi-blind: attempt, lessons, study plan, practice and results.
+import { COURSE } from './mbld-course.js';
+import { courseLesson, courseList, coursePage } from './course.js';
 import { mbldSub } from './subs.js';
 import { store } from './store.js';
 import { $, esc, api, post, S, cancelTimers, head } from './core.js';
@@ -9,21 +11,22 @@ import { showMemo } from './bld-suggest.js';
 import { netSvg } from './tools.js';
 import { planOf } from './event-plan.js';
 import { STARTS } from './events.js';
-import { guideRow } from './event-names.js';
 import { LESSONS } from './mbld-text.js';
 import { mountAttempt, clockText, scoreText } from './mbld-attempt.js';
 import { nextCount, perCube, weakPart } from './mbld-rules.js';
 import { mountPlaces } from './mbld-places.js';
-import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { judged } from './judged.js';
+import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
 
 const TITLES = { attempt: 'attempt', lessons: 'lessons', plan: 'study plan', practice: 'practice', results: 'results' };
 
 export async function renderMbld(arg = S.mbldSub || 'attempt') {
-  const [, more] = arg.split(':'), sub = mbldSub(arg);
+  const [page, more] = arg.split(':'), sub = mbldSub(arg);
   S.mbldSub = S.sub = sub; cancelTimers(); leaveClock(); $('#view').onclick = null; if (S.tab === 'mbld') markTab('mbld');
   if (sub === 'plan') return plan();
-  $('#view').innerHTML = `<div class="page">${head('Multi-blind: ' + TITLES[sub])}<div id="mbody"></div></div>`;
+  $('#view').innerHTML = `<div class="page">${head('Multi-blind: ' + ({ checkup: 'check-up', stuck: 'stuck?' }[page] || TITLES[sub]))}<div id="mbody"></div></div>`;
   const body = $('#mbody');
+  if (page === 'checkup' || page === 'stuck') return coursePage(body, COURSE, page);
   if (sub === 'lessons') return more ? lesson(body, more) : lessons(body);
   if (sub === 'practice') { if (MODES.some(([k]) => k === more)) store.setItem('mbldMode', more); return practice(body); }   // a lesson names its exercise
   if (sub === 'results') return results(body);
@@ -33,10 +36,9 @@ export async function renderMbld(arg = S.mbldSub || 'attempt') {
 // ---- lessons
 const opened = () => { try { return JSON.parse(store.getItem('mbldCourse') || '{}'); } catch { return {}; } };
 function lessons(body) {
-  const done = opened(), next = LESSONS.find(l => !done[l.id]);
-  let level = '';
-  body.innerHTML = guideRow('mbld') + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('mbld', l.id) ? 'Done' : done[l.id] ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
-  body.onclick = e => { const b = e.target.closest('[data-l]'); if (b) switchTab('mbld', `lesson:${b.dataset.l}`); };
+  const done = opened();
+  body.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) switchTab('mbld', b.dataset.go); };
+  return courseList(body, COURSE, id => !!done[id]);
 }
 function lesson(body, id) {
   const i = Math.max(0, LESSONS.findIndex(l => l.id === id)), l = LESSONS[i], next = LESSONS[i + 1];
@@ -48,6 +50,7 @@ function lesson(body, id) {
   body.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) switchTab('mbld', b.dataset.go); };   // an exercise button has an empty data-go
   body.querySelector('[data-all]').onclick = () => switchTab('mbld', 'lessons');
   body.querySelector('[data-next]').onclick = () => switchTab('mbld', next ? `lesson:${next.id}` : 'attempt');
+  return courseLesson(COURSE, l);
 }
 
 // ---- study plan: each "case" is a goal, known once your results show it
@@ -91,7 +94,8 @@ function practice(body) {
   exercise(el, mode);
 }
 const THINGS = { edge: 'Edges', corner: 'Corners' };
-function exercise(el, mode) {
+/** `fixed`: as a round of a lesson, with this many cubes and "Next" at the end. */
+export function exercise(el, mode, fixed = 0) {
   const gen = S.gen, live = () => gen === S.gen && el.isConnected, q = s => el.querySelector(s);
   const delayed = mode === 'delayed', memoOnly = mode === 'memo';
   const frame = html => { el.innerHTML = `<div class="panel center recall">${html}</div>`; };
@@ -99,9 +103,10 @@ function exercise(el, mode) {
   function setup() {
     leaveClock();
     const n = store.getItem('mbldSets') || '2';
+    const cubes = fixed ? `<span class="muted">${fixed} cubes</span>` : `<label>Cubes <select data-n>${[2, 3, 4, 5, 6, 8].map(k => `<option ${String(k) === n ? 'selected' : ''}>${k}</option>`).join('')}</select></label>`;
     frame(`<p>${memoOnly ? 'Memorise real scrambles, then write every cube down. No turning.' : delayed ? 'Memorise your letters, then other letters. After that, write the first ones down.' : 'Memorise the letters of several cubes, then write them all down.'}</p>
-      <p class="row center"><label>Cubes <select data-n>${[2, 3, 4, 5, 6, 8].map(k => `<option ${String(k) === n ? 'selected' : ''}>${k}</option>`).join('')}</select></label><button class="primary" data-go>Start</button></p>`);
-    q('[data-go]').onclick = e => { e.target.disabled = true; const k = +q('[data-n]').value; store.setItem('mbldSets', k); load(k).catch(e => live() && fail(e)); };
+      <p class="row center">${cubes}<button class="primary" data-go>Start</button></p>`);
+    q('[data-go]').onclick = e => { e.target.disabled = true; const k = fixed || +q('[data-n]').value; if (!fixed) store.setItem('mbldSets', k); load(k).catch(e => live() && fail(e)); };
   }
   const letters = async () => (await api('/api/bld/recall?size=whole')).parts.filter(p => p.pairs.length);
   async function load(n) {
@@ -120,11 +125,11 @@ function exercise(el, mode) {
     const page = () => {
       const c = list[at], last = list.length - 1;
       frame(`<div class="rclock">0.00</div><h3>${list === other ? 'Other letters. ' : ''}Cube ${at + 1} of ${list.length}</h3>${ctx ? `<div class="scr alg">${esc(c.sc)}</div><div class="bnet">${netSvg(c.net, 330)}</div>` : c.parts.map(p => `<p class="muted">${THINGS[p.kind]}</p><div class="memo" data-part="${p.kind}"></div>`).join('')}
-        <p class="row center"><button data-back ${at ? '' : 'disabled'}>Back</button><button data-next ${at < last ? '' : 'disabled'}>Next</button></p><p><button class="primary" data-hide>${list === cubes && other ? 'I have them, show the other letters' : 'Hide and write them down'}</button></p>`);
+        <p class="row center"><button data-back ${at ? '' : 'disabled'}>Back</button><button data-fwd ${at < last ? '' : 'disabled'}>Next</button></p><p><button class="primary" data-hide>${list === cubes && other ? 'I have them, show the other letters' : 'Hide and write them down'}</button></p>`);
       if (!ctx) c.parts.forEach(p => showMemo(q(`[data-part=${p.kind}]`), p.pairs.join('')));
       const t0 = performance.now(), stop = clockFor(q('.rclock'), () => hidden(performance.now() - t0));
       const move = d => { spent += performance.now() - t0; leaveClock(); at += d; page(); };
-      q('[data-back]').onclick = () => move(-1); q('[data-next]').onclick = () => move(1); q('[data-hide]').onclick = stop;
+      q('[data-back]').onclick = () => move(-1); q('[data-fwd]').onclick = () => move(1); q('[data-hide]').onclick = stop;
     };
     const hidden = ms => { spent += ms; if (list === cubes && other) { list = other; at = 0; page(); } else recall(); };
     const recall = () => {
@@ -146,8 +151,9 @@ function exercise(el, mode) {
           if (!live()) return;
           const whole = out.filter(parts => parts.every(p => p.ok)).length, clean = whole === cubes.length;
           if (clean && cubes.length >= 2 && !ctx) store.setItem('mbldRecall', '1');
-          frame(`<h3 class="${clean ? 'good' : ''}">${whole} of ${cubes.length} cubes without a mistake</h3><p class="muted">You looked for ${clockText(spent)}.</p>${out.map((parts, i) => parts.map(p => `<p class="${p.ok ? 'good' : 'bad'}">Cube ${i + 1}, ${THINGS[p.kind].toLowerCase()}: ${esc(p.text)}</p>`).join('')).join('')}<button class="primary" data-again>Again</button>`);
-          q('[data-again]').onclick = setup;
+          frame(`<h3 class="${clean ? 'good' : ''}">${whole} of ${cubes.length} cubes without a mistake</h3><p class="muted">You looked for ${clockText(spent)}.</p>${out.map((parts, i) => parts.map(p => `<p class="${p.ok ? 'good' : 'bad'}">Cube ${i + 1}, ${THINGS[p.kind].toLowerCase()}: ${esc(p.text)}</p>`).join('')).join('')}${fixed ? '<button class="primary" data-next>Next</button>' : '<button class="primary" data-again>Again</button>'}`);
+          judged(el, clean);
+          if (!fixed) q('[data-again]').onclick = setup;
         } catch (e) { b.disabled = false; fail(e); }
       }
     };

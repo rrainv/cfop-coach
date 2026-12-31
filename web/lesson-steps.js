@@ -2,7 +2,7 @@
 import { esc } from './core.js';
 import { appear } from './motion.js';
 
-/** `steps`: [[id, name, draw(host)], ...]. Returns { go(id) }. */
+/** `steps`: [[id, name, draw(host), now], ...]; `now` draws a step at once, also when another is shown. Returns { go(id) }. */
 export function mountSteps(el, steps, at = steps[0][0]) {
   const drawn = new Set(), one = steps.length < 2;
   el.innerHTML = `${one ? '' : `<div class="lstepper" role="tablist">${steps.map(([id, name], i) => `<button role="tab" data-step="${id}"><i>${i + 1}</i>${esc(name)}</button>`).join('')}</div>`}
@@ -18,6 +18,7 @@ export function mountSteps(el, steps, at = steps[0][0]) {
     if (move) { const top = document.querySelector('#main'); if (top) top.scrollTop = 0; appear(host); }
   };
   el.querySelector('.lstepper')?.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) go(b.dataset.step); });
+  steps.forEach(([id, , , now]) => { if (now && id !== at) go(id, false); });       // what is on the page already stays ready
   go(at, false);
   return { go };
 }

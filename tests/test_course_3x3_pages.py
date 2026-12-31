@@ -43,7 +43,7 @@ def test_the_lessons_page_is_in_the_order_of_a_solve(ran):
 
 def test_every_lesson_and_guide_draws(ran):
     for lid, html in ran["route"].items():
-        assert 'class="page rlesson"' in html and 'id="rdone"' in html, lid
+        assert 'class="page rlesson"' in html and f'data-did="333:{lid}"' in html, lid
     assert "Now do it" in ran["route"]["cross-order"] and 'class="lsteps"' in ran["route"]["f2l-hide"] and "<table" in ran["route"]["cross-mistakes"]
     assert "Hands:" in ran["guides"]["whole-solve"] and ran["guides"]["reading-pll"].count("<table") == 3
     assert 'data-go="ahead:follow"' in ran["guides"]["look-ahead"] and "Now do it" in ran["guides"]["learn-alg"]

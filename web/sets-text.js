@@ -193,7 +193,7 @@ export const PACKS = {
     saves: 'Sets up the last two steps of the solve, which need the edges oriented.',
     who: 'Roux solvers. CFOP does not use it.',
     task: 'The blocks and corners are done. Make every top and bottom sticker of the loose edges white or yellow.',
-    idea: ['An edge is good when its sticker on the top or bottom is white or yellow. There are always an even number of bad edges.'],
+    idea: ['An edge is good when its sticker on the top or bottom is white or yellow. The number of bad edges is always even.'],
     examples: [{ t: 'An arrow', p: 'Only M and U turns are needed, and the blocks never move.', setup: "M U' M U2 M U' M", alg: "M' U M' U2 M' U M'", ends: 'eo' }],
     steps: ['Count the bad edges on top.', 'Look at the two edges underneath, or work them out from the count, which is always even in total.', 'Note where the bad ones on top sit.'],
     order: ['The cases with both bottom edges good.', 'Then one bad edge underneath.', 'Then both bad.'],

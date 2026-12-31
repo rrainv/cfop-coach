@@ -5,6 +5,7 @@ import { store } from './store.js';
 import { ORBIT } from './bigbld-data.js';
 import { apply, solved } from './big3d.js';
 import { showMemo } from './bld-suggest.js';
+import { judged } from './judged.js';
 
 export const SIZE = { fourbld: 4, fivebld: 5 };
 export const NAME = { fourbld: '4x4 blindfolded', fivebld: '5x5 blindfolded' };
@@ -110,24 +111,26 @@ export const savedOrbit = (event, setup) => { const o = store.getItem(`bbOrbit${
 const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
 
 // ---------- trace one orbit ----------
-/** `el` gets the exercise: every letter is checked as it is typed. */
-export async function mountTrace(el, { event, setup }) {
-  const live = alive(el), n = SIZE[event], orbit = savedOrbit(event, setup), turn = holdOf(event), again = () => mountTrace(el, { event, setup });
-  el.innerHTML = `<div class="center">${orbitSeg(event, orbit, setup)}<p class="muted">Preparing a scramble…</p></div>`;
-  const pickOrbit = () => { el.querySelector('[data-orbits]').onclick = e => { const v = e.target.dataset.v; if (v && v !== orbit) { store.setItem(`bbOrbit${event}`, v); again(); } }; };
+/** `el` gets the exercise: every letter is checked as it is typed. As a round of a lesson (`lesson`) the orbit is the
+ *  one given, the scramble has work for it, and "Next" appears at the end. */
+export async function mountTrace(el, { event, setup, orbit: fixed, lesson = false }) {
+  const live = alive(el), n = SIZE[event], orbit = fixed || savedOrbit(event, setup), turn = holdOf(event), again = () => mountTrace(el, { event, setup, orbit: fixed, lesson });
+  const seg = lesson ? '' : orbitSeg(event, orbit, setup);
+  el.innerHTML = `<div class="center">${seg}<p class="muted">Preparing a scramble…</p></div>`;
+  const pickOrbit = () => { if (!lesson) el.querySelector('[data-orbits]').onclick = e => { const v = e.target.dataset.v; if (v && v !== orbit) { store.setItem(`bbOrbit${event}`, v); again(); } }; };
   pickOrbit();
   let scramble, memo;
-  try { ({ scramble, memo } = await deal(event, turn)); } catch (e) { if (live()) fail(el, e, again); return; }
+  try { ({ scramble, memo } = await deal(event, turn, lesson ? m => m.orbits[orbit].letters.length > 3 : null)); } catch (e) { if (live()) fail(el, e, again); return; }
   if (!live()) return;
   const midge = n === 5 ? memo.orbits.midge.letters : null, odd = n === 5 && orbit === 'wing' && memo.parity.midge && midge.length > 0;
   const state = odd ? edgeSwapWings(memo.state, setup, midge.at(-1)) : memo.state;
   const centres = orbit === 'x' || orbit === 't', things = ORBIT[orbit][1].toLowerCase(), buffer = bufferOf(setup, orbit).letter;
-  let letters = [], last = null, busy = false, over = false, show = [];
-  el.innerHTML = `<div class="center">${orbitSeg(event, orbit, setup)}${scrambleHtml(event, setup, scramble, turn)}
+  let letters = [], last = null, busy = false, over = false, show = [], told = false;
+  el.innerHTML = `<div class="center">${seg}${scrambleHtml(event, setup, scramble, turn)}
     ${odd ? `<p>The middle edges are odd, so the wings are traced as they are after the parity alg. The picture already shows that: the wings beside the buffer edge and beside ${esc(midge.at(-1))} have traded places.</p>` : ''}
     <div data-net></div><p><label class="muted"><input type="checkbox" data-lab> Letters on every ${ORBIT[orbit][0]}</label> <label class="muted"><input type="checkbox" data-grey> Grey out the other pieces</label></p></div>
     <div class="panel center"><div class="memo" data-memo></div><p data-say aria-live="polite"></p>
-      <div class="row center"><input class="bletter" maxlength="1" autocomplete="off" aria-label="Next letter"><button data-why>Show me</button><button data-back>Undo letter</button><button data-new>New scramble</button></div></div>`;
+      <div class="row center"><input class="bletter" maxlength="1" autocomplete="off" aria-label="Next letter"><button data-why>Show me</button><button data-back>Undo letter</button><button data-new>New scramble</button></div>${lesson ? '<p class="row center" data-after hidden><button class="primary" data-next>Next</button></p>' : ''}</div>`;
   pickOrbit();
   const q = s => el.querySelector(s), input = q('.bletter'), lab = q('[data-lab]'), grey = q('[data-grey]');
   lab.checked = store.getItem('bbLabels') !== '0'; grey.checked = store.getItem('bbGrey') !== '0';
@@ -143,6 +146,7 @@ export async function mountTrace(el, { event, setup }) {
     over = r.state === 'done' && !r.odd;
     input.hidden = q('[data-why]').hidden = over;
     q('[data-back]').hidden = !letters.length;
+    if (over && !told) { told = true; judged(el, true); if (lesson) q('[data-after]').hidden = false; }
     const look = letters.at(-1) || buffer;
     let next;
     if (over) next = `All ${things} are done: ${letters.length} letters.${r.turned.length ? ` Still turned in their own place: ${list(r.turned)}. Those are flips or twists.` : ''}`;
@@ -157,7 +161,7 @@ export async function mountTrace(el, { event, setup }) {
     try {
       const r = await ask([...letters, ch].join(''));
       if (!live()) return;
-      if (r.wrong !== null) return tell(last, `Not ${ch}.`, 'bad');
+      if (r.wrong !== null) { judged(el, false); return tell(last, `Not ${ch}.`, 'bad'); }
       const others = last.next.filter(x => x !== ch);
       const note = centres && last.next.includes(ch) && others.length ? `Right. ${list(others)} would have been right too.` : 'Right.';
       letters.push(ch); last = r; tell(r, note);
@@ -173,7 +177,7 @@ export async function mountTrace(el, { event, setup }) {
   grey.onchange = () => { store.setItem('bbGrey', grey.checked ? '1' : '0'); grey.blur(); paint(); };
   q('[data-why]').onclick = () => {
     if (!last || over) return;
-    show = last.next; paint();
+    show = last.next; paint(); judged(el, false, true);
     say(last.next.length ? `Right now: ${list(last.next)}. They have a dashed ring.` : 'Any place with the colour of your buffer will do.');
     input.focus({ preventScroll: true });
   };

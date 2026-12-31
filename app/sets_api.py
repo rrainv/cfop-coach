@@ -9,7 +9,7 @@ from functools import lru_cache
 from fastapi import APIRouter, Body, HTTPException
 
 from app.fast import answer
-from pipeline import sets
+from pipeline import oh_sets, sets
 from pipeline.cube import typed_moves
 
 router = APIRouter()
@@ -57,7 +57,8 @@ def _add_shapes(parts: list, groups: dict, pack: str) -> None:
 
 
 def _shown(c: dict, pack: str) -> dict:
-    return {**c, "set": pack, "clue": sets.clue(c), "pic": sets.picture(c["id"])}
+    out = {**c, "set": pack, "clue": sets.clue(c), "pic": sets.picture(c["id"])}
+    return {**out, "oh": oh_sets.load()[c["id"]]} if c["id"] in oh_sets.load() else out
 
 
 @router.get("/api/sets/cases")

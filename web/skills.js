@@ -4,9 +4,14 @@ import { stateOf } from './skill-rules.js';
 import { isDone } from './lesson-parts.js';
 
 /** Events whose lessons end in rounds: where the lessons are, and where a lesson opens. */
+const never = async () => () => false, course = (tab, name, file = tab) => ({ tab, name, blocked: never,
+  load: async () => { const C = (await import(`./${file}-course.js`)).courseOf(tab); return { LESSONS: C.lessons.map(l => C.rounds[l.id] ? { ...l, bar: C.rounds[l.id].bar || {} } : l) }; } });
 const COURSES = { bld: { load: () => import('./bld-text.js'), tab: 'bld', name: 'Blindfolded',
   // some rounds need a certain setup of yours: true when this one cannot be done now
-  blocked: async () => { const [{ bldContext }, { ROUNDS }] = await Promise.all([import('./bld.js'), import('./bld-rounds.js')]), ctx = await bldContext(); return l => !!ROUNDS[l.id]?.not?.(ctx); } } };
+  blocked: async () => { const [{ bldContext }, { ROUNDS }] = await Promise.all([import('./bld.js'), import('./bld-rounds.js')]), ctx = await bldContext(); return l => !!ROUNDS[l.id]?.not?.(ctx); } },
+  333: { ...course('333', '3x3', 'start'), tab: 'lessons' }, two: course('two', '2x2'), pyra: course('pyra', 'Pyraminx'), skewb: course('skewb', 'Skewb'), mega: course('mega', 'Megaminx'), sq: course('sq', 'Square-1'), fto: course('fto', 'FTO'),
+  four: course('four', '4x4', 'big'), five: course('five', '5x5', 'big'), six: course('six', '6x6', 'big'), seven: course('seven', '7x7', 'big'), oh: course('oh', 'One-handed'), roux: course('roux', 'Roux'),
+  fourbld: course('fourbld', '4x4 blindfolded', 'bigbld'), fivebld: course('fivebld', '5x5 blindfolded', 'bigbld'), mbld: course('mbld', 'Multi-blind', 'mbld'), fmc: course('fmc', 'Fewest moves') };
 export const hasSkills = event => event in COURSES;
 
 const kept = new Map();                                       // event -> { skill: rounds }
@@ -37,7 +42,7 @@ export const wireSkills = (root, go) => root.querySelectorAll('[data-skill]').fo
 
 /** Every skill that comes back today: [{ event, name, tab, id, title }]. */
 export async function dueSkills(events = Object.keys(COURSES)) {
-  const out = [], mineOf = events.filter(hasSkills), all = await Promise.all(mineOf.map(event => api(`/api/tries?event=${event}`)));
+  const out = [], tried = await api('/api/tries/events'), mineOf = events.filter(e => hasSkills(e) && tried.includes(e)), all = await Promise.all(mineOf.map(event => api(`/api/tries?event=${event}`)));
   for (const [i, event] of mineOf.entries()) {
     const mine = all[i]; if (!mine.length) continue;
     kept.set(event, bySkill(mine));

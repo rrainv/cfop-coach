@@ -7,12 +7,19 @@ import { chunksHtml } from './cases.js';
 import { mountOwnCube } from './own-cube.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { introHtml, textHtml, partsHtml } from './lesson-parts.js';
+import { doneBox, introHtml, textHtml, partsHtml } from './lesson-parts.js';
+import { loadTries, stateFor } from './skills.js';
+import { dots, inShort } from './skill-rounds.js';
+import { courseLesson } from './course.js';
+import { COURSE } from './start-course.js';
 
 const go = (tab, arg) => switchTab(tab, arg), route = (id = '') => go('lessons', id ? `route:${id}` : 'route');
 export const ticked = () => (store.getItem('routeDone') || '').split(',').filter(Boolean);
-const tick = (id, on) => store.setItem('routeDone', (on ? [...new Set([...ticked(), id])] : ticked().filter(x => x !== id)).join(','));
-const upNext = () => LESSONS.find(l => !ticked().includes(l.id));
+/** Where the rounds of a lesson stand; null for a lesson without rounds. */
+const roundsOf = l => COURSE.rounds[l.id] ? stateFor('333', { id: l.id, bar: COURSE.rounds[l.id].bar }) : null;
+export const has = l => ticked().includes(l.id) || !!roundsOf(l)?.passed;
+const upNext = () => LESSONS.find(l => !has(l));
+const stateHtml = (l, next) => { const s = roundsOf(l); return s?.rounds ? `${s.passed && !s.isDue ? '' : dots(s)}<span>${inShort(s)}</span>` : ticked().includes(l.id) ? 'I can do this' : l === next ? 'Up next' : ''; };
 const gentle = () => store.getItem('routeGentle') === '1';
 const lessonOf = stage => FIRST.find(l => l.stage === stage);
 
@@ -43,15 +50,16 @@ export function routeRow() {
     <span class="p muted">${l ? n ? `Next: ${esc(l.title)}` : '' : 'All ticked'}</span></button>`;
 }
 /** Rows for some of the lessons, for the Lessons page. */
-export const routeRows = ids => ids.map((id, i) => { const l = LESSONS.find(x => x.id === id); return `<button class="lesson-row plain" data-route="${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${ticked().includes(l.id) ? 'I can do this' : ''}</span></button>`; }).join('');
-export function renderRoute(id) {
+export const routeRows = ids => ids.map((id, i) => { const l = LESSONS.find(x => x.id === id); return `<button class="lesson-row plain" data-route="${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${stateHtml(l)}</span></button>`; }).join('');
+export async function renderRoute(id) {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
   if (id === 'solve') return renderSolve();
   const l = LESSONS.find(x => x.id === id);
   if (l) return renderLesson(l);
+  const gen = S.gen; await loadTries('333').catch(() => {}); if (gen !== S.gen) return;
   const next = upNext(), kept = saved();
   const rows = list => list.map(x => `<button class="lesson-row rrow${x === next ? ' next' : ''}" data-l="${x.id}"><span class="n">${LESSONS.indexOf(x) + 1}</span><span class="thumb" data-thumb="${x.id}"></span>
-    <span class="t"><b>${esc(x.title)}</b><span class="muted">${esc(x.about)}</span></span><span class="p muted">${ticked().includes(x.id) ? 'I can do this' : x === next ? 'Up next' : ''}</span></button>`).join('');
+    <span class="t"><b>${esc(x.title)}</b><span class="muted">${esc(x.about)}</span></span><span class="p muted">${stateHtml(x, next)}</span></button>`).join('');
   $('#view').innerHTML = `<div class="page">${head('From your first solve to CFOP', '<button id="rback">All lessons</button>')}
     <p>First you learn to solve the cube with a few algs. Then you replace one part at a time with a faster one, so nothing you learn is wasted.</p>
     <div class="panel along"><div><b>Solve it together</b><p class="muted">Take a mixed-up cube and follow along. The app tells you what to look for and shows every move, and you check your cube against the picture.</p></div>
@@ -93,35 +101,18 @@ function renderLesson(l) {
     ${l.sheet ? sheet() : ''}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${partsHtml(l)}
-    ${l.stage ? `<section class="gstep"><h2>Practise only this step</h2><p>Take a solved cube, and the app gives you a scramble that ends right where this step begins.</p><button id="rpractise">Give me one</button><div id="rtry"></div></section>` : ''}
     ${l.links ? `<p class="row">${l.links.map(([to, t]) => `<button data-to="${to}">${esc(t)}</button>`).join('')}</p>` : ''}
-    <p class="row rfoot"><label><input type="checkbox" id="rdone" ${ticked().includes(l.id) ? 'checked' : ''}> I can do this</label><span class="grow"></span>
+    <p class="row rfoot">${doneBox('333', l.id)}<span class="grow"></span>
       ${next ? `<button class="primary" id="rnext">Next: ${esc(next.title)}</button>` : ''}</p></div>`;
   if (l.goal) goalPicture($('#rgoal'), l, 170);
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case], stage = l.stage || c.stage; mountPlayer(el, { ...c, size: 190, paint: c.keep ? onlyPair(c.keep) : stage ? only(stage) : s => s, below: false }); });
   $('#rback').onclick = () => route();
-  $('#rdone').onchange = e => tick(l.id, e.target.checked);
   if (next) $('#rnext').onclick = () => route(next.id);
   $('#view').onclick = e => { const b = e.target.closest('[data-to],[data-go]'), to = b?.dataset.to || b?.dataset.go; if (to) open(to); };
-  if (l.stage) $('#rpractise').onclick = practise.bind(null, l);
+  return courseLesson(COURSE, l);
 }
 const sheet = () => `<div class="wide"><table class="table"><tr><th>Step</th><th>When</th><th>Moves</th></tr>${SHEET.map(([n, w, a, extra]) => `<tr><td>${esc(n)}</td><td class="muted">${esc(w)}${extra ? '. You can do without it' : ''}</td><td>${chunksHtml({ alg: a })}</td></tr>`).join('')}</table></div>`;
 
-async function practise(l) {
-  const gen = S.gen, b = $('#rpractise'); b.disabled = true; b.textContent = 'One moment';
-  let r; try { r = await api(`/api/beginner/practice?stage=${l.stage}${gentle() ? '&gentle=1' : ''}`); } catch (e) { r = null; }
-  if (gen !== S.gen || !$('#rtry')) return;
-  b.disabled = false; b.textContent = r ? 'Another one' : 'Try again';
-  if (!r) { $('#rtry').innerHTML = '<p class="muted">That did not work.</p>'; return; }
-  $('#rtry').innerHTML = `<div class="panel"><p>Hold your solved cube with yellow on top and green in front, and scramble it:</p><div class="scrline">${chunksHtml({ alg: r.setup })}</div>
-    <div class="rnow"></div><p>Now do this step. ${r.steps.length > 1 ? `The app needs ${r.steps.length} parts for it.` : ''}</p><button data-how>Show me how</button></div>`;
-  mountPlayer($('#rtry .rnow'), { setup: r.setup, alg: '', bare: true, size: 170 });
-  $('#rtry [data-how]').onclick = e => {
-    let setup = r.setup; e.target.remove();
-    const box = document.createElement('div'); $('#rtry .panel').append(box);
-    r.steps.forEach((s, i) => { const d = document.createElement('div'); d.className = 'rpart'; d.innerHTML = `<p>${r.steps.length > 1 ? `<b>${i + 1}.</b> ` : ''}${esc(s.say)}</p><div></div>`; box.append(d); mountPlayer(d.lastChild, { setup, alg: s.alg, size: 150 }); setup += ` ${s.alg}`; });
-  };
-}
 
 // ---- solving along. What is kept is only where the cube came from and how far you are; the steps are computed again.
 const saved = () => { try { return JSON.parse(store.getItem('routeSolve') || 'null'); } catch { return null; } };

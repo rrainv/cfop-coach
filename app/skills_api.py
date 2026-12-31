@@ -17,10 +17,12 @@ from pipeline import bld as bld_mod, bld_course, bld_moves
 router = APIRouter()
 
 NAME = re.compile(r"[a-z0-9][a-z0-9:-]{0,39}")
-SLIP = re.compile(r"[a-z][a-z-]{0,23}")
+SLIP = re.compile(r"[a-z][a-z0-9-]{0,31}")
 KEPT = 3000                                  # rounds of a skill that are sent: the rules replay them from the first one
 LATELY = 20                                  # solves in "how often it works"
-TIMER = {"bld": "3bld", "fourbld": "4bld", "fivebld": "5bld"}
+TIMER = {"333": "3x3", "roux": "3x3", "oh": "3x3-oh", "two": "2x2", "four": "4x4", "five": "5x5", "six": "6x6", "seven": "7x7", "pyra": "pyra",
+         "skewb": "skewb", "mega": "megaminx", "sq": "square1", "fto": "fto", "bld": "3bld", "fourbld": "4bld", "fivebld": "5bld",
+         "fmc": "fmc", "mbld": "mbld"}                  # these two are not solved against the timer, so there is nothing to count
 
 
 def _main():
@@ -49,6 +51,12 @@ def tries(event: str = ""):
         "SELECT id,event,skill,ok,ms,slip,ts FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY event,skill ORDER BY id DESC) n FROM tries"
         " WHERE ?='' OR event=?) WHERE n<=? ORDER BY id", (event, event, KEPT))
     return [dict(r) for r in rows]
+
+
+@router.get("/api/tries/events")
+def tried():
+    """The events with rounds, so that a page asks for no others."""
+    return [r["event"] for r in _main().con.execute("SELECT DISTINCT event FROM tries ORDER BY event")]
 
 
 @router.post("/api/tries")

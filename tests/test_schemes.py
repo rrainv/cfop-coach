@@ -52,7 +52,7 @@ def test_no_text_of_these_puzzles_is_left_out():
     """Every line of their pages that shows the word goes through say or dressed. What dressed covers starts at its line."""
     shared = {"sq": ["tools.js"], "mega": ["tools.js"], "fto": ["tools.js"]}
     for event, (_, usual, _) in CHANGED.items():
-        for path in [p for p in WEB.glob(f"{event}*.js") if re.fullmatch(rf"{event}(3d|-[a-z-]+)?\.js", p.name)] + [WEB / n for n in shared[event]]:
+        for path in [p for p in WEB.glob(f"{event}*.js") if re.fullmatch(rf"{event}(3d|-[a-z-]+)?\.js", p.name) and not p.name.endswith("-course.js")] + [WEB / n for n in shared[event]]:
             inside = task = False
             for line in path.read_text("utf-8").splitlines():
                 if re.match(r"\s*(//|/\*\*|\*)", line):
@@ -65,6 +65,19 @@ def test_no_text_of_these_puzzles_is_left_out():
                     shown = [s for s in shown if usual == "yellow" and "red front" in s]
                 assert not shown or inside or task or f"say('{event}'" in line or "setupNote:" in line or "start:" in line or "const MODES" in line, (path.name, shown)
                 task = task and "[c.set])" not in line
+
+
+def test_the_words_of_the_courses_follow():
+    got = node("""const el = () => new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator].bind([]) : el(), set: () => true, apply: () => el() });
+      document.querySelector = document.createElement = () => el(); document.body = el(); globalThis.window = globalThis; globalThis.fetch = () => new Promise(() => {}); globalThis.MutationObserver = globalThis.ResizeObserver = globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
+      const out = {}, seen = new Set(), texts = v => typeof v === 'string' ? [v] : v && typeof v === 'object' && !seen.has(v) ? (seen.add(v), Object.values(v).flatMap(texts)) : [];
+      const all = C => { seen.clear(); return texts([C.hold, C.keys, C.rounds, C.stuck]); };
+      for (const ev of ['sq', 'mega', 'fto']) { const C = (await import(web + ev + '-course.js')).COURSE, a = all(C); s.setSchemes({ [ev]: Object.keys(s.SCHEMES[ev].of)[1] }); const b = all(C); s.setSchemes({}); out[ev] = [a, b, all(C)]; }
+      console.log(JSON.stringify(out)); process.exit(0);""")
+    for event, (_, usual, other) in CHANGED.items():
+        before, after, back = got[event]
+        assert before == back and any(re.search(rf"\b{usual}\b", w, re.I) for w in before), event
+        assert after == [re.sub(rf"\b{usual}\b", other, w).replace(usual.title(), other.title()) for w in before], event
 
 
 def test_a_title_kept_from_before_follows():

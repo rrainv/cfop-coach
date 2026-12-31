@@ -1,4 +1,6 @@
 // Square-1: library, study plan, lessons, practice and a case finder. An event of its own, with its own puzzle.
+import { COURSE } from './sq-course.js';
+import { courseLesson, courseList, coursePage } from './course.js';
 import { $, esc, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -11,7 +13,6 @@ import { renderFinder } from './sq-find.js';
 import { renderParity } from './sq-parity.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
 import { threadDrill } from './event-thread.js';
-import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
 import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
 import { mountLessonCases } from './lesson-cases.js';
@@ -27,17 +28,13 @@ export function renderSq(arg = '') {
   if (tab === 'plan') return renderSqPlan();
   if (tab === 'levels') return renderLevels('sq');
   if (tab === 'parity') return renderParity((arg || '').split(':').slice(1));
-  $('#view').innerHTML = `<div class="page">${head({ lessons: 'Square-1 lessons', practice: 'Square-1 practice', solver: 'Square-1 case finder' }[tab] || 'Square-1')}<div id="sq"></div></div>`;
+  $('#view').innerHTML = `<div class="page">${head({ lessons: 'Square-1 lessons', checkup: 'Square-1 check-up', stuck: 'Square-1: stuck?', practice: 'Square-1 practice', solver: 'Square-1 case finder' }[tab] || 'Square-1')}<div id="sq"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
-  return ({ practice: renderPractice, solver: renderFinder }[tab] || renderLessons)($('#sq'), id);
+  return ({ practice: renderPractice, solver: renderFinder }[tab] || (tab === 'checkup' || tab === 'stuck' ? el => coursePage(el, COURSE, tab) : renderLessons))($('#sq'), id);
 }
 
 // ---- lessons
-function renderLessons(el) {
-  const next = nextLesson('sq', LESSONS, id => opened().includes(id)); let level = '';
-  el.innerHTML = '<div id="tstart"></div>' + LESSONS.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone('sq', l.id) ? 'Done' : opened().includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
-  mountStart($('#tstart'), 'sq', () => go('lessons'));
-}
+const renderLessons = el => courseList(el, COURSE, id => opened().includes(id));
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('sqOpened', [...opened(), l.id].join(','));
@@ -48,7 +45,8 @@ async function renderLesson(l) {
     <p class="row rfoot">${doneBox('sq', l.id)}${l.link ? `<button data-go="${l.link[0]}">${esc(l.link[1])}</button>` : ''}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise the cases</button>'}</p></div>`;
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case]; player(el, { setup: c.setup, alg: c.alg, size: 220, step: c.step }); });
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'), c = e.target.closest('[data-open]'); if (b) go(b.dataset.go); else if (c) openSq(c.dataset.open); };
-  if (!l.list) return;
+  const steps = courseLesson(COURSE, l);                       // the steps move what is on the page, and the cases below go into it
+  if (!l.list) return steps;
   await SQ.load(); if (gen !== S.gen) return;
   mountLessonCases($('#llist'), { event: 'sq', cases: l.list.map(id => SQ.by[id]), pic: picOf, alg: algHtml, active: SQ.active, count: slicesWord, views: [['flat', 'Both layers'], ['3d', '3D']], home: 'flat' });
 }

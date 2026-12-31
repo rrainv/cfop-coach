@@ -4,9 +4,21 @@ import { dataOf } from './event-data.js';
 import { esc } from './html.js';
 import { chunksHtml } from './cases.js';
 import { mountPlayer } from './cube3d.js';
+import { store } from './store.js';
 import { topSvg, f2lCorner } from './svg.js';
 
 export const SD = dataOf('sets');
+// ---- COLL and ZBLL have an order of algs for each hand (pipeline/oh_sets.py)
+export const handed = pack => ['coll', 'zbll'].includes(pack);
+/** 'two', or the hand that holds the cube when you solve with one. */
+export const handsNow = () => { const h = store.getItem('setsHands'); return h === 'left' || h === 'right' ? h : 'two'; };
+export const setHands = h => store.setItem('setsHands', h);
+export const handsHtml = () => `<div class="seg" role="group" aria-label="Which hands turn">${[['two', 'Two hands'], ['left', 'Left hand'], ['right', 'Right hand']].map(([v, l]) => `<button data-hands="${v}" class="${v === handsNow() ? 'on' : ''}" aria-pressed="${v === handsNow()}">${l}</button>`).join('')}</div>`;
+const both = { algs: SD.algs, use: SD.use, activeIndex: SD.activeIndex }, one = c => c?.oh && handsNow() !== 'two';
+const choice = id => `setsAlg:${id}:${handsNow()}`;                 // each hand keeps its own choice, by the moves
+SD.algs = c => one(c) ? [...c.oh[handsNow()], ...both.algs(c).filter(a => a.custom)] : both.algs(c);
+SD.activeIndex = c => one(c) ? Math.max(0, SD.algs(c).findIndex(a => a.alg === store.getItem(choice(c.id)))) : both.activeIndex(c);
+SD.use = async (id, i) => one(SD.by[id]) ? store.setItem(choice(id), SD.algs(SD.by[id])[i].alg) : both.use(id, i);
 const SLOT = ['wv', 'sv', 'cls', 'vls', 'zbls', 'sbls'];
 export const isSlot = pack => SLOT.includes(pack);
 const fetched = new Map();

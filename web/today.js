@@ -22,7 +22,7 @@ import { fitsFirst, startFirstCase } from './first-case.js';
 import { leftAt } from './atlas-guide.js';
 import { atlas } from './atlas.js';
 import { shown } from './atlas-prefs.js';
-import { routeRows, ticked } from './route.js';
+import { has, routeRows } from './route.js';
 import { FIRST } from './route-text.js';
 import { mountCoachNotes } from './coach-panel.js';
 
@@ -87,7 +87,7 @@ export async function renderToday() {
     ${level !== 'new' && firsts.length ? '<p>You see the alg first and try it on your cube as often as you like. Then you are timed.</p><p class="row"><button class="primary" id="firstcases">Learn them now</button></p>' : ''}
     ${guide ? `<p><b>${guide[1]}</b><br><span class="muted">${guide[2]}</span></p><p class="row"><button ${level === 'new' ? 'class="primary"' : ''} id="firstguide">Open the guide</button></p>` : ''}</div></div>`;
   // somebody who cannot solve it yet has no parts to time and no case waiting: the steps of the first solve stand there instead
-  const early = starting && level === 'new' && !FIRST.every(l => ticked().includes(l.id));      // all steps ticked: you can solve it, so the rest of the page is for you too
+  const early = starting && level === 'new' && !FIRST.every(has);      // all steps ticked: you can solve it, so the rest of the page is for you too
   const none = sug.aside.length ? 'Nothing else to suggest. What you set aside is below.' : 'Nothing needs you today. Solve for fun, or look something up.';
   const draw = r => {
     const box = $('#tchoices'); if (!box) return;

@@ -87,7 +87,7 @@ const FOUR = [
     link: ['fourbld/library:r2', 'See the r2 moves'] },
   { id: 'r2-slice', level: WINGS, title: 'r2 inside the slice', about: 'Six special letters, and two that trade.', text: [
     'Six targets have no setup: A, C, I, S, U and W. Two of them, C and W, lie in the right slice itself, and the other four lie in the left one. For these six the app gives a commutator followed by 2R2. The effect is the same as a setup: a swap with the buffer, plus the side effects of 2R2.',
-    'C and W trade places on every second letter, just as UF and DB do in M2. If C is the second, fourth or sixth wing letter of the memo, do the moves of W. If W is, do the moves of C. All other letters keep their own moves.',
+    'C and W trade places on every second letter, just as UF and DB do in M2. If C is the second, fourth, sixth or any other even wing letter of the memo, do the moves of W. If W is, do the moves of C. All other letters keep their own moves.',
     'Count the letters you have already shot. The same letter can need either set of moves, depending on whether it is at an odd or an even place.'],
     cases: [{ t: 'B, then C', p: 'C is the second letter, so its moves are those of W.', ...from("B' R B 2R2 B' R' B U D R2 D' 2R D R2 D' 2R' U' 2R2") }],
     link: ['fourbld/library:r2', 'Open the six special letters'] },

@@ -21,7 +21,11 @@ export function choose(el, list, right, then, next, label = esc) {
     if (!el.isConnected) return off();
     if (typing(e)) return;
     if (!done && list[+e.key - 1]) { e.preventDefault(); say(list[+e.key - 1][0]); }
-    else if (done && next && (e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('button')) { e.preventDefault(); off(); next(); }
+    else if (done && next && (e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('button')) {
+      e.preventDefault(); off();
+      for (let x = el.parentElement; x && x.id !== 'view'; x = x.parentElement) { const b = x.querySelector('[data-next]'); if (b) return b.click(); }      // the button, because a lesson listens to it
+      next();
+    }
   });
 }
 
@@ -120,20 +124,21 @@ export function algDrill(el, p) {
 export function nameDrill(el, p) {
   const D = p.data, key = `${p.event}Quiz`; let last = null;
   const ask = () => {
-    const groups = p.quiz.groups(), at = groups.find(g => g[0] === store.getItem(key)) || groups[0], list = at[2], c = last = pick(list.filter(x => x !== last)), t = p.quiz.turned(c), { before = '', after = '' } = typeof t === 'string' ? { after: t } : t;
+    const groups = p.quiz.groups(), at = groups.find(g => g[0] === store.getItem(key)) || groups[0], list = at[2], c = last = p.quiz.only || pick(list.filter(x => x !== last)), t = p.quiz.turned(c), { before = '', after = '' } = typeof t === 'string' ? { after: t } : t;
     el.innerHTML = `<div class="row center" ${groups.length > 1 ? '' : 'hidden'}><select data-set aria-label="Cases">${groups.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></div><p>${esc(typeof p.quiz.ask === 'function' ? p.quiz.ask(c) : p.quiz.ask)}</p><div data-pic></div>
       <div class="${p.quiz.words || p.quiz.wordy?.(c) ? 'twoans' : 'kinds'}" data-ans></div><div data-out aria-live="polite"></div>`;
     // with `few`, only some of the others are offered, in the order of the list
     const few = typeof p.quiz.few === 'function' ? p.quiz.few(c) : p.quiz.few;
-    const others = list.filter(x => x !== c && !p.quiz.clash?.(c, x)).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])
+    const others = list.filter(x => x !== c && !p.quiz.clash?.(c, x)).map(x => [Math.random() + (p.quiz.near?.(c, x) ? 0 : 1), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])          // the ones that look like it first
       .reduce((out, x) => out.length + 1 < (few || Infinity) && !out.some(y => p.quiz.clash?.(x, y)) ? [...out, x] : out, []), shown = list.filter(x => x === c || others.includes(x));
     const sel = el.querySelector('[data-set]'); sel.value = at[0]; sel.onchange = () => { store.setItem(key, sel.value); last = null; ask(); };
     const view = p.player(el.querySelector('[data-pic]'), { setup: `${before} ${c.setup} ${after}`.trim(), alg: '', size: 230, bare: true, case: c });
     choose(el.querySelector('[data-ans]'), shown.map(x => [x.id, x]), c.id, ok => {
+      p.quiz.judged?.(ok);
       el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.hold || '')} ${esc(c.clue)}</p>${p.quiz.extra?.(c, t) || ''}<div>${p.algHtml(D.active(c))}</div><p class="row center">${view.look ? '<button class="ghost" data-behind>See the back</button>' : ''}<button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
       let back = false; if (view.look) el.querySelector('[data-behind]').onclick = e => { back = !back; view.look(back); e.currentTarget.textContent = back ? 'See the front' : 'See the back'; };
-      el.querySelector('[data-next]').onclick = ask; el.querySelector('[data-open]').onclick = () => p.open(c.id); applyFocus(el);
-    }, ask, x => p.quiz.label ? p.quiz.label(x) : p.quiz.words ? esc(x.name) : `${p.pic(x, 104, p.home || p.views[0][0])}<span>${esc(x.name)}</span>`);
+      el.querySelector('[data-next]').onclick = p.quiz.go || ask; if (p.quiz.fresh) el.querySelector('[data-next]').textContent = p.quiz.fresh; el.querySelector('[data-open]').onclick = () => p.open(c.id); applyFocus(el);
+    }, p.quiz.go || ask, x => p.quiz.label ? p.quiz.label(x) : p.quiz.words ? esc(x.name) : `${p.pic(x, 104, p.home || p.views[0][0])}<span>${esc(x.name)}</span>`);
   };
   ask();
 }

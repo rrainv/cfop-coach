@@ -52,7 +52,8 @@ def collect() -> dict[str, tuple[int, set[str]]]:
     lll = _load("lll_cases")["cases"]
     out["More sets of the 3x3"] = (len(packs) + len(lll), algs_of(packs) | {norm(a[0]) for c in lll for a in c[5]})
 
-    out["One-handed"] = (0, {norm(a["alg"]) for c in _load("oh_cases").values() for hand in ("left", "right") for a in c.get(hand, {}).get("algs", [])})
+    out["One-handed"] = (0, {norm(a["alg"]) for c in _load("oh_cases").values() for hand in ("left", "right") for a in c.get(hand, {}).get("algs", [])}
+                         | {norm(a["alg"]) for c in _load("oh_sets").values() for hand in ("left", "right") for a in c[hand]})
 
     lib, moves, three = _load("bld_library"), _load("bld_moves"), _load("three_style")
     out["Blindfolded"] = (sum(map(len, lib.values())),

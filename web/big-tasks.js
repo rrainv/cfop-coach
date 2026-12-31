@@ -1,4 +1,5 @@
 // Exercises for the 4x4 to 7x7 that the app can check: finish centres, join edge pieces, and see whether a parity is there.
+import { judged } from './judged.js';
 import { esc, api, post, S } from './core.js';
 import { BIG } from './big-data.js';
 import { LIB } from './big-lib.js';
@@ -58,12 +59,13 @@ function find(el, event, t, next) {
       out.querySelector('[data-on]')?.addEventListener('click', () => find(el, event, { ...t, setup: `${t.setup} ${r.text}`, scramble: `${t.scramble} ${r.text}`, done: (t.done || 0) + r.moves }, next));
       out.querySelector('[data-list]')?.addEventListener('click', e => { if (last) return more(e.target, { text: '' }, x => list(x.best)); e.target.remove(); out.insertAdjacentHTML('beforeend', list(r.best)); });
       out.querySelector('[data-end]')?.addEventListener('click', e => more(e.target, { text, finish: true }, x => ends(x.steps)));
+      if (text && !r.go) judged(el, r.ok);                          // a good step on the way is neither right nor wrong
       if (r.ok && text) { el.querySelector('[data-next]').classList.add('primary'); el.querySelector('form button').classList.remove('primary'); }
     } catch (e) { if (!late()) out.innerHTML = `<p>${esc(e.message)}</p>`; }
     finally { if (last && !text) show.disabled = false; }
   };
   el.querySelector('form').onsubmit = e => { e.preventDefault(); if (input.value.trim()) send(input.value.trim()); else out.innerHTML = '<p class="muted">Write your moves first.</p>'; };
-  el.querySelector('[data-show]')?.addEventListener('click', () => send('')); el.querySelector('[data-next]').onclick = next;
+  el.querySelector('[data-show]')?.addEventListener('click', () => { judged(el, false, true); send(''); }); el.querySelector('[data-next]').onclick = next;
   out.onclick = e => {
     const b = e.target.closest('[data-play]'); if (!b) return;
     const film = el.querySelector('[data-film]') || document.createElement('div'); film.dataset.film = ''; film.ariaLive = 'off';
@@ -75,7 +77,7 @@ function parity(el, event, t, next) {
   const { n, D } = BIG[event], oll = t.stage === 'oll', paint = oll ? PAINT.yellow : PAINT.all;
   el.innerHTML = `<p>${TASKS.parity[1]}</p><p class="muted">${oll ? 'First the top: count the edges that show yellow upwards.' : 'The top is yellow. Look at the sides.'}</p><div data-cube></div><div class="twoans" data-ans></div><div data-out aria-live="polite"></div>`;
   const view = mountBig(el.querySelector('[data-cube]'), n, { setup: t.setup, alg: '', size: 230, bare: true, paint });
-  choose(el.querySelector('[data-ans]'), [['no', 'Like a 3x3'], ['yes', 'There is a parity']], t.answer, async ok => {
+  choose(el.querySelector('[data-ans]'), [['no', 'Like a 3x3'], ['yes', 'There is a parity']], t.answer, async ok => { judged(el, ok);
     await D.load(); const c = t.case && D.by[t.case], here = D.by[oll ? 'oll-front' : t.case] || D.by['pll-opposite-edges'];
     const why = oll ? `${t.up === 1 ? 'One edge shows' : `${['No', 'One', 'Two', 'Three', 'Four'][t.up]} edges show`} yellow upwards. ${t.up % 2 ? 'On a 3x3 that number is always even, so one edge is flipped.' : 'An even number is what a 3x3 has, so there is no parity.'}`
       : t.answer === 'yes' ? `No PLL of the 3x3 looks like this.${c ? ` The case is ${c.name}.` : ' Two edges have to change places, and after that it is a normal PLL.'}` : `This is the PLL ${t.name}.`;

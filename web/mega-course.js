@@ -1,0 +1,181 @@
+// Megaminx: what to keep from each lesson, its rounds, the check-up and what to do when you are stuck. Drawn by course.js.
+import { dressed } from './schemes.js';
+import { LESSONS } from './mega-text.js';
+import { M } from './mega-lib.js';
+import { renderTask } from './mega-tasks.js';
+import { renderStar } from './mega-star.js';
+import { linksOf, slipSum, standsStill, watchOf } from './course-rules.js';
+
+const task = kind => ['task', kind, renderTask], { lesson, page } = linksOf('mega', LESSONS), titled = id => LESSONS.find(l => l.id === id).title;
+const TOP = ['top-1', 'top-2', 'top-21', 'top-22', 'top-81', 'top-82', 'top-83', 'top-84', 'top-85', 'top-101', 'top-102'];
+const FOUR = ['cp-1', 'cp-2', 'cp-3', 'cp-4'], THREE = ['co-5', 'co-6', 'co-7', 'co-8'];
+const BAR3 = { need: 3, of: 4, check: 1 };
+
+const KEYS = {
+  parts: 'Twelve centres stay where they are. An edge never carries two colours that lie across from each other.',
+  moves: 'Look straight at the side you turn. R2 and R2\' are different moves here.',
+  scramble: 'White on top, green in front. R++ keeps the left side still, D++ keeps the top layer still.',
+  star: 'A white edge is home when its other colour matches the centre beside it.',
+  layer: 'Keep the open slot below the front and the right side, and join the corner with its edge.',
+  middle: 'Leave the lowest corner place of a light side open and put the edge beside it in first.',
+  'middle-pair': 'Look what grey shows on the corner. It picks the moves.',
+  'middle-upper': 'A place between two light sides is open as soon as the lower parts of both sides are done.',
+  pairs: 'Where the lower colour faces tells you how the corner goes in.',
+  four: 'Edges up, corners up, edges home, corners home. An early step may move what a later one puts right.',
+  'edges-up': 'Side by side: F U R U\' R\' F\'. One edge between them: F R U R\' U\' F\'.',
+  'corners-up': 'Count the twisted corners, then look which way their grey faces.',
+  'edges-home': 'Turn the top until as many edges as possible fit, then name the case.',
+  'corners-home': 'With two corners home the other three go round. Four algs, done in a row, solve the rest.',
+  whole: 'Check each step before you start the next one.',
+  order: 'Go round the light sides in one direction and leave the pieces near grey for the end.',
+  'star-plan': 'Say all the turns of the star to yourself before you make the first one.',
+  hands: 'Hold it by the lower half, so that the top stays free.',
+  next: 'Corners up first, because nearly every solve needs that step.',
+  'top-in-one': 'Edges first, then count the twisted corners, then the grey in front and on the right.',
+};
+
+const ASK = {
+  parts: [
+    ['You see a piece with green and white. What is it?', ['An edge', 'A centre', 'A corner'], 'Two colours make an edge. A corner has three and a centre has one.'],
+    ['A friend looks for the edge with red and orange. What do you tell them?', ['There is no such edge', 'It is next to grey', 'It is next to white'], 'Red lies across from orange. Sides that lie across never meet, so no piece has both.'],
+    ['A centre sits on a side of the wrong colour. What can turns do about it?', ['Nothing, a centre stays where it is on the puzzle', 'Two turns of that side move it', 'The alg for corners home moves it'], 'The centres never leave their places. They tell you which colour a side belongs to.'],
+    ['You solve a 3x3. Which part of the Megaminx needs algs of its own?', ['The last layer', 'The first layer', 'The star'], 'Corners and edges go in with the moves of a 3x3. Only the last layer has its own algs.'],
+    ['A side shows purple and pink on one of its edges. What is wrong?', ['Nothing like that exists: purple lies across from pink', 'The edge is flipped', 'The top needs one turn'], 'Each strong colour lies across from its light one, so the two never share a piece.'],
+    ['You turn one side of a solved puzzle five times. What do you see?', ['It is solved again', 'The side is a fifth of the way off', 'The pieces next to it have changed places'], 'A turn is a fifth of the way round, so five of them bring the side back.'],
+  ],
+  scramble: [
+    ['The line says R++. What do you hold still?', ['The left side', 'The right side', 'The top layer'], 'For R++ the left side stays and all the rest turns two fifths.'],
+    ['The line says D++. What do you hold still?', ['The top layer', 'The left side', 'The front'], 'For D++ the top layer stays and everything below it turns two fifths.'],
+    ['You are about to scramble. Which way do you hold it?', ['White on top, green in front', 'Grey on top, light green in front', 'White at the bottom, red in front'], 'A scramble starts with white on top and green in front.'],
+    ['Your puzzle does not look like the picture of the timer. What do you check first?', ['That white was on top and green in front', 'That the last move was R++', 'That grey was in front'], 'A scramble done from another side gives another position. Solve it, hold it right and scramble again.'],
+    ['You want to check that you lost no move. Where does every line end?', ['With U or U\'', 'With R++ or R--', 'With D2'], 'Ten large turns and then one fifth of the top make a line.'],
+    ['A line says R--. How is it different from R++?', ['The same pieces turn the other way', 'The right side stays still', 'Only the top turns'], 'R-- and D-- go the other way, with the same part held still.'],
+  ],
+  middle: [
+    ['Your edge is on the front, and its light colour faces you. What do you do?', ['Turn the front until the edge is in its place', 'Do U\' R\' F R', 'Turn grey until the edge is at the back'], 'With the light colour in front the front alone brings it home.'],
+    ['Your edge is on the front with its strong colour facing you. What comes first?', ['Turn the front until the edge is next to grey', 'Turn the front until the edge is in its place', 'Turn grey twice'], 'From next to grey U\' R\' F R puts it in the right way round.'],
+    ['The edge lies between two light sides just under grey. How do you free it?', ['Hold those sides in front and on the right and do R U R\'', 'Turn the front until it drops', 'Do the star again'], 'R U R\' brings it up to grey, where you can move it.'],
+    ['You start the second light side. Where does the finished side go?', ['On the right', 'On the left', 'At the back'], 'Hold the side you have just done on the right and take the edge next to it.'],
+    ['Why may you turn the front as you like here?', ['Nothing on it is finished yet', 'Its centre moves back afterwards', 'The grey side protects it'], 'The side you work on has nothing solved above the first layer.'],
+    ['Your edge is nowhere near the front. Which sides may you turn to bring it there?', ['Grey, or another side with nothing finished on it', 'Any side', 'Only white'], 'A turn of a finished side takes solved pieces out.'],
+  ],
+  'middle-pair': [
+    ['On the first four light sides the corner is just above its place. How do you put it in?', ['Repeat R U R\' U\' until it is in', 'Turn the front twice', 'Do U\' R\' F R once'], 'R U R\' U\' repeated works for every way the corner can lie.'],
+    ['The corner is in its place but twisted, on the second light side. What helps?', ['Repeat R U R\' U\' until it is right', 'Turn the front until it looks right', 'Start the light side again'], 'The same four moves twist it in place.'],
+    ['You are on the fifth light side. Why not use U R U\' R\' U\' F\' U F for the edge?', ['The side on top is finished, and this alg breaks it', 'The edge has another colour there', 'It only works on the last layer'], 'On the fifth side the side on top is done, so you need moves that give it back.'],
+    ['On the fifth light side both pieces lie on unfinished sides. What is the simple way?', ['Join them and put the pair in with U R U\' R\'', 'Turn the front until both fit', 'Put them in with F R U R\' U\' F\''], 'U R U\' R\' gives the top side back.'],
+    ['The corner and edge go in after the first edge. Which edge belongs to the pair?', ['The other edge beside the open corner place', 'The edge next to grey', 'The white edge below'], 'The pair is the corner of the open place and the second edge beside it.'],
+    ['A piece of your pair sits just under grey, between two light sides. What do you do?', ['Hold those sides in front and right and do R U R\'', 'Turn white until it drops', 'Leave it and start the next side'], 'It comes up to the grey side, where you can use it.'],
+  ],
+  'middle-upper': [
+    ['Which place can you fill now?', ['One whose two sides have their lower parts done', 'Any place, in any order', 'Only the one that touches white'], 'The two sides must be finished below. Then the place between them is ready.'],
+    ['A piece you need sits in another of these five places. What do you do?', ['Hold that place front right and do R U R\'', 'Turn the front until it comes out', 'Take out a light side'], 'R U R\' lifts it to grey and the alg gives back what it turned.'],
+    ['The corner is in but twisted. What then?', ['Repeat R U R\' U\' until it is right, then put the edge in again', 'Turn grey until it fits', 'Turn the right side once'], 'The repeat fixes the corner and can move the edge, so put the edge back.'],
+    ['Why can you turn grey freely here?', ['Grey is not solved yet', 'Its centre is loose', 'It never holds edges'], 'The last layer is still open, so turning it breaks nothing.'],
+    ['You know R U R\' from the 3x3. Why does it not spoil the finished sides here?', ['The alg takes back what it turned', 'The sides have no edges', 'It only turns grey'], 'R and R\' undo each other, and the top between them is the open side.'],
+    ['The corner and edge have been joined on grey. What is the last step?', ['Put them in together, as with F2L on a 3x3', 'Put the edge in alone', 'Turn white to meet them'], 'A joined pair goes in as one block. U R U\' R\' does it when the pair is above its place.'],
+  ],
+  four: [
+    ['Edges and corners of the top are all wrong. What comes first?', ['Turn the edges grey side up', 'Bring the corners home', 'Bring the edges to their sides'], 'Edges up, then corners up, then edges home, then corners home.'],
+    ['The whole top is grey, but nothing fits at the sides. What is next?', ['Edges to their sides', 'Corners to their places', 'Corners up again'], 'With all grey up the edges go home first, and the corners last.'],
+    ['An alg for the edges up moved some corners. Is that a mistake?', ['No, a later step puts them right', 'Yes, do the alg again', 'Yes, start the last layer again'], 'Early algs are short because they may move what comes later.'],
+    ['You know only a few short algs. Can you finish the last layer?', ['Yes, done one after the other they do the work of the long ones', 'No, you need all cases', 'Only if the edges are already up'], 'A few algs in a row solve any case. It takes more looks.'],
+    ['A step does not look like the picture. What do you try first?', ['Turn the top', 'Undo the last layer', 'Turn the whole puzzle upside down'], 'Most cases are only turned, not different.'],
+    ['The corners are up and the edges are home. What is left?', ['The corners to their places', 'The edges to flip', 'The corners to twist'], 'Corners home ends the solve.'],
+  ],
+  order: [
+    ['You finished a light side. Which one do you take next?', ['The one beside it, going the same way round', 'Any side where you see a piece', 'The one across from it'], 'Going round keeps the solved part on one side of your hands.'],
+    ['While looking for a piece you see one that belongs next to grey. What do you do?', ['Remember only that it is on top', 'Put it in at once', 'Move it to the bottom'], 'The pieces next to grey come at the end.'],
+    ['Between the first layer and the last one you stop again and again. What helps most?', ['An order that is always the same', 'Turning faster', 'Learning more algs for the last layer'], 'With one order you know which piece you search for.'],
+    ['When should you find the next piece?', ['While your hands still finish this one', 'After the pair is in', 'Before you start the whole solve'], 'Turn slowly enough that your eyes can go ahead.'],
+    ['Why go round in one direction?', ['The open sides stay in view', 'The algs are shorter that way', 'The centres turn with you'], 'You always know where to look.'],
+    ['You turn fast but pause after each pair. What should you change?', ['Turn more slowly and look ahead', 'Turn faster', 'Take another first layer'], 'A pause costs more than a slow turn.'],
+  ],
+  next: [
+    ['Your last layer takes long, and you know few corner cases. What do you learn first?', ['All sixteen cases for the corners up', 'The cases with all five corners home', 'Edges and corners up in one alg'], 'You need the corners up in almost every solve.'],
+    ['You know all the corners up. What comes next?', ['The corners home', 'The star', 'Bringing everything home in one alg'], 'Then the last layer takes four looks and no repeats.'],
+    ['Your last layer is four looks now. Where do you look for more time?', ['The pairs with a piece in the slot', 'Harder scrambles', 'The names of the sides'], 'The way you find by thinking is often much longer there.'],
+    ['A friend wants one alg that brings edges and corners home. What do you answer?', ['That set is far larger and not in the app yet', 'It has the same size as the corners up', 'It is in the lesson on edges up'], 'Only edges and corners up in one alg is in the app.'],
+    ['You do the steps one by one and nearly never have both edges and corners done. Which set saves a look?', ['Edges and corners up in one alg', 'Edges up alone', 'The pairs on top'], 'It is for the ways in which both are wrong.'],
+    ['You do not yet know all four looks. Should you start the set of 240?', ['No, learn the single steps first', 'Yes, it replaces them', 'Yes, but only its last group'], 'When you do not know a case of the set, you still need the single steps.'],
+  ],
+};
+
+const ROUNDS = {
+  parts: { do: ['ask', ASK.parts] },
+  moves: { do: ['move', ['R', "R'", 'R2', "R2'", 'U', "U'", 'U2', "U2'", 'F', "F'", 'L', "L'"]] },
+  scramble: { do: ['ask', ASK.scramble] },
+  star: { do: task('star') },
+  layer: { do: [task('pair'), ['do', 'Build the star and the five pairs around it from a scramble.', { scramble: true }]], bar: BAR3 },
+  middle: { do: [['ask', ASK.middle], ['do', 'Build the first layer, then put in the edge of one light side the way the lesson shows.', { scramble: true }]], bar: BAR3 },
+  'middle-pair': { do: [['ask', ASK['middle-pair']], task('pair')] },
+  'middle-upper': { do: [task('pair'), ['ask', ASK['middle-upper']]] },
+  pairs: { do: task('pair') },
+  four: { do: ['ask', ASK.four] },
+  'edges-up': { do: [['read', 'eo'], ['next', 'eo'], ['do', 'Turn the top as the case needs, then do its alg.', { scramble: 'eo' }]], bar: BAR3 },
+  'corners-up': { do: [['read', THREE], ['next', THREE], ['do', 'Count the twisted corners, name the case, then make the corners grey side up.', { scramble: THREE }]], bar: BAR3 },
+  'edges-home': { do: [['read', 'ep'], ['next', 'ep'], ['do', 'Fit as many edges as you can, name the case and solve the edges.', { scramble: 'ep' }]], bar: BAR3 },
+  'corners-home': { do: [['read', FOUR], ['next', FOUR], ['do', 'Find the home corner and do the alg of your case.', { scramble: FOUR }]], bar: BAR3 },
+  whole: { do: ['do', 'Solve the whole puzzle step by step and check each step before the next.', { scramble: true, clock: true }], bar: { need: 2, of: 3, check: 1 } },
+  order: { do: ['ask', ASK.order] },
+  'star-plan': { do: ['task', 'star', host => renderStar(host, { size: '5' })] },
+  hands: { do: ['do', 'Do R U R\' U R U2\' R\' six times without a pause, holding it by the lower half. A solved puzzle ends solved.', { clock: true }], bar: BAR3 },
+  next: { do: ['ask', ASK.next] },
+  'top-in-one': { do: [['read', TOP], ['next', TOP], ['do', 'Name the case from the top, the front and the right, then do its alg.', { scramble: TOP }]], bar: BAR3 },
+};
+
+const STUCK = [
+  { id: 'star', title: 'My star takes too long', watch: 'star',
+    why: ['You place one edge, then search for the next. Each search starts from nothing, and a later turn can take an edge out again.', 'The sides of a Megaminx sit at other angles than on a cube, so a move that you know there can go somewhere else here.'],
+    test: ['Plan three star edges without touching the puzzle and do the turns. If an edge ends elsewhere, the looking is the problem, not the turning.'],
+    plan: [['Days 1 to 4', 'Stars of two or three turns, ten a day, with no clock.', lesson('star')], ['Days 5 to 9', 'Plan all five edges before the first turn. Compare with the shortest ways.', lesson('star-plan')], ['Days 10 to 14', 'Plan with 15 seconds to look.', page('Plan the star', 'mega', 'practice:star')]],
+    stop: 'When you can plan most stars without a stop, the star is no longer your slow part.',
+    points: d => (d.share('star') ?? 1) < .5 || (d.share('star-plan') ?? 1) < .5 },
+  { id: 'middle', title: 'I get lost in the middle part', watch: 'middle',
+    why: ['The light sides look alike while you turn, and without an order you return to pieces you have already placed or look for the wrong one.', 'Or a turn of a finished side took a solved piece out and you did not see it.'],
+    test: ['After each pair, stop and say which piece comes next. If you cannot say it within a few seconds, you have no order yet.'],
+    plan: [['Days 1 to 4', 'One light side a day, slowly, with the lesson open.', lesson('middle')], ['Days 5 to 9', 'The pair moves until the table is no longer needed.', lesson('middle-pair')], ['Days 10 to 14', 'Whole middles, always going round the same way.', lesson('order')]],
+    stop: 'When you fill the five light sides in the same order without looking anything up, move on to speed.',
+    points: d => slipSum(d, 'middle') > 3 || (d.share('middle') ?? 1) < .5 },
+  { id: 'pairs', title: 'The pairs take me for ever', watch: 'pairs',
+    why: ['You do the moves you know from the 3x3 without looking where the pieces are, or you put the corner and the edge in one at a time.', 'Looking for the two pieces takes longer than putting them in.'],
+    test: ['Time one pair from the moment the pieces are found. If the moves are quick and the finding is slow, practise looking and not algs.'],
+    plan: [['Days 1 to 5', 'Ten pairs a day without a clock. Say where the corner is before you turn.', lesson('pairs')], ['Days 6 to 10', 'Compare your way with the good ways after each one.', page('Solve a pair', 'mega', 'practice:pair')], ['Days 11 to 14', 'Look for the next piece while you put this one in.', lesson('order')]],
+    stop: 'When your way is as short as the good ones most of the time, the pairs are done.',
+    points: d => slipSum(d, 'help') > 3 || (d.share('pairs') ?? 1) < .5 },
+  { id: 'lastlayer', title: 'I do not recognise the last layer', watch: 'corners-up',
+    why: ['You compare the whole top at once. Cases differ in few places: which corners are twisted and which way their grey looks.', 'Or you have met a case from one angle only, and turned it looks new.'],
+    test: ['Do the reading rounds on the library cases without turning anything. If you are slow there too, it is reading and not the algs.'],
+    plan: [['Days 1 to 5', 'Edges up: name each case at a glance.', lesson('edges-up')], ['Days 6 to 10', 'Corners up with three twisted corners, from every side.', lesson('corners-up')], ['Days 11 to 14', 'Edges home and corners home: turn the top first, then look.', lesson('corners-home')]],
+    stop: 'When nine of ten are right without thinking, practise the algs instead.',
+    points: d => slipSum(d, 'misread') > 3 },
+  { id: 'forget', title: 'I forget algs I have learned', watch: 'edges-home',
+    why: ['Too many new ones at once push each other out. An alg stays when you had to remember it several times, with days in between.', 'The long algs of the Megaminx are easy to lose in the middle, because your hands only know them as a whole.'],
+    test: ['Do each alg you learned this week once without looking. The ones that do not come were copied, not learned.'],
+    plan: [['Days 1 to 3', 'Nothing new. Repeat only what is due.', page('Reviews', 'due')], ['Days 4 to 9', 'One or two new cases a day, and stop in the middle of the known ones.', page('Pick up the thread', 'mega', 'practice:thread')], ['Days 10 to 14', 'Use them in solves, even when it takes longer.', page('Timer', 'timer', 'megaminx')]],
+    stop: 'When a week goes by without a forgotten alg, take up new ones again.',
+    points: d => slipSum(d, 'thread') > 3 },
+  { id: 'scramble', title: 'My scrambles never look right', watch: 'total',
+    why: ['A scramble is long, so one wrong turn changes everything after it. The usual slips are holding it wrongly and counting two fifths as one.'],
+    test: ['Scramble a solved puzzle with one line only and compare the picture. Add a line when the first matches.'],
+    plan: [['Days 1 to 3', 'R++, R--, D++ and D-- until you do not think about them.', lesson('scramble')], ['Days 4 to 8', 'One line at a time, then check.', lesson('scramble')], ['Days 9 to 14', 'Whole scrambles, checked with the picture on the timer.', page('Timer', 'timer', 'megaminx')]],
+    stop: 'When your puzzle matches the picture nine times of ten, you can trust your scrambling.',
+    points: () => false },
+  { id: 'plateau', title: 'My times have not moved for weeks', watch: 'total',
+    why: ['Solving alone repeats what you can do already, with its pauses. A Megaminx solve is long, so a small waste in each step adds up.'],
+    test: ['Do the check-up. It takes a few minutes and shows which step is weak.'],
+    plan: [['Day 1', 'The check-up, and one of the two lessons it names.', page('Check-up', 'mega', 'checkup')], ['Days 2 to 9', 'Ten minutes a day on that lesson, then a few solves.', page('All lessons', 'mega', 'lessons')], ['Days 10 to 14', 'Solves at a pace at which you never stop.', page('Timer', 'timer', 'megaminx')]],
+    stop: 'If the time does not move after two weeks, take the next set of cases from your study plan.',
+    points: standsStill },
+  { id: 'next', title: 'Should I learn more algs now?', watch: 'total',
+    why: ['More algs help when you look at the last layer several times. They help little while the pairs and the middle are slow.'],
+    test: ['Time the last layer apart from the rest of a solve. If it is a small share, work on the middle first.'],
+    plan: [['Days 1 to 7', 'The corners up, then the corners home.', lesson('next')], ['Days 8 to 14', 'The pairs with a piece in the slot, or your first group of top in one.', lesson('top-in-one')]],
+    stop: 'If the last layer is already a small share of your time, leave the big sets for later.',
+    points: () => false },
+];
+
+export const COURSE = dressed('mega', { event: 'mega', name: 'mega', lessons: LESSONS, p: M, scramble: 'megaminx', hold: 'White on top, green in front.', keys: KEYS, rounds: ROUNDS,
+  check: ['star', 'pairs', 'edges-up', 'corners-up', 'edges-home', 'corners-home'], stuck: STUCK,
+  watch: watchOf(Object.fromEntries(['star', 'middle', 'pairs', 'corners-up', 'edges-home'].map(id => [id, titled(id)]))) }, ['hold', 'keys', 'rounds', 'stuck', 'watch']);
+export const courseOf = () => COURSE;

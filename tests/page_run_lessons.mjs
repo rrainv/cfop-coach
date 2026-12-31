@@ -102,11 +102,13 @@ out.lessons = {};
 {
   const deep = el => (el.innerHTML || '') + [...el.kids.values()].map(deep).join(''), all = () => deep(view) + [...document.kids.values()].map(deep).join('');
   const until = async f => { let v; for (let t = 0; t < 120 && !(v = f()); t++) await wait(25); return v; };
+  const old = new Set();
   for (const ev of ['fto', 'mega', 'sq', 'four', 'two', 'pyra', 'skewb', 'oh', 'fourbld', 'fmc', 'roux', 'mbld', 'bld']) {
-    app.switchTab(ev, ev === 'bld' ? 'course' : 'lessons');
-    const first = await until(() => all().match(ev === 'mbld' || ev === 'bld' ? /lesson-row[^>]*data-l="([\w-]+)"/ : /lesson-row[^>]*data-go="lesson:([\w-]+)"/)?.[1]);
+    await app.switchTab(ev, ev === 'bld' ? 'course' : 'lessons'); await wait(150);
+    const ids = () => [...all().matchAll(ev === 'bld' ? /lesson-row[^>]*data-l="([\w-]+)"/g : /lesson-row[^>]*data-go="lesson:([\w-]+)"/g)].map(x => x[1]);
+    const first = await until(() => ids().find(x => !old.has(x))) || ids()[0]; ids().forEach(x => old.add(x));          // the stand-in page keeps the lists of the events before
     app.switchTab(ev, `lesson:${first}`);
-    out.lessons[ev] = [first ? !!await until(() => all().includes(`data-did="${ev}:`)) : 'no list'];
+    out.lessons[ev] = [first ? !!await until(() => all().includes(`data-did="${ev}:`)) : 'no list']; if (first && !out.lessons[ev][0]) out.lessons[ev].push(first, all().slice(0, 600));
   }
 }
 { const P = await import(web + 'lesson-parts.js');

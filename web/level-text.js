@@ -47,7 +47,7 @@ export const LADDER = {
       ['Looking ahead', 'You turn slower than with two hands, so there is time to look.', 'Open the lesson', 'oh', 'lesson:look'],
       ['Every case at a glance', 'A case you see at once costs no pause.', 'Practise seeing them', 'oh', 'practice:name'],
       ['Other algs for the same case', 'With every case known, how well an alg turns decides.', 'Open the library', 'oh', 'library'],
-      ['COLL and ZBLL', 'Many use them for one hand. The algs there are not sorted for one hand.', 'Open More sets', 'sets']] }] },
+      ['COLL and ZBLL', 'Many use them for one hand. Choose your hand above the cases, and the algs are sorted for it.', 'Open More sets', 'sets']] }] },
   two: { name: '2x2', unit: 'seconds', ask: 'Your usual average', limits: [8, 5.5, 3], timer: '2x2', levels: [
     { goal: 'You solve the 2x2 without looking anything up.', work: [['Your first solve', 'Three steps, and algs you may know from the 3x3.', 'Open the lessons', 'two', 'lesson:cube']] },
     { goal: 'You solve with Ortega.', work: [

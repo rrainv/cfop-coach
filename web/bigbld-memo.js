@@ -5,6 +5,7 @@ import { store } from './store.js';
 import { ORBIT } from './bigbld-data.js';
 import { showMemo } from './bld-suggest.js';
 import { clockFor, leaveClock } from './bld-recall.js';
+import { judged } from './judged.js';
 import { SIZE, alive, fail, netHtml, scrambleHtml, deal, holdOf, setHold, onlyOrbit, ringsOf } from './bigbld-trace.js';
 
 export const seconds = ms => { const s = ms / 1000; return s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
@@ -69,17 +70,17 @@ export async function holdSelect(host, scramble, turn, change) {
 }
 
 // ---------- choose the hold ----------
-export async function mountHold(el, { event, setup }) {
+export async function mountHold(el, { event, setup, lesson = false }) {
   leaveClock();
-  const live = alive(el), again = () => mountHold(el, { event, setup });
+  const live = alive(el), again = () => mountHold(el, { event, setup, lesson });
   el.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
   let scramble, holds;
   try { scramble = (await api(`/api/${event}/scramble`)).scramble; holds = (await api(`/api/${event}/holds?scramble=${encodeURIComponent(scramble)}`)).holds; } catch (e) { if (live()) fail(el, e, again); return; }
   if (!live()) return;
-  let pick = holds[0];
+  let pick = holds[0], told = false;
   el.innerHTML = `<div class="center">${scrambleHtml(event, setup, scramble)}<p>Which of the 24 holds leaves the fewest x-centres unsolved? Each button is a turn of the whole cube. The picture shows the cube after that turn.</p>
     <div class="bbholds">${holds.map((h, i) => `<button data-h="${i}"><span class="alg">${esc(h.turn || 'none')}</span></button>`).join('')}</div>
-    <div data-net></div><p><button class="primary" data-take>Take this hold</button> <button data-new>New scramble</button></p><div data-out aria-live="polite"></div></div>`;
+    <div data-net></div><p><button class="primary" data-take>Take this hold</button> <button data-new>New scramble</button></p><div data-out aria-live="polite"></div>${lesson ? '<p class="row center" data-after hidden><button class="primary" data-next>Next</button></p>' : ''}</div>`;
   const q = s => el.querySelector(s), buttons = [...el.querySelectorAll('[data-h]')];
   const paint = () => {
     q('[data-net]').innerHTML = netHtml(onlyOrbit(pick.state, setup, 'x', 4), ringsOf(setup, 4, 'x'));
@@ -88,8 +89,10 @@ export async function mountHold(el, { event, setup }) {
   q('.bbholds').onclick = e => { const b = e.target.closest('[data-h]'); if (b) { pick = holds[b.dataset.h]; paint(); } };
   q('[data-take]').onclick = () => {
     const best = Math.min(...holds.map(h => h.unsolved)), top = holds.filter(h => h.unsolved === best);
-    setHold(pick.turn);
-    q('[data-out]').innerHTML = `<p class="${pick.unsolved === best ? 'good' : 'bad'}">Your hold leaves ${pick.unsolved} x-centres unsolved, a memo of ${pick.letters} letters. ${pick.unsolved === best ? 'No hold leaves fewer.' : `The best leaves ${best}: ${top.map(h => esc(h.turn || 'none')).join(', ')}.`} The memo and the full solve will start from the hold you took.</p>`;
+    if (!lesson) setHold(pick.turn);
+    q('[data-out]').innerHTML = `<p class="${pick.unsolved === best ? 'good' : 'bad'}">Your hold leaves ${pick.unsolved} x-centres unsolved, a memo of ${pick.letters} letters. ${pick.unsolved === best ? 'No hold leaves fewer.' : `The best leaves ${best}: ${top.map(h => esc(h.turn || 'none')).join(', ')}.`}${lesson ? '' : ' The memo and the full solve will start from the hold you took.'}</p>`;
+    if (!told) { told = true; judged(el, pick.unsolved === best); }
+    if (lesson) { q('[data-take]').hidden = q('[data-new]').hidden = true; q('[data-after]').hidden = false; }
     buttons.forEach(b => { const h = holds[b.dataset.h]; b.innerHTML = `<span class="alg">${esc(h.turn || 'none')}</span> ${h.unsolved}`; });
   };
   q('[data-new]').onclick = again;
@@ -154,15 +157,16 @@ export async function mountMemo(el, { event, setup }, scrambled = null) {
 
 // ---------- recall after a pause ----------
 const PAUSES = [0, 30, 60, 180];
-export async function mountRecallLater(el, { event, setup }) {
+export async function mountRecallLater(el, { event, setup, only = null, lesson = false }) {
   leaveClock();
-  const live = alive(el), n = SIZE[event], turn = holdOf(event), again = () => mountRecallLater(el, { event, setup });
+  const live = alive(el), n = SIZE[event], turn = holdOf(event), again = () => mountRecallLater(el, { event, setup, only, lesson });
+  const wanted = m => m.order.filter(o => m.orbits[o].letters.length && (!only || only.includes(o)));
   el.innerHTML = '<p class="muted center">Preparing letters…</p>';
   let scramble, memo;
-  try { ({ scramble, memo } = await deal(event, turn)); } catch (e) { if (live()) fail(el, e, again); return; }
+  try { ({ scramble, memo } = await deal(event, turn, only ? m => wanted(m).length === only.length : null)); } catch (e) { if (live()) fail(el, e, again); return; }
   if (!live()) return;
   const q = s => el.querySelector(s), frame = html => { el.innerHTML = `<div class="panel center recall">${html}</div>`; };
-  const saved = store.getItem('bbPause'), orbits = memo.order.filter(o => memo.orbits[o].letters.length);
+  const saved = store.getItem('bbPause'), orbits = wanted(memo);
   let pause = PAUSES.map(String).includes(saved) ? +saved : 60;
   const start = () => {
     frame(`<p>Memorise the letters, wait, then write them down.</p><p><span class="muted">Pause</span> <span class="seg" data-pause>${PAUSES.map(p => `<button data-v="${p}" class="${p === pause ? 'on' : ''}">${p ? `${p} s` : 'None'}</button>`).join('')}</span></p><p><button class="primary" data-start>Show the letters</button></p>`);
@@ -202,8 +206,9 @@ export async function mountRecallLater(el, { event, setup }) {
     const all = orbits.flatMap(o => r.orbits[o].pairs), right = all.filter(p => p.status === 'right').length;
     const note = p => p.status === 'right' ? 'right' : p.got ? `you wrote ${p.got}` : 'gone';
     frame(`${orbits.map(o => `<p class="muted">${ORBIT[o][1]}</p><div class="rres">${r.orbits[o].pairs.map(p => `<div class="${p.status === 'right' ? '' : 'miss'}"><b>${esc(p.pair)}</b><small>${esc(note(p))}</small></div>`).join('')}</div>`).join('')}
-      <p class="${r.all_correct ? 'good' : ''}">${r.all_correct ? 'Everything came back.' : `${right} of ${all.length} pairs came back.`} You memorised for ${seconds(ms)}.</p><p class="row center"><button class="primary" data-new>New letters</button><button data-same>Same letters again</button></p>`);
-    q('[data-new]').onclick = again; q('[data-same]').onclick = look;
+      <p class="${r.all_correct ? 'good' : ''}">${r.all_correct ? 'Everything came back.' : `${right} of ${all.length} pairs came back.`} You memorised for ${seconds(ms)}.</p><p class="row center">${lesson ? '<button class="primary" data-next>Next</button>' : '<button class="primary" data-new>New letters</button><button data-same>Same letters again</button>'}</p>`);
+    judged(el, r.all_correct);
+    if (!lesson) { q('[data-new]').onclick = again; q('[data-same]').onclick = look; }
   };
   start();
 }

@@ -251,7 +251,7 @@ def test_with_only_the_4x4_picked_its_blindfolded_cases_open_there(ran):
 
 
 def test_every_event_draws_its_lessons_with_the_shared_parts(ran):
-    assert ran["lessons"] and all(v == [True] for v in ran["lessons"].values()), ran["lessons"]
+    assert ran["lessons"] and all(v == [True] for v in ran["lessons"].values()), {k: v for k, v in ran["lessons"].items() if v != [True]}
     text, parts, ticked, off = ran["parts"]
     assert text == ('<p>a &lt;b&gt;</p><ol class="lsteps"><li>one</li><li>two</li></ol>'
                     '<div class="tablebox"><table class="table"><tr><th>h</th></tr><tr><td>c</td></tr></table></div>')

@@ -31,11 +31,12 @@ export const mapText = (text, f) => text.map(p => Array.isArray(p) ? mapText(p, 
 export const partsHtml = l => `${l.slips ? `<section class="gstep slips"><h2>${esc(l.slipsName || SLIPS)}</h2>${l.slips.map(s => `<p>${esc(s)}</p>`).join('')}</section>` : ''}
   ${l.doit ? `<section class="gstep todo"><h2>${DOIT}</h2><div class="doits">${l.doit.map(([to, words, what]) => `<button class="doit" data-go="${esc(to)}"><b>${esc(words)}</b><span>${esc(what)}</span></button>`).join('')}</div></section>` : ''}`;
 
-const read = event => (store.getItem(`${event}LessonsDone`) || '').split(',').filter(Boolean);
+const keyOf = event => event === '333' ? 'routeDone' : `${event}LessonsDone`;          // the 3x3 had its ticks before the others
+const read = event => (store.getItem(keyOf(event)) || '').split(',').filter(Boolean);
 export const isDone = (event, id) => read(event).includes(id);
 export function setDone(event, id, on) {
   const rest = read(event).filter(x => x !== id), now = on ? [...rest, id] : rest;
-  now.length ? store.setItem(`${event}LessonsDone`, now.join(',')) : store.removeItem(`${event}LessonsDone`);
+  now.length ? store.setItem(keyOf(event), now.join(',')) : store.removeItem(keyOf(event));
 }
 export const doneBox = (event, id) => `<label><input type="checkbox" data-did="${esc(`${event}:${id}`)}" ${isDone(event, id) ? 'checked' : ''}> I can do this</label>`;
 document.addEventListener('change', e => { const x = e.target.dataset?.did?.split(':'); if (x) setDone(x[0], x[1], e.target.checked); });

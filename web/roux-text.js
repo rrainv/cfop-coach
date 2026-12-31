@@ -11,7 +11,7 @@ const W_BLOCKS = `${SCRAMBLE} ${SQUARE} ${JOIN} ${IN} ${W_SQUARE} ${W_PAIR}`;
 
 export const LESSONS = [
   { id: 'what', level: 'Start here', title: 'What Roux is', about: 'Two blocks, four corners, six edges.', text: [
-    'Roux solves the 3x3 in four steps. A block on the left side, one row high short of the top: 1x2x3. A second one like it on the right. Then the four top corners. Then the six edges that are left, turning only the middle slice M and the top U.',
+    'Roux solves the 3x3 in four steps. A 1x2x3 block on the left side, which leaves the top row open. A second one like it on the right. Then the four top corners. Then the six edges that are left, turning only the middle slice M and the top U.',
     'There is no cross and there are no four pairs. Much of the solve you work out yourself, and you need few algs: with the two looks of the corner lesson, four.',
     'It suits people who like to build and plan, who do not mind turning the middle slice, and who want to get going with few algs. It also suits someone who already knows another method and wants to see the cube differently.',
     'For a first Roux solve you need: the notation of the next two lessons, one block on each side, the corners in two looks, and the last six edges in three small steps. Take the lessons in order.'],
@@ -59,12 +59,12 @@ export const LESSONS = [
   { id: 'cmll', level: 'Corners and edges', title: 'The top corners in two looks', about: 'First all four yellow, then in the right places.', slips: ['The corners are yellow but do not fit the blocks at any turn of the top: the second look is still to do, or its alg was held the wrong way. Look for two neighbouring corners that match on a side and do the second look again.'], link: ['sets:pack:cmll', 'Open the full set in More sets'], text: [
     'With both blocks done, solve the four top corners. The edges and the middle slice may move as they like. Doing this in one alg is called CMLL, and the app has all cases of it. Two looks get you there with four algs.',
     'First look: turn all corners yellow side up. Use Sune, R U R\' U R U2 R\', and its mirror form Anti-Sune, R U2 R\' U\' R U\' R\'. Turn the top before either of them to aim it. Any pattern of yellow corner stickers is solved with at most two of these two algs.',
-    'Second look: move the corners to their places. Turn the top and look for two neighbouring corners that match on a side. If all four already match, you are done: that happens one time in six. If there is one matching side, hold it at the back and use the alg that swaps two neighbouring corners: four times in six. If no side matches, use the alg that swaps two diagonal corners: one time in six.',
+    'Second look: move the corners to their places. Turn the top and look for two neighbouring corners that match on a side. If all four already match, you are done: that happens one time in six. If there is one matching side, hold it on the left and use the alg that swaps two neighbouring corners: four times in six. If no side matches, use the alg that swaps two diagonal corners: one time in six.',
     'When the corners show their side colours correctly, turn the top until they sit over the blocks. Learn the full set once the four steps feel easy.'],
     cases: [
       { t: 'One Sune', p: 'The yellow stickers form the Sune shape, and one Sune solves the corners.', setup: "R U2 R' U' R U' R'", alg: SUNE, ends: 'cmll' },
       { t: 'Two of them', p: 'Sune, turn the top twice, Sune again.', setup: "R U2 R' U' R U' R' U2 R U2 R' U' R U' R'", alg: `${SUNE} U2 ${SUNE}`, ends: 'corners-yellow' },
-      { t: 'Two neighbours swap', p: 'The matching side is at the back.', setup: "R U R2 F' R U R U' R' F R U' R'", alg: ADJACENT, ends: 'cmll' },
+      { t: 'Two neighbours swap', p: 'The matching side is on the left.', setup: "R U R2 F' R U R U' R' F R U' R'", alg: ADJACENT, ends: 'cmll' },
       { t: 'Two diagonal corners swap', p: 'No side of the top has two matching corners.', setup: "F R' F' R U R U' R' F R U' R' U R U R' F'", alg: DIAGONAL, ends: 'cmll' }] },
   { id: 'eo', level: 'Corners and edges', title: 'Count the bad edges', about: 'Say how many edges are turned the wrong way, on top and underneath.', text: [
     'Six edges are left: four on top and two underneath, at the front and the back of the middle slice. From here on only M and U turn. The first job is to turn all six the right way, and it starts with counting.',

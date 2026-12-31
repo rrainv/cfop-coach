@@ -164,7 +164,7 @@ def test_the_moves_need_the_usual_hold(client):
 
 
 def test_the_numbers_of_the_timer(client):
-    assert client.get("/api/skills/numbers?event=pyra").status_code == 422
+    assert client.get("/api/skills/numbers?event=cross").status_code == 422
     for i in range(22):
         client.post("/api/solves", json={"event": "3bld", "session": "main", "scramble": f"R{'2' * (i % 2)} U", "time_ms": 100000 + i, "penalty": "DNF" if i % 4 == 0 else "", "splits": [40000, 60000 + i]})
     n = client.get("/api/skills/numbers?event=bld").json()

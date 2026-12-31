@@ -1,4 +1,6 @@
 // The 4x4, 5x5, 6x6 and 7x7: library, study plan, lessons, practice and case finder. Four events with the same pages.
+import { courseOf } from './big-course.js';
+import { courseLesson, courseList, coursePage } from './course.js';
 import { $, esc, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -12,9 +14,8 @@ import { renderFinder } from './big-find.js';
 import { algDrill, nameDrill } from './event-drill.js';
 import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
-import { nextLesson, mountStart } from './events.js';
 import { renderLevels } from './levels.js';
-import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
 import { mountLessonCases } from './lesson-cases.js';
 
 const opened = event => (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
@@ -27,16 +28,12 @@ export function renderBig(event, arg = '') {
   if (tab === 'case') return LIB[event].renderLibrary(id);
   if (tab === 'plan') return renderBigPlan(event);
   if (tab === 'levels') return renderLevels(event);
-  $('#view').innerHTML = `<div class="page">${head(`${b.name} ${{ practice: 'practice', solver: 'case finder' }[tab] || 'lessons'}`)}<div id="big"></div></div>`;
+  $('#view').innerHTML = `<div class="page">${head(tab === 'stuck' ? `${b.name}: stuck?` : `${b.name} ${{ practice: 'practice', solver: 'case finder', checkup: 'check-up' }[tab] || 'lessons'}`)}<div id="big"></div></div>`;
   $('#view').onclick = e => { const x = e.target.closest('[data-go]'); if (x) go(x.dataset.go); };
-  return tab === 'practice' ? renderPractice($('#big'), event, id) : tab === 'solver' ? renderFinder($('#big'), event) : renderLessons($('#big'), event, go);
+  return tab === 'practice' ? renderPractice($('#big'), event, id) : tab === 'solver' ? renderFinder($('#big'), event) : tab === 'checkup' || tab === 'stuck' ? coursePage($('#big'), courseOf(event), tab) : renderLessons($('#big'), event);
 }
 
-function renderLessons(el, event, go) {
-  const list = LESSONS[event], seen = opened(event), next = nextLesson(event, list, id => seen.includes(id)); let level = '';
-  el.innerHTML = '<div id="tstart"></div>' + list.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${isDone(event, l.id) ? 'Done' : seen.includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
-  mountStart($('#tstart'), event, () => go('lessons'));
-}
+const renderLessons = (el, event) => courseList(el, courseOf(event), id => opened(event).includes(id));
 async function renderLesson(event, l, go) {
   const gen = S.gen, b = BIG[event], list = LESSONS[event], n = list.indexOf(l), next = list[n + 1];
   if (!opened(event).includes(l.id)) store.setItem(`${event}Opened`, [...opened(event), l.id].join(','));
@@ -50,7 +47,8 @@ async function renderLesson(event, l, go) {
     const x = e.target.closest('[data-go]'), c = e.target.closest('[data-open]'), to = e.target.closest('[data-to]');
     if (x) go(x.dataset.go); else if (c) LIB[event].open(c.dataset.open); else if (to) { const [tab, ...rest] = to.dataset.to.split('/'); switchTab(tab, rest.join('/') || undefined); }
   };
-  if (!l.list) return;
+  const steps = courseLesson(courseOf(event), l);                       // the steps move what is on the page, and the cases below go into it
+  if (!l.list) return steps;
   await b.D.load(); if (gen !== S.gen) return;
   mountLessonCases($('#llist'), { event: event, cases: b.D.cases.filter(l.list), pic: picOf, alg: algHtml, active: b.D.active, count: movesWord, views: [['flat', 'Flat'], ['3d', '3D']], home: 'flat' });
 }

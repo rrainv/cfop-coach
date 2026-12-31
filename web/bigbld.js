@@ -1,4 +1,6 @@
 // 4x4 and 5x5 blindfolded (events fourbld and fivebld): the menu pages. Lessons are in bigbld-text.js, practice in bigbld-solve.js.
+import { courseOf } from './bigbld-course.js';
+import { courseLesson, courseList, coursePage } from './course.js';
 import { bigbldSub } from './subs.js';
 import { $, esc, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
@@ -10,8 +12,7 @@ import { renderFinder } from './bigbld-find.js';
 import { LESSONS } from './bigbld-text.js';
 import { renderPractice } from './bigbld-solve.js';
 import { mountBig, PAINT } from './big3d.js';
-import { guideRow } from './event-names.js';
-import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
 
 const opened = event => (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
 
@@ -26,17 +27,16 @@ export async function renderBigbld(event, arg = '') {
   if (tab === 'practice') return renderPractice(event, id);
   if (tab === 'drill') return renderDrill(event);
   if (tab === 'plan') { const d = await load(event); if (gen === S.gen) return renderPlan(event, d, LESSONS[event]); return; }
-  if (tab === 'lessons' || tab === 'finder') {
-    $('#view').innerHTML = `<div class="page">${head(`${EVENT[event].name}: ${tab === 'finder' ? 'case finder' : 'lessons'}`)}<div id="bbody"></div></div>`;
-    return tab === 'finder' ? renderFinder($('#bbody'), event) : renderLessons($('#bbody'), event, go);
+  if (['lessons', 'finder', 'checkup', 'stuck'].includes(tab)) {
+    $('#view').innerHTML = `<div class="page">${head(`${EVENT[event].name}: ${{ finder: 'case finder', checkup: 'check-up', stuck: 'stuck?' }[tab] || 'lessons'}`)}<div id="bbody"></div></div>`;
+    return tab === 'finder' ? renderFinder($('#bbody'), event) : renderLessons($('#bbody'), event, go, tab);
   }
   return renderLibrary(event, id);
 }
 
-function renderLessons(el, event, go) {
-  const list = LESSONS[event], seen = opened(event), next = list.find(l => !seen.includes(l.id)); let level = '';
-  el.innerHTML = guideRow(event) + list.map((l, i) => `${l.level && l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === next ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about || '')}</span></span><span class="p muted">${isDone(event, l.id) ? 'Done' : seen.includes(l.id) ? 'Opened' : l === next ? 'Up next' : ''}</span></button>`).join('');
+function renderLessons(el, event, go, tab) {
   el.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) go(b.dataset.go); };
+  return tab === 'lessons' ? courseList(el, courseOf(event), id => opened(event).includes(id)) : coursePage(el, courseOf(event), tab);
 }
 function renderLesson(event, l, go) {
   const list = LESSONS[event], n = list.indexOf(l), next = list[n + 1];
@@ -51,4 +51,5 @@ function renderLesson(event, l, go) {
     const x = e.target.closest('[data-go]'), to = e.target.closest('[data-to]');
     if (x?.dataset.go) go(x.dataset.go); else if (to) { const [tab, ...rest] = to.dataset.to.split('/'); switchTab(tab, rest.join('/') || undefined); }
   };
+  return courseLesson(courseOf(event), l);
 }

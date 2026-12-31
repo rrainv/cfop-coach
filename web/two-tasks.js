@@ -1,4 +1,5 @@
 // 2x2 exercises that the app can check: a short first side, a first layer, what comes next, the last turn, and cancelling.
+import { judged } from './judged.js';
 import { $, esc, api, post, S } from './core.js';
 import { chunksHtml, applyFocus } from './cases.js';
 import { mountPlayer } from './cube3d.js';
@@ -19,7 +20,8 @@ export const TASKS = {
   cancel: ['Fewer moves', 'The first part ends the first layer, the second is the alg. Write both as one and leave out what cancels.'],
   inspect: ['Inspection', 'Plan the start and see which case follows, before the first turn.'] };
 
-export function renderTask(host, kind) {
+/** `over`: how many moves more than the shortest way still count. Without it any way counts. */
+export function renderTask(host, kind, { over = Infinity } = {}) {
   if (kind === 'inspect') return renderInspect(host, 'two');
   const gen = S.gen; let n = 0, last = null;
   const next = async () => {
@@ -29,7 +31,7 @@ export function renderTask(host, kind) {
       const cll = S2.cases.filter(c => c.set === 'cll'), mineKnown = cll.filter(c => S2.known(c.id)), list = mineKnown.length > 3 ? mineKnown : cll;
       last = pick(list.filter(c => c !== last)); more = `&case=${last.id}&alg=${encodeURIComponent(S2.active(last).alg)}`;
     }
-    try { const t = await api(`/api/two/task?kind=${kind}${more}`); if (mine === n && gen === S.gen) ({ next: top, flow, turn }[kind] || find)(host, t, next); }
+    try { const t = await api(`/api/two/task?kind=${kind}${more}`); if (mine === n && gen === S.gen) ({ next: top, flow, turn }[kind] || find)(host, { ...t, over }, next); }
     catch (e) { if (mine === n && gen === S.gen) host.innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }
   };
   return next();
@@ -50,13 +52,14 @@ function find(el, t, next) {
   const send = async text => {
     try {
       const r = await post('/api/two/task', { kind: t.kind, scramble, text }); if (gen !== S.gen || !el.isConnected) return; const short = r.best?.[0]?.moves;
-      out.innerHTML = !text ? list(r.best) : !r.ok ? `<p>${esc(r.why)}</p>` : `<p><b>${movesWord(r.moves)}. That works.</b> ${r.moves <= short ? joined ? `It saves ${movesWord(t.moves - r.moves)}.` : 'There is no shorter way.' : `The shortest way has ${short}.`}</p>${joined ? '' : '<button type="button" class="sm" data-list>Show short ways</button>'}`;
+      out.innerHTML = !text ? list(r.best) : !r.ok ? `<p>${esc(r.why)}</p>` : `<p><b>${movesWord(r.moves)}. That works.</b> ${r.moves <= short ? joined ? `It saves ${movesWord(t.moves - r.moves)}.` : 'There is no shorter way.' : `The shortest way has ${short}.${r.moves > short + (t.over ?? Infinity) ? ' That is too long for this lesson. Look for a shorter one.' : ''}`}</p>${joined ? '' : '<button type="button" class="sm" data-list>Show short ways</button>'}`;
       out.querySelector('[data-list]')?.addEventListener('click', e => { e.target.remove(); out.insertAdjacentHTML('beforeend', list(r.best)); });
+      if (text) judged(el, r.ok && (!(short >= 0) || r.moves <= short + (t.over ?? Infinity)));
       if (r.ok && text) { el.querySelector('[data-next]').classList.add('primary'); el.querySelector('form button').classList.remove('primary'); }
     } catch (e) { out.innerHTML = `<p>${esc(e.message)}</p>`; }
   };
   el.querySelector('form').onsubmit = e => { e.preventDefault(); if (input.value.trim()) send(input.value.trim()); else out.innerHTML = '<p class="muted">Write your moves first.</p>'; };
-  el.querySelector('[data-show]').onclick = () => send(''); el.querySelector('[data-next]').onclick = next;
+  el.querySelector('[data-show]').onclick = () => { judged(el, false, true); send(''); }; el.querySelector('[data-next]').onclick = next;
   out.onclick = e => { const b = e.target.closest('[data-play]'); if (b) { cube(b.dataset.play).play(); el.querySelector('[data-cube]').scrollIntoView({ block: 'nearest' }); } };
 }
 
@@ -66,7 +69,7 @@ function top(el, t, next) {
   el.innerHTML = `<p>${TASKS.next[1]}</p><div class="scrline alg">${esc(t.scramble)}</div><div class="ftwo"><div class="bnet">${twoNet(t.net, 270)}</div><div data-cube></div></div>
     <p>First side: <span class="alg">${esc(t.alg)}</span>${t.over ? ` <span class="muted">then ${esc(t.over)}, so that it is at the bottom</span>` : ''}</p><p class="muted">${COLOUR[t.colour]} becomes the side. Follow the corners that are not part of it.</p><div class="twoans" data-ans></div><div data-out aria-live="polite"></div>`;
   const all = `${t.alg} ${t.over}`.trim(); player(el.querySelector('[data-cube]'), `z2 ${t.scramble}`, '', 180);
-  choose(el.querySelector('[data-ans]'), S2.cases.filter(x => x.kind === 'top').map(x => [x.id, x.name]), t.top, ok => {
+  choose(el.querySelector('[data-ans]'), S2.cases.filter(x => x.kind === 'top').map(x => [x.id, x.name]), t.top, ok => { judged(el, ok);
     el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.clue)}</p><p class="row center"><button data-watch>Watch the first side</button><button class="primary" data-next>Next</button></p>`;
     el.querySelector('[data-watch]').onclick = () => { player(el.querySelector('[data-cube]'), `z2 ${t.scramble}`, all, 180).play(); el.querySelector('[data-cube]').scrollIntoView({ block: 'nearest' }); };
     el.querySelector('[data-next]').onclick = next;
@@ -79,11 +82,11 @@ function flow(el, t, next) {
   const c = S2.by[t.end], ends = S2.cases.filter(x => x.kind === 'bars');
   el.innerHTML = `<p>${TASKS.flow[1]}</p><div data-cube></div><p data-ask>What does the bottom layer have?</p><div class="twoans" data-ans></div><div data-out aria-live="polite"></div>`;
   let view = player(el.querySelector('[data-cube]'), t.setup, '', 210); const out = el.querySelector('[data-out]');
-  choose(el.querySelector('[data-ans]'), Object.entries(LAYER), t.bottom, ok => {
+  choose(el.querySelector('[data-ans]'), Object.entries(LAYER), t.bottom, ok => { if (!ok) judged(el, false);
     out.innerHTML = `<p><b>${ok ? 'Yes. ' : ''}${SAYS[t.bottom]}</b> The top is ${esc(S2.by[t.top].name)}. Its alg leaves the bottom layer as it is, so now you only have to read the top layer.</p><div class="bigalg">${chunksHtml({ alg: t.alg })}</div><p class="row center"><button class="primary" data-do>Do the top alg</button></p>`; applyFocus(out);
     out.querySelector('[data-do]').onclick = () => {
       out.innerHTML = ''; view = player(el.querySelector('[data-cube]'), t.setup, t.alg, 210); view.play(); el.querySelector('[data-ask]').textContent = 'Which case is it now?';
-      choose(el.querySelector('[data-ans]'), ends.map(x => [x.id, x.name]), t.end, right => {
+      choose(el.querySelector('[data-ans]'), ends.map(x => [x.id, x.name]), t.end, right => { judged(el, right);
         out.innerHTML = `<p><b>${right ? 'Yes' : 'This is it'}: ${esc(c.name)}.</b> ${esc(c.clue)}</p><div>${chunksHtml(S2.active(c))}</div>${nextRow}`; out.querySelector('[data-next]').onclick = next; applyFocus(out);
       }, next);
     };
@@ -95,7 +98,7 @@ function turn(el, t, next) {
   const c = S2.by[t.case];
   el.innerHTML = `<p>${TASKS.turn[1]}</p><div data-cube></div><p class="muted">${esc(fullName(c))}, held so that the alg starts right away</p><div class="bigalg">${chunksHtml({ alg: t.alg })}</div><div class="twoans" data-ans></div><div data-out aria-live="polite"></div>`;
   player(el.querySelector('[data-cube]'), t.setup, '', 210);
-  choose(el.querySelector('[data-ans]'), [['', 'None'], ['U', 'U'], ['U2', 'U2'], ["U'", "U'"]], t.last, ok => {
+  choose(el.querySelector('[data-ans]'), [['', 'None'], ['U', 'U'], ['U2', 'U2'], ["U'", "U'"]], t.last, ok => { judged(el, ok);
     el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${t.last || 'no turn'}.</b> This alg takes the corner at the ${t.from} to the ${t.to}. ${t.home === t.to ? 'That is where it belongs.' : `It belongs at the ${t.home}.`}</p><p class="row center"><button class="ghost" data-open>Open the case</button><button data-watch>Watch</button><button class="primary" data-next>Next</button></p>`;
     el.querySelector('[data-watch]').onclick = () => { player(el.querySelector('[data-cube]'), t.setup, `${t.alg} ${t.last}`.trim(), 210).play(); el.querySelector('[data-cube]').scrollIntoView({ block: 'nearest' }); };
     el.querySelector('[data-open]').onclick = () => openTwo(c.id); el.querySelector('[data-next]').onclick = next;

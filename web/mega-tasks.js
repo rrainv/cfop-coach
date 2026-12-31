@@ -1,4 +1,5 @@
 // The Megaminx exercises that the app can check: put a pair in, any way you like. The other one, the star, is in mega-star.js.
+import { judged } from './judged.js';
 import { esc, api, post, S } from './core.js';
 import { openMega } from './mega-lib.js';
 import { MG, player } from './mega-data.js';
@@ -31,10 +32,11 @@ function pair(el, t, next) {
     try {
       const r = await post('/api/mega/task', { case: t.case, setup: t.setup, text }); if (gen !== S.gen || !el.isConnected) return;
       out.innerHTML = `<p>${r.ok ? `<b>${movesWord(r.moves)}. That works.</b> ${r.moves <= best ? 'No way in the library is shorter.' : `The shortest way in the library has ${best}.`}` : 'After that, not everything below the top is solved.'}</p><p class="row"><button type="button" class="sm" data-play="${esc(text)}">Watch my moves</button>${r.ok ? '<button type="button" class="sm" data-list>Show good ways</button>' : ''}</p>`;
+      judged(el, r.ok);
       if (r.ok) { el.querySelector('[data-next]').classList.add('primary'); el.querySelector('form button').classList.remove('primary'); }
     } catch (err) { if (gen === S.gen) out.innerHTML = `<p>${esc(err.message)}</p>`; }
   };
-  el.querySelector('[data-show]').onclick = () => { out.innerHTML = list(); };
-  el.querySelector('[data-open]').onclick = () => openMega(c.id); el.querySelector('[data-next]').onclick = next;
+  el.querySelector('[data-show]').onclick = () => { judged(el, false, true); out.innerHTML = list(); };
+  el.querySelector('[data-open]').onclick = () => { judged(el, false, true); openMega(c.id); }; el.querySelector('[data-next]').onclick = next;
   out.onclick = e => { const b = e.target.closest('[data-play]'); if (b) return watch(b.dataset.play, b.closest('.algrow')); if (e.target.closest('[data-list]')) out.innerHTML = list(); };
 }

@@ -72,10 +72,10 @@ export const startOf = event => store.getItem(`start:${event}`) || '';
 export const averageOf = event => store.getItem(`avg:${event}`) || '';
 // the lesson that fits each level of the ladder, for people who only gave an average
 const BY_LEVEL = { oh: ['hand', 'sides', 'pairs', 'keep', 'look'], two: ['cube', 'face', 'look', 'cll', 'eg'], four: ['pieces', 'last-centres', 'yau', 'yau-edges', 'full-parity'], five: ['pieces', 'last-centres', 'yau', 'freeslice', 'look'], six: ['pieces', 'last-centres', 'edges', 'look', 'look'], seven: ['pieces', 'last-centres', 'edges', 'look', 'look'], pyra: ['pieces', 'five', 'four', 'look', 'one'], skewb: ['pieces', 'any', 'centres', 'all', 'one'], mega: ['parts', 'edges-up', 'corners-up', 'order', 'next'], sq: ['pieces', 'corner-places', 'shapes-more', 'look', 'next'], fto: ['parts', 'first-triples', 'order', 'ahead', 'triangles'], bld: ['swap', 'words', 'm2', 'comm-idea', 'three-find'], fmc: ['rules', 'blocks', 'skeleton', 'inverse', 'dr'] };
-const levelOf = event => STARTS[event].levels.find(l => l[0] === startOf(event));
+const levelOf = event => STARTS[event]?.levels.find(l => l[0] === startOf(event));
 /** The lesson to go on with: the first one you have not opened, counted from where you said you are. */
 export function nextLesson(event, lessons, opened) {
-  const id = levelOf(event)?.[3] || BY_LEVEL[event][levelFor(event, averageOf(event))], from = Math.max(0, lessons.findIndex(l => l.id === id));
+  const id = STARTS[event] && (levelOf(event)?.[3] || BY_LEVEL[event]?.[levelFor(event, averageOf(event))]), from = Math.max(0, lessons.findIndex(l => l.id === id));
   return lessons.slice(from).find(l => !opened(l.id));
 }
 export async function setStart(event, id) {
@@ -93,6 +93,7 @@ export const choicesHtml = event => `<div class="choices">${STARTS[event].levels
 /** One quiet line on a lesson list that opens the question. `done` redraws the page. */
 export function mountStart(host, event, done) {
   const said = levelOf(event);
+  if (!STARTS[event]) { host.innerHTML = event === 'roux' ? '' : guideRow(event); return; }
   host.innerHTML = `<details class="startat"><summary class="muted">${said ? `You said: ${esc(said[1])}. Change it` : 'Not new to this? Choose where you start'}</summary>${choicesHtml(event)}</details>${guideRow(event)}`;
   host.onclick = async e => {
     const b = e.target.closest('[data-start-at]'); if (!b) return;

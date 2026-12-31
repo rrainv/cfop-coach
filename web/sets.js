@@ -6,7 +6,7 @@ import { switchTab } from './app.js';
 import { libraryOf } from './event-lib.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
 import { infoOf } from './sets-text.js';
-import { SD, algHtml, choose, current, isSlot, odds, picOf, player } from './sets-data.js';
+import { SD, algHtml, choose, current, handed, handsHtml, isSlot, odds, picOf, player, setHands } from './sets-data.js';
 
 // 'roux' is the plan we came from, 'tab:f2l' another tab
 const go = (arg = '') => arg === 'roux' ? switchTab('roux', 'plan') : arg.startsWith('tab:') ? switchTab(arg.slice(4)) : switchTab('sets', arg);
@@ -18,7 +18,7 @@ const BIG = 100;                                          // a larger pack is op
 
 const O = {
   event: 'sets', title: 'More sets', noPlan: true, data: SD, sets: [['', '', '']], pic: picOf, algHtml, player, odds, find: 'Lesson',
-  views: [['flat', 'Picture']], extra: () => `${back()}<button class="ghost" data-go="">All sets</button>`,
+  views: [['flat', 'Picture']], extra: () => `${back()}${handed(current().pack) ? handsHtml() : ''}<button class="ghost" data-go="">All sets</button>`,
   place: { label: 'Groups', any: 'Any group', options: () => [...new Set(SD.cases.map(c => c.group))].map(g => [g, g]), of: c => c.group },
   setupNote: 'Do this on a solved cube, yellow on top and green in front, to get the case.', example: "Sune or R U R'", ownExample: "R U R' U R U2 R'",
   credit: 'Every alg is checked on the simulator. Credits for where they come from are in the README.',
@@ -52,10 +52,15 @@ export function openSetCase(pack, part, id, from = '') {
 }
 const at = () => { const [pack, group] = (store.getItem('setsAt') || '').split('|'); return { pack, group: group || '' }; };
 
+const clicks = e => {
+  const b = e.target.closest('[data-go]'), h = e.target.closest('[data-hands]');
+  if (h) { setHands(h.dataset.hands); return SD.redraw ? SD.redraw() : cases(); }
+  if (b) go(b.dataset.go);
+};
 export async function renderSets(arg) {
   if (arg === undefined) S.setsFrom = '';                 // from the menu
   cancelTimers(); SD.redraw = null; $('#view').onkeydown = null; $('#main').scrollTop = 0;
-  $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); };
+  $('#view').onclick = clicks;
   const [tab, a, ...rest] = (arg || '').split(':');
   if (tab === 'pack') return renderPack(a, rest.join(':'));
   if (tab === 'lesson') return renderLesson(a);

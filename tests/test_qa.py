@@ -73,12 +73,12 @@ def test_the_pll_setup_produces_the_pictured_cube():
 
 # ---- backup ----
 def test_backup_keeps_alternative_letter_pairs():
-    main.con.execute("INSERT INTO bld_ideas(pair,words) VALUES('AB','abba')")
+    main.con.execute("INSERT INTO bld_ideas(pair,words) VALUES('AB','[\"abba\"]')")
     main.con.commit()
     dump = c.get("/api/export").json()
     main.con.execute("DELETE FROM bld_ideas")
     assert c.post("/api/import/backup", json=dump).status_code == 200
-    assert main.con.execute("SELECT words FROM bld_ideas WHERE pair='AB'").fetchone()["words"] == "abba"
+    assert main.con.execute("SELECT words FROM bld_ideas WHERE pair='AB'").fetchone()["words"] == '["abba"]'
 
 
 def test_restoring_an_incomplete_file_is_refused_and_changes_nothing():
