@@ -4,7 +4,7 @@ await import(web.replace(/web$/, 'tests') + '/page_stub.mjs');
 const L = await import(web + '/lang.js'); L.useWords(JSON.parse(fs.readFileSync(folder + 'lang/ru.json', 'utf8')));
 const left = {}, seen = new Set(), known = s => L.t(s) !== s;
 const CODE = /^(?:id|setup|alg|ends|shape|stage|to|event|from|mark|pic|group|set|goto|keep|check|scramble|name|watch)$/, MOVES = /^(?:[RLUDFBMESxyzrludfbTw][w2'3]*\s*)+$/;
-for (const f of fs.readdirSync(folder).filter(f => /-(?:text|course)\.js$|^example-(?:two|pyra|oh)\.js$/.test(f))) {
+for (const f of fs.readdirSync(folder).filter(f => /-(?:text|course)\.js$|^example-(?:two|pyra|oh|bld)\.js$/.test(f))) {
   const m = await import(`${web}/${f}`), out = new Set();
   const add = text => {
     const s = text.replace(/<[^>]+>/g, ''); if (!/[a-z]{3}/.test(s) || /^[a-z0-9][\w:.\/+-]*$/.test(s) || MOVES.test(s) || known(s)) return;

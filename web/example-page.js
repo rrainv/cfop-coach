@@ -23,6 +23,7 @@ export function whereHtml(s) {
 /** The habit a step replaces, with the moves of both ways counted. */
 export function habitHtml(g, i) {
   const h = g.steps[i].habit; if (!h) return '';
+  if (!h.alg) return `<aside class="habit"><h3>The habit to avoid</h3><p>${esc(h.p)}</p></aside>`;
   const good = g.steps.slice(i, i + h.over).map(s => s.alg).join(' '), steps = h.over > 1 ? `<span class="muted">${h.over === 2 ? 'This step and the next one' : `This step and the next ${h.over - 1}`}</span>` : '';
   return `<aside class="habit"><h3>The habit to avoid</h3><p>${esc(h.p)}</p>
     <dl class="pwhere"><div><dt>This way</dt><dd>${cost(good)}</dd></div><div><dt>With the habit</dt><dd>${cost(h.alg)}</dd></div>${steps}</dl>

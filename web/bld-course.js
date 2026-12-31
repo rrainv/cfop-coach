@@ -19,6 +19,7 @@ import { SLIPS, lessonFor } from './bld-slips.js';
 import { mountCheckup } from './checkup.js';
 import { mountStuck } from './stuck.js';
 import { STUCK, WATCH } from './bld-stuck.js';
+import { listExamples } from './event-examples.js';
 import { mountColpi } from './bld-words.js';
 import { forgetWords } from './bld-suggest.js';
 import { piecesHtml, waitingAt, story } from './bld-pieces.js';
@@ -69,7 +70,8 @@ function list(ctx) {
   const main = due[0] || next;
   $('#bldbody').innerHTML = `${main ? `<section class="gstep upnext"><div><h2>${due.length ? 'Time to check' : 'Next'}: ${esc(main.title)}</h2><p>${esc(due.length ? main.key : main.goal)}</p>${due.length > 1 ? `<p class="muted">After that: ${due.slice(1).map(l => esc(l.title)).join(', ')}.</p>` : ''}</div><button class="primary" data-l="${main.id}">${due.length ? 'Check it' : stateFor('bld', main).rounds ? 'Go on' : 'Open lesson'}</button></section>` : ''}
     <div class="lhelp"><button data-go="checkup"><b>Check-up</b><span class="muted">Five minutes, and you know what to practise.</span></button><button data-go="stuck"><b>Stuck?</b><span class="muted">What to do when it does not get better.</span></button></div><div id="bstart"></div>
-    ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}${row(l)}`).join('')}`;
+    ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}${row(l)}`).join('')}<div data-examples></div>`;
+  listExamples($('#bldbody [data-examples]'), 'bld').catch(() => {});
   mountStart($('#bstart'), 'bld', () => list(ctx));
   $('#bldbody').onclick = e => { const b = e.target.closest('[data-l]'), go = e.target.closest('[data-go]'); if (b) switchTab('bld', `lesson:${b.dataset.l}`); else if (go) switchTab('bld', go.dataset.go); };
 }

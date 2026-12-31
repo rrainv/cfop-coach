@@ -20,6 +20,7 @@ import { bldPlan } from './bld-plan.js';
 import { mountAlgs } from './bld-algs.js';
 import { mountTimed } from './bld-timed.js';
 import { renderLevels } from './levels.js';
+import { renderExample } from './event-examples.js';
 
 // ---------- BLD scramble conditions (csTimer-style: constrain parity, targets, cycle breaks, flips, twists) ----------
 const CONDITIONS = [['edge_targets', 'Edge letters', 14], ['corner_targets', 'Corner letters', 10], ['edge_breaks', 'Edge cycle breaks', 6], ['corner_breaks', 'Corner cycle breaks', 3], ['flips', 'Flipped edges', 6], ['twists', 'Twisted corners', 4]];
@@ -62,6 +63,7 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
   if (sub === 'library' && more) store.setItem('bldSet', more); if (sub === 'algs' && more) store.setItem('bldDrill', more);
   S.bldSub = sub; S.sub = bldSub(sub); SB.redraw = null; $('#view').onclick = null; if (S.tab === 'bld') markTab('bld');
   if (sub === 'levels') { cancelTimers(); return renderLevels('bld'); }
+  if (sub === 'example') { cancelTimers(); return renderExample('bld', more, to => switchTab('bld', to === 'lessons' ? 'course' : to)); }
   cancelTimers(); forgetWords(); const gen = S.gen; if (!$('#bsetup')) $('#view').innerHTML = `<div class="page">${head('Blindfolded: ' + (BLD_PAGES[sub] || 'study plan'))}</div>`;
   const ms = await api('/api/bld/methods'), cfg = ms.setup;
   if (gen !== S.gen) return;

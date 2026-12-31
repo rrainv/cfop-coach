@@ -3,7 +3,7 @@ import { S } from './core.js';
 
 const first = (arg, other) => (arg || other).split(':')[0];
 const eventSub = arg => { const t = first(arg, 'library'); return { case: 'library', lesson: 'lessons', example: 'lessons', checkup: 'lessons', stuck: 'lessons' }[t] || t; };
-const BLD = { train: 'algs', timed: 'algs', moves: 'library', comm: 'library', lesson: 'course', checkup: 'course', stuck: 'course' };
+const BLD = { train: 'algs', timed: 'algs', moves: 'library', comm: 'library', lesson: 'course', example: 'course', checkup: 'course', stuck: 'course' };
 export const bldSub = arg => { const t = first(arg || S.bldSub, 'library'); return BLD[t] || t; };
 export const mbldSub = arg => { const t = first(arg || S.mbldSub, 'attempt'); return ['lesson', 'checkup', 'stuck'].includes(t) ? 'lessons' : ['attempt', 'lessons', 'plan', 'practice', 'results'].includes(t) ? t : 'attempt'; };
 export const bigbldSub = arg => { const t = first(arg, 'library'), sub = { case: 'library', lesson: 'lessons', checkup: 'lessons', stuck: 'lessons', drill: 'practice' }[t] || t; return ['library', 'plan', 'lessons', 'practice', 'finder'].includes(sub) ? sub : 'library'; };

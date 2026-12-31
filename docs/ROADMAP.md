@@ -39,7 +39,7 @@ the big sources are asked for permission before a wide release.
 - **Relays, warm-ups and a calendar:** several puzzles on one clock with the time of each, warm-up solves that count in no average, a practice calendar, a goal time with an honest forecast, and two sessions compared.
 - **Competitions:** a plan for the week before, and the same scrambles of the day for everybody without the internet.
 - **Letter pair flashcards:** both ways round, limits for a day, the next date on every button, undo, cards set aside, and pairs that will not stick pointed out.
-- **Example solves:** two for each 3x3 level, and two each for the 2x2, the Pyraminx and one-handed, each with one good principle and the habit it replaces.
+- **Example solves:** two for each 3x3 level, and two each for the 2x2, the Pyraminx, one-handed and blindfolded (with the memo), each with one good principle and the habit it replaces.
 - **Notes:** in your own words, on a case or on one alg of it, in every library and drill.
 - **Colour neutrality:** a short course, and a cross trainer for any colour with your times by colour.
 - **Left hand and back slots:** a drill that shows which side is behind. A case panel names an alg that saves the turn at your slowest angle.
