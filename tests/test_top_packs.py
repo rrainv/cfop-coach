@@ -15,6 +15,7 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 _MEGA = json.loads((DATA / "mega_packs.json").read_text("utf-8"))["cases"]
 MEGA, LAST = ([c for c in _MEGA if c["set"] == s] for s in ("top", "last"))
 FTO = json.loads((DATA / "fto_packs.json").read_text("utf-8"))["cases"]
+SHORT, LONGER = FTO[:73], FTO[73:]
 lesson = lambda event, name: node("globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: {} };"
                                   f"const g = await import(web + '/{event}-text.js'); console.log(JSON.stringify(g.LESSONS.find(l => l.id === '{name}')))", None)
 
@@ -137,15 +138,27 @@ def test_the_megaminx_lesson_on_going_home():
 
 def test_the_whole_fto_top():
     everything = tp.fto_all()
-    assert len(everything) == 11 * 90 - 11 and len(FTO) == 73
+    assert len(everything) == 11 * 90 - 11 and len(SHORT) == 73 and len(LONGER) == 37
     mine = [{fc.turned(fc._pattern(c), k, True) for k in range(3)} for c in FTO]
-    assert sum(map(len, mine)) == len(set().union(*mine)) == 207 and set().union(*mine) <= everything
+    assert sum(map(len, mine)) == len(set().union(*mine)) and sum(map(len, mine[:73])) == 207 and set().union(*mine) <= everything
+    assert [c["id"] for c in FTO] == [f"whole-{n}" for n in range(1, 111)]
     assert [c["odds"] for c in FTO] == [[len(m), 1080] for m in mine]
     for c in FTO:
         s = fc._pattern(c)
         assert fc._after(c["setup"], fc.SOLVED) == s and c["clue"] == tp._fto_clue(s) and 2 <= len(c["algs"]) <= 4
-        assert c["algs"][0]["moves"] <= tp.MOST and all(fc._after(a["alg"], s) == fc.SOLVED for a in c["algs"]), c["id"]
-    assert len({c["clue"] for c in FTO}) == 73
+        assert all(fc._after(a["alg"], s) == fc.SOLVED and a["moves"] == fto.length(a["alg"]) for a in c["algs"]), c["id"]
+    assert all(c["algs"][0]["moves"] <= tp.MOST and not c["group"].startswith("Longer") for c in SHORT)
+    assert len({c["clue"] for c in FTO}) == 110
+
+
+def test_a_longer_whole_top_is_worth_its_moves():
+    main = json.loads(fc.OUT.read_text("utf-8"))["cases"]
+    for c in LONGER:
+        first = c["algs"][0]["moves"]
+        assert c["group"].startswith("Longer: ") and tp.MOST < first <= tp.LONGEST, c["id"]
+        assert tp.two_steps(fc._pattern(c), main) - first >= tp.SAVING, c["id"]
+        # nothing as short as MOST is among them, and nothing past it is called shortest
+        assert all(a["moves"] > tp.MOST and not a["shortest"] for a in c["algs"]), c["id"]
 
 
 def test_no_whole_top_of_eight_moves_or_fewer_is_missing():
@@ -161,7 +174,7 @@ def test_no_whole_top_of_eight_moves_or_fewer_is_missing():
 
 
 def test_the_fto_lesson():
-    mine = {fc.turned(fc._pattern(c), k, True) for c in FTO for k in range(3)}
+    mine = {fc.turned(fc._pattern(c), k, True) for c in SHORT for k in range(3)}
     every, short = Counter(), Counter()
     for s in tp.fto_all():
         n = len(tp.loose(s))

@@ -187,7 +187,7 @@ export const LADDER = {
     { goal: 'You know the larger triangle set and look ahead into the next block.', work: [
       ['The other triangles', 'Two, four, five or six wrong triangles, each in one alg. Most are longer than the three triangle ones.', 'Open the library', 'fto', 'library:tri'],
       ['Better algs for the same case', 'Keep the one that fits your hands.', 'Open the library', 'fto', 'library'],
-      ['The whole top at once', 'One alg of ten moves or fewer in place of two algs.', 'Open the lesson', 'fto', 'lesson:whole-top']], later: 'Whole tops that need more than ten moves are not in the app yet.' }] },
+      ['The whole top at once', 'One alg in place of two algs.', 'Open the lesson', 'fto', 'lesson:whole-top']], later: 'Many whole tops have no alg in the app. Do those in two steps.' }] },
   sq: { name: 'Square-1', unit: 'seconds', ask: 'Your usual average', limits: [38, 26, 12], timer: 'square1', levels: [
     { goal: 'You solve the Square-1 without looking anything up.', work: [['Your first solve', 'How it turns, how it becomes square again, and eight algs for the rest.', 'Open the lessons', 'sq', 'lesson:pieces']] },
     { goal: 'You find the way back to the square on your own, and each step after it in one or two algs.', work: [

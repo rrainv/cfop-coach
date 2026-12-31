@@ -60,7 +60,7 @@ export async function renderStats() {
 
 // ---------- Timer (3x3 / OLL / PLL / F2L / 3BLD with memo+exec split) ----------
 const timerPrefs = () => ({ calls: !!S.settings?.inspection_calls, running: S.settings?.running_clock, anyKey: !!S.settings?.any_key_stop, hold: S.settings?.hold_ms ?? 0, scrambleSize: S.settings?.scramble_size });
-const timerTools = ev => ev === 'relay' ? ['metronome'] : ev === 'fto' ? ['pictureF', 'metronome'] : ev === 'square1' ? ['pictureS', 'metronome'] : ev === 'megaminx' ? ['pictureM', 'metronome'] : /^[4-7](x|bld)/.test(ev) ? ['pictureN', 'metronome'] : ev === '2x2' ? ['picture2', 'short2']
+const timerTools = ev => ev === 'relay' ? ['metronome'] : ev === 'fto' ? ['pictureF', 'metronome'] : ev === 'square1' ? ['pictureS', 'metronome'] : ev.startsWith('square1-') ? ['pictureS'] : ev === 'megaminx' ? ['pictureM', 'metronome'] : /^[4-7](x|bld)/.test(ev) ? ['pictureN', 'metronome'] : ev === '2x2' ? ['picture2', 'short2']
   : ev.startsWith('2x2') ? ['picture2'] : ev === 'pyra' ? ['pictureP', 'shortP'] : ev.startsWith('pyra') ? ['pictureP'] : ev === 'skewb' ? ['pictureK', 'shortK'] : ev === '3bld' ? ['picture', 'memo'] : ['3x3', '3x3-oh', 'easycross'].includes(ev) ? ['picture', 'cross', 'pairs', 'metronome']
   : ev === 'f2l' || isPart(ev) ? ['picture', 'metronome'] : ['picture'];
 export function renderTimer(ev = S.timerEvent || '3x3') {

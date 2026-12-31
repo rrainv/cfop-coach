@@ -32,7 +32,7 @@ function board(el, out, mode) {
     if (mine !== asked || !out.isConnected) return;
     const found = r.cases.map(x => [FT.by[x.case], x]);
     if (r.solved && given === can.length) out.innerHTML = '<p>That is solved already.</p>';
-    else if (!found.length) out.innerHTML = mode === 'whole' ? '<p class="muted">No alg of ten moves or fewer does this whole top. Do the corners first, then the triangles.</p>' : '<p class="muted">No case looks like this. Check the colours, or turn U and give them again.</p>';
+    else if (!found.length) out.innerHTML = mode === 'whole' ? '<p class="muted">No alg in the set does this whole top. Do the corners first, then the triangles.</p>' : '<p class="muted">No case looks like this. Check the colours, or turn U and give them again.</p>';
     // most whole tops have no alg in the set, so one case left over proves nothing before every colour is given
     else if (mode === 'whole' && given < can.length) out.innerHTML = `<p class="muted">${given} of ${can.length} colours. A short alg is still possible.</p>`;
     else if (found.length > 4) out.innerHTML = `<p class="muted">${found.length} cases still fit. Give more stickers.</p>`;

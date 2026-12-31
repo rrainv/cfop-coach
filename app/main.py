@@ -1414,7 +1414,7 @@ def _left_off() -> list[dict]:
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
     if _setting("mbld_current"):
         out.append({"type": "mbld"})
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto','coll','zbll','cmll','2x2-ortega','2x2-cll','2x2-eg1','2x2-eg2','pyra-l4e','easycross','lsll','corners','edges','rug','lse','4x4-edges','4x4-three','4x4-ll','relay') AND session NOT IN ('competition rounds','warm-up') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto','coll','zbll','hls','cmll','2x2-ortega','2x2-cll','2x2-eg1','2x2-eg2','2x2-leg1','pyra-l4e','square1-ori','square1-layer','easycross','lsll','corners','edges','rug','lse','4x4-edges','4x4-three','4x4-ll','relay') AND session NOT IN ('competition rounds','warm-up') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})

@@ -4,6 +4,7 @@
 //   keys:   { lesson: the one thing to keep }
 //   rounds: { lesson: { do: [kind, ...], bar } }, the kinds are in course-rounds.js
 //   check:  lessons for the check-up, each with rounds the app can judge      stuck, watch: see stuck.js
+import { listExamples, hasExamples } from './event-examples.js';
 import { $, esc, S, api } from './core.js';
 import { switchTab } from './app.js';
 import { isDone } from './lesson-parts.js';
@@ -30,7 +31,8 @@ export async function courseList(el, C, opened) {
   };
   el.innerHTML = `${main ? `<section class="gstep upnext"><div><h2>${due.length ? 'Time to check' : 'Next'}: ${esc(main.title)}</h2><p>${esc(due.length && C.keys[main.id] || main.about)}</p>${due.length > 1 ? `<p class="muted">After that: ${due.slice(1).map(l => esc(l.title)).join(', ')}.</p>` : ''}</div><button class="primary" data-go="lesson:${main.id}">${due.length ? 'Check it' : main.bar && stateFor(C.event, main).rounds ? 'Go on' : 'Open lesson'}</button></section>` : ''}
     <div class="lhelp"><button data-go="checkup"><b>Check-up</b><span class="muted">Five minutes, and you know what to practise.</span></button><button data-go="stuck"><b>Stuck?</b><span class="muted">What to do when it does not get better.</span></button></div><div id="tstart"></div>
-    ${list.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === first ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}`;
+    ${list.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === first ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}<div data-examples></div>`;
+  if (hasExamples(C.event)) listExamples(el.querySelector('[data-examples]'), C.event).catch(() => {});
   mountStart($('#tstart'), C.event, () => courseList(el, C, opened));
 }
 

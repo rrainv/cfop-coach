@@ -26,7 +26,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Skewb:** a library of 190 cases with 607 checked algs: the corners, the centres, both in one alg, and cases with a twisted layer corner, with names from SpeedCubeDB and the shortest alg for every case. A study plan, 17 lessons from the first solve with one trigger to planning the whole solve, exercises the app checks, and a solver that takes a scramble or the colours of your own Skewb.
 - **Megaminx:** the last layer in four steps, every last pair, edges and corners up in one alg, and both home in one alg: 460 cases with 1,624 checked algs, from SpeedCubeDB and the app's own search. A study plan, a trainer that compares your star with the shortest one, 24 lessons from the first star to the last layer, exercises, and a case finder that works from what you see on top.
 - **Square-1:** all 169 shapes, corners and edges up, corner places, edge places and parity: 245 cases with 1,124 checked algs. Two large sets for later do a step in one alg: 321 cases of orientation, and 34 of one layer. A study plan that starts with eight algs, 15 lessons, exercises, and a case finder.
-- **FTO:** 187 cases with 705 algs from the app's own search, from the last bottom triple to the whole top in one alg, 19 lessons from the first solve to planning ahead, a study plan, exercises the app checks, and a case finder.
+- **FTO:** 224 cases with 853 algs from the app's own search, from the last bottom triple to the whole top in one alg, 19 lessons from the first solve to planning ahead, a study plan, exercises the app checks, and a case finder.
 - **Every event has its own group in the menu** that folds open and shut, and the same five levels: type your average, see where you are and what to work on next, with the reason. The limits come from public WCA results, for the FTO they are an estimate.
 - **Feedback:** report a problem or suggest something in Settings. The app sends nothing itself: you see the report with the latest errors, and mail it from your own mail program.
 - **Reviews:** one queue for everything that is due, puzzle by puzzle, for the time you have.
@@ -41,7 +41,7 @@ checked by an exact simulator before it reaches the dataset* (938 algs for OLL, 
 - **Competition round:** fixed scrambles, one try each, waiting time, cutoff and time limit, compared with your practice. With a short code a friend gets the same scrambles, without an account or a server.
 - **Time:** timer with inspection, a Stackmat at the microphone input (in competition rounds too), WCA averages, sessions, graphs, csTimer import, Cross Lab with optimal solutions, 3BLD memo/exec splits, optional times per step (cross, F2L or every pair, OLL, PLL).
 - **BLD:** memo trainer with your own buffers, letter scheme and orientation (Old Pochmann / M2 / 3-style presets), letter-pair SRS drill, and a commutator finder for corner and edge 3-cycles.
-- **Scrambles:** for the cases you choose (OLL, PLL, F2L, COLL, ZBLL, CMLL, 2x2 and L4E), for one part of a solve, and random-state 3x3 and 4x4.
+- **Scrambles:** for the cases you choose (OLL, PLL, F2L, COLL, ZBLL, HLS, CMLL, 2x2 with LEG-1, L4E and two Square-1 sets), for one part of a solve, and random-state 3x3 and 4x4.
 
 ## Run
 ```

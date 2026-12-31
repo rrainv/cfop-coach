@@ -29,6 +29,9 @@ def test_the_apps_own_scrambles_pass_the_check(event):
         assert c.get("/api/scramble", params={"event": event}).status_code == 422
         case = next(x["id"] for x in c.get("/api/pyra/cases").json()["cases"] if x["set"] == "l4e")
         made = c.get("/api/pyra/drill", params={"case": case}).json()["scramble"]
+    elif event.startswith("square1-"):                           # these come from the Square-1 drill, as the timer asks
+        case = next(x["id"] for x in c.get("/api/sq/cases").json()["cases"] if x["set"] == event.split("-")[1])
+        made = c.get("/api/sq/drill", params={"case": case}).json()["scramble"]
     else:
         made = c.get("/api/scramble", params={"event": event}).json()["scramble"]
     r = check(event, f"1. {made}\n\n2) {made}")

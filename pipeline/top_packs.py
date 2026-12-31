@@ -3,10 +3,12 @@
 Megaminx, "top": edges and corners grey side up in one alg. All 240 ways in which both are wrong.
 Megaminx, "last": edges and corners home in one alg, see mega_last.py.
 FTO, "whole": the corners on top and their triangles go home in one alg. All cases of at most MOST face turns: the search
-lists every sequence of up to five turns and joins any two, so nothing that short is missed.
+lists every sequence of up to five turns and joins any two, so nothing that short is missed. After them the longer cases,
+of at most LONGEST turns, where one alg is SAVING turns or more shorter than the two algs of fto_cases.json. They are the
+ones the search found, so there may be others, and none of their algs is called shortest.
 
 Which cases there are is counted on the simulators, and the algs are from our own search. Every one is played.
-Run: python -m pipeline.top_packs"""
+Run: python -m pipeline.top_packs, or with "mega" or "fto" after it for one of the files."""
 from __future__ import annotations
 
 import json
@@ -26,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MEGA_OUT = ROOT / "data" / "mega_packs.json"
 FTO_OUT = ROOT / "data" / "fto_packs.json"
 MOST = 10
+LONGEST, SAVING = 13, 3           # FTO: the longer whole tops
 WORD = {2: "two", 3: "three", 4: "four", 5: "five"}
 
 
@@ -199,6 +202,51 @@ def _fto_group(s: bytes) -> str:
     return f"{fc._group('triple', s)}, {'three or fewer' if n < 4 else 'four or more'} loose"
 
 
+def _step(s: bytes, cases: list[dict], done):
+    """The first alg of every case of a step, held each way: for those that get this far, their length and where they lead."""
+    for c in cases:
+        for k in range(3):
+            alg = fc._relabel(c["algs"][0]["alg"], k)
+            end = fc._after(alg, s)
+            if done(end):
+                yield fto.length(alg), end
+
+
+def two_steps(s: bytes, main: list[dict]) -> int:
+    """The turns of the two algs that do this top without the whole-top set: the triples first, then the triangles."""
+    triples, triangles = ([c for c in main if c["set"] in sets] for sets in (("triple",), ("tri3", "tri")))
+    corners = [i for c in fc.TOP for i in fc.CORNERS[c]]
+    return min(n + (0 if end == fc.SOLVED else min(m for m, _ in _step(end, triangles, lambda e: e == fc.SOLVED)))
+               for n, end in _step(s, triples, lambda e: all(e[i] == fc.SOLVED[i] for i in corners)))
+
+
+def _whole_case(s: bytes, found: dict[bytes, set], limit: int) -> dict:
+    """The case of a top, held so that its algs are as easy as they get. The first alg has at most `limit` turns."""
+    same = {fc.turned(s, k, True) for k in range(3)}
+    ways = [(k, a) for k in range(3) for a in found[fc.turned(s, k, True)]]
+    lead = ways if limit <= MOST else [(k, a) for k, a in ways if fto.length(a) <= limit]
+    held = min(range(3), key=lambda h: (min(fc.cost(fc._relabel(a, h - k)) for k, a in lead), h))
+    s = fc.turned(s, held, True)
+    every = {fc._relabel(a, held - k) for k, a in ways}
+    least = min(fto.length(a) for a in every)
+    rows = [alg for _, alg, _ in fc._choose([(fc.cost(a), a, "") for a in every])]
+    if all(fto.length(a) > limit for a in rows):
+        rows = [min((a for a in every if fto.length(a) <= limit), key=lambda a: (fc.cost(a), a)), *rows[:fc.KEEP - 1]]
+    algs = []
+    for alg in rows:
+        assert fc._after(alg, s) == fc.SOLVED, alg
+        # only up to MOST turns is every sequence listed, so only there can an alg be called shortest
+        algs.append({"alg": alg, "turn": "", "last": "", "moves": fto.length(alg), "shortest": least <= MOST and fto.length(alg) == least, "from": "app"})
+    algs.sort(key=lambda a: a["moves"] > limit)                             # the set promises this of the first alg
+    return {"set": "whole", "group": _fto_group(s) if limit <= MOST else f"Longer: {_fto_group(s)[0].lower()}{_fto_group(s)[1:]}",
+            "clue": _fto_clue(s), "odds": [len(same), 1080], "setup": fc._setup("whole", s, algs), "view": "flat", "pic": fc.colours(s), "algs": algs}
+
+
+def _in_order(cases: list[dict]) -> list[dict]:
+    groups = sorted({c["group"] for c in cases}, key=lambda g: ("round" in g, "four" in g))
+    return sorted(cases, key=lambda c: (groups.index(c["group"]), fc.cost(c["algs"][0]["alg"]), c["clue"]))
+
+
 def build_fto(pool) -> dict:
     everything = fto_all()
     found: dict[bytes, set] = defaultdict(set)
@@ -206,7 +254,7 @@ def build_fto(pool) -> dict:
         for p, a in got.items():
             found[p] |= set(a)
     left = {p for p in everything if any(len(a.split()) <= MOST for a in found.get(p, ()))}
-    cases = []
+    rest = everything - left
     short = []
     for s in sorted(left):
         held = [fc.turned(s, k, True) for k in range(3)]
@@ -214,33 +262,40 @@ def build_fto(pool) -> dict:
             short.append(s)
     fc._from_known(short, found, fc.SOLVED)
     print("fto:", len(left), "positions,", len(short), "filled from known algs", file=sys.stderr, flush=True)
+    cases = []
     while left:
         s = min(left)
         same = {fc.turned(s, k, True) for k in range(3)}
         assert same <= left
         left -= same
-        ways = [(k, a) for k in range(3) for a in found[fc.turned(s, k, True)]]
-        held = min(range(3), key=lambda h: (min(fc.cost(fc._relabel(a, h - k)) for k, a in ways), h))
-        s = fc.turned(s, held, True)
-        every = {fc._relabel(a, held - k) for k, a in ways}
-        least = min(fto.length(a) for a in every)
-        algs = []
-        for _, alg, _ in fc._choose([(fc.cost(a), a, "") for a in every]):
-            assert fc._after(alg, s) == fc.SOLVED, alg
-            algs.append({"alg": alg, "turn": "", "last": "", "moves": fto.length(alg), "shortest": fto.length(alg) == least, "from": "app"})
-        algs.sort(key=lambda a: a["moves"] > MOST)                           # the set promises ten moves, so the first alg keeps to it
-        cases.append({"set": "whole", "group": _fto_group(s), "clue": _fto_clue(s), "odds": [len(same), 1080], "setup": fc._setup("whole", s, algs),
-                      "view": "flat", "pic": fc.colours(s), "algs": algs})
-    groups = sorted({c["group"] for c in cases}, key=lambda g: ("round" in g, "four" in g))
-    cases.sort(key=lambda c: (groups.index(c["group"]), fc.cost(c["algs"][0]["alg"]), c["clue"]))
+        cases.append(_whole_case(s, found, MOST))
+    cases = _in_order(cases)
+    # the longer ones, after the others have their algs, so that those stay as they are
+    fc._from_known(sorted(rest), found, fc.SOLVED)
+    main = json.loads(fc.OUT.read_text("utf-8"))["cases"]
+    longer = []
+    while rest:
+        s = min(rest)
+        same = {fc.turned(s, k, True) for k in range(3)}
+        assert same <= rest
+        rest -= same
+        least = min((fto.length(a) for p in same for a in found.get(p, ())), default=LONGEST + 1)
+        if least <= LONGEST:
+            limit = min(LONGEST, two_steps(s, main) - SAVING)
+            if least <= limit:
+                longer.append(_whole_case(s, found, limit))
+    print("fto:", len(longer), "longer cases", file=sys.stderr, flush=True)
     order = ("id", "set", "group", "name", "setup", "clue", "odds", "view", "pic", "algs")
-    return {"source": "app", "cases": [{k: {**c, "id": f"whole-{n}", "name": f"Whole top {n}"}[k] for k in order} for n, c in enumerate(cases, 1)]}
+    return {"source": "app", "cases": [{k: {**c, "id": f"whole-{n}", "name": f"Whole top {n}"}[k] for k in order}
+                                       for n, c in enumerate(cases + _in_order(longer), 1)]}
 
 
 if __name__ == "__main__":
     began = time.time()
-    with ProcessPoolExecutor(4) as workers:
-        for out, build in ((MEGA_OUT, build_mega), (FTO_OUT, build_fto)):
+    which = sys.argv[1:] or ["mega", "fto"]
+    assert set(which) <= {"mega", "fto"}, which
+    with ProcessPoolExecutor(4 if "mega" in which else 2) as workers:
+        for out, build in [x for name, x in (("mega", (MEGA_OUT, build_mega)), ("fto", (FTO_OUT, build_fto))) if name in which]:
             data = build(workers)
             out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             print(out.name, len(data["cases"]), "cases,", sum(len(c["algs"]) for c in data["cases"]), "algs,", out.stat().st_size // 1024, "KB,", round(time.time() - began), "s", file=sys.stderr)

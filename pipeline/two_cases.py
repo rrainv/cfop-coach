@@ -368,7 +368,8 @@ def drill(cid: str, rng) -> dict:
     if c["kind"] != "both":
         return two.drill(cid, rng)
     # a turn of the whole cube would move the twisted corner of TCLL to where the colours are read from
-    spun = ("",) if c["set"].startswith("tcll") else WHOLE
+    # and LEG-1 is for a bar that is already on the left
+    spun = ("",) if c["set"].startswith("tcll") or c["set"] == "leg1" else WHOLE
     return {"case": cid, "scramble": two.written(two.net(join(rng.choice(spun), rng.choice(SPIN), c["setup"], rng.choice(SPIN), rng.choice(spun))), rng)}
 
 

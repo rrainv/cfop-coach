@@ -1,10 +1,10 @@
-// The texts of web/*-text.js and web/*-course.js that Russian does not have. Run by tests/test_lang.py, which gives `web`.
+// The texts of web/*-text.js and web/*-course.js and the example solves that Russian does not have. Run by tests/test_lang.py, which gives `web`.
 const fs = await import('node:fs'), url = await import('node:url'), folder = url.fileURLToPath(web + '/');
 await import(web.replace(/web$/, 'tests') + '/page_stub.mjs');
 const L = await import(web + '/lang.js'); L.useWords(JSON.parse(fs.readFileSync(folder + 'lang/ru.json', 'utf8')));
 const left = {}, seen = new Set(), known = s => L.t(s) !== s;
 const CODE = /^(?:id|setup|alg|ends|shape|stage|to|event|from|mark|pic|group|set|goto|keep|check|scramble|name|watch)$/, MOVES = /^(?:[RLUDFBMESxyzrludfbTw][w2'3]*\s*)+$/;
-for (const f of fs.readdirSync(folder).filter(f => /-(?:text|course)\.js$/.test(f))) {
+for (const f of fs.readdirSync(folder).filter(f => /-(?:text|course)\.js$|^example-(?:two|pyra|oh)\.js$/.test(f))) {
   const m = await import(`${web}/${f}`), out = new Set();
   const add = text => {
     const s = text.replace(/<[^>]+>/g, ''); if (!/[a-z]{3}/.test(s) || /^[a-z0-9][\w:.\/+-]*$/.test(s) || MOVES.test(s) || known(s)) return;

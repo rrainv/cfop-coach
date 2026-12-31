@@ -1,4 +1,5 @@
 // Pyraminx: library, study plan, lessons, practice and a solver. An event of its own, with its own puzzle.
+import { renderExample } from './event-examples.js';
 import { COURSE } from './pyra-course.js';
 import { courseLesson, courseList, coursePage } from './course.js';
 import { $, esc, api, post, S, cancelTimers, head } from './core.js';
@@ -26,6 +27,7 @@ export function renderPyra(arg = '') {
   cancelTimers(); SP.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, id] = (arg || 'library').split(':');
   if (tab === 'lesson') return renderLesson(LESSONS.find(l => l.id === id) || LESSONS[0]);
+  if (tab === 'example') return renderExample('pyra', id, go);
   if (tab === 'library') { if (id !== undefined) store.setItem('pyraSet', id); return renderLibrary(); }
   if (tab === 'case') return renderLibrary(id);
   if (tab === 'plan') return renderPyraPlan();

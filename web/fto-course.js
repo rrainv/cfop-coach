@@ -37,6 +37,7 @@ const KEYS = dressed('fto', {
   'no-stops': 'While a known alg runs, look at the pieces it leaves alone.',
 });
 
+const shortTop = c => c.set === 'whole' && !c.group.startsWith('Longer');          // the lesson practises the tops of ten moves or fewer
 const ROUNDS = dressed('fto', {
   parts: { do: ['ask', [
     ['You hold a piece with two colours. What is it?', ['An edge', 'A corner', 'A small triangle'], 'Corners have four colours and small triangles one.'],
@@ -111,9 +112,9 @@ const ROUNDS = dressed('fto', {
     ['You count two loose triangles. What is worth doing?', ['Give the colours to the finder under The whole top', 'Always do the two algs', 'Start the solve again'], 'With two loose triangles there is a short alg more than half of the time.'],
     ['You count six loose triangles. What do you do?', ['Corners first, then triangles', 'Look through the whole set', 'Turn U until there are fewer'], 'Six loose triangles almost never have a short alg.'],
     ['What makes a triangle loose?', ['Its colour differs from the corner beside it on the same side', 'It is not on its home face', 'It touches no edge'], 'The corner can be anywhere, only the side beside it counts.'],
-    ['The finder shows nothing for your top. What does it mean?', ['No short alg, so use the two steps', 'You must scramble again', 'Your puzzle is broken'], 'The set holds only tops of ten moves or fewer.'],
+    ['The finder shows nothing for your top. What does it mean?', ['No short alg, so use the two steps', 'You must scramble again', 'Your puzzle is broken'], 'The set does not hold every top. The two steps always work.'],
     ['When should you learn this set?', ['After the triple cases and the three triangles', 'Before the first solve', 'Before the bottom triples'], 'You need those two steps in all the other solves.'],
-  ]], ['next', 'whole'], ['do', 'Count the loose triangles, then solve the top with one alg.', { scramble: 'whole' }]], bar: bar() },
+  ]], ['next', shortTop], ['do', 'Count the loose triangles, then solve the top with one alg.', { scramble: shortTop }]], bar: bar() },
   'first-plan': { do: [task('centre'), ['ask', [
     ['Your way for the first centre has nine moves. What do you do?', ['Look for another start', 'Take it, that is normal', 'Leave out the last piece'], 'Most scrambles have a way of five or six moves.'],
     ['Your centre is planned and there are five seconds left. What now?', ['Follow one corner of the next triple through the plan', 'Go over the plan a third time', 'Start at once'], 'Then you know where to look when the centre is done.'],

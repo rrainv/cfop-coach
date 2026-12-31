@@ -9,7 +9,7 @@ export const SETS = [
   ['insert', 'Insert', 'The last bottom triple is together. Put it into the slot.'], ['join', 'Join', 'One triangle of the last bottom triple is still apart.'],
   ['centre3', 'Last centres', 'Three edges, or two triangles that trade places, of the last two centres.'], ['triple', 'Triples', 'The top triples are formed. Bring them home.'],
   ['tri3', 'Three triangles', 'Three top triangles show the wrong colour.'], ['tri', 'Triangles', 'The other ways the top triangles can lie.'],
-  ['whole', 'Whole top', 'Corners and triangles go home with one alg. All cases of ten moves or fewer.']];
+  ['whole', 'Whole top', 'Corners and triangles go home with one alg. All cases of ten moves or fewer, then longer ones of 12 or 13.']];
 /** A look from behind on the left, where the orange face is. */
 export const BACK = { yaw: -2.2, tilt: .26 };
 /** The same from the other side, where the grey face is. */

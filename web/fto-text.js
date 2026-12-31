@@ -181,16 +181,16 @@ export const LESSONS = dressed('fto', [
     'Learn them after the triple cases. The larger set has two, four, five or six wrong triangles. A few of its algs are as short as these, most are longer, so it can wait until the rest is quick.'],
     cases: [back("F R F' U L F' L' F U' R'", { t: 'Three triangles', p: 'Every corner stays. Three triangles change places.', ends: 'solved' })], set: 'tri3',
     doit: [['atlas:read-fto', 'Read them with Atlas', 'First the corners, then the triangles, on real cases. About six minutes.'], ['library:tri3', 'See all the cases', 'Find the case with your three wrong triangles.']] },
-  { id: 'whole-top', level: 'Extra sets', title: 'The whole top at once', about: 'One alg of ten moves or fewer in place of two algs.', text: [
+  { id: 'whole-top', level: 'Extra sets', title: 'The whole top at once', about: 'One alg in place of two algs.', text: [
     'After the last bottom triple you do two algs, one for the corners and one for the triangles. About one top in five can be solved with one alg of ten moves or fewer. For those tops the two algs together take about 21 moves.',
     'To see whether your top is one of them, count the loose triangles. A triangle is loose when it has another colour than the corner beside it on the same side, wherever that corner is.',
     { table: [['Loose triangles', 'How often there is a short alg'], ['Two', 'more than half of the time'], ['Three', 'about 3 times in 10'], ['Four or five', 'about 3 times in 20'], ['Six', 'almost never']] },
-    'So count first. With two or three loose triangles, give the colours to the case finder under The whole top. With more, do the two steps as before.',
-    'The set has 73 cases. They come after the triples and the three triangles, because you need those two steps in all the other solves.'],
+    'So count first. With two or three loose triangles, give the colours to the case finder under The whole top. With more, do the two steps as before, unless you know it as one of the longer cases.',
+    'The set has 73 cases of ten moves or fewer, and after them 37 longer ones of 12 or 13 moves. Each of the longer ones is at least three moves shorter than the two algs. Learn this set after the triples and the three triangles, because you need those two steps in all the other solves.'],
     cases: [back("F BR' F' L F BR F' L'", { t: 'Two loose triangles', p: 'The corners go round, and two triangles do not go with them. Eight moves bring all of it home.', ends: 'solved' }),
       back("R' F' BL F R F' BL' F", { t: 'The other way round', p: 'Also eight moves. One face goes away and back, and the others work around it.', ends: 'solved' })],
-    slips: ['The finder shows nothing: this top has no alg that short. Do the corners first, then the triangles.'],
-    doit: [['library:whole', 'See all the cases', 'Sorted by how the corners lie and how many triangles are loose.'], ['solver', 'Open the case finder', 'Choose The whole top and give the colours.']] },
+    slips: ['The finder shows nothing: the set has no alg for this top. Do the corners first, then the triangles.'],
+    doit: [['library:whole', 'See all the cases', 'Sorted by how the corners lie and how many triangles are loose. The longer ones come last.'], ['solver', 'Open the case finder', 'Choose The whole top and give the colours.']] },
   { id: 'first-plan', level: 'Advanced', title: 'A plan with a next step', about: 'Plan the centre, and know where to look when it is done.', text: [
     'The first centre takes five or six moves on most scrambles, if you find the short way. That is few enough to plan to its end.',
     ['Find the way for the whole centre and count its moves.', 'If you count more than seven, look for another start. There is a shorter one.', 'Go through the moves once more and watch one corner that belongs to the first two triples. Where is it when the centre is done?', 'Start your hands, and look at that corner, not at the centre.'],

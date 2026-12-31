@@ -112,7 +112,7 @@ const OWN_PICTURE = { '2x2': 'picture2', pyra: 'pictureP', skewb: 'pictureK', me
 export function pictureOf(event) {
   if (['free', 'bld-memo', 'mbld', 'relay'].includes(event)) return [];
   if (/^[4-7](x|bld)/.test(event)) return ['pictureN', event === '4x4-ll' ? 'Y' : 'W'];
-  return [OWN_PICTURE[event] || (event.startsWith('2x2-') ? 'picture2' : event.startsWith('pyra-') ? 'pictureP' : 'picture'), event === '3bld' ? 'BLD' : ['3x3', '3x3-oh', '2x2', 'easycross', 'corners', 'edges'].includes(event) ? 'W' : 'Y'];
+  return [OWN_PICTURE[event] || (event.startsWith('2x2-') ? 'picture2' : event.startsWith('pyra-') ? 'pictureP' : event.startsWith('square1-') ? 'pictureS' : 'picture'), event === '3bld' ? 'BLD' : ['3x3', '3x3-oh', '2x2', 'easycross', 'corners', 'edges'].includes(event) ? 'W' : 'Y'];
 }
 
 /** csTimer-style panel under the timer. Remembers which tool is open, per event. */

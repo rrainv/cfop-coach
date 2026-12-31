@@ -17,13 +17,13 @@ const cost = alg => { const m = movesOf(alg), t = turnsOf(alg); return `<b>${m} 
 
 export function whereHtml(s) {
   if (!s.solves || s.shows) return '';
-  const [corner, edge] = whereIs(s.setup, s.solves);
-  return `<dl class="pwhere"><div><dt>Corner</dt><dd>${corner}</dd></div><div><dt>Edge</dt><dd>${edge}</dd></div></dl>`;
+  const turn = /^(?:[xyz]['2]? )*/.exec(s.alg)[0].trim(), [corner, edge] = whereIs(`${s.setup} ${turn}`.trim(), s.solves);     // as you see it once the cube is turned
+  return `${turn ? '<p class="muted">After the turn of the cube:</p>' : ''}<dl class="pwhere"><div><dt>Corner</dt><dd>${corner}</dd></div><div><dt>Edge</dt><dd>${edge}</dd></div></dl>`;
 }
 /** The habit a step replaces, with the moves of both ways counted. */
 export function habitHtml(g, i) {
   const h = g.steps[i].habit; if (!h) return '';
-  const good = g.steps.slice(i, i + h.over).map(s => s.alg).join(' '), steps = h.over > 1 ? `<span class="muted">This step and the next ${h.over - 1}</span>` : '';
+  const good = g.steps.slice(i, i + h.over).map(s => s.alg).join(' '), steps = h.over > 1 ? `<span class="muted">${h.over === 2 ? 'This step and the next one' : `This step and the next ${h.over - 1}`}</span>` : '';
   return `<aside class="habit"><h3>The habit to avoid</h3><p>${esc(h.p)}</p>
     <dl class="pwhere"><div><dt>This way</dt><dd>${cost(good)}</dd></div><div><dt>With the habit</dt><dd>${cost(h.alg)}</dd></div>${steps}</dl>
     <details data-habit="${i}"><summary>Play the habit</summary><div></div></details></aside>`;

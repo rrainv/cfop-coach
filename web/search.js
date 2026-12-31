@@ -71,6 +71,7 @@ const SOURCES_LESSONS = {
     entry('page', `page:sets:${id}`, p.name, '3x3, More sets', () => switchTab('sets', `pack:${id}`), { names: [id, p.short].filter(Boolean), words: words('3x3', 'more sets', 'library', 'cases', p.about) }),
     entry('lesson', `lesson:sets:${id}`, `${p.name} lesson`, '3x3, More sets', () => switchTab('sets', `lesson:${id}`), { names: [p.name], words: words('3x3', 'more sets', p.short, p.about, 'lesson guide') })]),
   bigbld: async () => Object.entries((await import('./bigbld-text.js')).LESSONS).flatMap(([e, list]) => list.map(l => lessonOf(e === 'fourbld' ? '4x4 blindfolded' : '5x5 blindfolded', l, () => switchTab(e, `lesson:${l.id}`)))),
+  examples: async () => { const { loadExamples } = await import('./event-examples.js'), all = await Promise.all(['two', 'pyra', 'oh'].map(async e => [e, await loadExamples(e)])); return () => all.flatMap(([e, list]) => list().map(l => lessonOf(e === 'oh' ? 'One-handed' : EVENT[e], l, () => switchTab(e, `example:${l.id}`)))); },
   roux: async () => (await import('./roux-text.js')).LESSONS.map(l => lessonOf('Roux', l, () => switchTab('roux', `lesson:${l.id}`))),
   mbld: async () => (await import('./mbld-text.js')).LESSONS.map(l => lessonOf('Multi-blind', l, () => switchTab('mbld', `lesson:${l.id}`))),
   big: async () => Object.entries((await import('./big-text.js')).LESSONS).flatMap(([e, list]) => list.map(l => lessonOf(EVENT[e], l, () => switchTab(e, `lesson:${l.id}`)))),

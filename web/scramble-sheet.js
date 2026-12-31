@@ -50,6 +50,6 @@ export async function printScrambles(event) {
   } catch (e) { await end(); return toast(e.message); }
   if (stopped) return;
   await end();
-  const top = drawnAs(event)[1], turned = !['pyra', 'skewb', 'megaminx', 'square1', 'fto', 'pyra-l4e'].includes(event);
+  const top = drawnAs(event)[1], turned = !['pyra', 'skewb', 'megaminx', 'square1', 'fto', 'pyra-l4e', 'square1-ori', 'square1-layer'].includes(event);
   present(`Scrambles: ${name}`, sheetOf(`Scrambles: ${name}`, rounds, names, !turned ? '' : `Scramble with ${top === 'Y' ? 'yellow' : 'white'} on top and green in front.`));
 }

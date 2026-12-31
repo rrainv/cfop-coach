@@ -1,4 +1,5 @@
 // One-handed solving: library, study plan, lessons, practice and a case finder. The cases are those of the 3x3, the algs are chosen for one hand.
+import { renderExample } from './event-examples.js';
 import { COURSE } from './oh-course.js';
 import { courseLesson, courseList, coursePage } from './course.js';
 import { $, esc, S, cancelTimers, head } from './core.js';
@@ -31,6 +32,7 @@ export function renderOh(arg = '') {
   cancelTimers(); LESSONS = ALL.map(forHand); OH.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, id] = (arg || 'library').split(':'); here = tab === 'case' ? 'library' : arg;
   if (tab === 'lesson') return renderLesson(LESSONS.find(l => l.id === id) || LESSONS[0]);
+  if (tab === 'example') return renderExample('oh', id, go, handHtml());
   if (tab === 'library') { if (id !== undefined) store.setItem('ohSet', id); return renderLibrary(); }
   if (tab === 'case') return renderLibrary(id);
   if (tab === 'plan') return renderOhPlan();
