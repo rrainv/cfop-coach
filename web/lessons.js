@@ -7,7 +7,8 @@ import { startQuiz } from './practice-screens.js';
 import { run } from './coach.js';
 import { guideRows, renderGuide } from './guides.js';
 import { switchTab } from './app.js';
-import { routeRow, routeRows, renderRoute } from './route.js';
+import { routeRow, routeRows, renderRoute, open as openPage } from './route.js';
+import { NEUTRAL_IDS } from './neutral-text.js';
 import { textHtml } from './lesson-parts.js';
 import { startFirstCase } from './first-case.js';
 import { leftAt } from './atlas-guide.js';
@@ -44,6 +45,7 @@ export async function renderLessons(open) {
     <p class="row"><button data-time>What usually costs time</button><button data-guides>All guides with Atlas</button></p>
     <h2>Your first solve</h2>${guideRows(['moves', 'words'])}
     <h2>The cross</h2>${routeRows(CROSS)}
+    <h2>Colour neutral (optional)</h2><p class="muted">For later, when the cross on white is planned with ease. Nothing else depends on it.</p>${routeRows(NEUTRAL_IDS)}<p class="row"><button data-anycolour>Open the any colour cross</button></p>
     <h2>First two layers: the idea</h2>${routeRows(PAIRS)}
     <h2>The cases, one situation at a time</h2><p class="muted">One situation at a time. A case counts once you have solved it on your cube; it is on target at ${lessons[0].target} s or less.</p>
     ${lessons.map((l, i) => `<button class="lesson-row${l.id === next ? ' next' : ''}" data-lesson="${l.id}">
@@ -53,7 +55,7 @@ export async function renderLessons(open) {
     <h2>The last layer</h2>${guideRows(['two-look', 'reading', 'reading-pll', 'learn-alg', 'on-the-way'])}
     <h2>Putting it together</h2>${guideRows(['whole-solve', 'look-ahead', 'stuck'])}
     <h2>Away from home</h2>${guideRows(['competition'])}</div>`;
-  $('#view').onclick = e => { const to = e.target.closest('[data-to]'); if (to) return switchTab('lessons', to.dataset.to); if (e.target.closest('[data-atlas]')) return startFirstCase({ afresh: leftAt('first-case') === 'done' }); if (e.target.closest('[data-guides]')) return switchTab('lessons', 'atlas'); if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
+  $('#view').onclick = e => { if (e.target.closest('[data-anycolour]')) return openPage('anycolour'); const to = e.target.closest('[data-to]'); if (to) return switchTab('lessons', to.dataset.to); if (e.target.closest('[data-atlas]')) return startFirstCase({ afresh: leftAt('first-case') === 'done' }); if (e.target.closest('[data-guides]')) return switchTab('lessons', 'atlas'); if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
 }
 
 async function renderLesson(id) {

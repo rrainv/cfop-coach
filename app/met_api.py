@@ -123,7 +123,7 @@ def seen(event: str = "3x3"):
     """How often each case came up in the solves you named it for, the hardest first."""
     from app import main
     out: dict = {"solves": 0, "oll": {}, "pll": {}}
-    for r in main.con.execute("SELECT json_extract(extra,'$.met') met FROM solves WHERE event=? AND json_extract(extra,'$.met') IS NOT NULL ORDER BY id", (event,)):
+    for r in main.con.execute("SELECT json_extract(extra,'$.met') met FROM solves WHERE event=? AND session!='warm-up' AND json_extract(extra,'$.met') IS NOT NULL ORDER BY id", (event,)):
         found = json.loads(r["met"])
         if not isinstance(found, dict):
             continue

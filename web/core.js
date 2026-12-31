@@ -13,6 +13,11 @@ export const STATUSES = ['unseen', 'learning', 'shaky', 'comfortable', 'mastered
 
 export const S = { gen: 0, scope: new AbortController(), data: null, user: {}, tab: 'oll', views: { oll: 'top', pll: 'top', f2l: 'top' }, focus: new Set(), q: '', group: '', status: '', stack: [], timers: new Set() };
 export const caseOf = (stage, id) => S.data.stages[stage].find(c => String(c.id) === String(id));
+/** The session the timer opens with for an event. Warm-up is a state of the timer beside your session, which is not forgotten. */
+export function chooseSession(event, name) {
+  S.warm = { ...S.warm, [event]: name === 'warm-up' };
+  if (name !== 'warm-up') S.timerSession = { ...S.timerSession, [event]: name };
+}
 export const stateOf = (stage, id) => S.user[`${stage}:${id}`] || { status: 'unseen', comfort: 3, active_alg: 0, custom_algs: [] };
 
 // ---------- timers (all rAF loops are cancelled on tab switch / modal close) ----------

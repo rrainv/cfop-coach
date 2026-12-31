@@ -43,10 +43,10 @@ export function whatsNext(D, list, n = 10) {
 export const oncemore = (rating, fresh, left) => rating === 1 || fresh && rating < 4 && left > 0;
 /** A case for which that holds comes back after three others, or at the end of a shorter queue, at most twice in one session.
  *  Puts `item` into `queue` counting from `from`, the next one to be asked; `seen` counts the returns. True when it went in. */
-export function comeAgain(queue, item, seen, key, from = 0) {
+export function comeAgain(queue, item, seen, key, from = 0, gap = 3) {
   if ((seen.get(key) || 0) >= 2) return false;
   seen.set(key, (seen.get(key) || 0) + 1);
-  queue.splice(Math.min(from + 3, queue.length), 0, item);
+  queue.splice(Math.min(from + gap, queue.length), 0, item);
   return true;
 }
 /** How far a case is on the way to known, or '' (app/queue.py `held` and `graduates`). */

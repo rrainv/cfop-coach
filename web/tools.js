@@ -110,7 +110,7 @@ export const TOOLS = {
 const OWN_PICTURE = { '2x2': 'picture2', pyra: 'pictureP', skewb: 'pictureK', megaminx: 'pictureM', square1: 'pictureS', fto: 'pictureF' };
 /** [the tool that draws a scramble of this event, how the cube is held for it]. Nothing for events without a scramble. */
 export function pictureOf(event) {
-  if (['free', 'bld-memo', 'mbld'].includes(event)) return [];
+  if (['free', 'bld-memo', 'mbld', 'relay'].includes(event)) return [];
   if (/^[4-7](x|bld)/.test(event)) return ['pictureN', event === '4x4-ll' ? 'Y' : 'W'];
   return [OWN_PICTURE[event] || (event.startsWith('2x2-') ? 'picture2' : event.startsWith('pyra-') ? 'pictureP' : 'picture'), event === '3bld' ? 'BLD' : ['3x3', '3x3-oh', '2x2', 'easycross', 'corners', 'edges'].includes(event) ? 'W' : 'Y'];
 }

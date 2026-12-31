@@ -103,6 +103,7 @@ export function timerMore(event, session) {
     attach(mount, mounted) {
       root = mount; timer = mounted.timer;
       $('.scr-nav').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tOwn">Your scrambles</button><button class="ghost sm" id="tPrint">Print scrambles</button><button class="ghost sm" id="tBig" aria-pressed="false" title="Only the scramble, the clock and the averages (L)">Large timer</button><button class="ghost sm" id="tArrange" title="Move the panels beside the clock, or put them away">Arrange</button>');
+      if (event === 'relay') ['#tOwn', '#tPrint'].forEach(k => { $(k).hidden = true; });       // a relay has a scramble for every puzzle
       $('#tStats').insertAdjacentHTML('afterend', '<div class="tgoal muted" id="tGoal" aria-live="polite"></div><div class="row center tset"><button class="ghost sm" id="tGoalSet">Set a goal time</button><button class="ghost sm" id="tAvgSet">Averages</button></div>');
       holdGoal = steady($('#tGoal'));
       $('.timer').insertAdjacentHTML('beforeend', '<button class="ghost sm" id="tLeave">Leave large timer (Esc)</button>');

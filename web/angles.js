@@ -1,28 +1,12 @@
 // The angle a case takes you longest to recognise, on the case panel.
 import { api, post, S } from './core.js';
-import { diagram } from './cases.js';
+import { diagram, algsOf, activeIndex, chunksHtml, applyFocus } from './cases.js';
 import { rotateMask, topSvg } from './svg.js';
-import { turnFace } from './practice.js';
+import { turnFace, angleOf, sameAngles, atOnce } from './practice.js';
+import { showPart } from './case-tabs.js';
+export { angleOf, sameAngles };
 
-/** The angle a picture of this case was shown at: quarter turns of the top from the case as the data has it, so it
- *  means the same after you change your alg. Null for F2L, which is not turned. */
-export function angleOf(stage, c, alg, rot) {
-  if (stage === 'pll') return rot;
-  if (stage !== 'oll') return null;
-  const mine = alg.exec_mask || c.canonical_mask, base = [0, 1, 2, 3].find(k => rotateMask(c.canonical_mask, k) === mine);
-  return base === undefined ? null : (base + rot) % 4;
-}
 const secs = ms => `${(ms / 1000).toFixed(2)} s`;
-/** For each of the four angles the first one that looks the same, like '0101' for a case with two pictures. Colours that
- *  only moved round the cube are the same picture: nobody can tell those angles apart. */
-export function sameAngles(stage, c) {
-  const looks = [0, 1, 2, 3].map(k => {
-    if (stage === 'oll') return rotateMask(c.canonical_mask, k);
-    const f = turnFace(c.view, c.bl, k, 0), all = f.view.slice(9, 12) + f.view.slice(18, 21) + f.bl, ring = 'GRBO';
-    return [0, 1, 2, 3].map(s => [...all].map(x => ring.includes(x) ? ring[(ring.indexOf(x) + s) % 4] : x).join('')).sort()[0];
-  });
-  return looks.map(x => looks.indexOf(x)).join('');
-}
 // ---- the angle you are slowest from comes up more often
 const OFTEN = .4, slow = {};
 /** Looks up the slow angles of all OLL and PLL cases, once per round. The round does not wait for it. */
@@ -52,5 +36,19 @@ const picture = (stage, c, k) => {
 export async function mountAngles(host, stage, c) {
   const data = await api(`/api/angles/${stage}/${encodeURIComponent(c.id)}?same=${sameAngles(stage, c)}`).catch(() => null);
   if (!data || !host?.isConnected) return;
-  host.innerHTML = anglesHtml(data, k => picture(stage, c, k));
+  const algs = algsOf(stage, c), slow = data.slowest === null ? null : data.angles[data.slowest];
+  const better = slow === null ? null : atOnce(stage, c, algs, activeIndex(stage, c, algs), slow);
+  host.innerHTML = anglesHtml(data, k => picture(stage, c, k)) + (host.isConnected && better ? betterHtml(algs, better) : '');
+  applyFocus(host);
+  host.querySelectorAll('[data-show]').forEach(b => b.onclick = () => showInList(b.dataset.show));
+}
+/** Another alg of the case for the angle you are slowest from. Nothing is chosen for you. */
+const betterHtml = (algs, { turn, picks }) => `<div class="atonce"><p>From this angle your alg needs ${turn} first.</p>
+  <p class="muted">${picks.length > 1 ? 'These start at once:' : 'This one starts at once:'}</p>
+  ${picks.map(i => `<div class="atrow"><div class="ralg">${chunksHtml(algs[i])}</div><span class="muted">${algs[i].stm} moves</span><button class="sm" data-show="${i}">Show it in the list</button></div>`).join('')}</div>`;
+function showInList(i) {
+  showPart('algs');
+  const row = document.querySelector(`#modal [data-use="${i}"]`)?.closest('.algrow');
+  if (!row) return;
+  row.classList.add('pointed'); row.scrollIntoView({ block: 'center' }); row.querySelector('[data-use]').focus({ preventScroll: true });
 }

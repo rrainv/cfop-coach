@@ -11,7 +11,8 @@ import io
 import json
 import math
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from statistics import median
 from urllib.parse import quote
 
 from fastapi import APIRouter, Body, HTTPException
@@ -533,13 +534,15 @@ def _across(event: str) -> list:
     for r in rows:
         v = st.effective(r["time_ms"], r["penalty"])
         sessions.setdefault(r["session"], []).append(v)
+        if r["session"] == "warm-up":                           # has its line, and counts in no total
+            continue
         try:
             when = datetime.fromisoformat(r["ts"])
             when = when.astimezone() if when.tzinfo else when.replace(tzinfo=timezone.utc).astimezone()     # the month on your calendar
             months.setdefault(when.strftime("%Y-%m"), {}).setdefault(r["session"], []).append(v)
         except (TypeError, ValueError, OverflowError, OSError):
             pass                                                # a solve without a date belongs to no month
-    return [("sessions", k, [v]) for k, v in reversed(sessions.items())] + [("months", k, list(months[k].values())) for k in sorted(months, reverse=True)] + [("all", "", list(sessions.values()))]
+    return [("sessions", k, [v]) for k, v in reversed(sessions.items())] + [("months", k, list(months[k].values())) for k in sorted(months, reverse=True)] + [("all", "", [v for k, v in sessions.items() if k != "warm-up"])]
 
 
 def _line(name: str, parts: list) -> dict:
@@ -571,3 +574,28 @@ def across(event: str, under: float | None = None):
         else:
             out[kind].append(line)
     return out
+
+
+# ---------------- week by week, for the forecast ----------------
+NOT_PRACTICE = ("warm-up", "competition rounds")          # sessions whose times say nothing about how fast you usually are
+WEEKS, WEEK_FEWEST = 52, 5
+
+
+@router.get("/weeks")
+def weeks(event: str):
+    """The median of every week (Monday first, on your calendar) of the last 52 that has 5 successful solves or more."""
+    now = datetime.now().astimezone().date()
+    start = now - timedelta(days=now.weekday(), weeks=WEEKS - 1)
+    rows = _con().execute("SELECT session,time_ms,penalty,ts FROM solves WHERE event=? AND ts>=? AND session NOT IN (?,?)",
+                          (event, (start - timedelta(days=1)).isoformat(), *NOT_PRACTICE)).fetchall()
+    found: dict = {}
+    for r in rows:
+        v = st.effective(r["time_ms"], r["penalty"])
+        try:
+            d = _instant(r["ts"]).astimezone().date()
+        except (AttributeError, TypeError, ValueError, OverflowError, OSError):
+            continue
+        monday = d - timedelta(days=d.weekday())
+        if v is not st.DNF and start <= monday <= now:
+            found.setdefault(monday, []).append(v)
+    return {"weeks": [{"week": k.isoformat(), "n": len(v), "median": median(v)} for k, v in sorted(found.items()) if len(v) >= WEEK_FEWEST]}

@@ -27,7 +27,8 @@ const stands = r => standing(r.event, times(r), r.cutoff);
 
 export function renderRound() {
   cancelTimers();
-  $('#view').innerHTML = `${head('Competition round', '<button id="rHow" class="ghost">What happens there</button><button id="rBack" class="ghost">Back to the timer</button>')}<div id="rmount"></div>`;
+  $('#view').innerHTML = `${head('Competition round', '<button id="rWeek" class="ghost">Competition week plan</button><button id="rHow" class="ghost">What happens there</button><button id="rBack" class="ghost">Back to the timer</button>')}<div id="rmount"></div>`;
+  $('#rWeek').onclick = () => switchTab('compweek');
   $('#rBack').onclick = () => switchTab('timer'); $('#rHow').onclick = () => switchTab('lessons', 'guide:competition');
   S.mounted = mountRound($('#rmount'));
 }
@@ -59,6 +60,8 @@ export function mountRound(root) {
         <p class="muted">A code gives the same scrambles on every computer with this app. Make one and send it, or type the one you got. Nothing goes over the internet. The 3x3, blindfolded and Square-1 get random moves here instead of a random position.</p>
         <div class="filters center"><label>Code <input id="rCode" size="10" maxlength="12" placeholder="none" autocomplete="off" spellcheck="false" value="${esc(code)}"></label>
           <button id="rMake">Make a code</button><button class="keep" id="rCopy"${code ? '' : ' hidden'}>Copy</button></div></details>
+      <div class="row center"><button id="rToday">Scrambles of the day</button></div>
+      <p class="muted">The same scrambles for everyone with this version of the app today. Nothing is sent anywhere.</p>
       <div class="row center"><button class="primary" id="rStart">Start the round</button><button class="ghost" id="rMatSet">Stackmat</button></div>
       <p class="bad" id="rErr">${esc(problem)}</p></section><div id="rPast"></div></div>`;
     const fill = () => {
@@ -75,6 +78,14 @@ export function mountRound(root) {
     q('#rMake').onclick = async () => {
       try { const got = await api('/api/shared-round/new?event=' + q('#rEvent').value); if (dead || q('#rEvent')?.value !== got.event) return; q('#rCode').value = written(got.code); q('#rCopy').hidden = false; q('#rErr').textContent = ''; }
       catch (e) { if (!dead && q('#rErr')) q('#rErr').textContent = e.message; }
+    };
+    q('#rToday').onclick = async () => {                                  // the day's code, then as if you had typed it and started
+      const event = q('#rEvent').value;
+      try {
+        const got = await api(`/api/shared-round/today?event=${event}&day=${new Date().toLocaleDateString('en-CA')}`);
+        if (dead || q('#rEvent')?.value !== event) return;
+        q('#rCode').value = written(got.code); q('#rCopy').hidden = false; await start();
+      } catch (e) { if (!dead && q('#rErr')) q('#rErr').textContent = e.message; }
     };
     q('#rCopy').onclick = e => copyText(q('#rCode').value.trim(), e.target);
     q('#rCode').oninput = e => { q('#rCopy').hidden = !e.target.value.trim(); };
@@ -124,7 +135,7 @@ export function mountRound(root) {
   }
   const frame = body => {
     const n = countOf(round.event);
-    root.innerHTML = `<div class="timer"><p class="muted">${EVENTS[round.event].name}, ${FORMAT[EVENTS[round.event].format].toLowerCase()}. ${round.cutoff ? `Cutoff ${fmt(round.cutoff.time)} in the first ${round.cutoff.attempts === 1 ? 'attempt' : round.cutoff.attempts + ' attempts'}. ` : ''}${limitWords(round.limit)}${round.results.length < n ? ` Attempt ${number()} of ${n}.` : ''}</p>${body}
+    root.innerHTML = `<div class="timer"><p class="muted"><span>${EVENTS[round.event].name}</span>: <span>${FORMAT[EVENTS[round.event].format]}</span>. ${round.cutoff ? `<span>Cutoff ${fmt(round.cutoff.time)} in the first ${round.cutoff.attempts === 1 ? 'attempt' : round.cutoff.attempts + ' attempts'}.</span> ` : ''}<span>${limitWords(round.limit)}</span>${round.results.length < n ? ` <span>Attempt ${number()} of ${n}.</span>` : ''}</p>${body}
       <div class="row center"><button class="ghost sm" id="rLeave">Give up this round</button></div></div>`;
     q('#rLeave').onclick = async () => {
       if (clockState === 'run' || clockState === 'inspect') return;
@@ -240,7 +251,7 @@ export function mountRound(root) {
 
   // ---------- the result ----------
   async function practice(event) {
-    const sessions = (await api('/api/sessions?event=' + event)).sessions.filter(s => s.name !== SESSION && s.count);     // latest used first
+    const sessions = (await api('/api/sessions?event=' + event)).sessions.filter(s => s.name !== SESSION && s.name !== 'warm-up' && s.count);     // latest used first
     if (!sessions.length) return null;
     const rows = (await api(`/api/solves?event=${event}&session=${encodeURIComponent(sessions[0].name)}&limit=80`)).solves;
     return usual(rows);

@@ -17,7 +17,7 @@ const PUZZLES = [['333', '3x3 cube', ['333', ...SETS, 'oh', 'bld', 'fmc']], ['tw
   ['pyra', 'Pyraminx', ['pyra']], ['skewb', 'Skewb', ['skewb']], ['mega', 'Megaminx', ['mega']], ['sq', 'Square-1', ['sq']], ['fto', 'FTO', ['fto']], ['bigbld', '4x4 or 5x5, blindfolded', ['bigbld']], ['none', 'Letter pairs (no cube)', ['pairs']]];
 const ORDER = PUZZLES.flatMap(p => p[2]);
 const MINUTES = [['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['30', '30 min'], ['0', 'All of it']];
-const PAIRS_AT_ONCE = 30, PAIRS_NEW = 8;                          // what the letter pair drill takes by itself
+const PAIRS_AT_ONCE = 30;                                         // flashcards in one round
 
 export const nameOf = event => event === '333' ? '3x3' : event === 'pairs' ? 'Letter pairs' : packOf(event) ? PACKS[packOf(event)].name : EVENT[event].name;
 const count = (n, one = 'case', many = 'cases') => `${n} ${n === 1 ? one : many}`;
@@ -44,7 +44,7 @@ function plan(events) {
     const all = wanted(e); if (!all.length) continue;
     let room = Math.floor((limit - used) / e.seconds); if (!steps.length) room = Math.max(1, room);
     if (room < 1) continue;
-    const ids = all.slice(0, id === 'pairs' ? Math.min(room, PAIRS_AT_ONCE) : room), n = id === 'pairs' ? ids.length + PAIRS_NEW : ids.length;
+    const ids = all.slice(0, id === 'pairs' ? Math.min(room, PAIRS_AT_ONCE) : room), n = ids.length;
     used += n * e.seconds;
     steps.push({ event: id, ids, n, seconds: e.seconds, due: e.due, done: false });
   }
@@ -79,7 +79,7 @@ async function practise(step, back = REVIEWS) {
     const items = step.ids.map(key => { const [stage, case_id] = key.split(':'); return { kind: fresh(key) ? 'new' : step.due.includes(key) ? 'overdue' : 'review', stage, case_id, reason: 'being learned' }; });
     return startDrill(items, [back[0], () => { watcher?.disconnect(); back[1](); }]);
   }
-  if (step.event === 'pairs') { store.setItem('bldPairs', 'drill'); watch(step, 'bld', back); return switchTab('bld', 'pairs'); }
+  if (step.event === 'pairs') { store.setItem('bldPairs', 'drill'); S.cardsGo = [...step.ids]; watch(step, 'bld', back); return switchTab('bld', 'pairs'); }
   const pack = packOf(step.event);
   if (pack) { S.setsIds = [...step.ids]; watch(step, 'sets', back); return switchTab('sets', `due:${pack}`); }
   const v = placeOf(step.event, step.ids);
@@ -120,7 +120,7 @@ function start(events) {
     <h3>How long</h3><div class="seg" role="group" aria-label="How long">${MINUTES.map(([v, l]) => `<button data-min="${v}" class="${v === minutes() ? 'on' : ''}" aria-pressed="${v === minutes()}">${l}</button>`).join('')}</div>
     ${extraBox}
     ${p.steps.length ? `<div class="panel"><p><b>This round, ${lengthOf(p.seconds)}:</b> ${p.steps.map(s => `${nameOf(s.event)} ${count(s.n, s.event === 'pairs' ? 'pair' : 'case', s.event === 'pairs' ? 'pairs' : 'cases')}`).join(', then ')}.</p>
-      <p class="muted">${timeNote(events, p.steps)}${taken < reach ? ` ${count(reach - taken)} due ${reach - taken === 1 ? 'waits' : 'wait'} for another time. Cases you are learning or find shaky come first, then the ones that have waited longest.` : ''}${p.steps.some(s => s.event === 'pairs') ? ` The letter pair drill takes the oldest ${PAIRS_AT_ONCE} at most and adds ${PAIRS_NEW} new pairs.` : ''}</p>
+      <p class="muted">${timeNote(events, p.steps)}${taken < reach ? ` ${count(reach - taken)} due ${reach - taken === 1 ? 'waits' : 'wait'} for another time. Cases you are learning or find shaky come first, then the ones that have waited longest.` : ''}${p.steps.some(s => s.event === 'pairs') ? ` Of the letter pairs at most ${PAIRS_AT_ONCE} come in one round.` : ''}</p>
       <p class="row"><button class="primary" id="dgo">Start with ${nameOf(p.steps[0].event)}</button></p></div>` : '<p class="muted">Nothing to practise with what you chose.</p>'}`;
 }
 

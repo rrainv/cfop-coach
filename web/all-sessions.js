@@ -1,7 +1,7 @@
 // Statistics over every session of an event: a line for each session or month, and how many solves were under a time you choose.
 import { S, api, esc, toast } from './core.js';
 import { fmt, plainTime, single } from './clock-text.js';
-import { parseTime } from './solve-list.js';
+import { parseTime, sessionLabel } from './solve-list.js';
 import { store } from './store.js';
 
 const month = key => { const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(store.getItem('lang') === 'ru' ? 'ru-RU' : 'en-GB', { month: 'long', year: 'numeric' }); };
@@ -25,7 +25,7 @@ export async function mountAcross(el, event, choose) {
     el.querySelectorAll('[data-by]').forEach(b => { b.classList.toggle('on', b.dataset.by === by); b.setAttribute('aria-pressed', String(b.dataset.by === by)); });
     const rows = by === 'month' ? r.months : r.sessions, line = (x, name) => `<td>${name}</td><td>${x.count}</td><td>${x.dnf}</td><td>${single(x.best)}</td><td>${fmt(x.mean)}</td><td>${fmt(x.best_ao5)}</td><td>${fmt(x.best_ao12)}</td><td>${share(x.under, x.count)}</td>`;
     el.querySelector('[data-table]').innerHTML = `<table class="table across"><tr><th>${by === 'month' ? 'Month' : 'Session'}</th><th>Solves</th><th>DNF</th><th>Best</th><th>Mean</th><th>Best ao5</th><th>Best ao12</th><th>Under ${plainTime(under)}</th></tr>
-      ${rows.map((x, i) => `<tr>${line(x, by === 'month' ? esc(month(x.name)) : `<button class="ghost sm" data-go="${i}">${esc(x.name)}</button>`)}</tr>`).join('')}<tr class="all">${line(r.all, 'All together')}</tr></table>`;
+      ${rows.map((x, i) => `<tr>${line(x, by === 'month' ? esc(month(x.name)) : `<button class="ghost sm" data-go="${i}">${esc(sessionLabel(x.name))}</button>`)}</tr>`).join('')}<tr class="all">${line(r.all, 'All together')}</tr></table>`;
   };
   draw();
   el.onclick = e => {

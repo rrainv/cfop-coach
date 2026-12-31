@@ -1,6 +1,6 @@
 // Today: up to three things to practise, each with the numbers behind it. You can turn any of them down and say why;
 // the app remembers. The rules are in app/suggest.py. Nothing here changes your plan, your algs or a case's status.
-import { $, esc, api, post, S, caseOf, head, toast } from './core.js';
+import { $, esc, api, post, S, caseOf, chooseSession, head, toast } from './core.js';
 import { EVENTS } from './solve-list.js';
 import { store } from './store.js';
 import { zoomNow } from './textsize.js';
@@ -63,7 +63,7 @@ export async function renderToday() {
   const goOn = left => $('#view').querySelectorAll('[data-left]').forEach(b => b.onclick = () => {
     const l = left[+b.dataset.left]; if (l.type === 'fmc') return switchTab('fmc', 'attempts');
     if (l.type === 'mbld') return switchTab('mbld', 'attempt');
-    S.timerSession = { ...S.timerSession, [l.event]: l.session }; switchTab('timer', l.event);
+    chooseSession(l.event, l.session); switchTab('timer', l.event);
   });
   if (!isMine('333')) {                        // no 3x3 in your events: nothing of it is asked for or shown
     const left = (await api('/api/suggest')).left.filter(mineLeft); if (gen !== S.gen) return;

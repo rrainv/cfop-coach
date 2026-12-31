@@ -7,6 +7,7 @@ import { effective, average } from './solve-stats.js';
 import { EVENTS, leftOut } from './solve-list.js';
 import { nameOf, readKey } from './own-averages.js';
 import { STEPS } from './steps.js';
+import { relayNames } from './relay.js';
 import { TOOLS, pictureOf } from './tools.js';
 import { MARK } from './logo.js';
 import { store } from './store.js';
@@ -42,13 +43,14 @@ export function grid(times, width, height, sizes = [32, 28, 24, 20, 17, 14]) {
 /** What stands on the picture. `show`: { scramble, picture, date, session, steps }, `name`: yours, may be empty. */
 export function model({ key, event, session, rows }, show, name = '') {
   const last = rows.at(-1), one = rows.length === 1 && !key, info = one ? null : readKey(key), times = rows.map(effective), out = one ? new Set() : leftOut(times, info.trim), value = one ? null : average(times, info.trim);
-  const kind = STEPS[last.extra?.steps];
+  const kind = STEPS[last.extra?.steps], relay = last.extra?.relay;
+  const parts = kind?.names || (relay && relay.length <= 7 ? relayNames(relay) : null);       // more would not be read
   return {
     title: `${EVENTS[event] || event}${one ? '' : `, ${nameOf(key)}`}`, time: one ? solveStr(last) : value == null ? 'DNF' : fmt(value),
     under: [name, show.session ? session : '', show.date ? day(last.ts) || day(Date.now()) : ''].filter(Boolean).join('  ·  '),
     times: one ? [] : rows.map((x, i) => out.has(i) ? `(${solveStr(x)})` : solveStr(x)),
-    steps: one && show.steps && kind && last.splits?.length === kind.names.length ? kind.names.map((n, i) => [n, single(last.splits[i])]) : [],
-    scramble: one && show.scramble ? last.scramble || '' : '', pictured: one && show.picture && !!last.scramble,
+    steps: one && show.steps && parts && last.splits?.length === parts.length ? parts.map((n, i) => [n, single(last.splits[i])]) : [],
+    scramble: one && show.scramble && !relay ? last.scramble || '' : '', pictured: one && show.picture && !!last.scramble && !relay,
   };
 }
 
@@ -115,7 +117,7 @@ const kept = () => { try { return { scramble: true, picture: true, steps: true, 
 
 /** `info`: {event, session, rows} of one solve, or with `key` (ao5 and so on) of an average, oldest first. */
 export async function sharePicture(info) {
-  const show = kept(), one = !info.key, last = info.rows.at(-1), can = Object.keys(WORDS).filter(k => one ? k !== 'steps' || last.splits?.length : k === 'date' || k === 'session').filter(k => last.scramble || !['scramble', 'picture'].includes(k));
+  const show = kept(), one = !info.key, last = info.rows.at(-1), can = Object.keys(WORDS).filter(k => one ? k !== 'steps' || last.splits?.length : k === 'date' || k === 'session').filter(k => last.scramble && !last.extra?.relay || !['scramble', 'picture'].includes(k));
   const c = colours(), logo = logoSvg(), pics = one && last.scramble ? await pictures(info.event, last.scramble) : [];
   let svg = '';
   const draw = () => { const m = model(info, show, show.name || ''); svg = pictureSvg(m, c, m.pictured ? pics : [], logo); return svg; };

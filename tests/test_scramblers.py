@@ -99,7 +99,7 @@ def test_a_case_choice_follows_the_odds_asks_all_equally_or_each_once():
 def test_every_timer_event_has_a_name_and_reads_your_own_scrambles():
     got = node("""await import(web + '/../tests/page_stub.mjs'); const { GROUPS, CASES, isPart } = await import(web + '/timer-events.js'), { EVENTS } = await import(web + '/solve-list.js'), { KINDS } = await import(web + '/random-state.js');
       const all = GROUPS.flatMap(g => g[1].map(x => x[0])); console.log(JSON.stringify([all, all.filter(k => !EVENTS[k]), GROUPS[1][1].filter(x => !CASES[x[0]]), GROUPS[2][1].map(x => x[0]).filter(k => k !== 'easycross' && !KINDS.includes(k))])); process.exit(0);""")
-    assert got[1:] == [[], [], []] and set(got[0]) <= set(scrambles_api.CUBES) | set(scrambles_api.OTHERS)
+    assert got[1:] == [[], [], []] and set(got[0]) - {'relay'} <= set(scrambles_api.CUBES) | set(scrambles_api.OTHERS)
 
 
 @pytest.mark.parametrize("held", ["W", "Y"])

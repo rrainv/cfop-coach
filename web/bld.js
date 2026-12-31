@@ -112,10 +112,10 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
 // letter pairs: drill the ones that are due, or write and import words for any pair
 function bldPairTabs(view = store.getItem('bldPairs') || 'drill') {
   const body = $('#bldbody');
-  body.innerHTML = `<div class="seg" id="pv">${[['drill', 'Drill'], ['words', 'My words']].map(([k, l]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}">${l}</button>`).join('')}</div><div id="pcolpi"></div><div id="pairsbody"></div>`;
+  body.innerHTML = `<div class="seg" id="pv">${[['drill', 'Flashcards'], ['words', 'My words']].map(([k, l]) => `<button data-v="${k}" class="${k === view ? 'on' : ''}">${l}</button>`).join('')}</div><div id="pcolpi"></div><div id="pairsbody"></div>`;
   if (view !== 'words') mountColpi($('#pcolpi'), () => renderBld('pairs'), true).catch(() => {});
   $('#pv').onclick = e => { const v = e.target.dataset.v; if (v) { store.setItem('bldPairs', v); cancelTimers(); renderBld('pairs'); } };
-  if (view === 'words') bldWords(); else bldPairs();
+  if (view === 'words') bldWords(); else { const go = S.cardsGo; S.cardsGo = false; import('./bld-cards.js').then(m => $('#pairsbody') && m.mountCards($('#pairsbody'), { go })).catch(e => toast(e.message)); }
 }
 async function bldMemo() {
   const body = $('#bldbody'), gen = S.gen; body.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
@@ -260,26 +260,4 @@ function bldComm(cfg, names) {
     changed();
   };
   draw();
-}
-async function bldPairs() {
-  const body = $('#pairsbody'), gen = S.gen; const list = await api('/api/bld/pairs/due?new=8');
-  if (gen !== S.gen) return;
-  let i = 0, revealed = false;
-  const step = () => {
-    if (i >= list.length) { body.innerHTML = '<div class="drill"><h3>That was the last pair</h3><button class="primary" id="again">More pairs</button></div>'; $('#again').onclick = bldPairs; return; }
-    const p = list[i]; revealed = false;
-    body.innerHTML = `<div class="drill"><div class="muted">${i + 1}/${list.length} ${p.due ? '· due for review' : '· new pair'}</div><div class="pairc">${p.pair}</div>
-      <div class="dbar dkeep"><div class="rate" id="prate" hidden>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-r="${k}">${k} ${l}</button>`).join('')}</div>
-      <button class="ghost dend" id="pquit">End</button></div><div class="dkeep"><div id="prev" class="panel" hidden><div>Your image: <input id="pw" value="${esc(p.word)}" placeholder="type your word/image" style="width:60%"></div></div></div>
-      <div class="muted" id="phint">Think of your image, then press Space</div></div>`;
-    const t0 = performance.now();
-    let off, rated = false;
-    const rate = async r => { if (rated) return; rated = true; const w = $('#pw').value; try { if (w !== p.word) await put('/api/bld/word/' + p.pair, { word: w }); await post('/api/review', { stage: 'bld', case_id: p.pair, rating: r, total_ms: performance.now() - t0 }); } catch (e) { rated = false; return toast(`That was not saved: ${e.message}`); } off(); i++; step(); };
-    const onKey = e => { if (e.target.matches?.('input')) { if (e.key === 'Escape') e.target.blur(); return; }
-      if (e.key === ' ' && !revealed) { e.preventDefault(); revealed = true; $('#prev').hidden = false; $('#prate').hidden = false; $('#phint').textContent = 'Rate 1 to 4'; }
-      else if (revealed && '1234'.includes(e.key) && e.key) rate(+e.key); else if (e.key === 'Escape') { off(); renderBld('pairs'); } };
-    off = onViewKey(onKey);
-    $('#prate').onclick = e => e.target.dataset.r && rate(+e.target.dataset.r); $('#pquit').onclick = () => { off(); renderBld('memo'); };
-  };
-  step();
 }

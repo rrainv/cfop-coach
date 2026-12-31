@@ -181,6 +181,7 @@ p .ref:not(.trig),li .ref:not(.trig){display:inline;padding:0;background:none;fo
 @media (min-width:940px){.timer{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr}.tmid{grid-row:1/3}.tleft,.tright{border-top:0;border-left:1px solid var(--line);padding:0 0 0 24px}.tright{grid-area:1/2}.tleft{grid-area:2/2}}
 @media (min-width:1240px){.timer{--slim:210px;--wide:300px;grid-template-columns:var(--wl,var(--slim)) minmax(0,1fr) var(--wr,var(--slim));grid-template-rows:auto}.tleft{grid-area:1/1;border-left:0;border-right:1px solid var(--line);padding:0 24px 0 0}.tmid{grid-area:1/2}.tright{grid-area:1/3}}
 @media (min-width:1600px){.timer{--slim:260px;--wide:380px}}
+.timer:not(:has(>.tcol)){grid-template-columns:minmax(0,1fr)}
 .wide-left{--wl:var(--wide)}.wide-right{--wr:var(--wide)}.tpanel+.tpanel:not(:has(>#tNext,>#tList)){margin-top:18px}
 .no-left:not(.arranging)>.tleft,.no-right:not(.arranging)>.tright{display:none}.no-left:not(.arranging){--wl:0px}.no-right:not(.arranging){--wr:0px}
 @media (min-width:940px) and (max-width:1239px){.no-left.no-right:not(.arranging){grid-template-columns:minmax(0,1fr)}}
@@ -867,3 +868,50 @@ button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,trans
 .expic{height:250px;display:grid;place-items:center;overflow:hidden}.expic svg{margin:0;max-width:100%;max-height:250px}.exset{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:center}.exset label{display:inline-flex;gap:6px;align-items:center}.exlast{min-height:120px}.exgo{min-width:232px;justify-content:center;text-align:center}
 .exrows{text-align:left;max-width:560px;margin:14px auto 0}.exrow{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:12px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}.exrow>button{display:flex;align-items:center;gap:10px;min-width:0;padding:4px;text-align:left}.exrow svg{margin:0;flex:none;max-width:52px;max-height:52px}.exrow>.mono{text-align:right}
 @media (max-width:640px){.exrow{grid-template-columns:minmax(0,1fr) auto}.exrow .seg{grid-column:1/-1}}
+/* competition week */
+.cwform fieldset{border:0;padding:0;margin:14px 0;display:flex;flex-wrap:wrap;gap:8px 18px}.cwform legend{margin-bottom:8px;font-weight:600}.cwform label,.cwtask label{display:flex;gap:8px;align-items:center}.cwwhy{min-height:1.5em}
+.cwday.cwtoday{box-shadow:inset 0 0 0 2px var(--fg)}.cwtask{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);min-height:45px}.cwtask label{align-items:flex-start;flex:1;min-width:0}.cwtask input{flex:none;margin-top:3px}.cwtask button{flex:none;min-width:136px;justify-content:center}.cwlist>span:not(:last-child)::after{content:", "}
+@media(max-width:640px){.cwtask{flex-wrap:wrap}}
+
+/* ---------- practice calendar, forecast, comparing two sessions ---------- */
+.pcal{max-width:420px}.pcalhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.pcalhead button{width:36px;justify-content:center}
+.pcalgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}
+.pcalgrid button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:46px;min-width:0;padding:3px 0 4px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--fg)}
+.pcalgrid button:disabled{opacity:1}.pcalgrid i{font-style:normal;font-size:11px;color:var(--muted)}.pcalgrid em{font-style:normal;font-weight:600;line-height:1;min-height:13px}
+.pcalgrid button.s1{background:color-mix(in srgb,var(--fg) 9%,transparent)}.pcalgrid button.s2{background:color-mix(in srgb,var(--fg) 18%,transparent)}.pcalgrid button.s3{background:color-mix(in srgb,var(--fg) 28%,transparent)}.pcalgrid button.s4{background:color-mix(in srgb,var(--fg) 40%,transparent)}
+.pcalgrid button.s3 i,.pcalgrid button.s4 i{color:var(--fg)}.pcalgrid button[aria-pressed=true]{border-color:var(--fg)}
+.pcal [data-line]{min-height:3lh;margin:8px 0 0}.pcal [data-sum]{min-height:1.5em;margin:0}
+.forebox{max-width:560px;min-height:112px}.forebox p{margin:0 0 6px}.forebox [data-answer]{min-height:3lh}
+.cmppick{width:200px}.cmpbox{max-width:560px;min-height:150px}.cmpbox p{margin:0 0 6px;overflow-wrap:anywhere}
+
+/* letter pair flashcards: the card keeps its size, and the buttons their places, whatever is on it */
+.ccounts{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted)}.ccounts b{color:var(--fg);font:600 17px var(--mono)}.ccounts .on{color:var(--fg);box-shadow:0 2px 0 var(--accent)}
+.cset{gap:10px 18px}.cset+p{margin-top:12px}.cardchip{display:inline-flex;gap:8px;align-items:center}
+.cdays{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;align-items:end;height:112px;text-align:center;font-size:11px;color:var(--muted)}.cdays>div{display:grid;justify-items:stretch}.cdays i{font:12px var(--mono);color:var(--fg);min-height:18px}.cdays u{background:var(--accent);border-radius:3px 3px 0 0;min-height:1px}.cdays span{margin-top:4px;white-space:nowrap;overflow:hidden}
+.cards .chead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cface{height:330px;display:grid;grid-template-rows:1fr 1fr;padding:0;overflow:hidden}.cfront{display:grid;align-content:center;justify-items:center;gap:2px}.cface .pairc{margin:0;line-height:1.1}.cw{font-size:32px;font-weight:600;line-height:1.2;overflow-wrap:anywhere;padding:0 16px}
+.cback{border-top:1px solid var(--line);display:grid;align-content:center;justify-items:center;gap:8px;padding:8px 14px;visibility:hidden}.cards.open .cback{visibility:visible;animation:fade var(--t-fast) var(--ease)}.cword,.cideas{justify-content:center;max-height:62px;overflow:auto;padding:3px}#pcolpi:has(~#pairsbody>.cards){display:none}.cword:empty,.cideas:empty{display:none}.cword input{width:260px}
+.ctype{display:grid;gap:4px;justify-items:center;margin-top:12px}.ctype[hidden]{display:none}.ctype input{width:260px;text-align:center;font-size:17px}.ctype span{min-height:21px}
+.cbar{display:grid;margin-top:14px;min-height:56px}.cbar>*{grid-area:1/1}.crate{display:flex;gap:8px;visibility:hidden}.crate button{flex:1 1 0;display:grid;gap:2px;justify-items:center;padding:7px 4px}.crate small{color:var(--muted);min-height:16px}.cards.open .crate{visibility:visible}.cards.open #cshow{visibility:hidden}.cfoot{margin-top:14px}
+@media (max-width:700px){.cdays span{font-size:9px}.cface{height:300px}}
+
+/* Relays and warm-up solves in the timer */
+#twarmup[aria-pressed=true]{background:var(--raised);color:var(--fg);box-shadow:inset 0 0 0 1px var(--accent)}.twarm{margin:4px 0;font-size:12px}
+.timer.relay .scr.scrlines{white-space:pre-wrap;width:auto;font-size:calc(14px*var(--scr,1));max-height:34vh;overflow:auto}.timer.relay .scr-nav [hidden]{display:none}
+.timer.relay .steps{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}.trelayline{margin:0 0 6px;min-height:1.5em}.relayorder{min-height:3em}
+
+/* left hand and back slots, another alg for a slow angle */
+.sidechips{flex-wrap:wrap;gap:8px;margin-bottom:16px}.sidechip[aria-pressed="false"]{color:var(--muted);background:none}.sidechip[aria-pressed="true"]{border-color:var(--accent)}
+.sidepic{height:220px;display:grid;place-items:center}.sidemoves{font-size:28px;margin-top:10px}.sidefr{position:relative;padding:0 22px 22px 0}.sidefr span{position:absolute;font-weight:600;color:var(--muted)}.sidef{bottom:0;left:50%}.sider{right:0;top:42%}
+.sides .sidego{min-width:150px;justify-content:center}.sideafter{min-height:120px;margin-top:10px}.sidetable{margin:10px auto;text-align:left}.sidetable th,.sidetable td{padding:6px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.atonce{text-align:left}.atrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0}.algrow.pointed{background:var(--raised)}
+
+/* colour neutrality: lessons, exercises and the cross on any colour */
+.swatch { display: inline-block; width: .8em; height: .8em; border-radius: 2px; margin-right: .35em; border: 1px solid var(--tile-stroke); }
+.ncnet svg { display: block; margin: 0 auto; max-width: 100%; }
+.ncnet svg .nlet { font-weight: 700; }
+.nccolours { display: inline-flex; flex-wrap: wrap; gap: .2rem .8rem; }
+.ncfr { text-align: center; }
+.nctimes { max-width: 420px; }
+.ncbest{position:relative}.ncover{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--raised);text-align:left}
+.tcol:has(.clock.run) .ncover{display:none}

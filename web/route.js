@@ -1,6 +1,7 @@
 // From a mixed-up cube to CFOP: the lessons, practice for one step, and solving your own cube along with the app.
 import { $, esc, api, post, S, cancelTimers, head, onViewKey } from './core.js';
 import { FIRST, THEN, LESSONS, SHEET } from './route-text.js';
+import { NEUTRAL } from './neutral-text.js';
 import { mountPlayer } from './cube3d.js';
 import { STAGES, only } from './step-paint.js';
 import { chunksHtml } from './cases.js';
@@ -50,11 +51,11 @@ export function routeRow() {
     <span class="p muted">${l ? n ? `Next: ${esc(l.title)}` : '' : 'All ticked'}</span></button>`;
 }
 /** Rows for some of the lessons, for the Lessons page. */
-export const routeRows = ids => ids.map((id, i) => { const l = LESSONS.find(x => x.id === id); return `<button class="lesson-row plain" data-route="${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${stateHtml(l)}</span></button>`; }).join('');
+export const routeRows = ids => ids.map((id, i) => { const l = [...LESSONS, ...NEUTRAL].find(x => x.id === id); return `<button class="lesson-row plain" data-route="${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${stateHtml(l)}</span></button>`; }).join('');
 export async function renderRoute(id) {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
   if (id === 'solve') return renderSolve();
-  const l = LESSONS.find(x => x.id === id);
+  const l = [...LESSONS, ...NEUTRAL].find(x => x.id === id);
   if (l) return renderLesson(l);
   const gen = S.gen; await loadTries('333').catch(() => {}); if (gen !== S.gen) return;
   const next = upNext(), kept = saved();
@@ -80,9 +81,13 @@ export function open(to) {
   if (kind === 'atlas') return import('./guide-list.js').then(m => m.startLearning(arg));
   if (kind === 'lesson') return go('lessons', arg);
   if (kind === 'flash' || kind === 'lookalikes') return go(kind, to.slice(kind.length + 1));
+  if (kind === 'anycolour') {
+    store.setItem('crossPage', ''); store.setItem('crossCfg', JSON.stringify({ n: 4, plus1: false, ...JSON.parse(store.getItem('crossCfg') || '{}'), face: 'any' }));
+    return go('cross');
+  }
   if (kind === 'cross') {   // the Cross page keeps the mode that was last open, so say which
     store.setItem('crossPage', arg === 'plus1' ? '' : arg || '');
-    if (arg === 'plus1') store.setItem('crossCfg', JSON.stringify({ n: 4, face: 'D', ...JSON.parse(store.getItem('crossCfg') || '{}'), plus1: true }));
+    if (arg === 'plus1') { const c = { n: 4, face: 'D', ...JSON.parse(store.getItem('crossCfg') || '{}'), plus1: true }; store.setItem('crossCfg', JSON.stringify({ ...c, face: c.face === 'best' ? 'D' : c.face })); }
     return go('cross');
   }
   return go(...LINKS[to]);
@@ -94,8 +99,8 @@ export const onlyPair = pair => stickers => {
     return cs.length === 1 || (cs.length === 2 && cs.includes('W')) || rest === [...pair].sort().join('') ? s : [s[0], s[1], 'X']; });
 };
 function renderLesson(l) {
-  const next = LESSONS[LESSONS.indexOf(l) + 1];
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, '<button id="rback">The whole route</button>')}
+  const list = NEUTRAL.includes(l) ? NEUTRAL : LESSONS, next = list[list.indexOf(l) + 1];
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${list.indexOf(l) + 1}. ${esc(l.title)}`, `<button id="rback">${list === NEUTRAL ? 'All lessons' : 'The whole route'}</button>`)}
     ${l.goal ? `<div class="rtop"><div><p>${esc(l.about)}</p>${textHtml(l.text)}</div>
       <figure class="panel"><div id="rgoal"></div><figcaption><b>When this step is done</b><br>${esc(l.goal)}</figcaption></figure></div>` : introHtml({ ...l, text: [l.about, ...l.text] })}
     ${l.sheet ? sheet() : ''}
@@ -106,7 +111,7 @@ function renderLesson(l) {
       ${next ? `<button class="primary" id="rnext">Next: ${esc(next.title)}</button>` : ''}</p></div>`;
   if (l.goal) goalPicture($('#rgoal'), l, 170);
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case], stage = l.stage || c.stage; mountPlayer(el, { ...c, size: 190, paint: c.keep ? onlyPair(c.keep) : stage ? only(stage) : s => s, below: false }); });
-  $('#rback').onclick = () => route();
+  $('#rback').onclick = () => list === NEUTRAL ? go('lessons') : route();
   if (next) $('#rnext').onclick = () => route(next.id);
   $('#view').onclick = e => { const b = e.target.closest('[data-to],[data-go]'), to = b?.dataset.to || b?.dataset.go; if (to) open(to); };
   return courseLesson(COURSE, l);

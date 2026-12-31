@@ -7,13 +7,16 @@ import { OFTEN, choiceOf, keepChoice, take, solved } from './case-choice.js';
 import { diagram, activeAlg } from './cases.js';
 import { randomState } from './scrambler.js';
 import { topSvg } from './svg.js';
+import { RELAY_EVENTS, READY, LEAST, MOST, readMix, cleanMix, mixName, mixOf, relayName, scrambleText, usualOf, ENOUGH } from './relay.js';
+import { fmt } from './clock-text.js';
 
 /** [value, words] in groups, for the list of events. */
 export const GROUPS = [
   ['Events', [['3x3', '3x3 (full solve)'], ['3x3-oh', 'One-handed'], ['2x2', '2x2'], ['4x4', '4x4'], ['5x5', '5x5'], ['6x6', '6x6'], ['7x7', '7x7'], ['3bld', '3BLD (memo + exec)'], ['4bld', '4BLD (memo + exec)'], ['5bld', '5BLD (memo + exec)'],
     ['pyra', 'Pyraminx'], ['skewb', 'Skewb'], ['megaminx', 'Megaminx'], ['square1', 'Square-1'], ['fto', 'FTO']]],
   ['Cases', [['f2l', 'F2L (single pair)'], ['oll', 'OLL'], ['pll', 'PLL'], ['ll', 'OLL and PLL'], ['coll', 'COLL'], ['zbll', 'ZBLL'], ['cmll', 'CMLL'], ['2x2-ortega', '2x2 Ortega'], ['2x2-cll', '2x2 CLL'], ['2x2-eg1', '2x2 EG-1'], ['2x2-eg2', '2x2 EG-2'], ['pyra-l4e', 'Pyraminx L4E']]],
-  ['A part of the solve', [['easycross', 'Easy cross'], ['lsll', 'Last pair and last layer'], ['corners', 'Corners only'], ['edges', 'Edges only'], ['rug', 'Only R and U'], ['lse', 'Last six edges (Roux)'], ['4x4-edges', '4x4 with the centres done'], ['4x4-three', '4x4 from the 3x3 step on'], ['4x4-ll', '4x4 last layer']]]];
+  ['A part of the solve', [['easycross', 'Easy cross'], ['lsll', 'Last pair and last layer'], ['corners', 'Corners only'], ['edges', 'Edges only'], ['rug', 'Only R and U'], ['lse', 'Last six edges (Roux)'], ['4x4-edges', '4x4 with the centres done'], ['4x4-three', '4x4 from the 3x3 step on'], ['4x4-ll', '4x4 last layer']]],
+  ['Several puzzles', [['relay', 'Relay']]]];
 export const LABEL = Object.fromEntries(GROUPS.flatMap(g => g[1]));
 export const optionsHtml = now => GROUPS.map(([name, list]) => `<optgroup label="${name}">${list.map(([k, v]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${v}</option>`).join('')}</optgroup>`).join('');
 
@@ -54,7 +57,7 @@ export function caseSolved(ev, extra) {
 }
 const count = ([key, , from]) => { const c = choiceOf(store, key); return c.ids ? `${c.ids.length} chosen` : 'all'; };
 /** The line under the clock with the cases that take part. */
-export const casesLine = ev => CASES[ev] ? `<div class="row center tcases">${CASES[ev].map((x, i) => `<button class="sm" data-cases="${i}">${x[1]}: ${count(x)}</button>`).join('')}<label class="muted">They come <select data-often aria-label="How often a case comes">${OFTEN.map(([v, l]) => `<option value="${v}" ${choiceOf(store, CASES[ev][0][0]).how === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`
+export const casesLine = ev => ev === 'relay' ? relayLine() : CASES[ev] ? `<div class="row center tcases">${CASES[ev].map((x, i) => `<button class="sm" data-cases="${i}">${x[1]}: ${count(x)}</button>`).join('')}<label class="muted">They come <select data-often aria-label="How often a case comes">${OFTEN.map(([v, l]) => `<option value="${v}" ${choiceOf(store, CASES[ev][0][0]).how === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`
   : ev === 'easycross' ? `<div class="row center tcases"><label class="muted">At most <select data-easy>${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === easy() ? 'selected' : ''}>${n}</option>`).join('')}</select> moves for the cross</label></div>` : '';
 const easy = () => Math.min(6, Math.max(1, +store.getItem('easyCross') || 4));
 
@@ -92,9 +95,62 @@ export async function chooseCases([key, , from]) {
 /** Makes the line under the clock work. `again` draws the page once more. */
 export function wireCases(root, ev, again) {
   const line = root.querySelector('.tcases'); if (!line) return;
+  if (ev === 'relay') return wireRelay(root, line, again);
   line.querySelectorAll('[data-cases]').forEach(b => { b.onclick = () => { b.blur(); chooseCases(CASES[ev][+b.dataset.cases]).then(yes => { if (yes && root.isConnected) again(); }, e => toast(e.message)); }; });
   const how = line.querySelector('[data-often]'); if (how) how.onchange = () => { CASES[ev].forEach(([key]) => keepChoice(store, key, { ...choiceOf(store, key), how: how.value, left: [] })); again(); };
   const n = line.querySelector('[data-easy]'); if (n) n.onchange = () => { store.setItem('easyCross', n.value); again(); };
+}
+
+// ---------- relays ----------
+/** The mix of the timer. A session name that is a mix (chosen in the list, or left off) becomes it. */
+export function relayMix(session) {
+  const named = session && mixOf(session);
+  if (named) store.setItem('relayMix', JSON.stringify(named));
+  return named || readMix(store.getItem('relayMix'));
+}
+const relayLine = () => {
+  const now = mixName(relayMix()), own = !READY.some(r => r[0] === now);
+  return `<div class="row center tcases trelay"><label class="muted">Puzzles <select data-relay>${READY.map(([n]) => `<option value="${n}" ${n === now ? 'selected' : ''}>${n}</option>`).join('')}<option value="" ${own ? 'selected' : ''}>Your own</option></select></label><button class="sm" data-relay-own>Choose puzzles</button></div>`;
+};
+/** Ticks the puzzles of your own mix, in the order you tick them. The mix, or null. */
+export async function chooseMix(was) {
+  let ids = [...was];
+  const answer = ask({ title: 'Your own relay', body: `<p>Tick the puzzles in the order you solve them.</p><div class="avgpick">${RELAY_EVENTS.map(([k, v]) => `<label><input type="checkbox" data-puzzle="${k}" ${ids.includes(k) ? 'checked' : ''}> ${v}</label>`).join('')}</div><p class="relayorder" data-order></p>`,
+    actions: [{ label: 'Use these', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
+  const box = [...document.querySelectorAll('dialog.ask')].at(-1);
+  const draw = () => {
+    box.querySelector('[data-order]').textContent = ids.length < LEAST ? 'Tick at least 2 puzzles.' : ids.map(relayName).join(', ');
+    box.querySelector('[data-i="0"]').disabled = !cleanMix(ids);
+    box.querySelectorAll('[data-puzzle]').forEach(b => { b.disabled = !b.checked && ids.length >= MOST; });
+  };
+  box.addEventListener('change', e => { const k = e.target.dataset.puzzle; if (!k) return; ids = ids.filter(x => x !== k); if (e.target.checked) ids.push(k); draw(); });
+  draw();
+  return await answer ? cleanMix(ids) : null;
+}
+function wireRelay(root, line, again) {
+  const select = line.querySelector('[data-relay]'), before = select.value;
+  const use = ids => { store.setItem('relayMix', JSON.stringify(ids)); S.timerSession = { ...S.timerSession, relay: mixName(ids) }; again(); };
+  const own = () => chooseMix(relayMix()).then(ids => { if (!root.isConnected) return; if (ids) use(ids); else select.value = before; }, e => toast(e.message));
+  select.onchange = () => { select.blur(); const ready = READY.find(r => r[0] === select.value); if (ready) use([...ready[1]]); else own(); };
+  line.querySelector('[data-relay-own]').onclick = e => { e.currentTarget.blur(); own(); };
+}
+async function relayScramble(who) {
+  const ids = relayMix(), made = [];
+  for (const id of ids) made.push(await officialScramble(id, who));
+  const random = made.some((r, i) => !r.random_state && !r.random_moves && ['3x3', '3x3-oh', '3bld', '4x4'].includes(ids[i]));
+  return { scramble: scrambleText(ids, made.map(r => r.scramble)), extra: { relay: ids }, html: random ? '<span class="pill">random moves</span>' : '' };
+}
+/** What the strip under the clock shows about a relay that is over: your usual times and a line about the whole. */
+export async function relayResult(solve, session) {
+  const r = await api(`/api/solves?event=relay&session=${encodeURIComponent(session)}&limit=1000`);
+  const usual = usualOf(r.solves, solve.extra.relay, solve.id);
+  let line = `Your usual times in this mix show here from ${ENOUGH} earlier relays on.`;
+  if (usual) {
+    line = `Your usual time in this mix is ${fmt(usual.total)}.`;
+    const d = solve.time_ms + (solve.penalty === '+2' ? 2000 : 0) - usual.total;
+    if (solve.penalty !== 'DNF') line += ` This one: ${d < 0 ? '−' : '+'}${fmt(Math.abs(d))}.`;
+  }
+  return { splits: solve.splits, usual: usual?.each, line };
 }
 
 // ---------- scrambles ----------
@@ -116,6 +172,7 @@ export async function officialScramble(ev, who) {
 export const waitingHtml = ev => isPart(ev) ? `<span class="muted">${SAY[ev]}</span>` : CASES[ev] ? '<span class="pill" style="visibility:hidden">.</span>' : '';
 /** The next scramble for the timer: { scramble, extra, html }. */
 export async function timerScramble(ev, who) {
+  if (ev === 'relay') return relayScramble(who);
   if (CASES[ev]) return caseScramble(ev);
   if (isPart(ev)) return { scramble: await randomState(ev === 'easycross' ? `easy:${easy()}` : ev, who), extra: ev === 'easycross' ? { easy: easy() } : {}, html: `<span class="muted">${SAY[ev]}</span>` };
   const r = await officialScramble(ev, who);

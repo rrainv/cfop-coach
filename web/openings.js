@@ -12,7 +12,7 @@ export const modeSeg = now => seg('opmode', MODES, now, 'Trainer');
 export const wireModes = redraw => { $('#opmode').onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; store.setItem('crossPage', v); redraw(); }; };
 
 // the cross colour is the Cross page's own setting; "dual" picks one for each scramble
-const crossCfg = () => ({ n: 4, face: 'D', plus1: false, ...JSON.parse(store.getItem('crossCfg') || '{}') });
+const crossCfg = () => { const c = { n: 4, face: 'D', plus1: false, ...JSON.parse(store.getItem('crossCfg') || '{}') }; return ['D', 'U', 'dual'].includes(c.face) ? c : { ...c, face: 'D' }; };      // the trainer has more colours than these pages
 const setCross = patch => store.setItem('crossCfg', JSON.stringify({ ...crossCfg(), ...patch }));
 export const colourOf = face => (face === 'dual' ? ['D', 'U'][Math.floor(Math.random() * 2)] : face) === 'U' ? 'yellow' : 'white';
 const COLOURS = [['D', 'White'], ['U', 'Yellow'], ['dual', 'Dual']];

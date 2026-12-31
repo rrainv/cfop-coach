@@ -38,7 +38,7 @@ def test_a_steady_box_only_grows():
 @pytest.mark.parametrize("name, bar, answer", [
     ("practice-screens.js", 'id="qbar"', 'id="qres"'), ("practice-screens.js", 'class="dbar"><div class="dmain', 'id="reveal"'),
     ("lookalikes.js", 'id="lbar"', 'id="lres"'), ("lookahead.js", 'id="abar"', 'id="ares"'), ("flash.js", 'id="fbar"', 'id="qres"'),
-    ("thread.js", 'id="thbar"', 'id="thres"'), ("type-alg.js", 'class="dbar"', 'id="tres"'), ("bld.js", 'class="dbar dkeep"', 'id="prev"'),
+    ("thread.js", 'id="thbar"', 'id="thres"'), ("type-alg.js", 'class="dbar"', 'id="tres"'), ("bld-cards.js", 'class="cbar"', 'id="cundo"'),
     ("event-drill.js", '<p class="row center" data-ask>', "<div data-out></div>"), ("bigbld-lib.js", '<p class="row center" data-ask>', "<div data-out></div>"),
     ("bld-algs.js", '<p class="row center" data-ask>', "<div data-out></div>"), ("fmc-practice.js", '<p class="row center" data-ask>', "<div data-out></div>"),
     ("course-rounds.js", '<p class="row center" data-ask>', "<div data-out></div>"), ("start-tasks.js", '<p class="row center" data-ask><button class="primary" data-ok>', "<div data-out></div>"),

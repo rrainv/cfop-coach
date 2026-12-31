@@ -1,11 +1,12 @@
 // Every solve of a session, and the tools for sessions.
-import { $, esc, api, post, put, S, cancelTimers, head, toast } from './core.js';
+import { $, esc, api, post, put, S, cancelTimers, chooseSession, head, toast } from './core.js';
 import { ask } from './dialog.js';
 import { fmt, plainTime, single } from './clock-text.js';
 import { nameOf, own, readKey } from './own-averages.js';
 import { showSheet } from './average-sheet.js';
 import { drawTrash } from './solve-trash.js';
 import { STEPS, stripHtml } from './steps.js';
+import { relayNames } from './relay.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { EVENTS, NO_FILTERS, ODD, parseTime, solveText, averageText, query, filtered, leftOut, goalText, solves } from './solve-list.js';
@@ -71,6 +72,7 @@ export async function renderSolves(arg) {
     if (document.activeElement !== $('#sgoal')) $('#sgoal').value = r.info.goal_ms ? plainTime(r.info.goal_ms) : '';
     if (document.activeElement !== $('#snote')) $('#snote').value = r.info.note;
     $('#sren').disabled = $('#smerge').disabled = !r.total && !r.info.note && !r.info.goal_ms;
+    if (view.event === 'relay' || view.session === 'warm-up') $('#sren').disabled = true;      // the name of a relay is its mix, and warm-up goes by its name
     root.querySelectorAll('[data-export]').forEach(b => { b.disabled = !r.total; });
     draw();
   }
@@ -109,10 +111,10 @@ export async function renderSolves(arg) {
   const detail = x => {
     const kind = STEPS[x.extra?.steps];
     return `<div class="alg${x.scramble?.includes('\n') ? ' scrlines' : ''}" style="overflow-wrap:anywhere">${esc(x.scramble || 'No scramble was saved.')}</div>
-      ${kind && x.splits.length ? stripHtml(kind.names, x.splits) : x.splits?.length === 2 && ['3bld', '4bld', '5bld'].includes(view.event) ? `<div class="muted">Memo ${single(x.splits[0])}, execution ${single(x.splits[1])}</div>` : ''}
+      ${kind && x.splits.length ? stripHtml(kind.names, x.splits) : x.extra?.relay?.length === x.splits?.length && x.splits.length ? stripHtml(relayNames(x.extra.relay), x.splits) : x.splits?.length === 2 && ['3bld', '4bld', '5bld'].includes(view.event) ? `<div class="muted">Memo ${single(x.splits[0])}, execution ${single(x.splits[1])}</div>` : ''}
       ${x.note ? `<p class="scrlines">${esc(x.note)}</p>` : ''}
       <div class="row" style="margin-top:8px"><button class="sm" data-pen="">${x.penalty ? 'OK' : '<b>OK</b>'}</button><button class="sm" data-pen="+2">${x.penalty === '+2' ? '<b>+2</b>' : '+2'}</button><button class="sm" data-pen="DNF">${x.penalty === 'DNF' ? '<b>DNF</b>' : 'DNF'}</button>
-      <button class="sm" data-act="note">${x.note ? 'Edit comment' : 'Comment'}</button>${x.scramble ? '<button class="sm" data-act="copy">Copy scramble</button>' : ''}${x.scramble && !NO_TIMER.includes(view.event) ? '<button class="sm" data-act="again">Scramble again</button>' : ''}
+      <button class="sm" data-act="note">${x.note ? 'Edit comment' : 'Comment'}</button>${x.scramble ? '<button class="sm" data-act="copy">Copy scramble</button>' : ''}${x.scramble && !NO_TIMER.includes(view.event) && view.event !== 'relay' ? '<button class="sm" data-act="again">Scramble again</button>' : ''}
       ${HAS_MOVES.includes(view.event) && x.scramble ? `<button class="sm" data-act="moves">${x.extra?.solution ? 'Your moves' : 'Enter your moves'}</button>` : ''}<button class="sm" data-act="picture">Picture</button><button class="sm" data-act="split">Split the session here</button><button class="sm danger" data-act="one">Delete</button></div><div data-moves></div>`;
   };
 
@@ -125,7 +127,7 @@ export async function renderSolves(arg) {
       if (steps[from]) { steps[to] ??= steps[from]; delete steps[from]; store.setItem('timerSteps', JSON.stringify(steps)); }
     }
   }
-  const go = session => { view.session = session; S.timerSession = { ...S.timerSession, [view.event]: session }; fresh(); fill(); return reload(); };
+  const go = session => { view.session = session; chooseSession(view.event, session); fresh(); fill(); return reload(); };
 
   async function remove(ids) {
     const r = await post('/api/solve-list/delete', { ids });
@@ -185,7 +187,7 @@ export async function renderSolves(arg) {
     again() {
       const x = data.rows.find(y => y.id === view.open), { case: c = null, oll = null, pll = null, random_state } = x.extra;
       S.nextScramble = { event: view.event, scramble: x.scramble, extra: { case: c, oll, pll, random_state, repeat: true } };
-      S.timerSession = { ...S.timerSession, [view.event]: view.session };
+      chooseSession(view.event, view.session);
       switchTab('timer', view.event);
     },
     async split() {
@@ -229,7 +231,7 @@ export async function renderSolves(arg) {
       return download('/api/solve-list/export?' + new URLSearchParams({ event: view.event, session: view.session, kind: b.dataset.export }))
         .then(() => toast('Saved to your downloads'), err => toast('Not saved: ' + err.message));
     }
-    if (b?.id === 'stimer') { S.timerSession = { ...S.timerSession, [view.event]: view.session }; return switchTab('timer', view.event); }
+    if (b?.id === 'stimer') { chooseSession(view.event, view.session); return switchTab('timer', view.event); }
     if (b?.id === 'fclear') return acts.all();
     if (b?.id === 'sodd') { view.filters = { ...NO_FILTERS, odd: 's1.8f0.5' }; view.record = null; view.page = 0; view.open = null; view.marked.clear(); fill(); await load(); return $('#sbar').scrollIntoView({ block: 'nearest' }); }
     if (b?.id === 'strash') return trash(true);

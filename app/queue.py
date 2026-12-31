@@ -114,6 +114,21 @@ def is_due(st: dict, now: datetime) -> bool:
     return datetime.fromisoformat(st["due"]) <= now
 
 
+def mixed(items: list[dict], cases: dict[str, dict], last: dict | None = None) -> list[dict]:
+    """Known cases practised together come mixed over the sets: the next one is of another set than the one before when
+    there is such a case, and never of the same look (set and shape group) when another is left. Else the order stays."""
+    look = lambda i: (i["stage"], cases[f"{i['stage']}:{i['case_id']}"].get("group"))
+    left, out = list(items), []
+    while left:
+        before = out[-1] if out else last
+        pick = 0
+        if before:
+            pick = next((n for n, i in enumerate(left) if i["stage"] != before["stage"]),
+                        next((n for n, i in enumerate(left) if look(i) != look(before)), 0))
+        out.append(left.pop(pick))
+    return out
+
+
 def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusions: list[dict],
                   now: datetime | None = None, new_n: int = 2) -> list[dict]:
     """stage_cases/states keyed by 'stage:case_id'."""
@@ -140,6 +155,9 @@ def daily_session(stage_cases: dict[str, dict], states: dict[str, dict], confusi
     for k in repair:
         s = states[k]
         add("repair", k, "shaky" if s["status"] in SHAKY else "you flagged it")
+    # the overdue ones and the ones to repair, each mixed; confused pairs below stay side by side to be told apart
+    over = mixed([i for i in items if i["kind"] == "overdue"], stage_cases)
+    items[:] = over + mixed(items[len(over):], stage_cases, over[-1] if over else None)
     for c in sorted(confusions, key=lambda c: -c["count"]):
         if c["count"] >= 2:
             a, b = f"{c['stage']}:{c['a']}", f"{c['stage']}:{c['b']}"

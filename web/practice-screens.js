@@ -3,13 +3,15 @@ import { store } from './store.js';
 import { appear, fade } from './motion.js';
 import { $, esc, api, post, S, caseOf, stateOf, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
 import { turnsTo } from './reading.js';
-import { activeAlg, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, diagram, practiceDiagram, recognition } from './cases.js';
+import { activeAlg, turnOf, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, diagram, practiceDiagram, recognition } from './cases.js';
 import { label } from './browse.js';
 import { switchTab } from './app.js';
 import { angleOf, loadSlow, pickTurn } from './angles.js';
 import { mountPlayer, playback } from './cube3d.js';
 import { OFTEN, nextCase } from './case-choice.js';
 import { comesBack, comeAgain, oncemore } from './event-data.js';
+import { SIDE_ROUND, sideRound, keepSide, usualSide } from './practice.js';
+import { mirrorAlg, rightHanded, triggers } from './triggers.js';
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
 function caseLabel(stage, c) { return `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ' · ' + c.name : ''}`; }
@@ -165,7 +167,10 @@ export function startDrill(items, back = null) {      // back = [label, function
       off();
       if (gen !== S.gen) return;
       reviewed.set(`${stage}:${c.id}`, [stage, c.id]);
-      if (oncemore(rating, study, queue.length - idx - 1)) comeAgain(queue, { ...it, kind: 'review', reason: rating === 1 ? 'missed earlier' : 'new today' }, returns, `${stage}:${c.id}`, idx + 1);
+      // a new case comes in a block: straight away once more, then again after others. Alone in the drill it is not repeated
+      const again = { ...it, kind: 'review', reason: rating === 1 ? 'missed earlier' : 'new today', block: study && queue.length - idx > 1 };
+      if (again.block && rating < 4) comeAgain(queue, again, returns, `${stage}:${c.id}`, idx + 1, 0);
+      else if (it.block && rating < 4 || oncemore(rating, false, queue.length - idx - 1)) comeAgain(queue, again, returns, `${stage}:${c.id}`, idx + 1);
       idx++; step();
     };
     const label = l => { $('#go').innerHTML = `${l} <kbd>Space</kbd>`; };
@@ -195,4 +200,89 @@ export function startDrill(items, back = null) {      // back = [label, function
     $('#quit').onclick = () => { off(); cancelTimers(); leave(); };
   };
   step();
+}
+
+// ---------- left hand and back slots ----------
+const SIDES = [['TL', 'Triggers, left hand'], ['FL', 'Pairs, front left'], ['BL', 'Pairs, back left'], ['BR', 'Pairs, back right'],
+  ['TR', 'Triggers, right hand'], ['FR', 'Pairs, front right']];
+const sideName = k => SIDES.find(x => x[0] === k)[1];
+const readStore = (key, otherwise) => { try { return JSON.parse(store.getItem(key)) || otherwise; } catch { return otherwise; } };
+const chosenSides = () => { const k = readStore('sidesKinds', null)?.filter(x => SIDES.some(s => s[0] === x)); return k?.length ? k : SIDES.map(s => s[0]); };
+const usualText = times => { const ms = usualSide(times); return ms === null ? 'not timed yet' : `${(ms / 1000).toFixed(2)} s`; };
+/** The first screen: which sides the round is made of. */
+export function startSides() {
+  cancelTimers();
+  const on = new Set(chosenSides()), chip = ([k, name]) => `<button class="sidechip" data-kind="${k}" aria-pressed="${on.has(k)}">${name}</button>`;
+  $('#view').innerHTML = `<div class="page">${head('Left hand and back slots')}
+    <p class="muted">${SIDE_ROUND} in a round. Do each one on your cube and press Space. The times show which side is behind. Nothing here counts as a review.</p>
+    <div class="row sidechips">${SIDES.slice(0, 4).map(chip).join('')}</div>
+    <p class="muted">To compare with:</p><div class="row sidechips">${SIDES.slice(4).map(chip).join('')}</div>
+    <div class="row"><button class="primary" id="sidego">Start</button><button class="ghost" id="sideback">Back</button></div></div>`;
+  $('#view').querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
+    const k = b.dataset.kind;
+    if (on.has(k) && on.size === 1) return toast('Keep at least one.');
+    on.has(k) ? on.delete(k) : on.add(k);
+    b.setAttribute('aria-pressed', String(on.has(k)));
+    store.setItem('sidesKinds', JSON.stringify([...on]));
+  });
+  $('#sidego').onclick = () => runSides(SIDES.map(s => s[0]).filter(k => on.has(k)));
+  $('#sideback').onclick = () => switchTab('practice');
+}
+function runSides(chosen) {
+  const hand = rightHanded(triggers()), kinds = hand.length ? chosen : chosen.filter(k => k[0] !== 'T');
+  if (!kinds.length) return toast('No trigger for this. Add one with R moves under Settings.');
+  const cases = S.data.stages.f2l.filter(c => stateOf('f2l', c.id).status !== 'suspended');
+  const bag = list => { let left = []; return () => { if (!left.length) left = [...list].sort(() => Math.random() - .5); return left.pop(); }; };
+  const nextCaseOf = bag(cases.length ? cases : S.data.stages.f2l), nextTrigger = bag(hand);
+  const items = sideRound(kinds).map(kind => kind[0] === 'T' ? { kind, t: nextTrigger() } : { kind, c: nextCaseOf() });
+  let idx = 0;
+  const step = () => {
+    if (idx >= items.length) return doneSides(kinds, chosen);
+    const { kind, t, c } = items[idx], left = kind === 'TL';
+    let picture, after;
+    if (t) {
+      const moves = left ? mirrorAlg(t.moves) : t.moves;
+      picture = `<div><b>${esc(t.name)}</b><div class="alg sidemoves">${esc(moves)}</div></div>`;
+      after = left ? `<p class="muted">With the right hand this is <span class="alg">${esc(t.moves)}</span></p>` : '';
+    } else {
+      const a = activeAlg('f2l', c, kind), turn = turnOf('f2l', c, a);
+      picture = `<div class="sidefr">${diagram('f2l', c, a, 170, 'top', 0, kind)}<span class="sidef">F</span><span class="sider">R</span></div>`;
+      after = `<p><b>F2L ${esc(c.id)}</b></p><div class="bigalg">${turn ? `<span class="pre">${esc(turn)}</span> ` : ''}${chunksHtml(a)}</div>`;
+    }
+    $('#view').innerHTML = `<div class="drill sides"><div class="muted">${idx + 1} of ${items.length}</div><p>${sideName(kind)}</p>
+      <div class="sidepic">${picture}</div><div class="big" id="clock">0.00</div>
+      <div class="row center"><button class="primary sidego" id="go">Done <kbd>Space</kbd></button><button class="ghost" id="quit">Stop</button></div>
+      <div class="sideafter" id="reveal">${c ? `<details class="muted"><summary>Scramble for your cube</summary><span class="alg">${esc(c.slots[kind].setup)}</span></details>` : ''}</div></div>`;
+    const began = performance.now(), timer = startTimer($('#clock'));
+    let done = false, off;
+    const advance = () => {
+      if (done) { off(); idx++; return step(); }
+      done = true;
+      const ms = timer.stop();
+      if (!(S.cut > began)) store.setItem('sidesTimes', JSON.stringify(keepSide(readStore('sidesTimes', {}), kind, Math.round(ms))));
+      $('#reveal').innerHTML = after; applyFocus($('#reveal')); appear($('#reveal'));
+      $('#go').innerHTML = 'Next <kbd>Space</kbd>';
+    };
+    const stop = () => { off(); cancelTimers(); startSides(); };
+    off = onViewKey(e => {
+      if (e.key === ' ') { e.preventDefault(); if (!e.repeat) advance(); }
+      else if (e.key === 'Escape') { e.preventDefault(); stop(); }
+    });
+    $('#go').onclick = e => { e.currentTarget.blur(); advance(); };
+    $('#quit').onclick = stop;
+  };
+  step();
+}
+/** The usual time of each side, beside the front right or the right hand. */
+function doneSides(kinds, chosen) {
+  const kept = readStore('sidesTimes', {});
+  const rows = kinds.map(k => {
+    const other = k === 'TL' ? 'TR' : ['FL', 'BL', 'BR'].includes(k) ? 'FR' : null;
+    return `<tr><th scope="row">${sideName(k)}</th><td>${usualText(kept[k])}</td><td>${other ? `${sideName(other)}: ${usualText(kept[other])}` : ''}</td></tr>`;
+  });
+  $('#view').innerHTML = `<div class="drill sides"><h3>Done</h3><p class="muted">The usual time of each, over your last 30 tries.</p>
+    <table class="sidetable">${rows.join('')}</table>
+    <p class="row center"><button class="primary" id="again">Another round</button><button id="home">Back</button></p></div>`;
+  $('#again').onclick = () => runSides(chosen);
+  $('#home').onclick = () => startSides();
 }

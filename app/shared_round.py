@@ -7,6 +7,7 @@ import hashlib
 import random
 import re
 import secrets
+from datetime import date
 
 from fastapi import APIRouter, HTTPException
 
@@ -28,6 +29,13 @@ def _check(body: str) -> str:
 
 def new_code(event: str) -> str:
     body = LETTERS[EVENTS.index(event)] + "".join(secrets.choice(LETTERS) for _ in range(SEED))
+    return body + _check(body)
+
+
+def day_code(event: str, day: str) -> str:
+    """The code of the day: the same date and event make the same one on every computer."""
+    digest = hashlib.sha256(f"day:{day}:{event}".encode()).digest()
+    body = LETTERS[EVENTS.index(event)] + "".join(LETTERS[b % len(LETTERS)] for b in digest[:SEED])
     return body + _check(body)
 
 
@@ -63,6 +71,20 @@ def new(event: str):
     if event not in EVENTS:
         raise HTTPException(422, "There are no rounds for this event")
     return {"event": event, "code": new_code(event)}
+
+
+@router.get("/today")
+def today(event: str, day: str):
+    """`day` is the date where the browser is."""
+    if event not in EVENTS:
+        raise HTTPException(422, "There are no rounds for this event")
+    try:
+        if not re.fullmatch(r"\d{4}-\d\d-\d\d", day):
+            raise ValueError
+        date.fromisoformat(day)
+    except ValueError:
+        raise HTTPException(422, "That is not a date")
+    return {"event": event, "day": day, "code": day_code(event, day)}
 
 
 @router.get("")

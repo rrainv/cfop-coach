@@ -87,7 +87,7 @@ export function markTab(name, sub = S.sub) {
 }
 // The code of most pages is fetched when you open them, or soon after the start while nothing else goes on: the app opens
 // sooner that way. Once it is there a page is drawn at once.
-const FILES = ['pages', 'lessons', 'plan', 'levels', 'due', 'settings', 'search', 'practice-page', 'lookalikes', 'flash', 'type-alg', 'exam-page', 'round', 'solves', 'thread', 'roux', 'sets', 'oh', 'two', 'big', 'bld', 'pyra', 'skewb', 'mega', 'sq', 'fto', 'bigbld', 'mbld', 'fmc'], here = {};
+const FILES = ['pages', 'lessons', 'plan', 'levels', 'due', 'settings', 'search', 'practice-page', 'lookalikes', 'flash', 'type-alg', 'exam-page', 'round', 'comp-week', 'solves', 'thread', 'roux', 'sets', 'oh', 'two', 'big', 'bld', 'pyra', 'skewb', 'mega', 'sq', 'fto', 'bigbld', 'mbld', 'fmc'], here = {};
 const load = async file => here[file] ||= await import(`./${file}.js`);
 /** Fetches the code of every page. */
 export const loadPages = async (pause = 0) => { for (const f of FILES) { await load(f); if (pause) await new Promise(r => setTimeout(r, pause)); } };
@@ -98,7 +98,7 @@ const bigBlind = event => arg => arg === 'levels' ? from('bigbld', m => { m.leav
 const event = (file, name) => from(file, (m, arg) => m[name](arg)), big = id => from('big', (m, arg) => m.renderBig(id, arg)), plain = (file, name) => from(file, m => m[name]());
 const PAGES = { session: () => renderToday(), practice: plain('practice-page', 'renderPracticePage'), thread: plain('thread', 'renderThread'), roux: event('roux', 'renderRoux'), solves: event('solves', 'renderSolves'),
   lessons: event('lessons', 'renderLessons'), stats: plain('pages', 'renderStats'), cross: plain('pages', 'renderCross'), timer: event('pages', 'renderTimer'), learn: plain('pages', 'renderLearn'), sets: event('sets', 'renderSets'),
-  due: plain('due', 'renderDue'), round: plain('round', 'renderRound'), flash: event('flash', 'renderFlash'), type: event('type-alg', 'renderType'), exam: event('exam-page', 'renderExamPage'), plan: plain('plan', 'renderPlan'), levels: from('levels', m => m.renderLevels('333')),
+  due: plain('due', 'renderDue'), round: plain('round', 'renderRound'), compweek: plain('comp-week', 'renderCompWeek'), flash: event('flash', 'renderFlash'), type: event('type-alg', 'renderType'), exam: event('exam-page', 'renderExamPage'), plan: plain('plan', 'renderPlan'), levels: from('levels', m => m.renderLevels('333')),
   lookalikes: event('lookalikes', 'renderLookalikes'), settings: event('settings', 'renderSettings'), oh: event('oh', 'renderOh'), two: event('two', 'renderTwo'), four: big('four'), five: big('five'), six: big('six'), seven: big('seven'),
   pyra: event('pyra', 'renderPyra'), skewb: event('skewb', 'renderSkewb'), mega: event('mega', 'renderMega'), sq: event('sq', 'renderSq'), fto: event('fto', 'renderFto'), bld: event('bld', 'renderBld'), fmc: event('fmc', 'renderFmc'),
   mbld: event('mbld', 'renderMbld'), fourbld: bigBlind('fourbld'), fivebld: bigBlind('fivebld') };

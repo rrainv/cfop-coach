@@ -8,7 +8,7 @@ from fastapi import APIRouter
 
 from pipeline import sets
 
-from . import queue, sets_api
+from . import cards_api, queue, sets_api
 
 router = APIRouter()
 
@@ -97,7 +97,7 @@ def everything_due():
     for pack, cases in sets.packs().items():
         ids = {c["id"] for c in cases}
         out.append(entry(f"sets-{pack}", "sets", _sorted({k: s for k, s in mine.items() if k in ids}, now), None))
-    rows = main.con.execute("SELECT case_id, status, comfort, due, lapses, reps FROM case_state WHERE stage='bld'").fetchall()
-    out.append(entry(PAIRS, "bld", _sorted({r["case_id"]: dict(r) for r in rows}, now), None))
+    rows = main.con.execute("SELECT stage, case_id, status, comfort, due, lapses, reps, fsrs_json FROM case_state WHERE stage IN ('bld','bldword')").fetchall()     # both ways round
+    out.append(entry(PAIRS, "bld", _sorted({p if stage == "bld" else f"word:{p}": dict(r) for (stage, p), r in cards_api.for_reviews(main, {(r["stage"], r["case_id"]): r for r in rows}).items()}, now), None))
     week = (now - timedelta(days=7)).isoformat()
     return {"events": out, "reviews_week": main.con.execute("SELECT COUNT(*) n FROM review_log WHERE ts>=?", (week,)).fetchone()["n"]}

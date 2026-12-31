@@ -6,6 +6,7 @@ import { switchTab } from './app.js';
 
 const cross = mode => () => { store.setItem('crossPage', mode); switchTab('cross'); };
 const f2l = mode => () => { store.setItem('f2lMode', mode); switchTab('f2l'); };
+const sides = () => Promise.resolve(switchTab('practice')).then(() => import('./practice-screens.js')).then(m => m.startSides());
 /** [group, [[id, name, what it is for, open]]] */
 export const TRAINERS = [
   ['Cases', [
@@ -23,6 +24,7 @@ export const TRAINERS = [
     ['eo', 'EOLine and EOCross', 'Make every edge good while you build the line or the cross.', cross('eo')],
     ['pairs', 'Two pairs', 'Ways to solve two pairs together instead of one after the other.', f2l('pairs')],
     ['ahead', 'Look ahead', 'Follow the next pair while the first one goes in.', f2l('ahead')],
+    ['sides', 'Left hand and back slots', 'Triggers for the left hand and pairs in the other three slots, timed, so you see which side is behind.', sides],
   ]],
   ['Whole solves', [
     ['solve', 'My solve', 'Type a scramble and your moves, and see how many turns each step took.', cross('solve')],

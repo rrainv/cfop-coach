@@ -2,9 +2,11 @@
 // when you are stuck. Drawn by course.js; the lessons themselves are in route-text.js and shown by route.js.
 import { LESSONS } from './route-text.js';
 import { renderStep, renderTask } from './start-tasks.js';
+import { NEUTRAL } from './neutral-text.js';
+import { renderNeutral } from './neutral-tasks.js';
 import { linksOf, slipSum, standsStill, watchOf } from './course-rules.js';
 
-const task = kind => ['task', kind, renderTask], step = stage => ['task', stage, renderStep], { page } = linksOf('333', LESSONS);
+const task = kind => ['task', kind, renderTask], step = stage => ['task', stage, renderStep], neutral = kind => ['task', kind, renderNeutral], { page } = linksOf('333', LESSONS);
 const titled = id => LESSONS.find(l => l.id === id).title, lesson = id => ({ words: titled(id), to: ['lessons', `route:${id}`] });
 const guide = (words, id) => page(words, 'lessons', `guide:${id}`), HAND = { need: 3, of: 4, check: 1 };
 
@@ -32,6 +34,11 @@ const KEYS = {
   'next-pair': 'What lies on the side you open misses the turn of the top. Everything else turns with it.',
   'two-look': 'One alg for each case, and no alg twice.',
   full: 'Every case you learn saves a look, and 2-look covers the rest.',
+  'cn-worth': 'Colour neutral is a choice. Plan the whole cross on white first.',
+  'cn-around': 'Opposites never change. Learn the order around one cross colour at a time.',
+  'cn-yellow': 'Yellow has the same side colours as white, in the opposite order.',
+  'cn-new': 'One new colour at a time, in a session of its own.',
+  'cn-choose': 'Count what is done for two colours and take the one with more.',
 };
 const ROUNDS = {
   cube: { do: ['ask', [
@@ -57,6 +64,18 @@ const ROUNDS = {
   'f2l-white': { do: task('pair-white'), bar: { need: 3, of: 5 } },
   'f2l-stuck': { do: task('pair-stuck'), bar: { need: 3, of: 5 } },
   'next-pair': { do: [task('next-corner'), task('next-edge')] },
+  'cn-worth': { do: ['ask', [
+    ['What does colour neutral mean?', ['You can start the cross on the colour you choose', 'You solve every cube without looking at colours', 'You always start on white'], 'You pick the cross colour that is easiest on each scramble.'],
+    ['You still plan the cross one step at a time. What should you do first?', ['Learn to plan the whole cross on white', 'Learn all six colours', 'Learn the pairs on yellow'], 'Planning the whole cross gives more than a second colour.'],
+    ['Which second colour is the cheapest to add to white?', ['Yellow', 'Green', 'Red'], 'Yellow has the same side colours, only in the opposite order.'],
+    ['What happens to your times in the first weeks of a new colour?', ['Solves on it are slower', 'Every solve is faster at once', 'Nothing changes'], 'The colours are in places you do not expect yet.'],
+    ['Which way saves the most turns on average?', ['All six colours', 'White or yellow', 'White only'], 'The more colours you can choose from, the shorter the best cross.'],
+    ['Is colour neutral needed to be fast?', ['No, it is a choice', 'Yes, nobody is fast without it', 'Only for the last layer'], 'Many fast cubers always start on white.'],
+  ]] },
+  'cn-around': { do: neutral('around'), bar: { need: 4, of: 5 } },
+  'cn-yellow': { do: neutral('yellow') },
+  'cn-new': { do: [neutral('greenblue'), neutral('redorange')] },
+  'cn-choose': { do: neutral('compare') },
   'two-look': { do: ['do', 'Only the last layer is left. Solve it with four algs at most, and do none of them twice.', { scramble: true, from: 'll', hold: 'Start from a solved cube with yellow on top and green in front.' }], bar: HAND },
 };
 
@@ -111,6 +130,6 @@ const STUCK = [
     points: () => false },
 ];
 
-export const COURSE = { event: '333', tab: 'lessons', name: '3x3', lessons: LESSONS, p: null, scramble: '3x3', hold: 'White on top, green in front.', keys: KEYS, rounds: ROUNDS, stuck: STUCK,
+export const COURSE = { event: '333', tab: 'lessons', name: '3x3', lessons: [...LESSONS, ...NEUTRAL], p: null, scramble: '3x3', hold: 'White on top, green in front.', keys: KEYS, rounds: ROUNDS, stuck: STUCK,
   check: ['cross-plan', 'cross-edges', 'cross-pair', 'f2l-colours', 'f2l-hide'], watch: watchOf(Object.fromEntries(['cross-plan', 'cross-pair', 'f2l-hide'].map(id => [id, titled(id)]))) };
 export const courseOf = () => COURSE;
