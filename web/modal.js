@@ -31,7 +31,7 @@ const avg = ms => (ms.reduce((a, b) => a + b, 0) / ms.length / 1000).toFixed(2);
 function planNote(key, status) {
   if (['comfortable', 'mastered', 'suspended'].includes(status) || !S.plan) return '';
   const n = S.plan.stages.findIndex(s => s.cases.includes(key));
-  return n < 0 ? '' : `${S.plan.next.includes(key) ? 'Next in your plan' : `Stage ${n + 1} of your plan`}: ${S.plan.stages[n].name}`;
+  return n < 0 ? '' : `${S.plan.next.includes(key) ? 'Next in your plan' : `Stage ${n + 1} of your plan`}: ${esc(S.plan.stages[n].name)}`;
 }
 export function openCase(stage, id, push = false) {
   if (!modal.hidden && push) S.stack.push(S.modalKey); else if (modal.hidden) S.stack = [];

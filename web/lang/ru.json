@@ -24415,5 +24415,20 @@
 "The set only pays when you see the edges before the pair is ready.": "Набор окупается, только если ты видишь рёбра раньше, чем готова пара.",
 "Four groups, one for each shape of the pair.": "Четыре группы, по одной на каждый вид пары.",
 "The shape of the pair, the four other edges on top, then the edge in the slot.": "Вид пары, четыре других ребра сверху, потом ребро в слоте.",
-"Turn the top until the pair lies as in the picture, name the case, then do its alg.": "Крути верх, пока пара не ляжет как на картинке, назови случай и сделай его формулу."
+"Turn the top until the pair lies as in the picture, name the case, then do its alg.": "Крути верх, пока пара не ляжет как на картинке, назови случай и сделай его формулу.",
+"The timer for the cube in your hands": "Таймер для куба в твоих руках",
+"This version of the app does not have these cases.": "В этой версии приложения нет этих случаев.",
+"This cannot be read as a list of times.": "Это не читается как список времён.",
+"Do you still know them?": "Ты их ещё помнишь?",
+"You marked these cases as known, and the app has not asked you about them yet. One you have forgotten comes back into your reviews at once.": "Ты отметил эти случаи как известные, и приложение ещё ни разу о них не спросило. Забытый случай сразу вернётся в повторения.",
+"Check them": "Проверить их",
+"Not for two weeks": "Не показывать две недели",
+"you marked it as known": "отмечено как известное",
+"Your competition is tomorrow": "Соревнование завтра",
+"The day after your competition": "День после соревнования",
+"Your other events": "Другие твои дисциплины",
+"Check 10 of them": "Проверить 10 из них",
+"2 days to your competition": "До соревнования 2 [день|дня|дней]",
+"2 things on the list for today": "В списке на сегодня 2 [дело|дела|дел]",
+"No cube at hand? Solve one on the screen": "Нет куба под рукой? Собери его на экране"
 }

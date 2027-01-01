@@ -35,9 +35,22 @@ async function planFor(event) {
   await m[name].load(); return PLANS[event];
 }
 
+/** The next lesson of each of your other events, so that the page is not about the first one alone. */
+async function others() {
+  const list = await Promise.all(mine().slice(1, 7).map(async event => {
+    try {
+      const [lessons, barred] = await Promise.all([lessonsOf(event), hasSkills(event) ? skillLessons(event) : []]), opened = openedOf(event);
+      const seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
+      const next = ['mbld', 'fourbld', 'fivebld'].includes(event) ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);
+      return next && { event, next, at: lessons.indexOf(next) + 1 };
+    } catch { return null; }
+  }));
+  return list.filter(Boolean);
+}
+
 export async function renderEventToday(sessions, left) {
   const gen = S.gen, event = mine()[0];
-  const [{ events }, today, lessons, plan, skills, barred, weeks] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => []), hasSkills(event) ? skillLessons(event) : [], runningWeeks().catch(() => [])]);
+  const [{ events }, today, lessons, plan, skills, barred, weeks, more] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => []), hasSkills(event) ? skillLessons(event) : [], runningWeeks().catch(() => []), others()]);
   if (gen !== S.gen) return;
   const opened = openedOf(event), seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
   const next = event === 'mbld' || event === 'fourbld' || event === 'fivebld' ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);
@@ -49,8 +62,10 @@ export async function renderEventToday(sessions, left) {
     ${ids.length ? `<button class="${fresh && next ? '' : 'primary'}" data-cases>Practise these</button>` : ''}<button class="ghost" data-plan>Study plan</button></div>`;
   const timer = TIMER_OF[event];
   $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<div data-tour="today"><h2>${esc(eventName(event))}</h2>${lesson}${cases}</div>
+    ${more.length ? `<h3>Your other events</h3>${more.map(m => `<div class="session-item"><b>${esc(eventName(m.event))}</b><span class="muted">Next lesson: ${m.at}. ${esc(m.next.title)}</span><div class="grow"></div><button class="sm" data-other="${m.event}">Open lesson</button></div>`).join('')}` : ''}
     ${homeHtml(events, sessions, skills, weeks)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
   const view = $('#view');
+  view.querySelectorAll('[data-other]').forEach(b => { b.onclick = () => switchTab(b.dataset.other, `lesson:${more.find(m => m.event === b.dataset.other).next.id}`); });
   view.querySelector('[data-lesson]').onclick = () => switchTab(event, next ? `lesson:${next.id}` : event === 'bld' ? 'course' : 'lessons');
   const planButton = view.querySelector('[data-plan]'); if (planButton) planButton.onclick = () => switchTab(event, 'plan');
   const go = view.querySelector('[data-cases]'); if (go) go.onclick = () => plan.practise(ids);

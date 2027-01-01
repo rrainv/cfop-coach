@@ -64,7 +64,10 @@ def _sorted(states: dict, now: datetime) -> dict:
 
     due = sorted((k for k in live if queue.is_due(live[k], now)), key=order)
     later = [live[k]["due"] for k in live if live[k].get("due") and not queue.is_due(live[k], now)]
-    return {"due": due,
+    # what you ticked at the setup and were never asked: perhaps you knew it years ago
+    asked_never = sorted((k for k, s in live.items() if s["status"] in queue.KNOWN and not s.get("reps") and s.get("comfort", 3) > 2 and not queue.is_due(s, now)),
+                         key=lambda k: (live[k].get("due") or "", k))
+    return {"due": due, "unasked": asked_never,
             "learning": sorted((k for k, s in live.items() if s["status"] in queue.SHAKY), key=order),
             "known": sum(s["status"] in queue.KNOWN for s in live.values()),
             "touched": any(s.get("status") != "unseen" or s.get("reps") for s in states.values()),

@@ -10,12 +10,13 @@ import { eventName, isMine, mine } from './myevents.js';
 import { STARTS, startOf } from './events.js';
 import { openedOf } from './skills.js';
 import { skillRows, weekRows, wireSkills } from './skills.js';
+import { weekPlan } from './comp-week-rules.js';
 
 const AT_ONCE = 10;
 /** The menu group an entry of /api/due belongs to. */
 const groupOf = event => event === '333' || event.startsWith('sets-') ? '333' : event === 'pairs' ? 'bld' : event === 'bigbld' ? (isMine('fivebld') ? 'fivebld' : 'fourbld') : event;
 /** What is due, without the cases a 4x4 does not have when that is the one you picked. */
-const dueOf = e => e.event === 'bigbld' && only4() ? { ...e, due: e.due.filter(i => !on5only(i)) } : e;
+const dueOf = e => e.event === 'bigbld' && only4() ? { ...e, due: e.due.filter(i => !on5only(i)), unasked: (e.unasked || []).filter(i => !on5only(i)) } : e;
 const TIMER = { '3x3': '333', oll: '333', pll: '333', ll: '333', f2l: '333', '3x3-oh': 'oh', '2x2': 'two', '4x4': 'four', '5x5': 'five', '6x6': 'six', '7x7': 'seven', '3bld': 'bld', '4bld': 'fourbld', '5bld': 'fivebld', megaminx: 'mega', square1: 'sq', ...Object.fromEntries(['coll', 'zbll', 'hls', 'cmll', 'easycross', 'lsll', 'corners', 'edges', 'rug', 'lse'].map(k => [k, '333'])), ...Object.fromEntries(['ortega', 'cll', 'eg1', 'eg2', 'leg1'].map(k => [`2x2-${k}`, 'two'])), 'pyra-l4e': 'pyra', 'square1-ori': 'sq', 'square1-layer': 'sq', '4x4-edges': 'four', '4x4-three': 'four', '4x4-ll': 'four' };
 /** The "go on" entries of /api/suggest that are in your events. */
 export const mineLeft = l => isMine(l.type === 'fmc' ? 'fmc' : l.type === 'mbld' ? 'mbld' : TIMER[l.event] || l.event);
@@ -61,6 +62,24 @@ export function startTarget(hash, reps, known) {
 /** A page title that already says its event is not told twice. */
 const titled = (event, title) => title.toLowerCase().startsWith(event.toLowerCase()) ? title : `${event}: ${title}`;
 
+// ---------- cases you ticked as known and were never asked ----------
+const DAY = 864e5, FEW = 3;
+const putOff = () => +store.getItem('unaskedOff') > Date.now();
+function unaskedHtml(events) {
+  const list = putOff() ? [] : events.map(dueOf).filter(e => e.event !== 'pairs' && (e.unasked || []).length >= FEW && isMine(groupOf(e.event)));
+  return !list.length ? '' : `<h3>Do you still know them?</h3><p class="muted">You marked these cases as known, and the app has not asked you about them yet. One you have forgotten comes back into your reviews at once.</p>${list.map(e => `<div class="session-item"><b>${esc(nameOf(e.event))}</b><span class="muted">${e.unasked.length} cases</span><div class="grow"></div>
+    <button class="sm" data-unasked="${esc(e.event)}">${e.unasked.length > AT_ONCE ? `Check ${AT_ONCE} of them` : 'Check them'}</button></div>`).join('')}<p><button class="ghost sm" data-unaskedoff>Not for two weeks</button></p>`;
+}
+
+// ---------- the competition you entered a date for ----------
+function compHtml(today = new Date().toLocaleDateString('en-CA')) {
+  let cfg; try { cfg = JSON.parse(store.getItem('compWeek') || '{}') || {}; } catch { cfg = {}; }
+  const plan = typeof cfg.date === 'string' && cfg.date ? weekPlan({ date: cfg.date, today, events: Array.isArray(cfg.events) ? cfg.events : [] }) : null, now = plan?.status === 'now' && plan.days.find(d => d.today);
+  if (!now) return '';
+  const say = now.left > 1 ? `${now.left} days to your competition` : now.left === 1 ? 'Your competition is tomorrow' : now.left === 0 ? 'Competition day' : 'The day after your competition';
+  return `<h3>Competition week</h3><div class="session-item"><b>${say}</b><span class="muted">${now.tasks.length} ${now.tasks.length === 1 ? 'thing' : 'things'} on the list for today</span><div class="grow"></div><button class="sm" data-comp>Open the list</button></div>`;
+}
+
 /** @param events the list of /api/due @param sessions the rows of the sessions you can go on with, as Today draws them */
 export function homeHtml(events, sessions, skills = [], weeks = []) {
   const at = id => mine().indexOf(groupOf(id));
@@ -68,11 +87,14 @@ export function homeHtml(events, sessions, skills = [], weeks = []) {
   const rows = due.map(e => `<div class="session-item"><b>${esc(nameOf(e.event))}</b><span class="muted">${e.due.length} ${e.event === 'pairs' ? (e.due.length === 1 ? 'pair' : 'pairs') : e.due.length === 1 ? 'case' : 'cases'} due</span><div class="grow"></div>
     <button class="sm" data-repeat="${esc(e.event)}">${e.due.length > AT_ONCE ? `Repeat ${AT_ONCE} of them` : e.due.length === 1 ? 'Repeat it' : 'Repeat them'}</button></div>`).join('');
   const last = ['Lesson', 'Library'].map(kind => [kind, lastOf(kind)]).filter(x => x[1]).map(([kind, x]) => `<div class="session-item"><b>${kind === 'Lesson' ? 'Last lesson' : 'Last library page'}</b><span class="muted">${esc(titled(eventName(x.g), sayNow(x.g, x.title)))}</span><div class="grow"></div><button class="sm" data-resume="${kind}">Open</button></div>`).join('');
-  return `<section class="home">${weeks.length ? `<h3>Your two weeks</h3>${weekRows(weeks)}` : ''}<h3>Due in your events</h3>${skillRows(skills.filter(s => isMine(s.event))) + rows || '<p class="muted">Nothing is due. Cases from a study plan, and skills from a lesson, come back here when it is time to repeat them.</p>'}
-    ${last || sessions ? `<h3>Where you left off</h3>${last}${sessions}` : ''}</section>`;
+  return `<section class="home">${compHtml()}${weeks.length ? `<h3>Your two weeks</h3>${weekRows(weeks)}` : ''}<h3>Due in your events</h3>${skillRows(skills.filter(s => isMine(s.event))) + rows || '<p class="muted">Nothing is due. Cases from a study plan, and skills from a lesson, come back here when it is time to repeat them.</p>'}
+    ${unaskedHtml(events)}${last || sessions ? `<h3>Where you left off</h3>${last}${sessions}` : ''}</section>`;
 }
 export function wireHome(root, events) {
   wireSkills(root, switchTab);
   root.querySelectorAll('[data-repeat]').forEach(b => { b.onclick = () => { const e = dueOf(events.find(x => x.event === b.dataset.repeat)); repeat(e.event, e.due.slice(0, AT_ONCE), e.due, ['Back to Today', () => switchTab('session')]); }; });
+  root.querySelectorAll('[data-unasked]').forEach(b => { b.onclick = () => { const e = dueOf(events.find(x => x.event === b.dataset.unasked)); repeat(e.event, e.unasked.slice(0, AT_ONCE), [], ['Back to Today', () => switchTab('session')]); }; });
+  root.querySelector('[data-unaskedoff]')?.addEventListener('click', () => { store.setItem('unaskedOff', String(Date.now() + 14 * DAY)); switchTab('session'); });
+  root.querySelector('[data-comp]')?.addEventListener('click', () => switchTab('compweek'));
   root.querySelectorAll('[data-resume]').forEach(b => { b.onclick = () => { const x = lastOf(b.dataset.resume); switchTab(x.tab, x.arg ?? undefined); }; });
 }

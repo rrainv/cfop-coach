@@ -700,10 +700,21 @@ def export_all():
 
 
 JSON_COLUMNS = {("case_state", "custom_algs"): list, ("case_state", "telemetry"): dict, ("case_state", "fsrs_json"): dict,
-                ("solves", "splits"): list, ("solves", "extra"): dict, ("trash", "solve"): dict, ("settings", "value"): object}
+                ("own_sets", "cases"): list, ("solves", "splits"): list, ("solves", "extra"): dict, ("trash", "solve"): dict, ("settings", "value"): object}
 
 
+def _no_number(name):
+    raise ValueError(f"{name} is no number")                    # Python reads NaN and Infinity, the page cannot
+
+
+_texts = lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v)
+_stages = lambda v: v is None or isinstance(v, list) and all(isinstance(s, dict) and isinstance(s.get("name"), str) and _texts(s.get("cases")) for s in v)
+_maybe = lambda v: v is None or isinstance(v, dict)
+# the columns that hold a time, and with a None where there may be none
+TIMES = {"drills": ("time_ms",), "tries": ("ms",), "looks": ("ms",), "rounds": ("ms",), "review_log": ("recog_ms", "exec_ms", "total_ms")}
 SETTING_SHAPES = {
+    "study_plan": _stages, "program_plan": _stages, "study_program": _stages, "fmc_current": _maybe, "mbld_current": _maybe, "trigger_no": lambda v: v is None or _texts(v),
+    "previous_plan": lambda v: v is None or isinstance(v, dict) and _stages(v.get("program")) and _stages(v.get("order")),
     "prefs": lambda v: isinstance(v, dict),
     "today_no": lambda v: isinstance(v, list) and all(isinstance(n, dict) for n in v),
     "triggers": lambda v: isinstance(v, list) and all(isinstance(t, dict) and re.fullmatch(r"#[0-9a-fA-F]{6}", str(t.get("color", "")))
@@ -720,9 +731,12 @@ def _is_date(value) -> bool:
 
 def _json_is(value, good) -> bool:
     try:
-        return bool(good(json.loads(value)))
-    except (TypeError, ValueError):
+        return bool(good(json.loads(value, parse_constant=_no_number)))
+    except (TypeError, ValueError, RecursionError):
         return False
+
+
+TEXT_LISTS = {("case_state", "custom_algs"), ("own_sets", "cases")}
 
 
 def _readable(table: str, row: dict) -> bool:
@@ -732,13 +746,21 @@ def _readable(table: str, row: dict) -> bool:
         if kind is None or value is None and column == "fsrs_json":
             continue
         try:
-            if not isinstance(json.loads(value), kind):
+            if not isinstance(json.loads(value, parse_constant=_no_number), kind):
                 return False
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, RecursionError):
             return False
     if table == "case_state" and row.get("status", "unseen") not in STATUSES:
         return False
     if any(row.get(column) is not None and not _is_date(row[column]) for column in ("due", "ts", "last_ts", "updated") if column in row):
+        return False
+    if table == "case_state" and row.get("due") is not None and datetime.fromisoformat(row["due"]).tzinfo is None:
+        return False                             # it is compared with now, and that has a time zone
+    if any(type(row[column]) not in (int, float, type(None)) or row[column] is None and table == "drills" for column in TIMES.get(table, ()) if column in row):
+        return False
+    if any((table, column) in TEXT_LISTS and not _json_is(row[column], _texts) for column in row):
+        return False
+    if table == "settings" and str(row.get("key")).startswith("session:") and not _json_is(row.get("value"), lambda v: isinstance(v, dict)):
         return False
     if table == "bld_ideas" and "words" in row and not _json_is(row["words"], lambda v: isinstance(v, list) and all(isinstance(w, str) for w in v)):
         return False
@@ -817,7 +839,7 @@ def restore_backup(body: dict, first=None) -> dict:
 def _restore(body: dict, tables: list, keeper) -> dict:
     counts = {}
     try:
-        with con:
+        with con.as_one():
             auto_update = keeper._auto_update(con)   # it belongs to the computer, not to the backup
             for t in tables:
                 con.execute(f"DELETE FROM {t}")
@@ -831,10 +853,13 @@ def _restore(body: dict, tables: list, keeper) -> dict:
             _move_to_classic_corner_buffer()
             alg_moves.run(con, CASES)                # and from before an alg in two spellings was listed once
             queue.configure(_settings())
+            _read_states()                           # what every page begins with: if it cannot be read, nothing of this is kept
     except (sqlite3.Error, OverflowError):
+        _states_kept[:] = [None, {}]
         raise HTTPException(422, "this backup has rows the database cannot hold; nothing was changed")
     except Exception:
         logging.warning("a backup could not be restored", exc_info=True)
+        _states_kept[:] = [None, {}]
         queue.configure(_settings())                 # the ones that were there before
         raise HTTPException(422, "this backup cannot be restored; nothing was changed")
     return counts
@@ -1094,6 +1119,8 @@ def add_solve(body: dict = Body(...)):
     time_ms, penalty = _number(body.get("time_ms"), "time_ms"), body.get("penalty", "")
     if penalty not in ("", "+2", "DNF"):
         raise HTTPException(422, "penalty '', '+2' or 'DNF'")
+    if time_ms >= cstimer.LONGEST:
+        raise HTTPException(422, "time_ms is too long")
     if not isinstance(ev, str) or not isinstance(session, str) or not (scramble is None or isinstance(scramble, str)):
         raise HTTPException(422, "event, session and scramble are text")
     splits, extra = body.get("splits", []), body.get("extra", {})
@@ -1193,6 +1220,13 @@ def _sig(solve) -> tuple:
     return math.floor(solve["time_ms"] / 10 + .5), solve["penalty"], " ".join((solve["scramble"] or "").split())
 
 
+def _times_in(data, ev, into) -> list[dict]:
+    """The sessions of a csTimer export, or one session from a text."""
+    if isinstance(data, dict):
+        return cstimer.parse_json(data)
+    return [{"name": "imported" if into is None else into, "event": ev or "3x3", "solves": cstimer.parse_text(str(data or ""))}]
+
+
 @app.post("/api/import/cstimer")
 def import_cstimer(body: dict = Body(...)):
     """body: {data: <csTimer JSON export object | text of times>, event?: str, session?: str}.
@@ -1203,10 +1237,12 @@ def import_cstimer(body: dict = Body(...)):
     if isinstance(data, str):
         try:
             data = json.loads(data)
-        except ValueError:
+        except (ValueError, RecursionError):
             pass
-    groups = (cstimer.parse_json(data) if isinstance(data, dict)
-              else [{"name": "imported" if into is None else into, "event": ev or "3x3", "solves": cstimer.parse_text(str(data or ""))}])
+    try:
+        groups = _times_in(data, ev, into)
+    except (csv.Error, OverflowError, RecursionError):
+        raise HTTPException(422, "This cannot be read as a list of times.")
     summary, skipped = [], 0
     incoming = {}                                     # (event, session) -> the solves this file has for it, in order
     for g in groups:

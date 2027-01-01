@@ -64,12 +64,12 @@ export async function renderRoute(id) {
   $('#view').innerHTML = `<div class="page">${head('From your first solve to CFOP', '<button id="rback">All lessons</button>')}
     <p>First you learn to solve the cube with a few algs. Then you replace one part at a time with a faster one, so nothing you learn is wasted.</p>
     <div class="panel along"><div><b>Solve it together</b><p class="muted">Take a mixed-up cube and follow along. The app tells you what to look for and shows every move, and you check your cube against the picture.</p></div>
-      <button class="primary" data-l="solve">${kept ? 'Carry on with your solve' : 'Start solving'}</button></div>
+      <button class="ghost" data-atlas>No cube at hand? Solve one on the screen</button><button class="primary" data-l="solve">${kept ? 'Carry on with your solve' : 'Start solving'}</button></div>
     <h2>Your first solve</h2>${rows(FIRST)}
     <h2>From there to CFOP</h2><p class="muted">Take these in order, whenever you feel like more. You can solve the cube at every point on the way.</p>${rows(THEN)}</div>`;
   $('#view').querySelectorAll('[data-thumb]').forEach(el => thumb(el, LESSONS.find(x => x.id === el.dataset.thumb)));
   $('#rback').onclick = () => go('lessons');
-  $('#view').onclick = e => { const b = e.target.closest('[data-l]'); if (b) route(b.dataset.l); };
+  $('#view').onclick = e => { if (e.target.closest('[data-atlas]')) return open('atlas:first-solve'); const b = e.target.closest('[data-l]'); if (b) route(b.dataset.l); };
 }
 
 // ---- one lesson

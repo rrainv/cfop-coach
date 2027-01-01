@@ -10,7 +10,7 @@ import { STARTS, setStart, startOf, averageOf } from './events.js';
 import { LADDER, LEVELS as STEPS, levelFor } from './level-text.js';
 import { readAverage, showAverage } from './levels.js';
 import { FIGURE } from './logo.js';
-import { askMine } from './myevents.js';
+import { askMine, picked, setMine } from './myevents.js';
 import { startTour } from './tour.js';
 import { menuTab } from './places.js';
 
@@ -37,7 +37,8 @@ export async function renderWelcome(again = false) {
     if (!skipped) Object.entries(answer.averages).forEach(([e, v]) => { if (v) store.setItem(`avg:${e}`, v); });
     await api('/api/welcome/done', { method: 'POST' }).catch(() => {});
     let tour = false;
-    if (!skipped) {
+    // someone who cannot solve a cube yet has no events to choose from: the menu begins with the 3x3, the rest is under More events
+    if (!skipped && answer.level === 'new') { if (!picked()) setMine(['333']); } else if (!skipped) {
       const gen = S.gen, chosen = Object.keys(STARTS).filter(e => answer.events[e] || answer.averages[e]);
       tour = await askMine($('#view'), answer.level === 'other' ? chosen : ['333', ...chosen]); if (gen !== S.gen) return;
     }
@@ -63,11 +64,16 @@ export async function renderWelcome(again = false) {
       step = all[i + 1]; draw();
     };
   };
+  /** The answer that usually goes with the time you typed is marked; you still choose yourself. */
+  function likely() {
+    const v = answer.averages[333], id = !v ? answer.level : v >= 60 ? 'beginner' : v >= 30 ? 'twolook' : v >= 16 ? 'some' : 'all';
+    document.querySelectorAll('.choices [data-level]').forEach(b => b.classList.toggle('on', b.dataset.level === id));
+  }
   /** The average fields of this step: what you typed, and the level it stands for. */
   function averages() {
     document.querySelectorAll('[data-avg]').forEach(x => {
       const e = x.dataset.avg, show = () => { const v = readAverage(x.value), n = levelFor(e, v); answer.averages[e] = v; document.querySelector(`[data-lvl="${e}"]`).textContent = v ? `Level ${n + 1}, ${STEPS[n]}` : x.value.trim() ? 'Type it like 24.5 or 1:20' : ''; };
-      x.oninput = show; show();
+      x.oninput = () => { show(); if (e === '333') likely(); }; show(); if (e === '333') likely();
     });
   }
   let busy = false;

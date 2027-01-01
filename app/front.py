@@ -5,6 +5,8 @@ of the time a start took. Here a file costs one look at the disk, to see whether
 from __future__ import annotations
 
 import hashlib
+import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -18,6 +20,28 @@ SAFE = [(b"content-security-policy", POLICY.encode()), (b"x-content-type-options
 # written out, because Windows lets other programs change what it says about a file ending
 TYPES = {".html": b"text/html; charset=utf-8", ".js": b"text/javascript; charset=utf-8", ".css": b"text/css; charset=utf-8",
          ".json": b"application/json", ".svg": b"image/svg+xml", ".ico": b"image/x-icon"}
+
+
+_HALF = re.compile(rb"\\u[dD][89a-fA-F]")
+
+
+async def _whole(receive):
+    """The body of a request, with half an emoji (a name cut in the middle of one) put right: the database cannot hold half a letter,
+    and neither can an answer. Everything else comes through as it is."""
+    parts, more = [], True
+    while more:
+        message = await receive()
+        if message["type"] != "http.request":
+            return receive, message
+        parts.append(message.get("body", b""))
+        more = message.get("more_body", False)
+    body = b"".join(parts)
+    if _HALF.search(body):
+        try:
+            body = json.dumps(json.loads(body), ensure_ascii=False).encode("utf-8", "replace")
+        except (ValueError, RecursionError):
+            pass                                                # not JSON: the page it is for says so
+    return receive, {"type": "http.request", "body": body, "more_body": False}
 
 
 def _host(value: str) -> str | None:
@@ -66,6 +90,16 @@ class Front:
                 found = None                                 # the plain way says what is wrong with it
             if found:
                 return await self._send(scope, send, headers, found)
+
+        if scope["method"] not in ("GET", "HEAD"):
+            rest, first = await _whole(receive)
+
+            async def receive():
+                nonlocal first
+                if first is not None:
+                    message, first = first, None
+                    return message
+                return await rest()
 
         async def safe(message):
             if message["type"] == "http.response.start":

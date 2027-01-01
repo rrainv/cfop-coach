@@ -76,7 +76,7 @@ async function practise(step, back = REVIEWS) {
     watch(step, 'due');
     const fresh = key => !(S.user[key]?.reps) && ['unseen', 'learning'].includes(S.user[key]?.status || 'unseen');
     S.user = await api('/api/state'); if (S.tab !== from) return;
-    const items = step.ids.map(key => { const [stage, case_id] = key.split(':'); return { kind: fresh(key) ? 'new' : step.due.includes(key) ? 'overdue' : 'review', stage, case_id, reason: 'being learned' }; });
+    const items = step.ids.map(key => { const [stage, case_id] = key.split(':'); return { kind: fresh(key) ? 'new' : step.due.includes(key) ? 'overdue' : 'review', stage, case_id, reason: ['comfortable', 'mastered'].includes(S.user[key]?.status) && !S.user[key].reps ? 'you marked it as known' : 'being learned' }; });
     return startDrill(items, [back[0], () => { watcher?.disconnect(); back[1](); }]);
   }
   if (step.event === 'pairs') { store.setItem('bldPairs', 'drill'); S.cardsGo = [...step.ids]; watch(step, 'bld', back); return switchTab('bld', 'pairs'); }

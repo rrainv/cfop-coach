@@ -16,6 +16,7 @@ import { mixName, mixOf, relayNames } from './relay.js';
 import { trendChart } from './charts.js';
 import { histogram, records, trend, spread } from './solve-stats.js';
 import { histogramSvg, trendSvg, short } from './solve-charts.js';
+import { cut } from './html.js';
 import { $, esc, api, post, S, caseOf, stateOf, cancelTimers, chooseSession, head, toast } from './core.js';
 import { activeAlg, SLOTS, chunksHtml, diagram, recognition } from './cases.js';
 import { label, setStatus } from './browse.js';
@@ -84,7 +85,7 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   const pickSession = n => { chooseSession(ev, n); renderTimer(ev); };
   $('#tsess').onchange = e => pickSession(e.target.value);
   $('#twarmup').onclick = () => { S.warm[ev] = !warm; renderTimer(ev); };
-  $('#tnew').onclick = async () => { const n = await ask({ title: 'New session', input: '' }); if (n) pickSession(n.slice(0, 40)); };
+  $('#tnew').onclick = async () => { const n = await ask({ title: 'New session', input: '' }); if (n) pickSession(cut(n, 40)); };
   // a failed blindfolded solve can be read back
   const why = ev !== '3bld' ? {} : { after: last => `<div id="twhy"><button class="ghost" data-why="${esc(last.scramble || '')}">Not solved? Find the mistake</button></div>` };
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
@@ -106,7 +107,7 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
 
 /** The 3x3 timer with the cube on the screen in place of one in your hands. */
 function renderScreen() {
-  $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${optionsHtml('3x3')}</select><button id="tscreen" class="ghost on" aria-pressed="true" title="Back to your own cube">On-screen cube</button><button id="tall" class="ghost">All solves</button>`)}<div id="tmount"></div>`;
+  $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${optionsHtml('3x3')}</select><button id="tscreen" class="ghost on" aria-pressed="true" title="The timer for the cube in your hands">Back to your own cube</button><button id="tall" class="ghost">All solves</button>`)}<div id="tmount"></div>`;
   $('#tev').onchange = e => renderTimer(e.target.value); $('#tscreen').onclick = () => { S.screen = false; renderTimer('3x3'); }; $('#tall').onclick = () => switchTab('solves', { event: '3x3', session: SCREEN });
   const inspects = store.getItem('inspect:3x3');
   S.mounted = mountScreen($('#tmount'), { ...timerPrefs(), inspection: inspects ? inspects === '1' : true, scramble: async () => takeScramble(S, '3x3') || takeOwn('3x3') || timerScramble('3x3') });

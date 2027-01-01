@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import csv
 import json
-import math
 import re
 from datetime import datetime
 
 SCR_EVENT = {"333": "3x3", "333ni": "3bld", "444bld": "4bld", "555bld": "5bld", "333oh": "3x3-oh", "222so": "2x2", "pyrso": "pyra", "skbso": "skewb", "mgmp": "megaminx", "sqrs": "square1", "444wca": "4x4", "444m": "4x4", "555wca": "5x5", "666wca": "6x6", "777wca": "7x7", "ftoso": "fto", "fto": "fto", "oll": "oll", "pll": "pll", "f2l": "f2l", "coll": "coll", "zbll": "zbll", "lsll2": "lsll", "2gen": "rug", "corners": "corners", "edges": "edges", "easyc": "easycross"}
+LONGEST = 1e15                           # milliseconds: a time from here on is no time, and a backup would refuse it
 WAS_FREE = {"oll", "pll", "f2l", "coll", "zbll", "lsll", "rug", "corners", "edges", "easycross"}
 # a word of a scramble on any puzzle here: R, Uw2, 3Rw', BR', R++, D--, (1,0), -3,-1 and /
 _MOVE = re.compile(r"\d?(?:B[RL]|[UDFBRLMESudfbrlxyz]w?)\d?'?|[RD](?:\+\+|--)|\(?-?\d+,-?\d+\)?|/")
@@ -67,6 +67,7 @@ def parse_text(text: str) -> list[dict]:
             m = re.search(r"\(([\d:.]+)\)", line)
             try:
                 ms = _time_to_ms(m.group(1)) if m else 0.0
+                ms = ms if ms < LONGEST else 0.0
             except ValueError:
                 ms = 0.0
             out.append({"time_ms": ms, "penalty": "DNF", "scramble": scramble, "note": note, "ts": None})
@@ -77,7 +78,7 @@ def parse_text(text: str) -> list[dict]:
             ms = _time_to_ms(tok)
         except ValueError:
             continue
-        if ms <= 0 or pen and ms <= 2000:                        # no time at all; with +2 the time shown has the 2 seconds in it
+        if not 0 < ms < LONGEST or pen and ms <= 2000:                        # no time at all; with +2 the time shown has the 2 seconds in it
             continue
         out.append({"time_ms": ms - (2000 if pen else 0), "penalty": pen, "scramble": scramble, "note": note, "ts": None})
     return out
@@ -107,7 +108,7 @@ def parse_json(data: dict) -> list[dict]:
                 t = float(t)
             except (TypeError, ValueError, IndexError, KeyError, OverflowError):
                 continue
-            if not math.isfinite(t) or t < 0:
+            if not 0 <= t < LONGEST:
                 continue
             penalty = "DNF" if pen == -1 or t == 0 else "+2" if pen == 2000 else ""      # no time is never a best
             solves.append({"time_ms": t, "penalty": penalty, "scramble": scramble if isinstance(scramble, str) and scramble else None,

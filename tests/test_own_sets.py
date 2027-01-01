@@ -64,9 +64,20 @@ def test_the_timer_finds_the_part_of_a_set_it_can_use():
       globalThis.fetch = async u => ({ ok: true, status: 200, headers: new Map(), json: async () => String(u).includes('own-sets') ? sets : {} });
       const m = await import(web + '/own-sets.js');
       console.log(JSON.stringify([await m.setsFor('oll'), await m.setsFor('ll-pll'), (await m.timerWay(sets[0])), (await m.timerWay(sets[1])), m.readFile(m.fileOf(sets[0]))])); process.exit(0);""", None)
-    assert got[0] == [{"name": "Both", "ids": ["21"]}, {"name": "Tops", "ids": ["22", "21"]}] and got[1] == [{"name": "Both", "ids": ["T"]}]
+    assert got[0] == [{"id": "1", "name": "Both", "ids": ["21"]}, {"id": "2", "name": "Tops", "ids": ["22", "21"]}] and got[1] == [{"id": "1", "name": "Both", "ids": ["T"]}]
     assert got[2] == ["ll", [["ll-oll", ["21"]], ["ll-pll", ["T"]]]] and got[3][0] == "oll"
     assert got[4] == {"name": "Both", "src": "333", "cases": ["oll:21", "pll:T"]}
+
+
+def test_two_sets_of_one_name_and_one_from_an_unknown_library():
+    got = node("""await import(web + '/../tests/page_stub.mjs');
+      const { S } = await import(web + '/core.js'); S.data = { stages: { oll: [{ id: 21, name: 'H', group: 'a', algs: [] }, { id: 22, name: 'Pi', group: 'a', algs: [] }], pll: [], f2l: [] } };
+      let sets = [{ id: '1', name: 'Mine', src: '333', cases: ['oll:21'] }, { id: '2', name: 'Mine', src: '333', cases: ['oll:22'] }];
+      globalThis.fetch = async u => ({ ok: true, status: 200, headers: new Map(), json: async () => String(u).includes('own-sets') ? sets : {} });
+      const m = await import(web + '/own-sets.js'), { cut } = await import(web + '/html.js');
+      console.log(JSON.stringify([await m.timerWay(sets[1]), m.srcName('clock'), m.srcName('sets:later'), cut('ab😀d', 3)])); process.exit(0);""", None)
+    assert got[0] == ["oll", [["oll", ["22"]]]], got[0]
+    assert got[1] == "clock" and "later" in got[2].lower() and got[3] == "ab😀"
 
 
 def test_other_files_are_refused_with_a_sentence():

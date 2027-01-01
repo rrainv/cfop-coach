@@ -54,3 +54,27 @@ def test_the_level_of_a_blindfolded_event_without_times():
     r = subprocess.run([shutil.which("node"), "-e", f"{code}\nconsole.log(JSON.stringify({json.dumps(asked)}.map(x => blindLevel(x).at)))"], capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     assert json.loads(r.stdout) == [-1, -1, 2, 2, 3, 4]
+
+
+def test_cases_marked_as_known_and_never_asked_are_offered_until_they_are():
+    case = c.get("/api/two/cases").json()["cases"][-1]["id"]
+    unasked = lambda: next(e for e in c.get("/api/due").json()["events"] if e["event"] == "two")["unasked"]
+    assert c.put(f"/api/state/two/{case}", json={"status": "comfortable"}).status_code == 200
+    assert case in unasked()
+    after = c.post("/api/review", json={"stage": "two", "case_id": case, "rating": 1}).json()
+    assert after["status"] == "shaky" and case not in unasked()                 # forgotten: it is one to learn again
+    assert case in next(e for e in c.get("/api/due").json()["events"] if e["event"] == "two")["learning"]
+
+
+def test_today_offers_the_check_and_the_competition_week():
+    from tests.test_player import node
+    got = node("""await import(web + '/../tests/page_stub.mjs');
+      const { store } = await import(web + '/store.js'), { homeHtml } = await import(web + '/home.js'), out = {};
+      const row = n => [{ event: '333', due: [], unasked: Array.from({ length: n }, (_, i) => 'oll:' + (i + 1)) }], day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA');
+      out.few = homeHtml(row(2), '').includes('data-unasked='); out.some = homeHtml(row(12), '').includes('Check 10 of them'); out.comp = homeHtml([], '').includes('data-comp');
+      store.setItem('unaskedOff', String(Date.now() + 1e6)); out.off = homeHtml(row(12), '').includes('data-unasked=');
+      for (const n of [3, 1, 0, 20]) { store.setItem('compWeek', JSON.stringify({ date: day(n), events: ['3x3'] })); out['in' + n] = (/<h3>Competition week<\/h3>.*?<b>([^<]*)/.exec(homeHtml([], '')) || [])[1] || null; }
+      store.setItem('compWeek', 'null'); out.broken = homeHtml([], '').includes('data-comp');
+      console.log(JSON.stringify(out)); process.exit(0);""", None)
+    assert not got["few"] and got["some"] and not got["off"] and not got["comp"] and not got["broken"]
+    assert [got["in3"], got["in1"], got["in0"], got["in20"]] == ["3 days to your competition", "Your competition is tomorrow", "Competition day", None]

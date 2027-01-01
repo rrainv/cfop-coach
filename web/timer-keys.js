@@ -1,4 +1,5 @@
 // Keyboard for the timer: +2, DNF, delete with undo, next scramble, comment, and "any key stops".
+import { cut } from './html.js';
 import { api, post, toast } from './core.js';
 import { ask, blocked } from './dialog.js';
 
@@ -33,7 +34,7 @@ export function timerKeys(timer, root, opts) {
     const x = timer.last(); if (!x) return;
     const note = await ask({ title: 'Comment on this solve', input: timer.rows().find(r => r.id === x.id)?.note || '' });
     if (note === null) return;
-    await api(`/api/solve-list/solve/${x.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ note: note.slice(0, 2000) }) });
+    await api(`/api/solve-list/solve/${x.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ note: cut(note, 2000) }) });
     await timer.refresh();
   }
 

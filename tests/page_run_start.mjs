@@ -19,6 +19,8 @@ fakeMenu();
   const pickNew = { target: { closest: s => s === '[data-level]' ? { dataset: { level: 'new' } } : null } }, choices = document.querySelector('.choices');
   choices.onclick(pickNew); choices.onclick(pickNew); await wait(900);
   out.plansSaved = log.filter(x => x.startsWith('POST /api/program ')).length;
+  // a beginner is not asked about events: the menu starts with the 3x3, and the others wait under More events
+  const { store } = await import(web + 'store.js'); out.newMenu = store.getItem('myEvents'); store.removeItem('myEvents');
   document.documentElement.classList.remove('welcoming');
 }
 

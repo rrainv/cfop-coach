@@ -307,6 +307,10 @@ def test_the_app_opens_on_today_the_first_lesson_or_the_chosen_page(ran):
     assert a["offByDefault"] == "timer" and a["otherNew"] == ["two", "lesson:cube"] and a["otherBegun"] == ["session"]
 
 
+def test_a_beginner_starts_with_the_3x3_alone_in_the_menu(ran):
+    assert ran["newMenu"] == "333"
+
+
 def test_today_without_the_3x3_shows_the_first_events_lesson_and_cases_and_nothing_of_the_3x3(ran):
     days = ran["eventToday"]
     assert set(days) == {"oh", "two", "bld", "fourbld"}

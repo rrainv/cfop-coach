@@ -1,4 +1,5 @@
 // Every solve of a session, and the tools for sessions.
+import { cut } from './html.js';
 import { $, esc, api, post, put, S, cancelTimers, chooseSession, head, toast } from './core.js';
 import { ask } from './dialog.js';
 import { fmt, plainTime, single } from './clock-text.js';
@@ -142,7 +143,7 @@ export async function renderSolves(arg) {
     const select = document.querySelector('dialog.ask select');
     return { pick: await answer, name: select.value };
   }
-  const askName = async title => (await ask({ title, input: '' }))?.slice(0, 40).trim();
+  const askName = async title => cut(await ask({ title, input: '' }) || '', 40).trim();
 
   const acts = {
     async undo() { const u = undo; if (!u) return; await post('/api/solve-list/restore', { rows: u.rows }); if (undo === u) undo = null; await reload(); },     // forgotten only once they are back
@@ -194,7 +195,7 @@ export async function renderSolves(arg) {
       const x = data.rows.find(y => y.id === view.open);
       const name = await ask({ title: `Split from solve ${x.number}`, body: `Solve ${x.number} and every later one go to a new session (${solves(data.total - x.number + 1)}). Name of the new session:`, input: '' });
       if (!name) return;
-      const r = await post('/api/solve-list/split', { event: view.event, session: view.session, from_id: x.id, name: name.slice(0, 40) });
+      const r = await post('/api/solve-list/split', { event: view.event, session: view.session, from_id: x.id, name: cut(name, 40) });
       toast(`${solves(r.moved)} moved to ${r.session}`); await go(r.session);
     },
     async moves() {
@@ -238,7 +239,7 @@ export async function renderSolves(arg) {
     if (b?.id === 'sren') {
       const name = await ask({ title: 'Rename this session', input: view.session });
       if (!name || name === view.session) return;
-      const old = view.session, r = await post('/api/solve-list/rename', { event: view.event, session: old, name: name.slice(0, 40) }).catch(err => (toast(err.message), null));
+      const old = view.session, r = await post('/api/solve-list/rename', { event: view.event, session: old, name: cut(name, 40) }).catch(err => (toast(err.message), null));
       if (r) { moveTimer(old, r.session); await go(r.session); }
       return;
     }

@@ -35,6 +35,46 @@ def test_a_damaged_database_is_put_aside_and_an_empty_one_begun(tmp_path):
     con._con.close()
 
 
+def test_a_database_with_one_bad_page_is_put_aside_too(tmp_path):
+    path = tmp_path / "user.db"
+    con = db.connect(path)
+    with con:
+        for i in range(400):
+            con.execute("INSERT INTO solves(event,scramble,time_ms) VALUES('3x3',?,1000)", ("R U " * 20,))
+    page = con.execute("SELECT rootpage FROM sqlite_master WHERE name='solves'").fetchone()[0]
+    con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    con.close()
+    data = bytearray(path.read_bytes())
+    size = int.from_bytes(data[16:18], "big")
+    data[(page - 1) * size:page * size] = b"\xaa" * size
+    path.write_bytes(data)
+    con, aside = db.connect_or_begin(path)
+    assert aside and aside.exists() and con.execute("SELECT COUNT(*) n FROM solves").fetchone()["n"] == 0
+    con.close()
+
+
+@pytest.mark.parametrize("data", ["[" * 100_000, "9" * 320, "No.;Time;Comment\n1;12.3;" + "x" * 140_000, '{"session1":[[[0,1e16],"R","",1700000000]]}'])
+def test_an_odd_list_of_times_gives_no_bare_error_and_leaves_a_backup_that_can_be_restored(client, before, data):
+    assert client.post("/api/import/cstimer", json={"data": data, "session": "odd"}).status_code in (200, 422)
+    now = client.get("/api/export").json()
+    assert len(now["solves"]) == len(before["solves"])
+    assert client.post("/api/import/backup", json=now).status_code == 200
+
+
+def test_a_time_no_backup_would_take_is_not_saved(client):
+    assert client.post("/api/solves", json={"event": "3x3", "time_ms": 1e15}).status_code == 422
+
+
+def test_half_an_emoji_in_a_name_does_not_lose_the_solve(client, before):
+    head = {"content-type": "application/json"}
+    r = client.post("/api/solves", content=b'{"event":"3x3","session":"abc\\ud83d","time_ms":1234}', headers=head)
+    assert r.status_code == 200, r.text
+    assert client.put("/api/prefs", content=b'{"odd":"\\ud83d"}', headers=head).status_code == 200
+    assert client.get("/api/prefs").status_code == 200
+    whole = client.put("/api/prefs", content=b'{"odd":"\\ud83d\\ude00"}', headers=head).json()
+    assert whole["odd"] == "\U0001f600"                     # a whole one comes through as it is
+
+
 def test_a_locked_database_is_not_put_aside(tmp_path, monkeypatch):
     def locked(path):
         raise sqlite3.OperationalError("database is locked")
@@ -58,6 +98,17 @@ def test_a_setting_that_does_not_fit_counts_as_not_set(client, before):
     ("case_state", {"stage": "oll", "case_id": "1", "status": "great"}),
     ("review_log", {"stage": "oll", "case_id": "1", "ts": "yesterday"}),
     ("bld_ideas", {"pair": "AB", "words": '"abc"'}),
+    ("case_state", {"stage": "oll", "case_id": "1", "custom_algs": "[5]"}),
+    ("case_state", {"stage": "oll", "case_id": "1", "due": "2026-12-01"}),
+    ("own_sets", {"id": "a", "name": "a", "src": "333", "cases": "oops"}),
+    ("solves", {"event": "3x3", "time_ms": 1000, "extra": '{"a":NaN}'}),
+    ("solves", {"event": "3x3", "time_ms": 1000, "splits": "[Infinity]"}),
+    ("drills", {"skill": "f2l", "case_id": "1", "time_ms": "x", "ok": 1}),
+    ("settings", {"key": "study_plan", "value": "5"}),
+    ("settings", {"key": "study_plan", "value": "[1]"}),
+    ("settings", {"key": "program_plan", "value": '[{"a":1}]'}),
+    ("settings", {"key": "fmc_current", "value": "5"}),
+    ("settings", {"key": 'session:["3x3", "main"]', "value": "5"}),
     ("settings", {"key": "prefs", "value": "[]"}),
     ("settings", {"key": "triggers", "value": json.dumps([{"id": "a", "name": "a", "moves": "R U", "color": 'red"><b>x'}])}),
 ])

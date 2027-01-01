@@ -8,6 +8,8 @@ import { ask, blocked } from './dialog.js';
 import { chooseMat, matFor, wantsMat } from './mat-input.js';
 import { fmt as written2, running } from './clock-text.js';
 import { switchTab } from './app.js';
+import { timerOf } from './today-event.js';
+import { isMine } from './myevents.js';
 import { compare, lineOf, readLine, written } from './round-share.js';
 import { copyText } from './browse.js';
 import { EVENTS, SESSION, DEFAULT_LIMIT, countOf, cutoffAttempts, inspectionPenalty, truncate, attempt, standing, possible, parseTime, usual, againstPractice } from './round-rules.js';
@@ -46,7 +48,7 @@ export function mountRound(root) {
   // ---------- the form before a round ----------
   function setup(problem = '', code = '') {
     stop(); mat?.pause(); clockState = 'off';
-    const all = read('roundCfg', {}), ev = EVENTS[all.event] ? all.event : '3x3';
+    const all = read('roundCfg', {}), first = timerOf(), ev = EVENTS[all.event] ? all.event : !isMine('333') && EVENTS[first] ? first : '3x3';
     root.innerHTML = `<div class="timer">
       <section class="panel"><div class="filters center">
         <label>Event <select id="rEvent">${Object.entries(EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v.name}</option>`).join('')}</select></label>

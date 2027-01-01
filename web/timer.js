@@ -6,6 +6,7 @@ import { place, isShown, USUAL } from './timer-panels.js';
 import { STEPS, stripHtml } from './steps.js';
 import { relayNames } from './relay.js';
 import { store } from './store.js';
+import { cut } from './html.js';
 import { pulse, settle, fade } from './motion.js';
 import { ask, blocked } from './dialog.js';
 import { effective, possible, needed, newBests } from './solve-stats.js';
@@ -279,7 +280,7 @@ export function mountTimer(root, opts) {
     if (pick === 'note' || pick === 'nonote') {
       const note = pick === 'nonote' ? '' : await ask({ title: 'Comment on this solve', input: x.note || '' });
       if (note === null || st.dead) return;
-      await send('PATCH', `/api/solves/${x.id}`, { note: note.slice(0, 2000) });
+      await send('PATCH', `/api/solves/${x.id}`, { note: cut(note, 2000) });
     }
     else if (pick === 'delete') return noKeys.remove(x);
     else await send('PATCH', `/api/solves/${x.id}`, { penalty: x.penalty === pick ? '' : pick });

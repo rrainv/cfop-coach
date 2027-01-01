@@ -198,6 +198,10 @@ def connect(path: str | Path) -> LockedConnection:
         raw.executescript(SCHEMA)
         if "angle" not in {r[1] for r in raw.execute("PRAGMA table_info(review_log)")}:
             raw.execute("ALTER TABLE review_log ADD COLUMN angle INTEGER")     # the angle a recognition answer was shown at
+        # a bad page inside a table shows only once it is read: then the app would open without its data, or not at all
+        found = raw.execute("PRAGMA quick_check(1)").fetchone()[0]
+        if found != "ok":
+            raise sqlite3.DatabaseError(found)
     except sqlite3.Error:
         raw.close()                                      # or Windows keeps the file locked
         raise
