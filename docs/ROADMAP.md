@@ -29,7 +29,7 @@ the big sources are asked for permission before a wide release.
 - **Multi-blind:** attempts, saved routes with a rest between uses, notes on your results, lessons, plan and practice.
 - **Reviews** over all events, a recognition trainer, search over everything, and competition rounds, also with the same scrambles as a friend by a short code.
 - **Cross:** shortest cross, cross plus one pair (XCross), a trainer by number of moves.
-- **Blindfolded:** memo trainer with your own buffers and letters, move lists, commutator finder and library, letter pairs, a full 3-style course for the buffers UR, UF, LUB and UFR, algs for every other buffer, algs against the clock, 24 lessons.
+- **Blindfolded:** memo trainer with your own buffers and letters, move lists, commutator finder and library, letter pairs, a full 3-style course for the buffers UR, UF, LUB and UFR, algs for every other buffer, algs against the clock, 32 lessons.
 - **4x4 and 5x5 blindfolded:** library, study plan, lessons, finder and practice.
 - **4x4 to 7x7:** library, study plan, lessons, practice and a case finder. Most depth on the 4x4, then the 5x5. On the 4x4 also the best side for the parity alg, and on the 5x5 to 7x7 an exercise for the last four edges.
 - **One-handed:** library with algs for either hand, study plan, lessons, practice, case finder and times.
@@ -43,6 +43,9 @@ the big sources are asked for permission before a wide release.
 - **Notes:** in your own words, on a case or on one alg of it, in every library and drill.
 - **Colour neutrality:** a short course, and a cross trainer for any colour with your times by colour.
 - **Left hand and back slots:** a drill that shows which side is behind. A case panel names an alg that saves the turn at your slowest angle.
+- **Left-hand algs:** OLL and PLL led by the left hand, for one case or for all you have not started.
+- **Lessons on paper:** every lesson and guide prints with its cubes as pictures, or is saved as a page.
+- **A summary to copy:** some weeks of practice in plain sentences, for a coach, a friend or yourself.
 - **Set exam:** every case of a set once, on the clock, for the 3x3 and every other event with case drills. Slow and wrong cases go into today's reviews.
 - **About yourself:** which of two algs is faster for you, and whether your first or your late solves of a sitting are slower, both told apart from chance.
 - **The last turn:** the turn after a PLL, known before the alg begins.
