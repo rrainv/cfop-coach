@@ -34,13 +34,13 @@ def test_two_look_guide_uses_the_preset_cases(text):
 
 
 def test_the_competition_page_keeps_to_the_regulations(text):
-    """Read in the WCA Regulations of 1 April 2026: A3a1, A3b3, A3b4, A4d1, A4d2, A6c, A6e, 10e, 10f1, A1a1, 9f8, 9f9, 5b, 2i2a, 3a4."""
+    """Read in the WCA Regulations of 2 January 2027: A3a1, A3b3, A3b4, A4d1, A4d2, A6c, A6e, 10e, 10f1, A1a1, 9f8, 9f9, 5b, 2i2a, 3a4."""
     page = next(g for g in text["GUIDES"] if g["id"] == "competition")
     costs = dict(page["steps"][2]["p"]["table"][1:])
     assert costs["You start after 15 seconds of looking"] == "+2 seconds" and costs["You start after 17 seconds"] == "DNF"
     assert costs["You stop the timer before you have let go"] == costs["You touch the cube before the judge has looked"] == "+2 seconds"
     assert costs["More than one side is off"] == costs["You turn it before the judge has looked"] == "DNF"
-    assert "as of April 2026" in page["about"]
+    assert "as of 2 January 2027" in page["about"]
 
 
 def test_both_ways_to_do_the_l_make_the_cross_from_the_side_they_name():

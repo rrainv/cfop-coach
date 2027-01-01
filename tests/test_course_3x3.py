@@ -1,6 +1,7 @@
 """The 3x3 course after the first solve: cross, F2L ideas, one whole solve, look-ahead and PLL recognition.
 Every picture is replayed on the simulator, and the facts in the words are counted there."""
 import os, re, tempfile
+from pathlib import Path
 
 os.environ.setdefault("CFOP_DB", os.path.join(tempfile.mkdtemp(), "t.db"))
 
@@ -299,7 +300,9 @@ def test_every_button_leads_somewhere(route, guides):
     ids = {x["id"] for x in route["LESSONS"]}
     gids = {g["id"] for g in guides["GUIDES"] + guides["F2L_GUIDES"]} | {"words"}
     modes = node("globalThis.document = { querySelector: () => null, addEventListener() {} }; console.log(JSON.stringify(data))", ["", "inspect", "eo", "lesson", "plus1"])
-    plain = {"timer", "cross", "f2l", "lessons", "plan", "type", "thread", "pll", "round"}
+    links = re.search(r"const LINKS = \{(.*)\};", (Path(__file__).resolve().parent.parent / "web/route.js").read_text("utf-8")).group(1)
+    plain = set(re.findall(r"(\w+): \[", links))
+    assert len(plain) >= 9
     buttons = [d[0] for x in route["LESSONS"] + guides["GUIDES"] for d in x.get("doit", [])]
     assert len(buttons) >= 12
     for to in buttons:

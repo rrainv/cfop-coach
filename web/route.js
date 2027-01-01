@@ -73,7 +73,7 @@ export async function renderRoute(id) {
 }
 
 // ---- one lesson
-const LINKS = { timer: ['timer', '3x3'], cross: ['cross'], f2l: ['f2l'], lessons: ['lessons'], plan: ['plan'], type: ['type'], thread: ['thread'], pll: ['pll'], round: ['round'] };
+const LINKS = { timer: ['timer', '3x3'], cross: ['cross'], f2l: ['f2l'], lessons: ['lessons'], plan: ['plan'], type: ['type'], thread: ['thread'], pll: ['pll'], round: ['round'], judging: ['judging'] };
 /** Where a "Now do it" button leads: `guide:x`, `route:x`, `lesson:x` (an F2L group), `cross` or `cross:mode`, or a page of LINKS. */
 export function open(to) {
   const [kind, arg] = to.split(':');
