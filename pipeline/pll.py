@@ -27,19 +27,23 @@ class PllResult:
     reason: str = ""
 
 
+def _tilts(toks: list) -> bool:
+    return Cube.solved().apply(toks)._centre_normal("Y") != (0, 1, 0)
+
+
 def verify_pll_alg(setup: str, alg: str) -> PllResult:
     clean, _ = strip_leading_rotations(alg)
     toks = parse_moves(clean)
     if not toks:
         return PllResult(False, reason="empty algorithm")
-    for k in range(4):
-        case = _conj(setup, k)
-        for pre in AUFS:
-            c = case.apply(pre) if pre else case
-            c = c.apply(toks)
-            for post in AUFS:
-                if (c.apply(post) if post else c).is_solved():
-                    return PllResult(True, " ".join(toks), k, pre, post)
+    for last in ([""], AUFS[1:]) if _tilts(toks) else (AUFS,):      # an alg that tilts the cube first without a turn after it
+        for k in range(4):
+            case = _conj(setup, k)
+            for pre in AUFS:
+                c = (case.apply(pre) if pre else case).apply(toks).held()       # the last turn is one of the yellow side
+                for post in last:
+                    if (c.apply(post) if post else c).is_solved():
+                        return PllResult(True, " ".join(toks), k, pre, post)
     return PllResult(False, reason="does not solve this PLL up to AUF")
 
 

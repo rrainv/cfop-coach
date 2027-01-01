@@ -158,7 +158,7 @@ export function libraryOf(p) {
     box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await D.use(id, +b.dataset.use); redo(); }; });
     $('#mtrial')?.addEventListener('click', () => {
       const tab = S.tab, sub = S.sub; closeModal(false);
-      startTrial({ key: `${D.stage || p.event}:${id}`, title: full(c), algs: algs.map((x, i) => ({ alg: x.alg, html: p.algHtml(x), moves: meta(x), now: i === use, use: () => D.use(id, i) })),
+      startTrial({ key: `${D.stage || p.event}:${id}${p.handed?.() || ''}`, title: full(c), algs: algs.map((x, i) => ({ alg: x.alg, html: p.algHtml(x), moves: meta(x), now: i === use, use: () => D.use(id, i) })),
         back: [`Back to ${full(c)}`, async () => { await switchTab(tab, sub); openCase(id); }] });
     });
     box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { D.states[id] = await api(`/api/custom_alg/${p.event}/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].alg }) }); await D.reload(); redo(); toast('Alg removed'); }; });

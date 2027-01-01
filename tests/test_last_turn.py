@@ -43,3 +43,13 @@ def test_the_words():
     assert got[1] == ["Look at the left sticker of the top layer on the right side.", "Your alg takes it to the back."]
     assert got[2]["turns"] == 0 and "no turn at the end" in got[2]["says"]
     assert got[3]["turns"] == 3 and got[3]["says"] == "Its own colour is on the right side, and from the front that is U'."
+
+
+def test_an_own_alg_has_its_last_turn_on_the_yellow_side():
+    """A U at the end of an alg that leaves the cube tilted turns another side: that is no PLL alg."""
+    from pipeline.pll import verify_pll_alg
+    aa = next(c for c in json.loads((ROOT / "data/cfop_dataset.json").read_text("utf-8"))["stages"]["pll"] if c["id"] == "Aa")
+    tilted = "x L2 D2 L' U' L D2 L' U L'"
+    assert verify_pll_alg(aa["setup"], tilted).ok and verify_pll_alg(aa["setup"], tilted + " x'").ok
+    assert not verify_pll_alg(aa["setup"], tilted + " U").ok and verify_pll_alg(aa["setup"], tilted + " x' U").ok
+    assert node(f"""const c = pll.find(c => c.id === 'Aa'); console.log(JSON.stringify([L.solves(c.fixed_setup, "{tilted} U"), c.algs.every(a => L.solves(`${{c.fixed_setup}} ${{a.pre_auf || ''}}`, a.alg))]))""") == [False, True]

@@ -27,6 +27,9 @@ export function answers(state, alg) {
   return out;
 }
 
+/** Whether the alg does the case at all with a turn of the top: an alg of your own from an earlier version may not. */
+export const solves = (setup, alg) => answers(position(setup), alg).some(a => a[0] === 0);
+
 /** What to look at: one sticker you can see at the angle of the alg, and the side the alg takes it to.
  *  {side: 0 front or 3 right, at: 0 left, 1 middle, 2 right, to: 0-3}. A sticker that keeps its side comes first. */
 export function anchor(setup, alg) {

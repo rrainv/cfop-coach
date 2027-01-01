@@ -1856,7 +1856,7 @@ alg_moves.run(con, CASES)
 
 @app.get("/api/welcome")
 def welcome():
-    return {"damaged": damaged.name if damaged else None, "needed": not _has_started() and _setting("welcomed") is None, "presets": presets(CASES)}
+    return {"damaged": damaged.name if damaged else None, "repaired": con.doubt.name if con.doubt else None, "needed": not _has_started() and _setting("welcomed") is None, "presets": presets(CASES)}
 
 
 @app.post("/api/welcome/done")

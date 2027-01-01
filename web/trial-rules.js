@@ -1,7 +1,7 @@
 // The rules of "Which alg is faster?", without page code, so tests/test_alg_trial.py can run them.
 import { middle } from './coach-notes.js';
 
-export const ROUNDS = 5, MOST = 4, KEPT = 60;
+export const ROUNDS = 6, MOST = 4, KEPT = 60;
 const ALPHA = 0.05;
 
 /** One round: every alg once in a random order, and never the same alg twice in a row. */
@@ -20,11 +20,12 @@ export function byChance(won, n) {
 }
 
 /** `times[alg]` = the time of each round in ms. -> {mid: [ms], order: [alg, the fastest first], clear, won, rounds}
- *  `clear` only when the fastest beats every other alg in so many rounds that luck is a poor explanation. */
+ *  `clear` only when the fastest beats every other alg in so many rounds that luck is a poor explanation. Of two
+ *  algs either could have been the fastest, so it counts twice; to beat two or three others by luck is rarer already. */
 export function verdict(times) {
   const mid = times.map(t => Math.round(middle(t))), order = mid.map((_, i) => i).sort((a, b) => mid[a] - mid[b]), rounds = Math.min(...times.map(t => t.length));
   const wins = order.slice(1).map(o => times[order[0]].slice(0, rounds).filter((t, r) => t < times[o][r]).length);
-  return { mid, order, rounds, won: Math.min(...wins), clear: wins.every(w => byChance(w, rounds) <= ALPHA) };
+  return { mid, order, rounds, won: Math.min(...wins), clear: wins.every(w => byChance(w, rounds) * (times.length === 2 ? 2 : 1) <= ALPHA) };
 }
 
 /** The results of earlier trials, by case; the oldest ones go first when there are too many. */

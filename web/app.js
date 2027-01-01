@@ -14,7 +14,7 @@ import { applyIcons } from './icon-style.js';
 import { applyLang } from './lang.js';
 import { applyTheme } from './theme.js';
 import { startGloss } from './gloss.js';
-import { tellDamaged } from './backups.js';
+import { tellDamaged, tellRepaired } from './backups.js';
 import { initProfiles } from './profiles.js';
 import { FIGURE, MARK } from './logo.js';
 import { applyMenu, reveal, isMine } from './myevents.js';
@@ -199,6 +199,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.t
   window.__S = S; startKeys(); foldEvents(); applySimple(); startGloss(S);
   const hello = await api('/api/welcome');
   if (hello.damaged && !sessionStorage.getItem('damaged')) { sessionStorage.setItem('damaged', '1'); switchTab('settings', 'data'); tellDamaged(hello.damaged); }
+  else if (hello.repaired && sessionStorage.getItem('repaired') !== hello.repaired) { sessionStorage.setItem('repaired', hello.repaired); switchTab('settings', 'data'); tellRepaired(hello.repaired); }
   else if (hello.needed) { startDots(); renderWelcome(); } else switchTab(...startTarget(location.hash, Object.values(S.user).some(s => s.reps), t => Object.hasOwn(PAGES, t) || ['oll', 'pll', 'f2l'].includes(t)));
   initWindowChrome(); setTimeout(() => load('settings').then(m => m.autoUpdate()).then(() => loadPages(30)).catch(() => {}), 800);
   const said = sessionStorage.getItem('said'); if (said) { sessionStorage.removeItem('said'); toast(said); }      // left there by a restore

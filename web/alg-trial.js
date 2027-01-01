@@ -35,7 +35,8 @@ export function startTrial(o) {
     '<button class="primary" id="go">Begin <kbd>Space</kbd></button>');
     const boxes = [...document.querySelectorAll('[data-pick]')];
     const look = () => { $('#go').disabled = picked.length < 2; boxes.forEach(b => { b.disabled = !b.checked && picked.length >= MOST; }); };
-    boxes.forEach(b => { b.onchange = () => { picked = boxes.filter(x => x.checked).map(x => +x.dataset.pick); look(); }; }); look();
+    let byMouse = false; $('.trialpick').onpointerdown = () => { byMouse = true; };
+    boxes.forEach(b => { b.onkeydown = () => { byMouse = false; }; b.onchange = () => { if (byMouse) b.blur(); picked = boxes.filter(x => x.checked).map(x => +x.dataset.pick); look(); }; }); look();
     button('#go', ' ', () => { if (picked.length < 2) return; times = picked.map(() => []); wrong = picked.map(() => 0); round = 0; queue = []; next(); });
   }
 
@@ -50,11 +51,12 @@ export function startTrial(o) {
     screen(where(), `${title}<div class="panel bigalg">${a.html}</div><div class="big" id="clock">0.00</div><p class="muted" id="hint">Any cube will do, solved or not: only the turns count. Read the alg, get your hands ready, then start.</p>`, '<button class="primary" id="go">Start <kbd>Space</kbd></button><button id="bad" disabled>It went wrong <kbd>X</kbd></button>');
     fade($('#view .bigalg'));
     button('#go', ' ', () => {
-      const timer = startTimer($('#clock'));
+      const timer = startTimer($('#clock')), began = performance.now();
       $('#go').innerHTML = 'Done <kbd>Space</kbd>'; $('#hint').textContent = 'Stop the clock when the last turn is done.'; $('#bad').disabled = false;
       const end = ok => {
         const ms = timer.stop(); queue.shift(); last = at;
-        if (!ok) { if (round) wrong[at]++; queue.push(at); } else if (round) times[at].push(ms);       // a failed try is done again at the end of the round
+        if (S.cut > began) queue.push(at);                                    // the window was hidden in between: no time at all
+        else if (!ok) { if (round) wrong[at]++; queue.push(at); } else if (round) times[at].push(ms);       // a failed try is done again at the end of the round
         next();
       };
       button('#go', ' ', () => end(true)); button('#bad', 'x', () => end(false));
@@ -72,8 +74,8 @@ export function startTrial(o) {
     `<button id="go">${ROUNDS} more rounds <kbd>Space</kbd></button>`);
     button('#go', ' ', () => next2());
     document.querySelectorAll('[data-take]').forEach(b => { b.onclick = async () => {
-      b.disabled = true;
-      try { await o.algs[+b.dataset.take].use(); toast('This is your alg now'); leave(); } catch (e) { b.disabled = false; toast(e.message); }
+      b.disabled = true; const gen = S.gen;
+      try { await o.algs[+b.dataset.take].use(); toast('This is your alg now'); if (gen === S.gen) leave(); } catch (e) { b.disabled = false; toast(e.message); }
     }; });
   }
   const next2 = () => { round++; queue = dealRound(picked.length, last); next(); };

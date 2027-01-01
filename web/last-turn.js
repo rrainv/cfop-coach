@@ -5,7 +5,7 @@ import { activeAlg, setupOf, turnOf, chunksHtml } from './cases.js';
 import { openCase } from './modal.js';
 import { mountPlayer, apply } from './cube3d.js';
 import { viewNamed } from './svg.js';
-import { TURNS, anchor, because, factHtml, question, setupFor, whole } from './last-turn-rules.js';
+import { TURNS, anchor, because, factHtml, question, solves, setupFor, whole } from './last-turn-rules.js';
 
 const KNOWN = ['learning', 'shaky', 'comfortable', 'mastered'], WAYS = [['alg', 'At the angle of your alg'], ['any', 'From any angle']];
 const say = i => TURNS[i] || 'No turn', nameOf = c => `PLL ${c.id}`;
@@ -16,7 +16,7 @@ const marked = look => [...'X'.repeat(27)].map((c, i) => i === (look.side ? 18 :
 
 export function renderLastTurn() {
   cancelTimers();
-  const gen = S.gen, way = store.getItem('lastTurn') === 'any' ? 'any' : 'alg', all = S.data.stages.pll.map(caseOf), known = all.filter(x => KNOWN.includes(x.status)), pool = known.length ? known : all;
+  const gen = S.gen, way = store.getItem('lastTurn') === 'any' ? 'any' : 'alg', all = S.data.stages.pll.map(caseOf).filter(x => solves(x.setup, x.alg)), known = all.filter(x => KNOWN.includes(x.status)), pool = known.length ? known : all;
   // the algs that share a sticker stand together, the largest group first; the picture shows that sticker alone
   const groups = Object.values(all.reduce((by, y) => { (by[`${y.look.side}-${y.look.at}-${y.look.to}`] ||= []).push(y); return by; }, {})).sort((a, b) => b.length - a.length);
   let x = null, q = null, first = null, done = false, right = 0, asked = 0;

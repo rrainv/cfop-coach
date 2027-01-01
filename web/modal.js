@@ -22,7 +22,7 @@ import { mountForget } from './forget.js';
 import { notesHtml } from './case-notes.js';
 import { mountByHand } from './f2l.js';
 import { findCase } from './finder.js';
-import { anchor, factHtml } from './last-turn-rules.js';
+import { anchor, factHtml, solves } from './last-turn-rules.js';
 import { mistakes, mountWentWrong } from './went-wrong.js';
 
 // ---------- modal ----------
@@ -45,6 +45,8 @@ export function openCase(stage, id, push = false) {
 // the picture of a case in the list behind the panel, and the one in the panel
 const cardPicture = (stage, id) => stage !== S.tab ? null : $(`#grid .case-card[data-id="${CSS.escape(id)}"] .fig svg`) || $(`#view [data-pin="${CSS.escape(id)}"] svg`);
 const panelPicture = () => $('.pfigs svg', box);
+/** Which sticker tells the last turn, seen once the turn before the alg is done. */
+const lastTurn = (setup, first, alg) => solves(setup, alg) ? `<div><dt>The last turn</dt><dd>${first ? `<span>Do ${esc(first)} first.</span> ` : ''}${factHtml(anchor(setup, alg))} <span>The turn that brings it to its own colour is the last one.</span> <button class="ghost sm" id="mlast">Practise this</button></dd></div>` : '';
 function renderModal() {
   const [stage, id] = S.modalKey, c = caseOf(stage, id); if (!c) return;
   const st = stateOf(stage, id), algs = algsOf(stage, c), act = activeAlg(stage, c), rec = recognition(stage, c, act), use = activeIndex(stage, c, algs);
@@ -69,7 +71,7 @@ function renderModal() {
     </section>
     <div data-under="${use}"></div>
     ${caseTabs([['read', 'Recognise', `<dl class="recog precog">${rec.rows.slice(1).map(([k, v]) => `<div><dt>${k}</dt><dd>${tokenize(v)}</dd></div>`).join('')}
-      ${stage === 'pll' ? `<div><dt>The last turn</dt><dd>${factHtml(anchor(`${setupOf(stage, c)} ${turnOf(stage, c, act)}`, act.alg))} <span>The turn that brings it to its own colour is the last one.</span> <button class="ghost sm" id="mlast">Practise this</button></dd></div>` : ''}
+      ${stage === 'pll' ? lastTurn(`${setupOf(stage, c)} ${turnOf(stage, c, act)}`, turnOf(stage, c, act), act.alg) : ''}
       ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}</dl>
       ${landings(stage, c, act, rec)}${stage === 'f2l' ? '' : '<div id="mangles"></div>'}`],
     ['algs', `Algs (${algs.length})`, `<div class="yalg"><h3>Your alg</h3><span class="muted">${meta(act)}</span>${same(act)}<div class="grow"></div><button class="ghost sm" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost sm" data-remove="${use}">Remove</button>` : ''}</div>

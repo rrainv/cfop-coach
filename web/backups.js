@@ -108,6 +108,10 @@ async function importBackup(e) {
 export const tellDamaged = file => ask({ title: 'Your saved data could not be read',
   body: `<p>The file was damaged, so the app began with an empty one.</p><p>Nothing was deleted. The damaged file is kept next to the new one:</p><p><code>${esc(file)}</code></p><p>Your backups are on this page. Choose the newest one and restore it.</p>`,
   actions: [{ label: 'Show the backups', value: true, kind: 'primary' }] });
+/** It could be read, but some of it may be gone. */
+export const tellRepaired = file => ask({ title: 'Your saved data was damaged and has been repaired',
+  body: `<p>Everything that could still be read is here. Some of your solves or reviews may be missing all the same.</p><p>Look whether your latest times and cases are there. If not, your backups are on this page: restore the newest one from before.</p><p>The old file is kept next to the new one:</p><p><code>${esc(file)}</code></p>`,
+  actions: [{ label: 'Show the backups', value: true, kind: 'primary' }] });
 export function wireData() {
   mountBackups($('#backups'));
   $('#export').onclick = () => exportBackup().catch(e => toast(e.message));

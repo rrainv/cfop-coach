@@ -24561,5 +24561,12 @@
 "That is a good moment for a break, or for something other than solves.": "Это хороший момент для перерыва или для чего-то кроме сборок.",
 "How far each part of a sitting is from your usual time": "Насколько каждая часть тренировки отличается от твоего обычного времени",
 "Each bar is a stretch of solves. Up is slower than your usual time in that sitting, down is faster.": "Каждый столбик показывает несколько сборок подряд. Вверх значит медленнее твоего обычного времени в той тренировке, вниз значит быстрее.",
-"From your solves of the last year. Half an hour without a solve ends a sitting.": "По твоим сборкам за последний год. Полчаса без сборок заканчивают тренировку."
+"From your solves of the last year. Half an hour without a solve ends a sitting.": "По твоим сборкам за последний год. Полчаса без сборок заканчивают тренировку.",
+"Your saved data was damaged and has been repaired": "Твои данные были повреждены и восстановлены",
+"Everything that could still be read is here. Some of your solves or reviews may be missing all the same.": "Всё, что удалось прочитать, на месте. Но часть сборок или повторений могла пропасть.",
+"Look whether your latest times and cases are there. If not, your backups are on this page: restore the newest one from before.": "Проверь, на месте ли последние времена и случаи. Если нет, на этой странице есть резервные копии: восстанови самую новую из тех, что сделаны раньше.",
+"The old file is kept next to the new one:": "Старый файл лежит рядом с новым:",
+"Do U first.": "Сначала сделай U.",
+"Do U2 first.": "Сначала сделай U2.",
+"Do U' first.": "Сначала сделай U'."
 }

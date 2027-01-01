@@ -94,6 +94,102 @@ def test_a_damaged_index_is_repaired_and_every_solve_stays(tmp_path):
     assert len([p for p in tmp_path.iterdir() if "before-repair" in p.name]) == 1
 
 
+def _kept(path):
+    return [p for p in path.parent.iterdir() if "before-repair" in p.name]
+
+
+def test_rows_lost_without_a_read_error_are_not_passed_over(tmp_path):
+    """The root page of a table as it was while the table was small: every read works, and most solves are gone."""
+    path = tmp_path / "user.db"
+    con = db.connect(path)
+    for part in range(2):
+        with con:
+            for i in range(900):
+                con.execute("INSERT INTO drills(skill,case_id,time_ms,ok,ts) VALUES('pll',?,1000,1,'2026-12-01')", ("T" * 30,))
+        root = con.execute("SELECT rootpage FROM sqlite_master WHERE name='drills'").fetchone()[0]
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        now = path.read_bytes()
+        size = int.from_bytes(now[16:18], "big")
+        page = now[(root - 1) * size:root * size]
+        old = old if part else page
+    con.close()
+    path.write_bytes(now[:(root - 1) * size] + old + now[root * size:])
+    con, aside = db.connect_or_begin(path)
+    assert aside is None and 0 < con.execute("SELECT COUNT(*) n FROM drills").fetchone()["n"] < 1800
+    assert con.doubt and _kept(path) == [con.doubt]
+    con.close()
+
+
+def test_a_leaf_that_says_it_holds_fewer_rows_is_told(tmp_path):
+    path = tmp_path / "user.db"
+    data, size, roots = _filled(path)
+    leaf = next(p for p in range(1, len(data) // size) if data[p * size] == 13 and int.from_bytes(data[p * size + 3:p * size + 5], "big") > 12 and b"R U R U" in data[p * size:(p + 1) * size])
+    cells = int.from_bytes(data[leaf * size + 3:leaf * size + 5], "big")
+    data[leaf * size + 3:leaf * size + 5] = (cells - 10).to_bytes(2, "big")
+    path.write_bytes(data)
+    con, aside = db.connect_or_begin(path)
+    assert aside is None and _solves(con) == 390 and con.doubt
+    con.close()
+
+
+def test_two_rows_with_one_key_do_not_cost_the_rest(tmp_path):
+    path = tmp_path / "user.db"
+    data, size, roots = _filled(path)
+    path.write_bytes(data)
+    con = db.connect(path)
+    with con:
+        con.execute("INSERT INTO case_state(stage,case_id,reps) VALUES('pll','T',1)")
+    root = con.execute("SELECT rootpage FROM sqlite_master WHERE name='sqlite_autoindex_case_state_1'").fetchone()[0]
+    con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    con.close()
+    data = bytearray(path.read_bytes())
+    at = (root - 1) * size
+    data[at:at + size] = b"\x0a\0\0\0\0" + size.to_bytes(2, "big") + bytes(size - 7)          # an index that has forgotten its rows
+    path.write_bytes(data)
+    raw = sqlite3.connect(path)
+    raw.execute("INSERT INTO case_state(stage,case_id,reps) VALUES('pll','T',7)")
+    raw.commit(), raw.close()
+    con, aside = db.connect_or_begin(path)
+    assert aside is None and _solves(con) == 400 and con.doubt
+    assert [r["reps"] for r in con.execute("SELECT reps FROM case_state WHERE stage='pll' AND case_id='T'").fetchall()] == [7]       # the newer one
+    con.close()
+
+
+def test_a_damaged_page_of_counters_costs_nothing(tmp_path):
+    path = tmp_path / "user.db"
+    data, size, roots = _filled(path)
+    at = (roots["sqlite_sequence"] - 1) * size
+    data[at:at + size] = b"\xaa" * size
+    path.write_bytes(data)
+    con, aside = db.connect_or_begin(path)
+    with con:
+        new = con.execute("INSERT INTO solves(event,time_ms) VALUES('3x3',1)").lastrowid
+    assert aside is None and new == 401 and _solves(con) == 401
+    con.close()
+
+
+def test_there_is_a_database_at_every_moment_of_the_swap(tmp_path, monkeypatch):
+    path = tmp_path / "user.db"
+    data, size, roots = _filled(path)
+    at = (roots["solves_ts"] - 1) * size
+    data[at:at + size] = b"\xaa" * size
+    path.write_bytes(data)
+    seen, replace = [], db.os.replace
+
+    def stops(a, b):
+        seen.append(path.exists())
+        raise OSError("held by something else")
+    monkeypatch.setattr(db.os, "replace", stops)
+    con, aside = db.connect_or_begin(path)
+    assert seen and all(seen) and aside is None and con.execute("SELECT COUNT(*) n FROM solves NOT INDEXED").fetchone()["n"] == 400
+    con.close()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["user.db"]
+    monkeypatch.setattr(db.os, "replace", replace)
+    con, aside = db.connect_or_begin(path)
+    assert aside is None and con.doubt is None and len(_kept(path)) == 1                            # only an index: nothing to tell
+    con.close()
+
+
 @pytest.mark.parametrize("data", ["[" * 100_000, "9" * 320, "No.;Time;Comment\n1;12.3;" + "x" * 140_000, '{"session1":[[[0,1e16],"R","",1700000000]]}'])
 def test_an_odd_list_of_times_gives_no_bare_error_and_leaves_a_backup_that_can_be_restored(client, before, data):
     assert client.post("/api/import/cstimer", json={"data": data, "session": "odd"}).status_code in (200, 422)

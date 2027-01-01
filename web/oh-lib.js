@@ -10,6 +10,7 @@ export const O = {
   views: [['3d', '3D'], ['flat', 'From above']],
   place: { label: 'Sides', any: 'Any sides', options: REACH, of: reach, fits: (c, v) => v === 'same' ? listed(c) : v === 'new' ? !listed(c) : v === 'two' ? hasTwo(c) : reach(c) === v },
   tag: (c, a) => same(c, a) ? 'your two-handed alg' : '',
+  handed: () => `:${handNow()}`,                                    // times of one hand say nothing about the other
   query: () => `&hand=${handNow()}`, body: () => ({ hand: handNow() }),
   setupNote: 'Do this on a solved cube, yellow on top and green in front, to get the case.', example: "Ja, Sune or R U R'",
   get ownExample() { return handNow() === 'left' ? "R U R' U R U2 R'" : "L' U' L U' L' U2 L"; },
