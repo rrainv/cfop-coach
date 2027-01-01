@@ -14,8 +14,8 @@ export const SETS = [['f2l', 'F2L', 'One pair, with the slot on the side that tu
 
 // ---- the hand that holds the cube
 export const handNow = () => store.getItem('ohHand') === 'right' ? 'right' : 'left';
-/** Goes behind the name of a set: the exams of each hand are kept apart. */
-export const tail = () => handNow() === 'right' ? '@right' : '';
+/** Goes behind the name of a set: the exams of each hand are kept apart (app/exam_api.py). */
+export const tail = () => `@${handNow()}`;
 /** The side your fingers turn, and the one your palm holds. */
 export const sideOf = (hand = handNow()) => hand === 'left' ? 'R' : 'L';
 function take() {                                                         // every case as this hand holds it

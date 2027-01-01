@@ -36,6 +36,24 @@ def test_an_f2l_scramble_says_how_to_turn_the_top_first(cid):
             assert all(state.apply(f"{r['first']} {a['pre_auf']} {a['alg']}".split()).f2l_solved() for a in fits), (cid, r)
 
 
+def test_your_own_f2l_alg_says_which_turn_of_the_top_it_needs():
+    from fastapi.testclient import TestClient
+    from app import main
+    c = TestClient(main.app)
+    for cid, alg in (("1", "R U' R'"), ("2", "F' U F"), ("5", "R U R' U2 R U' R'")):
+        assert c.post(f"/api/custom_alg/f2l/{cid}", json={"alg": alg}).status_code == 200
+        try:
+            st = c.get("/api/state").json()[f"f2l:{cid}"]
+            at = st["custom_algs"].index(alg)
+            pre, slot = st["custom_info"][at]["pre_auf"], st["custom_slots"][at]
+            case = main.CASES[f"f2l:{cid}"]
+            for seed in range(4):
+                r = f2l_scramble(case["id"], random.Random(seed), case["slots"][slot]["k"])
+                assert Cube.solved().apply(r["scramble"]).held().apply(f"{r['first']} {pre} {alg}".split()).f2l_solved(), (cid, pre, r)
+        finally:
+            assert c.request("DELETE", f"/api/custom_alg/f2l/{cid}", json={"alg": alg}).status_code == 200
+
+
 @pytest.mark.parametrize("cid", F2L)
 def test_every_f2l_scramble_is_solvable_by_catalogue(cid):
     for seed in range(3):

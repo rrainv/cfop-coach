@@ -38,13 +38,14 @@ const rest = new Map();                                            // what is le
 
 /** Do the alg on your own puzzle and say how it went. That decides when the case comes back.
  *  `p`: as in event-lib.js, and { start: how to hold a solved one, task: c => words, open(id) }. */
-export function algDrill(el, p) {
+export function algDrill(el, p, resumed = false) {
   const D = p.data, gen = S.gen, key = `${p.event}Drill`, ids = `${p.event}Ids`, picked = S[ids]; S[ids] = null;
-  if (picked) rest.delete(p.event);
+  const round = resumed || picked?.length > 1;                        // one case on its own is no round, and leaves the one you left alone
+  if (round) rest.delete(p.event);
   const open = rest.get(p.event)?.filter(id => D.by[id]) || [];
   const goOn = () => queue || !open.length ? '' : `<p class="row center"><span class="muted">${open.length} ${open.length === 1 ? 'case is' : 'cases are'} left of the round you chose.</span> <button class="sm" data-goon>Go on with it</button></p>`;
-  const wireGoOn = () => { const b = el.querySelector('[data-goon]'); if (b) b.onclick = () => { off?.(); S[ids] = open; algDrill(el, p); }; };
-  S.scope?.signal.addEventListener('abort', () => { const l = el.isConnected && p.left === mineLeft && p.left(); if (l?.length) rest.set(p.event, l); }, { once: true });
+  const wireGoOn = () => { const b = el.querySelector('[data-goon]'); if (b) b.onclick = () => { off?.(); S[ids] = open; algDrill(el, p, true); }; };
+  S.scope?.signal.addEventListener('abort', () => { const l = round && el.isConnected && p.left === mineLeft && p.left(); if (l?.length) rest.set(p.event, l); }, { once: true });
   let shown = null, queue = picked ? [...picked].sort(() => Math.random() - .5) : null, from = store.getItem(key), last = null, off = null; const total = queue?.length, rated = new Map();
   // cases rated Again: how often each came back, how many tries that added, and in random practice how many others come first
   const returns = new Map(), later = [], times = new Map(); let asked = 0, added = 0;
@@ -97,7 +98,7 @@ export function algDrill(el, p) {
     loading = false;
     const a = D.active(c), st = D.state(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     const playIt = host => p.player(host, { setup: c.setup, alg: wholeAlg(a), step: c.set, size: 200 });
-    const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}${noteLines(p.event, c.id, a.alg)}`;
+    const about = scrambled => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${scrambled && p.algOf ? p.algOf(c, got) : p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}${noteLines(p.event, c.id, a.alg)}`;
     // a case never seen is taught before it is asked
     const teach = () => {
       el.innerHTML = `${goOn()}<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><p class="muted">Do the alg until it goes three times without looking.</p><p class="dbar"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p><div class="row center teach">${p.pic(c, 140, p.view())}<div data-player></div></div>${about()}
@@ -124,7 +125,7 @@ export function algDrill(el, p) {
       if (!el.querySelector('[data-show]')) return;
       const usual = usualMs(st); el.querySelector('[data-timing]').innerHTML = took === null ? '' : `<p><b>${(took / 1000).toFixed(2)} s</b>${usual ? `, usually ${(usual / 1000).toFixed(2)} s` : ''}</p>`;
       const out = el.querySelector('[data-out]');
-      out.innerHTML = `<h3>${esc(p.full?.(c) || c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}${about()}${p.came?.(c, got) || ''}`;
+      out.innerHTML = `<h3>${esc(p.full?.(c) || c.name)}</h3>${fresh ? '<div data-player></div>' : p.pic(c, 190, p.view())}${about(true)}${p.came?.(c, got) || ''}`;
       if (fresh) playIt(out.querySelector('[data-player]'));
       el.querySelector('[data-ask]').innerHTML = `<span class="muted">How did it go?</span>${[['1', 'Again'], ['2', 'Hard'], ['3', 'Good'], ['4', 'Easy']].map(([k, l]) => `<button data-rate="${k}"><kbd>${k}</kbd> ${l}</button>`).join('')}<button class="ghost" data-open>Open the case</button>`;
       el.querySelectorAll('[data-rate]').forEach(b => { b.onclick = () => rate(+b.dataset.rate); }); el.querySelector('[data-open]').onclick = () => p.open(c.id);

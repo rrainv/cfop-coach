@@ -13,7 +13,9 @@ export const O = {
   tag: (c, a) => same(c, a) ? 'your two-handed alg' : '',
   tail,
   handed: () => `:${handNow()}`,                                    // times of one hand say nothing about the other
-  came: (c, got) => c.set === 'f2l' && got && 'first' in got ? `<p><b>${topFirst(got.first)}</b></p>` : '',
+  // the scramble of a pair ends with a turn of the top: one turn takes it back and brings what an alg of your own needs
+  came: (c, got) => c.set === 'f2l' && got && 'first' in got ? `<p><b>${topFirst(got.first, OH.active(c).turn)}</b></p>` : '',
+  algOf: (c, got) => algHtml(c.set === 'f2l' && got && 'first' in got ? { ...OH.active(c), turn: '' } : OH.active(c)),
   query: () => `&hand=${handNow()}`, body: () => ({ hand: handNow() }),
   setupNote: 'Do this on a solved cube, yellow on top and green in front, to get the case.', example: "Ja, Sune or R U R'",
   get ownExample() { return handNow() === 'left' ? "R U R' U R U2 R'" : "L' U' L U' L' U2 L"; },

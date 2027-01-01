@@ -40,5 +40,7 @@ export const twinTurn = (shown, twin) => Math.max(0, [0, 1, 2, 3].findIndex(r =>
 export const sameStart = (mask, others) => others.findIndex(m => m.slice(0, 9) === mask.slice(0, 9));
 
 const TOP = ['', 'U', 'U2', "U'"];
+/** The turn that takes `t` back. */
+export const undone = t => ({ U: "U'", "U'": 'U' })[t] || t;
 /** What to do with the top before an alg: one turn, or two of them made into one. */
 export const topFirst = (...turns) => { const t = TOP[turns.reduce((n, x) => n + Math.max(0, TOP.indexOf(x || '')), 0) % 4]; return t ? `Turn the top ${t} first` : 'No turn of the top needed first'; };

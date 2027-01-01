@@ -32,6 +32,13 @@ def due(state):
     return datetime.fromisoformat(state["due"])
 
 
+def test_one_handed_exams_are_kept_by_hand_and_old_ones_show_for_both():
+    for exam, name in (("o1", "pll"), ("o2", "pll@left"), ("o3", "pll@right"), ("o4", "pll@right")):
+        assert sit([("pll-t", "fine", 1000)], exam=exam, stage="oh", name=name).status_code == 200
+    count = lambda name: len(c.get("/api/exam", params={"stage": "oh", "set": name}).json())
+    assert (count("pll@left"), count("pll@right"), count("pll")) == (2, 3, 1)
+
+
 def test_slow_and_wrong_cases_come_back_today_and_the_others_do_not():
     start("T", "Y", "Ja")
     out = sit([("T", "fine", 2000), ("Y", "slow", 5000), ("Ja", "wrong", 4000)]).json()

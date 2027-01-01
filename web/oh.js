@@ -11,7 +11,7 @@ import { O, renderLibrary, openOh } from './oh-lib.js';
 import { renderOhPlan } from './oh-plan.js';
 import { TASKS, renderTask } from './oh-tasks.js';
 import { renderFinder } from './oh-find.js';
-import { topFirst } from './reading.js';
+import { topFirst, undone } from './reading.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
 import { examOf, renderExam } from './exam.js';
 import { movesWord } from './event-data.js';
@@ -67,7 +67,8 @@ O.quiz = {
   ask: 'Which case is this? The top may be turned. Drag the cube to look around it.', few: 6,
   groups: () => [['pll', 'PLL', OH.cases.filter(c => c.set === 'pll')], ['oll', 'OLL', OH.cases.filter(c => c.set === 'oll')],
     ...['oll', 'f2l'].flatMap(s => [...new Set(OH.cases.filter(c => c.set === s).map(c => c.group))].map(g => [`${s}-${g}`, `${s.toUpperCase()}: ${g}`, OH.cases.filter(c => c.set === s && c.group === g)]))].filter(g => g[2].length > 1),
-  extra: (c, t) => c.set === 'f2l' ? `<p><b>${topFirst({ U: "U'", "U'": 'U' }[t] || t)}</b></p>` : '',
+  extra: (c, t) => c.set === 'f2l' ? `<p><b>${topFirst(undone(t), OH.active(c).turn)}</b></p>` : '',
+  alg: (c, t) => algHtml(c.set === 'f2l' ? { ...OH.active(c), turn: '' } : OH.active(c)),
   turned: c => { const after = pick(['', 'U', 'U2', "U'"]); return c.set === 'f2l' ? after : { before: pick(['', 'y', 'y2', "y'"]), after }; } };
 async function renderPractice(el, want) {
   const mode = MODES.some(m => m[0] === want) || TASKS[want] ? want : store.getItem('ohMode') || 'alg', gen = S.gen; await OH.load();

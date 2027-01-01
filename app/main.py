@@ -196,10 +196,14 @@ def _with_slots(st: dict) -> dict:
     elif st["stage"] == "oh":
         st["custom_info"] = [oh_cases.check(st["case_id"], alg) or {} for alg in st["custom_algs"]]
     elif case and st["stage"] == "f2l":
-        st["custom_slots"] = []
+        st["custom_slots"], st["custom_info"] = [], []
         for alg in st["custom_algs"]:
             r = verify_f2l_alg(case["setup"], alg)
-            st["custom_slots"].append(slot_of_turn(r.angle) if r.ok else None)
+            slot = slot_of_turn(r.angle) if r.ok else None
+            state = slot and Cube.solved().apply(case["slots"][slot]["setup"])
+            turns = [t for t in ("", "U", "U2", "U'") if slot and (state.apply(t) if t else state).apply(alg).f2l_solved()]
+            st["custom_slots"].append(slot)
+            st["custom_info"].append({"pre_auf": turns[0]} if turns else {})     # the turn it needs, counted from the picture
     elif case and st["stage"] == "pll":                       # the turn each needs, counted from the picture
         picture, st["custom_info"] = Cube.solved().apply(case["fixed_setup"]), []
         for alg in st["custom_algs"]:
@@ -525,7 +529,7 @@ def _front_alg(cid: str, st: dict | None = None) -> dict:
     case, st = CASES[f"f2l:{cid}"], st or _state_of("f2l", cid)
     front = [case["algs"][i] for i in case["slots"]["FR"]["algs"]]
     want = get_prefs().get(f"f2lAlg:{cid}:FR")
-    own = [{"alg": a, "slot_rot": 0, "own": True} for a in st["custom_algs"]]
+    own = [{"alg": a, "slot_rot": 0, "own": True, **i} for a, i in zip(st["custom_algs"], st.get("custom_info", []))]
     return next((a for a in front + own if a["alg"] == want), front[0])
 
 

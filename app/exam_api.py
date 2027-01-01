@@ -55,8 +55,14 @@ def save(body: dict = Body(...)):
     return out
 
 
+def _names(name: str) -> tuple[str, str]:
+    """A set as it is kept. One-handed exams name the hand since 0.15.0; those from before do not say it, so they show for both."""
+    bare, _, hand = name.rpartition("@")
+    return (name, bare) if bare and hand in ("left", "right") else (name, name)
+
+
 @router.get("")
 def history(stage: str, set: str):
     """The last exams of one set, the newest first."""
     from app import main
-    return [dict(r) for r in main.con.execute("SELECT tries,wrong,ms,ts FROM rounds WHERE kind='exam' AND stage=? AND ids=? ORDER BY ts DESC, id DESC LIMIT 8", (stage, set))]
+    return [dict(r) for r in main.con.execute("SELECT tries,wrong,ms,ts FROM rounds WHERE kind='exam' AND stage=? AND ids IN (?,?) ORDER BY ts DESC, id DESC LIMIT 8", (stage, *_names(set)))]
