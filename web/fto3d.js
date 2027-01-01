@@ -134,7 +134,7 @@ export function ftoNet(state, { size = 320, paint = s => s } = {}) {
     const pts = t.map(p => { const [x, y] = view(p); return [back ? 232 - x * 100 : 72 + x * 100, 72 - y * 100]; });
     return sticker(pts, colours[i], i);
   }).join('');
-  return `<svg width="${size}" height="${Math.round(size * 144 / 304)}" viewBox="0 0 304 144" role="img" aria-label="Unfolded FTO">${body}</svg>`;
+  return `<svg class="ftonet" width="${size}" height="${Math.round(size * 144 / 304)}" viewBox="0 0 304 144" role="img" aria-label="Unfolded FTO">${body}</svg>`;
 }
 /** The layer of U from above, the front corner at the bottom: the U face, the strips of the three faces that share an
  *  edge with it folded out, and at each of its corners the one sticker of the face that only touches there. */

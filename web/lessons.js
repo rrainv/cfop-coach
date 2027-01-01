@@ -45,7 +45,7 @@ export async function renderLessons(open) {
     <button class="lesson-row plain bare" data-atlas><span class="t"><b>Your first case, with Atlas</b><span class="muted">For everyone who can solve the cube with a beginner method. You do one alg yourself, step by step. About five minutes.</span></span>
       <span class="p muted">${leftAt('first-case') === 'done' ? 'done' : leftAt('first-case') ? 'go on' : ''}</span></button>
     <p class="row"><button data-time>What usually costs time</button><button data-guides>All guides with Atlas</button></p>
-    <h2>Your first solve</h2>${guideRows(['moves', 'words'])}
+    <h2>Your first solve</h2>${guideRows(['moves', 'words', 'puzzle'])}
     <h2>The cross</h2>${routeRows(CROSS)}
     <h2>Colour neutral (optional)</h2><p class="muted">For later, when the cross on white is planned with ease. Nothing else depends on it.</p>${routeRows(NEUTRAL_IDS)}<p class="row"><button data-anycolour>Open the any colour cross</button></p>
     <h2>First two layers: the idea</h2>${routeRows(PAIRS)}

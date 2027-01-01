@@ -153,7 +153,7 @@ def test_everyday_words_lead_somewhere():
     table = source[source.index("const THINGS = ["):source.index("\n];") + 3].replace("const THINGS", "globalThis.THINGS")
     names = {k: 1 for k in re.findall(r"\b(switchTab|openSetting|timer|chooseSession)\(", table)}
     want = {"import": "bring", "cstimer": "bring", "how to solve a cube": "first", "notation": "moves", "ao5": "records", "pb": "records", "delete solve": "solves", "sub 20": "goal", "warmup": "warmup", "camera": "film",
-            "print": "printscr", "print algs": "printcases", "account": "people", "donate": "support", "old pochmann": "op", "finger tricks": "fingers", "colour blind": "colours", "hard to recognise": "hard", "печать": "printscr"}
+            "print": "printscr", "print algs": "printcases", "account": "people", "donate": "support", "old pochmann": "op", "finger tricks": "fingers", "colour blind": "colours", "hard to recognise": "hard", "lube": "puzzle", "which cube to buy": "puzzle", "nerves": "firstcomp", "wca id": "firstcomp", "color neutral": "neutral", "sub 30": "goal", "zz": "zz", "lse": "rouxsteps", "audio": "words3", "privacy": "privacy", "печать": "printscr"}
     got = node(f"const {', '.join(f'{n} = () => 0' for n in names)}; {table} const ix = s.prepare(THINGS.map(([key, title, , , names, words]) => ({{ kind: 'page', key, title, names: [title, ...names], words }})));"
                "console.log(JSON.stringify(data.map(q => s.search(ix, q)[0]?.entry.key)))", list(want))
     assert dict(zip(want, got)) == want

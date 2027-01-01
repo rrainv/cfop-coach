@@ -6,6 +6,7 @@
 export function normalise(text) {
   return String(text ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u2018\u2019\u02bc\u00b4`]/g, "'")
+    .replace(/\bcolor/g, 'colour').replace(/\bcenter/g, 'centre').replace(/\b(memori|recogni)z/g, '$1s')                 // American and British spelling
     .replace(/\btcll\s*\+/g, 'tcllplus ').replace(/\btcll\s*-/g, 'tcllminus ')
     .replace(/\banti[\s-]+(?=[a-z])/g, 'anti')
     .replace(/\beg[\s-]*([12])\b/g, 'eg$1')

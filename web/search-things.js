@@ -5,6 +5,7 @@ import { switchTab } from './app.js';
 import { openSetting } from './settings.js';
 import { triggers } from './triggers.js';
 import { t } from './lang.js';
+import { store } from './store.js';
 
 const timer = async sel => { await switchTab('timer', '3x3'); const el = document.querySelector(sel); el?.scrollIntoView({ block: 'center' }); el?.focus(); };
 const word = () => switchTab('lessons', 'guide:words');
@@ -15,7 +16,7 @@ const THINGS = [
   ['moves', 'What the letters mean', '3x3 lesson', () => switchTab('lessons', 'guide:moves'), ['Notation', 'How to read moves', 'How to read an alg', 'What does R mean'], ['letters', 'prime', 'turn', 'moves', 'write']],
   ['records', 'Your records and averages', 'Statistics', () => switchTab('stats'), ['Records', 'PB', 'Personal best', 'PB history', 'Best times', 'ao5', 'ao12', 'ao100', 'mo3', 'Graph'], ['single', 'average', 'progress', 'chart', 'session', 'statistics']],
   ['solves', 'All your solves', 'Timer', () => switchTab('solves', { event: '3x3', session: 'main' }), ['Delete a solve', 'Delete solve', 'Edit a solve', 'Undo', 'Trash'], ['list', 'remove', 'change', 'comment', 'penalty', 'deleted', 'get back', 'move']],
-  ['goal', 'A goal time', 'Timer', () => timer('#tGoalSet'), ['Goal time', 'Sub 20', 'Sub 15', 'Sub 10'], ['target', 'sub']],
+  ['goal', 'A goal time', 'Timer', () => timer('#tGoalSet'), ['Goal time', 'Sub 60', 'Sub 45', 'Sub 30', 'Sub 25', 'Sub 20', 'Sub 15', 'Sub 10'], ['target', 'sub']],
   ['warmup', 'Warm-up', 'Timer', () => timer('#twarmup'), ['Warm up', 'Warmup'], ['before', 'count', 'session']],
   ['film', 'Film my solves', 'Timer', () => timer('.tfilm [data-on]'), ['Camera', 'Record a video', 'Webcam'], ['video', 'record', 'replay', 'slow motion']],
   ['printscr', 'Print scrambles', 'Timer', () => timer('#tPrint'), ['Scramble sheet', 'Scrambles on paper'], ['paper', 'print', 'pdf', 'печать']],
@@ -28,6 +29,13 @@ const THINGS = [
   ['colours', 'Colours that are easy to tell apart', 'Settings, Appearance', () => openSetting('[data-seg=palette]', 'Appearance'), ['Colour blind', 'Colour blindness', 'Color blind'], ['palette', 'stickers', 'red', 'green']],
   ['expect', 'What to expect', 'Competition round', async () => { await switchTab('round'); setTimeout(() => document.querySelector('#rExpect')?.scrollIntoView({ block: 'center' }), 400); }, ['What average can I expect', 'Chance of a cutoff'], ['probability', 'likely', 'competition', 'odds', 'predict', 'average']],
   ['known', 'Mark what you know', '3x3 library', () => switchTab('known'), ['Mark cases as known', 'I already know OLL', 'I already know PLL'], ['status', 'tick', 'set', 'skip', 'learned', 'many']],
+  ['puzzle', 'Your cube: how tight, how smooth', '3x3 lesson', () => switchTab('lessons', 'guide:puzzle'), ['Lube', 'Lubricant', 'Tension', 'Magnets', 'Springs', 'Which cube to buy', 'Lock up', 'Corner cutting', 'Corner twist', 'Pop'], ['buy', 'best', 'screw', 'loose', 'tight', 'clean', 'silicone', 'hardware', 'speed', 'setup', 'catch', 'slow']],
+  ['firstcomp', 'Your first competition', '3x3 lesson', () => switchTab('lessons', 'guide:competition'), ['WCA rules', 'Regulations', 'Nerves', 'Nervous', 'Register', 'WCA ID', 'What to bring'], ['official', 'wca', 'delegate', 'judge', 'rules']],
+  ['neutral', 'Colour neutral', '3x3 lesson', () => switchTab('lessons', 'route:cn-worth'), ['Colour neutrality', 'Dual colour neutral', 'CN'], ['any', 'colour', 'cross', 'white', 'yellow']],
+  ['zz', 'EOLine and EOCross', '3x3 practice', () => { store.setItem('crossPage', 'eo'); switchTab('cross'); }, ['ZZ', 'ZZ method', 'Edge orientation', 'EO'], ['bad', 'edges']],
+  ['rouxsteps', 'Roux: blocks, corners, last six edges', 'Roux lessons', () => switchTab('roux', 'lessons'), ['LSE', 'F2B', 'FB', 'SB', 'Roux method', 'Last six edges'], ['block', 'building']],
+  ['words3', 'Pictures and sounds for a memo', 'Blindfolded lesson', () => switchTab('bld', 'lesson:recall'), ['Letter pair images', 'Images', 'Audio', 'Memory palace'], ['picture', 'remember', 'memorise', 'loci', 'word', 'list']],
+  ['privacy', 'What the app sends', 'Settings, About', () => openSetting('#online', 'About'), ['Privacy', 'Internet', 'Offline', 'Data protection'], ['online', 'tracking', 'send']],
   ['hard', 'Cases you mix up', '3x3', () => switchTab('lookalikes', 'oll'), ['Hard to recognise', 'Cases that look the same'], ['confuse', 'mix up', 'wrong', 'similar', 'recognition']],
 ];
 /** The entries, and every trigger by its name: "sexy move" is the word most people know first. */

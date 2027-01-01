@@ -67,7 +67,7 @@ const lessonOf = (event, l, go) => entry('lesson', `lesson:${event}:${l.id}`, l.
 const SOURCES_LESSONS = {
   trainers: trainerEntries,
   route: async () => (await import('./route-text.js')).LESSONS.map(l => lessonOf('3x3', l, () => switchTab('lessons', `route:${l.id}`))),
-  guides: async () => { const g = await import('./guide-text.js'); const { SOLVES } = await import('./example-text.js'); return [...g.GUIDES, ...g.F2L_GUIDES, ...SOLVES].map(l => lessonOf('3x3', l, () => switchTab('lessons', `guide:${l.id}`))); },
+  guides: async () => { const g = await import('./guide-text.js'); const { SOLVES } = await import('./example-text.js'); return [...g.GUIDES, ...g.F2L_GUIDES.map(l => ({ ...l, level: 'F2L' })), ...SOLVES].map(l => lessonOf('3x3', l, () => switchTab('lessons', `guide:${l.id}`))); },
   f2l: async () => (await api('/api/lessons')).lessons.map(l => lessonOf('3x3', { id: l.id, title: l.title, about: l.look, level: 'F2L' }, () => switchTab('lessons', l.id))),
   oh: async () => { const [t, d] = await Promise.all([import('./oh-text.js'), import('./oh-data.js')]); return () => t.LESSONS.map(d.forHand).map(l => lessonOf('One-handed', l, () => switchTab('oh', `lesson:${l.id}`))); },
   ...Object.fromEntries(['two', 'pyra', 'skewb', 'mega', 'sq', 'fto', 'bld', 'fmc'].map(e => [e, async () => { const { LESSONS } = await import(`./${e}-text.js`); return () => LESSONS.map(l => lessonOf(EVENT[e], l, () => switchTab(e, `lesson:${l.id}`))); }])),
