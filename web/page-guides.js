@@ -55,7 +55,7 @@ export const PAGE_GUIDES = {
     step('scramble', 'look', ['#tScr'], 'Plan first', 'Do the scramble, then look for as long as you need. Start the clock only when you know every move.'),
     step('modes', 'speak', ['#opmode'], 'More ways to practise', 'Here are the other exercises for the start of a solve.') ] },
   stats: { tab: 'stats', titles: ['Statistics'], name: 'Statistics', about: 'Your times and which cases you know.', steps: [
-    step('times', 'look', ['#hist'], 'Your solves', 'Times by event and session, and how they change. You can bring in your solves from csTimer here.'),
+    step('times', 'look', ['#hist'], 'Your solves', 'Times by event and session, and how they change. You can bring your solves from csTimer and other timers here.'),
     step('cases', 'speak', ['#allcases'], 'Your cases', 'How many cases you know in each set. This button shows every one of them.') ] },
   lessons: { tab: 'lessons', titles: ['Lessons'], name: 'Lessons', about: 'Everything there is to read and try, in the order of a solve.', steps: [
     step('route', 'look', ['[data-guide="first-solve"]'], 'From the beginning', 'This is the way from a mixed cube to your first solve and on to CFOP, one step at a time.'),

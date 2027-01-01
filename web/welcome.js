@@ -107,7 +107,7 @@ export async function renderWelcome(again = false) {
       frame(again ? 'Set up again' : 'Welcome. How far are you with the 3x3?', again ? 'Your times and reviews are kept. What you tick here replaces which cases count as known.' : 'Your answer decides where you start. You can change everything later.',
         `<label class="evq"><span><b>Your average</b><br><span class="muted">If you know it. It tells you your level.</span></span><span><input data-avg="333" inputmode="decimal" autocomplete="off" placeholder="such as 24.5" value="${esc(answer.averages[333] && showAverage(answer.averages[333]))}"> <span class="muted" data-lvl="333"></span></span></label>
          <div class="choices">${LEVELS.map(([id, title, text]) => `<button class="choice ${answer.level === id ? 'on' : ''}" data-level="${id}"><b>${title}</b><span class="muted">${text}</span></button>`).join('')}</div>
-         ${again ? '' : '<p class="muted">Already used this app, perhaps when it was still called CFOP Coach? Skip this and restore your backup under Settings, Your data.</p>'}`, '', false);
+         ${again ? '' : '<p class="muted">Already used this app, perhaps when it was still called CFOP Coach? Skip this and restore your backup under Settings, Your data. Your solves from csTimer or another timer come in later, from the Timer page.</p>'}`, '', false);
       averages(); $('.choices').onclick = e => { const id = e.target.closest('[data-level]')?.dataset.level; if (id) choose(id); };
     } else if (step === 1) {
       frame('What do you know already?', 'Only what you can do without looking it up. Tap a set to tick all of it, then untick what is missing.', '<div id="wknown"></div>', 'Next');

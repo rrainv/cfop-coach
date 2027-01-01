@@ -1,5 +1,6 @@
 // What the Timer page adds around the clock: chosen averages, the goal of the session, the large timer, your own scrambles.
-import { api, put, toast } from './core.js';
+import { api, chooseSession, put, toast } from './core.js';
+import { switchTab } from './app.js';
 import { ask, blocked } from './dialog.js';
 import { store } from './store.js';
 import { fmt, plainTime, single, step } from './clock-text.js';
@@ -48,7 +49,7 @@ export function timerMore(event, session) {
     const keys = own(), n = ++asked;
     mine = Object.fromEntries(keys.map(k => [k, mine[k]]));               // the values of before stay until the new ones are here
     const bar = () => { $('#tStats').innerHTML = barHtml(r.stats, chosen(), mine); };
-    bar();
+    bar(); offerSolves(!r.stats.count);
     if (keys.length) api('/api/solve-list/averages?' + new URLSearchParams({ event, session, keys: keys.join(',') })).then(x => { if (!dead && n === asked) { mine = x; bar(); } }, () => {});
     const x = await api('/api/solve-list?' + new URLSearchParams({ event, session, size: 1 })).catch(() => null);
     if (!x || dead || n !== asked) return;
@@ -56,6 +57,14 @@ export function timerMore(event, session) {
     $('#tGoal').textContent = goal ? `${goalText(x.under_goal, x.total, goal, plainTime)} ${neededText(times, goal)}`.trim() : '';
     holdGoal?.();
     $('#tGoalSet').textContent = goal ? 'Change goal' : 'Set a goal time';
+  }
+  /** For someone who comes from another timer. It stands below the numbers, so none of them moves when it goes. */
+  function offerSolves(on) {
+    if (on && !$('#tBring')) {
+      $('#tNext').insertAdjacentHTML('afterend', '<div class="row center tset"><button class="ghost sm" id="tBring" title="From csTimer, Twisty Timer and others">Bring your solves</button></div>');
+      $('#tBring').onclick = async () => { if (timer.state() !== 'idle') return; const { bringSolves } = await import('./bring-solves.js'); const got = await bringSolves(event); if (!got || dead) return; chooseSession(got.event, got.session); switchTab('timer', got.event); };      // you go on where you left off there
+    }
+    if ($('#tBring')) $('#tBring').hidden = !on;
   }
   async function setGoal() {
     const v = await ask({ title: 'Goal time for this session', body: 'Seconds, or m:ss.cc. 0 removes the goal.', input: '' });

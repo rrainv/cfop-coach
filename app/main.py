@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from fsrs import Card, Rating, Scheduler
 
 from pipeline.cross import cross_length, cross_solutions, easy_cross, random_scramble
-from app import alg_moves, joining
+from app import alg_moves, joining, other_timers
 from app.front import Front
 from pipeline import bld as bld_mod, loops as loops_mod
 from pipeline import bld_course, bld_library, bld_mistakes, bld_recall, bld_moves
@@ -1221,16 +1221,20 @@ def _sig(solve) -> tuple:
 
 
 def _times_in(data, ev, into) -> list[dict]:
-    """The sessions of a csTimer export, or one session from a text."""
+    """The sessions of a timer's export file, or one session from a text."""
+    if found := other_timers.read(data):
+        app_name, groups = found
+        return [{**g, "name": f"{g['name']} ({app_name})"} for g in groups]           # apart from the sessions made here
     if isinstance(data, dict):
-        return cstimer.parse_json(data)
-    return [{"name": "imported" if into is None else into, "event": ev or "3x3", "solves": cstimer.parse_text(str(data or ""))}]
+        return [{**g, "event": ev or g["event"], "name": into or "cs:" + g["name"]} for g in cstimer.parse_json(data)]
+    text = str(data or "")
+    return [{"name": "imported" if into is None else into, "event": ev or "3x3", "solves": other_timers.twisty_list(text) or cstimer.parse_text(text)}]
 
 
 @app.post("/api/import/cstimer")
 def import_cstimer(body: dict = Body(...)):
-    """body: {data: <csTimer JSON export object | text of times>, event?: str, session?: str}.
-    JSON exports create one session per csTimer session (prefixed 'cs:'); text goes into one session."""
+    """body: {data: <what the JSON of an export says | text>, event?: str, session?: str}.
+    An export of a timer (csTimer, Twisty Timer, CubeDesk, Acubemy) brings its own sessions and events; a list of times goes into one session."""
     data, ev, into = body.get("data"), body.get("event"), body.get("session")
     if not all(x is None or isinstance(x, str) for x in (ev, into)):
         raise HTTPException(422, "event and session are text")
@@ -1246,9 +1250,6 @@ def import_cstimer(body: dict = Body(...)):
     summary, skipped = [], 0
     incoming = {}                                     # (event, session) -> the solves this file has for it, in order
     for g in groups:
-        g["event"] = ev or g["event"]
-        if isinstance(data, dict):
-            g["name"] = into or "cs:" + g["name"]
         incoming.setdefault((g["event"], g["name"]), []).extend(_sig(s) for s in g["solves"])
     with con:
         # what was there before this import, counted: dated solves, and solves by time and scramble (in any session)

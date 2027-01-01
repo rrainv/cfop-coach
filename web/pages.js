@@ -17,7 +17,7 @@ import { trendChart } from './charts.js';
 import { histogram, records, trend, spread } from './solve-stats.js';
 import { histogramSvg, trendSvg, short } from './solve-charts.js';
 import { cut } from './html.js';
-import { $, esc, api, post, S, caseOf, stateOf, cancelTimers, chooseSession, head, toast } from './core.js';
+import { $, esc, api, S, caseOf, stateOf, cancelTimers, chooseSession, head } from './core.js';
 import { activeAlg, SLOTS, chunksHtml, diagram, recognition } from './cases.js';
 import { label, setStatus } from './browse.js';
 import { openCase } from './modal.js';
@@ -166,6 +166,7 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
   const [s, steps] = await Promise.all([api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), EVENT_STEPS[ev] ? api(`/api/solves/steps?event=${ev}&session=${encodeURIComponent(session)}`) : null]), st = s.stats, mine = ownAverages();
   const extra = mine.length && st?.count ? await api('/api/solve-list/averages?' + new URLSearchParams({ event: ev, session, keys: mine.join(',') })) : {};
   if (gen !== S.gen || mine0 !== histAsked) return;
+  ['fore', 'sits', 'across', 'cmp'].forEach(id => { const x = $('#' + id); if (x) x.hidden = !sess.some(y => y.count); });      // nothing to say about an event without solves
   if ($('#met')) import('./met-cases.js').then(m => gen === S.gen && m.mountMetList($('#met'), ev)).catch(() => {});
   if ($('#across')) mountAcross($('#across'), ev, name => { renderHistory(el, ev, name); el.scrollIntoView({ block: 'start' }); }).catch(() => {});
   if ($('#fore')) mountForecast($('#fore'), ev).catch(() => {});
@@ -173,7 +174,7 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
   if ($('#cmp')) mountCompare($('#cmp'), ev).catch(() => {});
   el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Session <select id="hs">${sess.map(x => `<option value="${esc(x.name)}" ${x.name === session ? 'selected' : ''}>${esc(sessionLabel(x.name))} (${x.count})</option>`).join('')}</select></label>
-    <button id="hall">All solves</button><button id="himp">Import csTimer / times…</button><input type="file" id="hfile" accept=".json,.txt,.csv" hidden><div class="grow"></div><button id="hdel" class="danger" ${st.count ? '' : 'disabled'}>Delete session</button></div>
+    <button id="hall">All solves</button><button id="himp">Bring your solves</button><div class="grow"></div><button id="hdel" class="danger" ${st.count ? '' : 'disabled'}>Delete session</button></div>
     ${s.times.length > 150 ? trendSvg(trend(s.times), records(s.times, 1, s.ts || [])) : trendChart(s)}${middle(s.times)}<div class="hist" ${st.count ? '' : 'hidden'}><div><div class="muted">Distribution</div>${histogramSvg(histogram(s.times), { width: 300 })}</div>
     <table class="table" style="max-width:340px"><tr><th>solves</th><td>${st.count} (${st.dnf} DNF)</td></tr>${['best', 'worst', 'mean', 'mo3', 'ao5', 'ao12', 'ao50', 'ao100', 'best_ao5', 'best_ao12', 'best_ao100'].map(k => `<tr><th>${k.replace('_', ' ')}</th><td>${(['best', 'worst'].includes(k) ? single : fmt)(st[k])}</td></tr>`).join('')}${Object.entries(extra).flatMap(([k, x]) => [[nameOf(k), x.now], [`best ${nameOf(k)}`, x.best]]).map(([k, v]) => `<tr><th>${k}</th><td>${fmt(v)}</td></tr>`).join('')}<tr><th title="How far your solves lie from their mean (standard deviation)">deviation</th><td>${fmt(st.sd)}</td></tr></table>
     <div><div class="muted">PB history</div>${s.pbs.slice(-8).reverse().map(p => `<div class="alg">${single(p.time_ms)} <span class="muted">#${p.number}</span></div>`).join('') || '—'}</div></div>${steps ? `<div id="hsteps">${stepsHtml(steps, ev)}</div>` : ''}`;
@@ -184,14 +185,8 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
     else if (go) { const [page, arg] = go.split('|'); switchTab(page, arg || undefined); }
   };
   $('#he').onchange = e => renderHistory(el, e.target.value, 'main'); $('#hs').onchange = e => renderHistory(el, ev, e.target.value);
-  $('#himp').onclick = () => $('#hfile').click(); $('#hall').onclick = () => switchTab('solves', { event: ev, session });
-  $('#hfile').onchange = async e => {
-    try { const f = e.target.files[0], text = await f.text(); let data = text; try { data = JSON.parse(text); } catch { }
-      const r = await post('/api/import/cstimer', { data, event: typeof data === 'object' ? undefined : ev, session: typeof data === 'object' ? undefined : f.name.replace(/\.\w+$/, '') });
-      toast('Imported ' + r.imported.map(x => `${x.count} → ${x.event}/${x.session}`).join(', ') + (r.skipped ? `. ${r.skipped} already there, skipped.` : '')); renderHistory(el, r.imported[0].event, r.imported[0].session); }
-    catch (err) { toast('Import failed: ' + err.message); }
-    e.target.value = '';
-  };
+  $('#himp').onclick = async () => { const { bringSolves } = await import('./bring-solves.js'), got = await bringSolves(ev); if (got && el.isConnected) renderHistory(el, got.event, got.session); };
+  $('#hall').onclick = () => switchTab('solves', { event: ev, session });
   $('#hdel').onclick = async () => { if (await ask({ title: `Delete "${session}"?`, body: `${st.count === 1 ? 'The 1 solve in it goes' : `All ${st.count} solves in it go`} to the trash, where you can take them back. Its note and goal time are deleted.`, actions: [{ label: 'Delete', value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) { await api(`/api/sessions/${ev}/${encodeURIComponent(session)}`, { method: 'DELETE' }); renderHistory(el, ev, 'main'); } };
 }
 
