@@ -1575,7 +1575,7 @@ def progress():
         pace = {"per_week": round(sum(r["ts"] >= since.isoformat() for r in learned) / weeks, 2), "weeks": weeks}
     return {"week": {"days": _practice_days(now), "reviews": con.execute("SELECT COUNT(*) n FROM review_log WHERE ts>=?", (week.isoformat(),)).fetchone()["n"],
                      "learned": keys(r for r in learned if r["ts"] >= week.isoformat()),
-                     "elsewhere": {e: n for e, s in OTHER.items() if (n := sum(r["stage"] == s and r["ts"] >= week.isoformat() for r in everything))},
+                     "elsewhere": {e: n for e, s in (*OTHER.items(), ("sets", "sets")) if (n := sum(r["stage"] == s and r["ts"] >= week.isoformat() for r in everything))},
                      "slipped": keys(con.execute("SELECT DISTINCT l.stage,l.case_id FROM review_log l JOIN case_state s ON s.stage=l.stage AND s.case_id=l.case_id "
                                                  "WHERE l.ts>=? AND l.rating=1 AND l.stage IN ('oll','pll','f2l') AND s.status!='mastered'", (week.isoformat(),))),
                      "solve": {"now": recent, "before": earlier} if recent and earlier else None},

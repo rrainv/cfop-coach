@@ -42,3 +42,11 @@ def test_cases_learned_elsewhere_are_counted_apart():
         main.con.execute("INSERT OR IGNORE INTO milestones(stage,case_id,ts) VALUES('two','cll-u-1',?)", (main._now().isoformat(),))
     w = c.get("/api/progress").json()["week"]
     assert w["elsewhere"]["two"] >= 1 and not any(k.startswith("two:") for k in w["learned"])
+
+
+def test_more_sets_are_counted_too():
+    case = next(iter(main.sets_api.sets.by_id()))
+    with main.con:
+        main.con.execute("INSERT OR IGNORE INTO milestones(stage,case_id,ts) VALUES('sets',?,?)", (case, main._now().isoformat()))
+    w = c.get("/api/progress").json()["week"]
+    assert w["elsewhere"]["sets"] >= 1 and not any(k.startswith("sets:") for k in w["learned"])

@@ -17,7 +17,7 @@ export function weekHtml(w) {
   if (!w.days) return '<h3>The last 7 days</h3><p class="muted">Nothing logged. Your cases are where you left them.</p>';
   const lines = [`You practised on ${count(w.days, 'day', 'days')} and did ${count(w.reviews, 'review', 'reviews')}.`];
   if (w.learned.length) lines.push(`Learned: ${list(w.learned)}`);
-  if (Object.keys(w.elsewhere || {}).length) lines.push(`${w.learned.length ? 'Also learned' : 'Learned'}: ${Object.entries(w.elsewhere).map(([e, n]) => `${count(n, 'case', 'cases')} of ${EVENT[e].name}`).join(', ')}.`);
+  if (Object.keys(w.elsewhere || {}).length) lines.push(`<span>${w.learned.length ? 'Also learned:' : 'Learned:'}</span> ${Object.entries(w.elsewhere).map(([e, n]) => `<span>${e === 'sets' ? 'More sets' : EVENT[e].name}</span> (<span>${count(n, 'case', 'cases')}</span>)`).join(', ')}`);
   if (w.slipped.length) lines.push(`Missed at least once: ${list(w.slipped)}`);
   if (w.solve) { const d = w.solve.before - w.solve.now; lines.push(`Solves average ${w.solve.now.toFixed(2)} s, ${Math.abs(d) < .05 ? 'the same as' : `${Math.abs(d).toFixed(2)} s ${d > 0 ? 'faster' : 'slower'} than`} the four weeks before.`); }
   return `<h3>The last 7 days</h3>${lines.map(l => `<p>${l}</p>`).join('')}`;
