@@ -166,6 +166,14 @@ def fresh(states: dict, cases: dict, at_once: int, waiting: int) -> dict | None:
     return _item(f"new:{key}", "new", f"Learn {name(key)}", why, 5, {"type": "drill", "items": [{"kind": "new", "stage": stage, "case_id": cid, "reason": "next in your plan"}]}, [key])
 
 
+def rounds(comp: dict) -> dict | None:
+    """In the week of a competition rounds take the place of new cases; on the day before and the day itself only a warm-up is due."""
+    if comp["days"] < 2:
+        return None
+    return _item(f"comp:{comp['event']}", "comp", "Do a round by competition rules", [f"Your competition is in {comp['days']} days.", "Until then there is no new alg here: make the ones you know solid."],
+                 12, {"type": "round", "event": comp["event"]})
+
+
 def lesson(lessons: list[dict]) -> dict | None:
     started = [l for l in lessons if 0 < l["done"] < l["total"]]
     if not started:
@@ -212,12 +220,12 @@ def until(how: str, now: datetime) -> str | None:
 
 
 def choices(*, queued: list[dict], states: dict, cases: dict, sets: list[dict], looks: list[dict], confusions: list[dict], profile: dict,
-            lessons: list[dict], at_once: int, noes: list[dict], now: datetime, speed: list[dict] = (), steps: dict | None = None) -> list[dict]:
+            lessons: list[dict], at_once: int, noes: list[dict], now: datetime, speed: list[dict] = (), steps: dict | None = None, comp: dict | None = None) -> list[dict]:
     review, mixes = due(queued, states, now), mixed(sets, looks, confusions)
     waiting = sum(q["kind"] in ("overdue", "repair") for q in queued)
     often = [m for m in mixes if m["rate"] >= .5]
     ranked = [*often, review, *[m for m in mixes if m not in often], *returning(sets, now), *skill(profile), slow(states, cases, speed, now),
-              fresh(states, cases, at_once, waiting), lesson(lessons), measure(profile, steps)]
+              rounds(comp) if comp else fresh(states, cases, at_once, waiting), lesson(lessons), measure(profile, steps)]
     out, kinds = [], set()
     for item in ranked:
         if item and item["group"].split(":")[0] not in kinds and not turned_down(item, noes, now):      # one of each kind

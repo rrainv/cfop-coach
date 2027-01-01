@@ -214,3 +214,20 @@ def test_every_kind_of_suggestion_has_a_button_with_words():
     begins = re.search(r"const begin = \{(.*?)\n  \};", page, re.S).group(1)
     assert len(kinds) >= 8 and kinds <= labels, kinds - labels
     assert all(re.search(rf"\b{k}(:|,)", begins) for k in kinds)
+
+
+# ---------- the week of a competition ----------
+def test_in_the_week_of_a_competition_rounds_take_the_place_of_new_cases():
+    unknown = states(**{"oll_21": dict(tier=1, rank=0)})
+    usual = pick(states=unknown, profile=prof(20, cross=dict(seconds=1.0, confidence="measured")))
+    assert [i["id"] for i in usual] == ["new:oll:21"]
+    week = pick(states=unknown, profile=prof(20, cross=dict(seconds=1.0, confidence="measured")), comp={"days": 5, "event": "pyra"})
+    assert [i["id"] for i in week] == ["comp:pyra"] and week[0]["action"] == {"type": "round", "event": "pyra"} and "in 5 days" in week[0]["why"][0]
+    assert pick(states=unknown, profile=prof(20, cross=dict(seconds=1.0, confidence="measured")), comp={"days": 1, "event": "3x3"}) == []
+
+
+def test_a_no_keeps_the_week_in_mind():
+    assert c.get("/api/suggest", params={"days": 9}).status_code == 422
+    got = c.post("/api/suggest/no?days=4&event=3x3", json={"id": "x", "group": "x", "title": "x", "how": "today"}).json()
+    assert not any(i["group"] == "new" for i in got["choices"])
+    c.request("DELETE", "/api/suggest/no", json={"id": "x"})

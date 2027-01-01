@@ -13,11 +13,12 @@ import random
 import re
 import sqlite3
 import sys
+from typing import Annotated
 from functools import lru_cache, wraps
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fsrs import Card, Rating, Scheduler
@@ -1460,8 +1461,8 @@ def _left_off() -> list[dict]:
 
 
 @app.get("/api/suggest")
-def suggestions():
-    """Up to three things to practise, each with its reasons, what you set aside, and where you left off."""
+def suggestions(days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3"):
+    """Up to three things to practise, each with its reasons, what you set aside, and where you left off. `days`: until a competition."""
     cfg, noes = _settings(), _noes()
     if not cfg["suggest"]:
         return {"on": False, "choices": [], "aside": [], "left": _left_off(), "rule": suggest.RULE}
@@ -1471,27 +1472,27 @@ def suggestions():
                             sets=lookalikes.ordered(looks, confusions, states, _rounds("look"), _now().astimezone().date()), looks=looks, confusions=confusions,
                             speed=_rounds("speed"), steps=steps,
                             profile=coach.profile(_attempts(), states, CASES, _solve_times(), steps), lessons=_lessons(),
-                            at_once=cfg["new_per_day"], noes=noes, now=_now())
+                            at_once=cfg["new_per_day"], noes=noes, now=_now(), comp=None if days is None else {"days": days, "event": event})
     if not _solve_times() and not _attempts() and con.execute("SELECT 1 FROM solves WHERE event!='3x3' LIMIT 1").fetchone():
         found = [f for f in found if f["group"] != "measure"]            # someone who only times other puzzles is not asked for 3x3 solves
     return {"on": True, "choices": found, "aside": noes, "left": _left_off(), "rule": suggest.RULE}
 
 
 @app.post("/api/suggest/no")
-def suggestion_no(body: dict = Body(...)):
+def suggestion_no(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3"):
     how = body.get("how")
     if not isinstance(how, str) or how not in suggest.HOW or not all(isinstance(body.get(k), str) and body[k] for k in ("id", "group", "title")):
         raise HTTPException(422, "need id, group, title, and how long")
     no = {**{k: body[k][:200] for k in ("id", "group", "title")}, "how": how, "words": str(body.get("words") or "")[:200],
           "until": suggest.until(how, _now().astimezone())}
     _keep_noes([n for n in _noes() if n["id"] != no["id"]] + [no])
-    return suggestions()
+    return suggestions(days, event)
 
 
 @app.delete("/api/suggest/no")
-def suggestion_back(body: dict = Body(...)):
+def suggestion_back(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3"):
     _keep_noes([n for n in _noes() if n["id"] != body.get("id")])
-    return suggestions()
+    return suggestions(days, event)
 
 
 @app.get("/api/today")

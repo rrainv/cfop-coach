@@ -11,7 +11,8 @@ import { eventName, isMine, mine } from './myevents.js';
 import { STARTS, startOf } from './events.js';
 import { openedOf } from './skills.js';
 import { skillRows, weekRows, wireSkills } from './skills.js';
-import { weekPlan } from './comp-week-rules.js';
+import { IDS, weekPlan } from './comp-week-rules.js';
+import { EVENTS } from './round-rules.js';
 
 const AT_ONCE = 10;
 /** The menu group an entry of /api/due belongs to. */
@@ -74,9 +75,19 @@ function unaskedHtml(events) {
 }
 
 // ---------- the competition you entered a date for ----------
-function compHtml(today = new Date().toLocaleDateString('en-CA')) {
+const compNow = today => {
   let cfg; try { cfg = JSON.parse(store.getItem('compWeek') || '{}') || {}; } catch { cfg = {}; }
   const plan = typeof cfg.date === 'string' && cfg.date ? weekPlan({ date: cfg.date, today, events: Array.isArray(cfg.events) ? cfg.events : [] }) : null, now = plan?.status === 'now' && plan.days.find(d => d.today);
+  return now ? { ...now, events: cfg.events } : null;
+};
+/** For /api/suggest: in the week before a competition it has no new cases for you. */
+export function compQuery(today = new Date().toLocaleDateString('en-CA')) {
+  const now = compNow(today); if (!now || now.left < 0) return '';
+  const event = now.events.includes('3x3') ? '3x3' : IDS.find(e => now.events.includes(e) && EVENTS[e]);
+  return event ? `?days=${now.left}&event=${event}` : '';
+}
+function compHtml(today = new Date().toLocaleDateString('en-CA')) {
+  const now = compNow(today);
   if (!now) return '';
   const say = now.left > 1 ? `${now.left} days to your competition` : now.left === 1 ? 'Your competition is tomorrow' : now.left === 0 ? 'Competition day' : 'The day after your competition';
   return `<h3>Competition week</h3><div class="session-item"><b>${say}</b><span class="muted">${now.tasks.length} ${now.tasks.length === 1 ? 'thing' : 'things'} on the list for today</span><div class="grow"></div><button class="sm" data-comp>Open the list</button></div>`;

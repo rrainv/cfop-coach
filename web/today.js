@@ -15,7 +15,7 @@ import { run, skillRows } from './coach.js';
 import { keyName } from './picker.js';
 import { appear } from './motion.js';
 import { fmt } from './timer.js';
-import { homeHtml, wireHome, mineLeft } from './home.js';
+import { compQuery, homeHtml, wireHome, mineLeft } from './home.js';
 import { dueSkills, runningWeeks } from './skills.js';
 import { renderEventToday } from './today-event.js';
 import { isMine } from './myevents.js';
@@ -29,7 +29,7 @@ import { FIRST } from './route-text.js';
 import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
-const GO = { drill: 'Start', look: 'Start', speed: 'Start', coach: 'Start', known: 'Mark what you know', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer', stuck: 'Open the page' };
+const GO = { drill: 'Start', look: 'Start', speed: 'Start', coach: 'Start', known: 'Mark what you know', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer', stuck: 'Open the page', round: 'Open a round' };
 const NO = [['today', 'Not today', 'Back tomorrow'], ['weeks', 'I know this well enough', 'Back in two weeks'], ['kind', 'I do not want this', 'Stays away until you bring it back']];
 const LEVEL = { new: ['route', 'From your first solve to CFOP', 'One step at a time, on your own cube.'], beginner: ['guide:two-look', '2-look last layer', 'What to look for, and the 16 algs in one place.'] };
 const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -69,7 +69,7 @@ export async function renderToday() {
     const left = (await api('/api/suggest')).left.filter(mineLeft); if (gen !== S.gen) return;
     return renderEventToday(leftHtml(left), () => goOn(left));
   }
-  const [sug, p, review, today, study, events, skills, weeks] = await Promise.all([api('/api/suggest'), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/due'), dueSkills().catch(() => []), runningWeeks().catch(() => [])]);
+  const [sug, p, review, today, study, events, skills, weeks] = await Promise.all([api('/api/suggest' + compQuery()), api('/api/coach/profile'), api('/api/session'), api('/api/today'), api('/api/plan'), api('/api/due'), dueSkills().catch(() => []), runningWeeks().catch(() => [])]);
   if (gen !== S.gen) return;
   sug.left = sug.left.filter(mineLeft);
   const measured = p.skills.some(s => s.confidence !== 'none'), checked = p.skills.some(s => s.attempts), level = store.getItem('level'), guide = LEVEL[level];
@@ -105,6 +105,7 @@ export async function renderToday() {
   const checkup = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
   const begin = {
     drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), speed: a => startSpeedRound(a.stage, a.case_id, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), stuck: () => switchTab('lessons', 'stuck'), known: a => switchTab('known', a.stage), checkup,
+    round: a => { let cfg = {}; try { cfg = JSON.parse(store.getItem('roundCfg')) || {}; } catch { /* as if none was kept */ } store.setItem('roundCfg', JSON.stringify({ ...cfg, event: a.event })); switchTab('round'); },
     coach: async a => { const items = await api(`/api/coach/plan?only=${a.skill}`); if (gen !== S.gen) return; items.length ? run(items, 'today') : toast('No case of this part is marked as known yet.'); },
   };
   function wire(r) {
@@ -115,7 +116,7 @@ export async function renderToday() {
     $('#firstguide')?.addEventListener('click', () => switchTab('lessons', guide[0]));
     box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openCase(...b.dataset.open.split(':')));
     box.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { const a = r.choices[+b.dataset.start].action; begin[a.type](a); });
-    box.querySelectorAll('[data-back]').forEach(b => b.onclick = async () => draw(await api('/api/suggest/no', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: r.aside[+b.dataset.back].id }) })));
+    box.querySelectorAll('[data-back]').forEach(b => b.onclick = async () => draw(await api('/api/suggest/no' + compQuery(), { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: r.aside[+b.dataset.back].id }) })));
     box.querySelectorAll('[data-no]').forEach(b => b.onclick = () => {
       const c = r.choices[+b.dataset.no], host = $(`[data-why="${b.dataset.no}"]`, box), open = !!host.innerHTML;
       box.querySelectorAll('[data-why]').forEach(h => h.innerHTML = ''); box.querySelectorAll('[data-no]').forEach(x => x.setAttribute('aria-expanded', 'false'));
@@ -123,7 +124,7 @@ export async function renderToday() {
       b.setAttribute('aria-expanded', 'true');
       host.innerHTML = `<div class="tno"><label>Why not? <input maxlength="200" placeholder="In your own words, if you like"></label><div class="tnos">${NO.map(([k, l, then]) => `<button data-how="${k}">${l}<small>${then}</small></button>`).join('')}</div></div>`;
       host.querySelectorAll('[data-how]').forEach(h => h.onclick = async () => {
-        try { draw(await post('/api/suggest/no', { id: c.id, group: c.group, title: c.title, how: h.dataset.how, words: $('input', host).value.trim() })); toast('Noted. It is under Set aside.'); }
+        try { draw(await post('/api/suggest/no' + compQuery(), { id: c.id, group: c.group, title: c.title, how: h.dataset.how, words: $('input', host).value.trim() })); toast('Noted. It is under Set aside.'); }
         catch (e) { toast(e.message); }
       });
       appear(host);

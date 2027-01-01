@@ -24925,5 +24925,8 @@
 "Back side": "Сзади",
 "Front side": "Спереди",
 "solve 1 … 50": "сборки 1 … 50",
-"Latest median 23.10.": "Последняя медиана 23.10."
+"Latest median 23.10.": "Последняя медиана 23.10.",
+"Do a round by competition rules": "Пройди раунд по правилам соревнований",
+"Your competition is in 5 days.": "До соревнования 5 [день|дня|дней].",
+"Until then there is no new alg here: make the ones you know solid.": "До него здесь не будет новых алгоритмов: закрепляй те, что знаешь."
 }
