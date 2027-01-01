@@ -29,7 +29,7 @@ export async function mountCards(body, { go = null } = {}) {
     <section class="gstep"><h2>What the cards ask</h2><div class="row cset"><div class="seg" id="cask" role="group" aria-label="What the cards ask">${ASK.map(([k, l]) => `<button data-v="${k}" class="${k === p.ask ? 'on' : ''}" aria-pressed="${k === p.ask}">${l}</button>`).join('')}</div>
       <label>New cards a day <select data-p="new">${options(NEW.map(x => [x, x]), p.new)}</select></label><label>Reviews a day <select data-p="most">${options(REVIEWS, p.most)}</select></label>
       <label>New ones come <select data-p="order">${options([['mixed', 'mixed'], ['az', 'from A to Z']], p.order)}</select></label>
-      <label>Only pairs that begin with <input data-p="first" class="alg" style="width:7em" maxlength="24" value="${esc(p.first)}" placeholder="all letters" autocomplete="off" spellcheck="false"></label>
+      <label>Only pairs that begin with <input data-p="first" class="alg" style="width:8.5em" maxlength="24" value="${esc(p.first)}" placeholder="all letters" autocomplete="off" spellcheck="false"></label>
       <label><input type="checkbox" data-p="type" ${p.type ? 'checked' : ''}> Type the answer</label></div>
       <p class="muted">In a solve you turn letters into words while you memorise, and words back into letters while you turn. Both ways round have a plan of their own, and never come on the same day. A new card without a word asks you to choose one.</p></section>
     <section class="gstep"><h2>Practise again, without changing the plan</h2><div class="row" id="cextra">${EXTRA.map(([k, l]) => `<button data-extra="${k}" ${o.started ? '' : 'disabled'}>${l}</button>`).join('')}</div></section>

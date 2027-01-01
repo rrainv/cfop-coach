@@ -34,8 +34,10 @@ def test_every_session_and_month_gets_a_line_and_averages_stay_inside_a_session(
     assert c.get("/api/solve-list/across", params={"event": "5x5", "under": -1}).status_code == 422
 
 
-def test_a_blindfolded_scramble_may_leave_the_cube_any_of_24_ways():
-    seen = {nxn.play(" ".join(m for m in c.get("/api/scramble?event=3bld").json()["scramble"].split() if m[0] in "xyz"), 3) for _ in range(400)}
+def test_a_blindfolded_scramble_may_leave_the_cube_any_of_24_ways(monkeypatch):
+    from pipeline import randstate
+    monkeypatch.setattr(randstate, "scramble_for", lambda *a, **k: "R U F")          # only the end is looked at here; tests/test_randstate.py tests the moves
+    seen = {nxn.play(" ".join(m for m in c.get("/api/scramble?event=3bld").json()["scramble"].split() if "w" in m), 3)[4::9] for _ in range(500)}
     assert len(seen) == 24
 
 

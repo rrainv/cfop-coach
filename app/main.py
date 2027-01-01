@@ -1093,14 +1093,12 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
         elif event == "ll":
             r = sc.ll_scramble(oll or sc.weighted_case("oll", rng), pll or sc.weighted_case("pll", rng), rng)
         else:
-            if randstate.ready():
-                r = randstate.random_state_scramble()
-                s = r["scramble"]
-                rs = True
+            rs, blind = randstate.ready(), event == "3bld"
+            if rs:
+                s = randstate.blind_scramble(rng) if blind else randstate.random_state_scramble()["scramble"]
             else:
-                s, rs = random_scramble(rng, 25 if event == "3bld" else 20), False
-            if event == "3bld":
-                s = f"{rng.choice(nxn.rotations())} {s}".strip()
+                s = random_scramble(rng, 25 if blind else 20)
+                s = randstate.hold_at_random(s, rng) if blind else s
             return {"event": event, "scramble": " ".join(s.split()), "random_state": rs}
     except StopIteration:
         raise HTTPException(404, "unknown case")

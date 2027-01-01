@@ -86,7 +86,7 @@ async function plan() {
 export const MODES = [['recall', 'Recall several cubes'], ['memo', 'Memo only'], ['delayed', 'Delayed recall'], ['whole', 'Whole attempt'], ['places', 'My routes']];
 function practice(body) {
   const mode = store.getItem('mbldMode') || 'recall';
-  body.innerHTML = `<div class="seg" id="mmode">${MODES.map(([k, l]) => `<button data-v="${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div id="mex"></div>`;
+  body.innerHTML = `<div class="seg" id="mmode" style="margin-bottom:16px">${MODES.map(([k, l]) => `<button data-v="${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div><div id="mex"></div>`;
   $('#mmode').onclick = e => { const v = e.target.dataset.v; if (v && v !== mode) { store.setItem('mbldMode', v); renderMbld('practice'); } };
   const el = $('#mex');
   if (mode === 'whole') { el.innerHTML = '<div class="panel center"><p>The whole attempt, with the clock and the marking. It counts in your results.</p><button class="primary">Open the attempt</button></div>'; el.querySelector('button').onclick = () => switchTab('mbld', 'attempt'); return; }

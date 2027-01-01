@@ -233,8 +233,9 @@ class _Way:
         self.start = _digits(state[1], 3), _digits(state[3], 2), _mask(state[2])
 
 
-def solve(text: str, most: int = 22, seconds: float = 2.0) -> list[str]:
-    """Moves that solve this position: the first way with at most `most` moves, or the shortest found in this time."""
+def solve(text: str, most: int = 22, seconds: float = 2.0, avoid: int | None = None) -> list[str]:
+    """Moves that solve this position: the first way with at most `most` moves, or the shortest found in this time.
+    `avoid` is a pair of sides the first move must not turn: 0 U and D, 1 R and L, 2 F and B."""
     t, stop = tables(), time.monotonic() + seconds
     twist, flip, slic, corner, edge, mid = (t[k] for k in ("twist", "flip", "slice", "corner", "edge", "mid"))
     one, two, both, three, four = (t[k] for k in ("one", "two", "both", "three", "four"))
@@ -247,6 +248,9 @@ def solve(text: str, most: int = 22, seconds: float = 2.0) -> list[str]:
         ways += [_Way(s, (r, False)), _Way(_inverse(s), (r, True))]
         seen = _rounded(seen)
     best: list = [None, None]                                                # the moves and the way they belong to
+
+    def starts_wrong(way, k) -> bool:
+        return avoid is not None and FACES.index(TOKENS[k].translate(_BACK[way.moves[0]])[0]) % 3 == avoid
 
     def second(c, e, m, left, last, tail):
         if not left:
@@ -277,7 +281,9 @@ def solve(text: str, most: int = 22, seconds: float = 2.0) -> list[str]:
         for left in range(max(three[c * 24 + m], four[e * 24 + m]), limit + 1):
             tail: list[int] = []
             if second(c, e, m, left, last, tail):
-                best[:] = [*path, *tail], way.moves
+                if (whole := [*path, *tail]) and starts_wrong(way, whole[-1] if way.moves[1] else whole[0]):
+                    continue
+                best[:] = whole, way.moves
                 return len(best[0]) <= most
         return False
 
@@ -288,6 +294,8 @@ def solve(text: str, most: int = 22, seconds: float = 2.0) -> list[str]:
             return True
         tw0, fl0, sl0, path = tw * 18, fl * 18, sl * 18, way.path
         for k, f in _NEXT[last]:
+            if last < 0 and not way.moves[1] and starts_wrong(way, k):
+                continue
             tw1, fl1 = twist[tw0 + k], flip[fl0 + k]
             if both[tw1 * 2048 + fl1] >= left:
                 continue

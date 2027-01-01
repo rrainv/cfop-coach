@@ -79,3 +79,25 @@ def test_old_tables_are_removed_but_nothing_else(tmp_path):
     assert not randstate.tidy(tmp_path) and (old / "co_rep").exists()
     (old / "mine.txt").unlink()
     assert randstate.tidy(tmp_path) and not old.exists() and tmp_path.exists() and not randstate.tidy(tmp_path)
+
+
+def test_a_blindfolded_scramble_ends_with_wide_turns_that_hold_the_cube_in_any_way():
+    from pipeline import nxn
+    held = {nxn.play(" ".join(filter(None, h)), 3)[4::9] for h in randstate.HOLDS}
+    assert len(held) == len(randstate.HOLDS) == 24
+    axis = lambda m: "URFDLB".index(m[0]) % 3
+    for seed in range(16):
+        for text in (randstate.blind_scramble(random.Random(seed)), randstate.hold_at_random("R U F' L2 D B R L' U D'", random.Random(seed))):
+            moves = text.split()
+            wide = [m for m in moves if "w" in m]
+            assert moves[len(moves) - len(wide):] == wide and len(wide) <= 2
+            assert not wide or len(wide) == len(moves) or axis(moves[-len(wide) - 1]) != axis(wide[0]), text
+
+
+@pytest.mark.parametrize("avoid", [0, 1, 2])
+def test_the_first_move_can_be_kept_off_two_sides(avoid):
+    for seed in range(4):
+        text = two_phase.random_position(rng=random.Random(seed))
+        moves = two_phase.solve(text, avoid=avoid)
+        assert "URFDLB".index(moves[0][0]) % 3 != avoid
+        assert randstate.verify(" ".join(two_phase.undo(moves)), text)
