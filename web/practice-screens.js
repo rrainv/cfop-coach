@@ -11,7 +11,7 @@ import { angleOf, loadSlow, pickTurn } from './angles.js';
 import { mountPlayer, playback } from './cube3d.js';
 import { OFTEN, nextCase } from './case-choice.js';
 import { comesBack, comeAgain, oncemore } from './event-data.js';
-import { SIDE_ROUND, sideRound, keepSide, usualSide } from './practice.js';
+import { SIDE_ROUND, firstTurn, keepSide, sideRound, startAngle, usualSide } from './practice.js';
 import { mirrorAlg, rightHanded, triggers } from './triggers.js';
 
 // ---------- Recognition quiz (4-choice) feeding the confusion matrix ----------
@@ -126,10 +126,11 @@ export function startDrill(items, back = null) {      // back = [label, function
     }
     const it = queue[idx], stage = it.stage, c = caseOf(stage, it.case_id), st = stateOf(stage, c.id);
     const slot = stage !== 'f2l' ? undefined : slotOf(c, store.getItem('f2lAny') === '1' ? SLOTS[Math.floor(Math.random() * 4)][0] : slotNow());
-    const a = activeAlg(stage, c, slot), spin = Math.floor(Math.random() * 4);
+    const a = activeAlg(stage, c, slot), study = it.kind === 'new' && !st.reps;
+    const spin = study ? 0 : Math.floor(Math.random() * 4);               // the first time, the picture is the cube of the player below it: same angle, same colours
     const scrambleUrl = `/api/scramble?event=${stage}&case=${encodeURIComponent(c.id)}${slot ? '&turn=' + c.slots[slot].k : ''}`;
-    const rot = pickTurn(stage, c, a);
-    const physical = !!S.physical && ['oll', 'pll', 'f2l'].includes(stage), study = it.kind === 'new' && !st.reps;
+    const rot = study ? startAngle(stage, a) : pickTurn(stage, c, a), first = stage === 'f2l' ? '' : firstTurn(stage, c, a, rot);
+    const physical = !!S.physical && ['oll', 'pll', 'f2l'].includes(stage);
     const gen = S.gen;
     const scr = physical ? await api(scrambleUrl).catch(() => null) : null;
     if (gen !== S.gen) return;
@@ -148,7 +149,7 @@ export function startDrill(items, back = null) {      // back = [label, function
     if (phase === 0) startClock();
     if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('.drill .forcube'); if (h && gen === S.gen && queue[idx] === it) h.insertAdjacentHTML('beforeend', `<details class="muted"><summary>Scramble for your cube</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
     // what is about the picture may show while the alg is timed; the alg itself only afterwards, or when asked for
-    const held = `${(stage === 'oll' || stage === 'pll') && !physical ? `${rot ? `Turn the top ${["", "U'", 'U2', 'U'][rot]} first` : 'No turn of the top needed first'}` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}`;
+    const held = `${(stage === 'oll' || stage === 'pll') && !physical ? `${first ? `Turn the top ${first} first` : 'No turn of the top needed first'}` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}`;
     const reveal = (full = true) => { $('#reveal').hidden = !full && !held; $('#reveal').innerHTML = `${full ? `<b>${stage.toUpperCase()} ${esc(c.id)}</b> ${esc(c.group)}<div>${chunksHtml(a)}</div>${noteLines(stage, c.id, a.alg)}` : ''}<div class="muted">${held}</div>`; applyFocus($('#reveal')); appear($('#reveal')); };
     let peeked = null;                  // the part of the try you looked at the alg in
     const peek = () => { if (peeked !== null || phase === 2 || study && phase === -1) return; peeked = phase; $('#peek').hidden = true; reveal(); };

@@ -40,6 +40,14 @@ function startOf(stage, c, a) {
   if (!a.exec_mask || /^\(?y/.test(a.alg)) return null;              // the mask of an alg that starts with y is not the picture's
   return angleOf('oll', c, a, 0);
 }
+/** The angle at which a picture shows what your alg starts from: for a PLL alg that begins elsewhere that is not the picture of the data. */
+export const startAngle = (stage, a) => stage === 'pll' ? Math.max(0, TOP.indexOf(a.pre_auf || '')) : 0;
+/** The turn of the top before your alg when the picture stands at `rot`, '' for none. An angle that looks the same counts as the same. */
+export function firstTurn(stage, c, a, rot) {
+  const from = angleOf(stage, c, a, rot), to = angleOf(stage, c, a, startAngle(stage, a));
+  if (from === null || to === null) return TOP[(4 - rot) % 4];
+  const same = sameAngles(stage, c); return TOP[[0, 1, 3, 2].find(d => same[(from + d) % 4] === same[to])];
+}
 /** Whether the only whole-cube turns stand at the start or the end. */
 function noTurnInside(alg) {
   const t = alg.replace(/[()]/g, ' ').trim().split(/\s+/), whole = m => /^[xyz]/.test(m);

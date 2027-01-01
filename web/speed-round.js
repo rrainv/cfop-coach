@@ -5,6 +5,7 @@ import { appear, fade } from './motion.js';
 import { $, esc, post, S, caseOf, stateOf, startTimer, cancelTimers, onViewKey, toast } from './core.js';
 import { activeAlg, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, practiceDiagram } from './cases.js';
 import { switchTab } from './app.js';
+import { firstTurn } from './practice.js';
 import { SLOW_TRIES, FAST_TRIES, pickOthers, dealSpeed, speedSummary } from './speed-rules.js';
 
 const secs = ms => `${(ms / 1000).toFixed(2)} s`;
@@ -71,7 +72,7 @@ export function startSpeedRound(stage, id, back = null) {      // back: see star
     });
   };
   const answer = (x, a, slot, rot, recog, exec) => {
-    const turn = stage === 'f2l' ? slotName(slot) : rot ? `Turn the top ${['', "U'", 'U2', 'U'][rot]} first` : 'No turn of the top needed first';
+    const first = stage === 'f2l' ? '' : firstTurn(stage, x, a, rot), turn = stage === 'f2l' ? slotName(slot) : first ? `Turn the top ${first} first` : 'No turn of the top needed first';
     $('#clock').textContent = ((recog + exec) / 1000).toFixed(2);
     $('#hint').textContent = `${secs(recog)} to recognise, ${secs(exec)} for the alg. Did it work?`;
     $('#reveal').hidden = false;

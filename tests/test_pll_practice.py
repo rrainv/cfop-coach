@@ -42,3 +42,29 @@ def test_front_and_right_alone_never_point_to_two_different_cases():
                 view = per_case[k][y]["view"]
                 key = view[9:27]
                 assert seen.setdefault(key, case["id"]) == case["id"], f"{case['id']} and {seen[key]} look identical"
+
+
+@pytest.mark.parametrize("stage", ["oll", "pll"])
+def test_the_turn_named_before_an_alg_makes_it_work(stage):
+    """What a drill says to turn first, for every alg at every angle: then the alg solves its case but for a last turn of the top."""
+    from tests.test_player import node
+    cases = json.loads((ROOT / "data/cfop_dataset.json").read_text("utf-8"))["stages"][stage]
+    got = node("const p = await import(web + '/practice.js'); console.log(JSON.stringify(data.map(c => c.algs.map(a => [0, 1, 2, 3].map(r => p.firstTurn(c.stage, c, a, (p.startAngle(c.stage, a) + r) % 4)))))) ",
+               [{**c, "stage": stage} for c in cases])
+    turns, later = ["", "U", "U2", "U'"], 0
+    for c, per_alg in zip(cases, got):
+        for a, firsts in zip(c["algs"], per_alg):
+            assert firsts[0] == ""                                                  # the angle a new case is shown at
+            later += bool(a.get("pre_auf"))
+            for r, first in enumerate(firsts):
+                cube = Cube.solved().apply(c["fixed_setup"])
+                cube = cube.apply(a["pre_auf"]) if a.get("pre_auf") else cube       # where the alg starts
+                for move in (turns[r], first, a["alg"]):
+                    cube = cube.apply(move) if move else cube
+                view = cube.held().view27() + cube.held().back_left()
+                top = view[:9]
+                assert len(set(top)) == 1, (c["id"], a["alg"], r, first)
+                if stage == "pll":
+                    sides = [view[9:12], view[18:21], view[27:30], view[30:33]]
+                    assert all(len(set(x)) == 1 for x in sides), (c["id"], a["alg"], r, first)
+    assert later > 20
