@@ -1,4 +1,5 @@
 // Tiny dependency-free SVG charts.
+import { t as say } from './lang.js';
 const sec = v => (v / 1000).toFixed(2);
 const drawn = new Set();                                       // charts that have drawn themselves once
 export const firstView = name => drawn.has(name) ? '' : (drawn.add(name), ' class="drawin"');
@@ -15,7 +16,7 @@ export function trendChart(s, w = 926, h = 240) {
   const dots = s.times.map((v, i) => v == null ? `<line class="dnf" x1="${x(i)}" x2="${x(i)}" y1="${h - pad.b - 8}" y2="${h - pad.b}" stroke="var(--bad)"/>` : `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2" fill="var(--muted)"/>`).join('');
   const pbs = s.pbs.filter(p => p.index >= 0).map(p => `<circle cx="${x(p.index).toFixed(1)}" cy="${y(p.time_ms).toFixed(1)}" r="4" fill="none" stroke="var(--ok)" stroke-width="1.6"><title>PB ${sec(p.time_ms)}</title></circle>`).join('');
   return `<svg${firstView('trend')} viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px">${grid}${dots}${line(s.ao100, 'var(--k-pll)')}${line(s.ao12, 'var(--k-sune)')}${line(s.ao5, 'var(--accent)')}${pbs}
-    <text x="${pad.l}" y="${h - 4}" font-size="12" fill="var(--muted)">solve 1 … ${n}</text>
+    <text x="${pad.l}" y="${h - 4}" font-size="12" fill="var(--muted)">${say(`solve 1 … ${n}`)}</text>
     <g font-size="12"><text x="${w - 236}" y="14" fill="var(--accent)">— ao5</text><text x="${w - 174}" y="14" fill="var(--k-sune)">— ao12</text><text x="${w - 105}" y="14" fill="var(--k-pll)">— ao100</text><text x="${w - 34}" y="14" fill="var(--ok)">◯ PB</text></g></svg>`;
 }
 

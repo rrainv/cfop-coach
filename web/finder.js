@@ -7,6 +7,7 @@ import { SLOTS, slotNow, chunksHtml, applyFocus } from './cases.js';
 import { f2lCorner } from './svg.js';
 import { openCase } from './modal.js';
 import { mountPlayer } from './cube3d.js';
+import { t as say } from './lang.js';
 import { PAIR, turnTop, toSlot, stickers } from './f2l-places.js';
 
 const COLOUR = { W: 'white', G: 'green', O: 'orange', B: 'blue', R: 'red' }, SIDE = { U: 'Top', D: 'Bottom', F: 'Front', B: 'Back', R: 'Right', L: 'Left' };
@@ -38,7 +39,7 @@ function spot(kind, place, slot) {
     const [a, b] = z > 0 ? (x > 0 ? 'FR' : 'LF') : (x > 0 ? 'BR' : 'LB');
     g = rect(px, py, 52, h, '', 'face');
     if (here && placed(kind)) g += rect(px + 2, py + 2, 23, 16, st[a], 'edge') + rect(px + 27, py + 2, 23, 16, st[b], 'edge') + (kind === 'corner' ? rect(px + 2, py + 20, 48, 6, st.D, 'edge') : '');
-    else g += `<text x="${px + 26}" y="${py + h / 2 + 4}">${here ? '?' : 'in slot'}</text>`;
+    else g += `<text x="${px + 26}" y="${py + h / 2 + 4}">${here ? '?' : say('in slot')}</text>`;
   }
   const where = place[0] === 'U' ? `on top, ${[...place.slice(1)].map(f => SIDE[f].toLowerCase()).join(' ')}` : `in the ${nameOf(place.slice(-2)).toLowerCase()} slot`;
   return live ? `<g class="spot${here ? ' here' : ''}" role="button" tabindex="0" data-place="${place}" aria-pressed="${here}" aria-label="${kind === 'corner' ? 'Corner' : 'Edge'} ${where}">${g}</g>` : `<g class="still">${g}</g>`;
@@ -46,7 +47,7 @@ function spot(kind, place, slot) {
 function boardHtml(slot) {
   const corners = [...CORNERS.map(c => 'U' + c), ...CORNERS.map(c => 'D' + c)].map(p => spot('corner', p, slot)), edges = [...TOP, ...CORNERS].map(p => spot('edge', p, slot));
   return `<svg class="f2lboard" viewBox="0 0 ${W} ${W}" role="group" aria-label="The cube from above">${rect(X0 + SQ + 2, Y0 + SQ + 2, SQ - 4, SQ - 4, 'Y', 'mid')}
-    ${now === 'corner' ? edges.join('') + corners.join('') : corners.join('') + edges.join('')}<text x="${W / 2}" y="${Y0 - 24}">Back</text><text x="${W / 2}" y="${END + 32}">Front</text></svg>`;
+    ${now === 'corner' ? edges.join('') + corners.join('') : corners.join('') + edges.join('')}<text x="${W / 2}" y="${Y0 - 24}">${say('Back side')}</text><text x="${W / 2}" y="${END + 32}">${say('Front side')}</text></svg>`;
 }
 const swatch = c => `<i class="sw" style="background:var(--c-${c})"></i>`;
 function askHtml(slot) {

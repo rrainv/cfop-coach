@@ -946,3 +946,6 @@ button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,trans
 
 /* what to expect (round.js): the words that change have their place */
 .rexp{max-width:560px;margin:0 auto;table-layout:fixed}.rexp td:last-child{width:200px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Learn next (learn-page.js) */
+.lncards,.lnpairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin:16px 0}.lncard{display:flex;flex-direction:column;margin:0}.lncard>p{flex:1}.lntop,.lnalg{display:flex;gap:16px;align-items:center}.lntop>svg,.lnalg>svg{flex:none}.lntop>div,.lnalg>div{min-width:0}.lnpairs .panel{margin:0;display:grid;gap:12px}.lnalg .alg{font-size:12px}

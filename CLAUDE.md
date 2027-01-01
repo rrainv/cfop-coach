@@ -29,7 +29,7 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `app/notes_api.py`, `web/case-notes.js`: your notes on cases and on single algs. `web/calls.js`: the beep or voice at 8 and 12 seconds. `web/example-text.js`, `example-page.js`: two example solves for each 3x3 level, each with a habit to avoid. `web/event-examples.js` shows those of other events (`example-two.js`, `example-pyra.js`, `example-oh.js`) and mirrors the one-handed ones for the right hand.
 - `web/neutral-*.js`, `app/neutral_api.py`, `pipeline/neutral.py`: the colour neutrality course.
 - `web/keys.js`, `keys-page.js`: your own keys. `web/own-sets.js`, `app/own_sets_api.py`: your own sets of cases. `web/alg-trial.js`, `trial-rules.js`: which of two algs is faster for you. `web/last-turn.js`, `last-turn-rules.js`: the turn after a PLL.
-- `web/mark-known.js`: many OLL and PLL cases marked as known in one go.
+- `web/learn-page.js`: "Learn next" and algs to practise without scrambling. `web/mark-known.js`: many OLL and PLL cases marked as known in one go.
 - `web/first-steps.js`, `app/first_steps_api.py`, `pipeline/first_steps.py`: the solver for cross, pairs, EOCross and Roux blocks. `web/inspect-own.js`, `pipeline/inspect_own.py`: the inspection trainer. `pipeline/mega_insert.py`: a Megaminx set.
 - `web/film.js`, `film-record.js`: filming a solve. `web/screen-timer.js`, `screen-rules.js`: timed solves on the screen. `web/sittings.js`, `sitting-rules.js`: how a sitting goes.
 - `web/expect-rules.js`: what average and cutoff to expect at a competition, on the page of `round.js`.

@@ -17,12 +17,12 @@ import { trendChart } from './charts.js';
 import { histogram, records, trend, spread } from './solve-stats.js';
 import { histogramSvg, trendSvg, short } from './solve-charts.js';
 import { cut } from './html.js';
-import { $, esc, api, S, caseOf, stateOf, cancelTimers, chooseSession, head } from './core.js';
-import { activeAlg, SLOTS, chunksHtml, diagram, recognition } from './cases.js';
-import { label, setStatus } from './browse.js';
+import { $, esc, api, S, cancelTimers, chooseSession, head } from './core.js';
+import { SLOTS, recognition } from './cases.js';
+import { label } from './browse.js';
 import { openCase } from './modal.js';
 import { switchTab } from './app.js';
-import { startQuiz, startDrill } from './practice-screens.js';
+import { startQuiz } from './practice-screens.js';
 import { startLookalikes } from './lookalikes.js';
 import { bldScrambleUrl, mountConditions, bldContext } from './bld.js';
 import { mountAcross } from './all-sessions.js';
@@ -188,40 +188,4 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
   $('#himp').onclick = async () => { const { bringSolves } = await import('./bring-solves.js'), got = await bringSolves(ev); if (got && el.isConnected) renderHistory(el, got.event, got.session); };
   $('#hall').onclick = () => switchTab('solves', { event: ev, session });
   $('#hdel').onclick = async () => { if (await ask({ title: `Delete "${session}"?`, body: `${st.count === 1 ? 'The 1 solve in it goes' : `All ${st.count} solves in it go`} to the trash, where you can take them back. Its note and goal time are deleted.`, actions: [{ label: 'Delete', value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) { await api(`/api/sessions/${ev}/${encodeURIComponent(session)}`, { method: 'DELETE' }); renderHistory(el, ev, 'main'); } };
-}
-
-// ---------- Learn: focus path, coverage, loops, recognition guides, audit ----------
-export async function renderLearn() {
-  cancelTimers(); const gen = S.gen; $('#view').innerHTML = head('Learn');
-  const [f, lp, today] = await Promise.all([api('/api/focus?n=4'), api('/api/loops'), api('/api/today')]);
-  if (gen !== S.gen) return;
-  const mini = (stage, id, size = 56) => { const c = caseOf(stage, id), a = activeAlg(stage, c); return diagram(stage, c, a, size, '2d'); };
-  const chip = id => `<span class="ref" tabindex="0" data-ref="OLL:${id}">OLL ${id}</span>`;
-  const act = id => { const c = caseOf('oll', id); return stateOf('oll', id).active_alg; };
-  const loopsFor = lp.fidget.filter(l => l.alg === Math.min(stateOf('oll', l.case).active_alg, caseOf('oll', l.case).algs.length - 1) && l.visits.some(v => v.oll && v.oll !== l.case));
-  const pairs = lp.inverse_pairs.filter((p, i, a) => a.findIndex(q => q.a === p.a && q.b === p.b) === i);
-  $('#view').innerHTML = `${head('Learn')}<p class="muted">The OLL cases worth learning next, and the move groups they are built from.</p>
-    <div class="panel"><b>1-look OLL coverage</b> <span class="muted">(cases you rate comfortable/mastered, incl. the 1/216 skip)</span>
-      <div class="progress"><i style="width:${f.known_pct}%"></i><i class="next" style="left:${f.known_pct}%;width:${(f.after_pct - f.known_pct).toFixed(1)}%"></i></div>
-      <b>${f.known_pct}%</b> now → <b>${f.after_pct}%</b> after the 4 cases below · today ${today.reviews_today}/${today.goal} reviews</div>
-    <h3>Learn next <span class="muted" style="font-size:12px">in the order of your study plan</span></h3>
-    <div class="grid">${f.cases.map(c => `<article class="case-card" style="cursor:default"><div class="hd"><b>OLL ${c.id}</b><span class="nm">${esc(c.name)}</span><span class="pill">${esc(c.group)}</span></div>
-      <div class="mid">${mini('oll', c.id, 84)}<div>${chunksHtml(activeAlg('oll', caseOf('oll', c.id)))}<div class="muted">p ${c.weight}/216 · triggers known ${Math.round(c.readiness * 100)}%</div></div></div>
-      <div class="ctl"><button class="primary" data-learn="${c.id}">Start learning</button><button data-open="${c.id}">Details</button></div></article>`).join('') || '<p class="muted">Every OLL case is already being learned or known.</p>'}</div>
-    <h3>Progress by stage <span class="muted" style="font-size:12px">change the order under Study plan</span></h3>
-    <table class="table">${f.tiers.map(t => `<tr><td>${esc(t.name)}</td><td>${t.known}/${t.cases}</td><td style="width:60%"><div class="progress"><i style="width:${(100 * t.known / t.cases).toFixed(0)}%"></i></div></td></tr>`).join('')}</table>
-    <h3>Zero-scramble inverse loops <span class="muted" style="font-size:12px">found by the simulator: doing A then B returns to where you started</span></h3>
-    <div class="cmp">${pairs.map(p => `<div class="panel"><div class="row" style="flex-wrap:nowrap">${mini('oll', p.a, 48)}${chip(p.a)} ↔ ${mini('oll', p.b, 48)}${chip(p.b)}</div>
-      <div class="alg" style="font-size:11.5px">${esc(caseOf('oll', p.a).algs[p.a_alg].alg)}</div><div class="alg" style="font-size:11.5px">${esc(caseOf('oll', p.b).algs[p.b_alg].alg)}</div></div>`).join('')}</div>
-    <h3>Self-resetting loops <span class="muted" style="font-size:12px">repeat your active alg from a solved cube; it walks through these cases and returns to solved</span></h3>
-    <table class="table">${loopsFor.map(l => { const c = caseOf('oll', l.case), a = c.algs[l.alg]; return `<tr><td>${mini('oll', l.case, 40)}</td><td>${chip(l.case)}</td><td>${chunksHtml(a)}</td><td><b>×${l.order}</b></td><td>${l.visits.map(v => v.oll ? chip(v.oll) : '·').join(' → ')} → solved</td></tr>`; }).join('') || '<tr><td class="muted">none for your active algs</td></tr>'}</table>
-    <h3>Recognition</h3><p class="muted">Every shape, and what tells its cases apart.</p><p><button data-shapes>Open the lesson</button></p>
-    <h3>Verification audit</h3><p class="muted">Re-checks every alg in the catalogue with the 3D simulator right now.</p><button id="audit">Run audit</button> <span id="auditres"></span>`;
-  $('#view').onclick = async e => {
-    const t = e.target;
-    if (t.dataset.learn) { await setStatus('oll', t.dataset.learn, 'learning'); startDrill([{ kind: 'new', stage: 'oll', case_id: t.dataset.learn, reason: 'learn next' }]); }
-    else if (t.dataset.open) openCase('oll', t.dataset.open);
-    else if (t.dataset.shapes !== undefined) switchTab('lessons', 'guide:reading');
-    else if (t.id === 'audit') { t.disabled = true; const r = await api('/api/audit'); $('#auditres').innerHTML = r.failures.length ? `<span class="bad">${r.failures.length} FAILED</span>` : `<span class="good">✓ ${r.algs_checked} algs across ${r.cases} cases verified in ${r.seconds}s · ${r.leading_rotations_in_oll_pll} leading rotations</span>`; t.disabled = false; }
-  };
 }

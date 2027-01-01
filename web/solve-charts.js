@@ -1,6 +1,7 @@
 // Charts of solve times as SVG strings. Colours are the variables of style.css, so they follow the theme.
 
 import { firstView } from './charts.js';
+import { t as say } from './lang.js';                       // the translator leaves drawings alone, so words in one are translated here
 
 export const short = ms => {
   if (ms == null) return 'DNF';
@@ -9,8 +10,8 @@ export const short = ms => {
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n1 = v => +v.toFixed(1);
-const frame = (name, w, h, label, body) => `<svg${firstView(name)} viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px" role="img" aria-label="${esc(label)}">${body}</svg>`;
-const text = (x, y, s, anchor = 'start', colour = 'var(--muted)') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${anchor}" font-size="11" fill="${colour}">${esc(s)}</text>`;
+const frame = (name, w, h, label, body) => `<svg${firstView(name)} viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px" role="img" aria-label="${esc(say(label))}">${body}</svg>`;
+const text = (x, y, s, anchor = 'start', colour = 'var(--muted)') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${anchor}" font-size="11" fill="${colour}">${esc(say(s))}</text>`;
 
 const range = b => b.from == null ? `under ${short(b.to)}` : b.to == null ? `${short(b.from)} and over` : `${short(b.from)} to ${short(b.to)}`;
 
@@ -57,7 +58,8 @@ export function trendSvg(trend, record = [], { width = 760, height = 240 } = {})
   const recordLine = record.length ? `<path d="${steps}H${n1(x(n - 1))}" fill="none" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="5 3"/>`
     + record.slice(-60).map(r => `<circle cx="${n1(x(r.index))}" cy="${n1(y(r.value))}" r="3" fill="var(--ok)"><title>Record ${short(r.value)}, solve ${r.index + 1}${esc(day(r.ts))}</title></circle>`).join('') : '';
   const titles = trend.blocks.filter(b => b.median != null).map(b => `<rect x="${n1(x(b.from))}" y="${pad.t}" width="${n1(Math.max(1, x(b.to) - x(b.from)))}" height="${height - pad.t - pad.b}" fill="transparent"><title>Solves ${b.from + 1} to ${b.to + 1}: median ${short(b.median)}, middle half ${short(b.q1)} to ${short(b.q3)}${b.dnf ? `, ${b.dnf} DNF` : ''}</title></rect>`).join('');
-  const legend = text(pad.l, 13, 'line: median', 'start', 'var(--fg)') + text(pad.l + 90, 13, 'band: middle half') + (record.length ? text(pad.l + 205, 13, 'dashed: record single', 'start', 'var(--ok)') : '');
+  const part = (s, colour) => `<tspan dx="${s === 'line: median' ? 0 : 18}" fill="${colour}">${esc(say(s))}</tspan>`;
+  const legend = `<text x="${pad.l}" y="13" font-size="11">${part('line: median', 'var(--fg)')}${part('band: middle half', 'var(--muted)')}${record.length ? part('dashed: record single', 'var(--ok)') : ''}</text>`;
   const label = `Trend over ${n} solves in blocks of ${trend.size}. Latest median ${short(last.median)}.${best ? ` Record single ${short(best.value)}.` : ''}`;
   return frame('medians', width, height, label, `${grid}${band}${median}${titles}${recordLine}${legend}${text(pad.l, height - 5, 'solve 1')}${text(width - pad.r, height - 5, `solve ${n}`, 'end')}`);
 }

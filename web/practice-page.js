@@ -18,7 +18,7 @@ export const TRAINERS = [
     ['look-oll', 'OLL lookalikes', 'Cases that are easy to mix up, asked until you tell them apart.', () => switchTab('lookalikes', 'oll')],
     ['look-pll', 'PLL lookalikes', 'The same for PLL.', () => switchTab('lookalikes', 'pll')],
     ['lastturn', 'The last turn', 'Know the turn of the top after a PLL before the alg begins, from one sticker.', () => switchTab('lastturn')],
-    ['learn', 'Learn next', 'The OLL cases worth learning now, and the move groups they are built from.', () => switchTab('learn')],
+    ['learn', 'Learn next', 'The next OLL cases of your study plan, and algs to practise without scrambling.', () => switchTab('learn')],
   ]],
   ['Parts of a solve', [
     ['cross', 'Cross', 'Scrambles whose shortest cross has as many moves as you choose.', cross('')],

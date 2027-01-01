@@ -1600,7 +1600,7 @@ def focus(n: int = 4):
     return {"known_216": base, "known_pct": round(base / 2.16, 1),
             "after_pct": round((base + sum(c["weight"] for _, _, c in pick)) / 2.16, 1),
             "cases": [{"id": c["id"], "name": c["name"], "group": c["group"], "weight": c["weight"],
-                       "readiness": round(queue.readiness(c, known), 2), "priority": round(p, 2)} for p, _, c in pick],
+                       "readiness": round(queue.readiness(c, known), 2), "groups": len(c["algs"][0].get("triggers", [])), "priority": round(p, 2)} for p, _, c in pick],
             "tiers": [{"tier": t, "name": "Not in the plan" if not t else plan[t - 1]["name"],
                        "cases": sum(1 for k in oll if sts[k]["tier"] == t),
                        "known": sum(1 for k in oll if sts[k]["tier"] == t and sts[k]["status"] in queue.KNOWN)}

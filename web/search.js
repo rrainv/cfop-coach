@@ -28,7 +28,7 @@ function pages() {
     return entry('page', `page:${tab}:${sub || ''}`, title, event, () => switchTab(tab, sub), { names: event ? [`${event} ${title}`, `${title} ${event}`] : [], words: event ? words(event) : [] });
   });
   for (const [tab, name] of LIBRARY) out.push(entry('page', `page:${tab}:`, name, '3x3', () => switchTab(tab), { names: [`3x3 ${name}`, `${name} 3x3`], words: words('3x3', 'library', 'cases') }));
-  if (!S.settings?.simple_mode) out.push(entry('page', 'page:learn:', 'Learn', '3x3', () => switchTab('learn'), { names: ['Learn next'], words: words('3x3', 'next', 'practice') }));
+  if (!S.settings?.simple_mode) out.push(entry('page', 'page:learn:', 'Learn next', '3x3', () => switchTab('learn'), { names: ['Learn'], words: words('3x3', 'next', 'practice') }));
   for (const stage of ['oll', 'pll']) out.push(entry('page', `page:lookalikes:${stage}`, `${stage.toUpperCase()} lookalikes`, '3x3', () => switchTab('lookalikes', stage), { words: words('3x3', 'compare') }));
   out.push(entry('page', 'page:3style', '3-style groups', 'Blindfolded study plan', () => switchTab('bld', 'plan'), { names: ['3-style', '3style'], words: words('Blindfolded', 'commutator', 'plan') }));
   for (const ev of ['pyra', 'two']) out.push(entry('page', `page:inspect:${ev}`, `${EVENT[ev]} inspection`, 'Practice', () => switchTab(ev, 'practice:inspect'), { names: [`${EVENT[ev]} inspection trainer`], words: words(EVENT[ev], 'one look', 'start', 'case') }));
