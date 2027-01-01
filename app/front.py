@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 HOSTS = {"127.0.0.1", "localhost", "testserver"}
 # pywebview runs its own calls through eval, hence unsafe-eval; nothing else may come from outside or stand in the page itself
-POLICY = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+POLICY = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; "
           "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 SAFE = [(b"content-security-policy", POLICY.encode()), (b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"no-referrer")]
 # written out, because Windows lets other programs change what it says about a file ending

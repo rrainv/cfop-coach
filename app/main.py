@@ -508,7 +508,7 @@ def _solve_times() -> list[float]:
 
 
 def _read_solve_times() -> list[float]:
-    rows = con.execute("SELECT time_ms,penalty FROM solves WHERE event='3x3' AND penalty!='DNF' AND session!='warm-up' ORDER BY ts,id").fetchall()
+    rows = con.execute("SELECT time_ms,penalty FROM solves WHERE event='3x3' AND penalty!='DNF' AND session NOT IN ('warm-up','on-screen cube') ORDER BY ts,id").fetchall()
     return [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in rows]
 
 
@@ -1413,7 +1413,7 @@ def _left_off() -> list[dict]:
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
     if _setting("mbld_current"):
         out.append({"type": "mbld"})
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto','coll','zbll','hls','cmll','2x2-ortega','2x2-cll','2x2-eg1','2x2-eg2','2x2-leg1','pyra-l4e','square1-ori','square1-layer','easycross','lsll','corners','edges','rug','lse','4x4-edges','4x4-three','4x4-ll','relay') AND session NOT IN ('competition rounds','warm-up') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto','coll','zbll','hls','cmll','2x2-ortega','2x2-cll','2x2-eg1','2x2-eg2','2x2-leg1','pyra-l4e','square1-ori','square1-layer','easycross','lsll','corners','edges','rug','lse','4x4-edges','4x4-three','4x4-ll','relay') AND session NOT IN ('competition rounds','warm-up','on-screen cube') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -1522,7 +1522,7 @@ def progress():
 
     def mean(a, b):
         t = [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in con.execute(
-            "SELECT time_ms,penalty FROM solves WHERE event='3x3' AND penalty!='DNF' AND session!='warm-up' AND ts>=? AND ts<?", (a.isoformat(), b.isoformat()))]
+            "SELECT time_ms,penalty FROM solves WHERE event='3x3' AND penalty!='DNF' AND session NOT IN ('warm-up','on-screen cube') AND ts>=? AND ts<?", (a.isoformat(), b.isoformat()))]
         return round(sum(t) / len(t) / 1000, 2) if len(t) >= 5 else None                 # fewer say nothing
     recent, earlier = mean(week, now), mean(before, week)
     everything = con.execute("SELECT stage,case_id,ts FROM milestones ORDER BY ts").fetchall()

@@ -15,7 +15,7 @@ const BIG_BLIND = { fourbld: '4bld', fivebld: '5bld' };        // no time limits
 /** The solves of a timer event, newest first, over all its sessions. `only` picks the sessions. */
 async function solvesOf(timer, only = () => true) {
   const { sessions } = await api(`/api/sessions?event=${timer}`), all = [];
-  for (const s of sessions.filter(s => s.count && s.name !== 'warm-up' && only(s.name))) all.push(...(await api(`/api/solves?event=${timer}&session=${encodeURIComponent(s.name)}&limit=80`)).solves);
+  for (const s of sessions.filter(s => s.count && s.name !== 'warm-up' && s.name !== 'on-screen cube' && only(s.name))) all.push(...(await api(`/api/solves?event=${timer}&session=${encodeURIComponent(s.name)}&limit=80`)).solves);
   return all.sort((a, b) => String(b.ts).localeCompare(String(a.ts)) || b.id - a.id);
 }
 /** The level your full blindfolded solves show: two or three of the last five work, or one has worked at all. -1 when none has. */

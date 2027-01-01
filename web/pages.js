@@ -31,6 +31,9 @@ import { mountCompare } from './compare-sessions.js';
 import { mountCalendar } from './practice-calendar.js';
 import { optionsHtml, relayMix, relayResult, casesLine, wireCases as wireChoice, isPart, heldTop, caseSolved, waitingHtml, timerScramble, officialScramble } from './timer-events.js';
 import { mountFinder } from './bld-solve.js';
+import { filmPanel } from './film.js';
+import { mountScreen } from './screen-timer.js';
+import { SCREEN, screenAsked } from './screen-rules.js';
 import { weekHtml } from './progress.js';
 import { casesHtml, wireCases, firstTimed } from './stats-cases.js';
 
@@ -67,15 +70,17 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   S.timerEvent = ev; cancelTimers();
   S.timerSession = S.timerSession || {}; S.warm = S.warm || {};
   if (S.timerSession[ev] === 'warm-up') { delete S.timerSession[ev]; S.warm[ev] = true; }        // warm-up is never kept as your session
+  if (ev === '3x3' && screenAsked(S)) return renderScreen();
   const mix = ev === 'relay' ? relayMix(S.timerSession[ev]) : null; if (mix) S.timerSession[ev] = mixName(mix);
   const warm = !!S.warm[ev], cur = warm ? 'warm-up' : S.timerSession[ev] || 'main', steps = mix ? { names: relayNames(mix), strip: true } : timerSteps(store, ev, cur);
   const names = JSON.stringify(Object.fromEntries(Object.entries(S.timerSession).filter(([, n]) => n && n !== 'main' && n !== 'warm-up'))); if ((store.getItem('timerSession') || '{}') !== names) store.setItem('timerSession', names);
   $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${optionsHtml(ev)}</select>
-    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session" ${mix ? 'hidden' : ''}>New</button><button id="twarmup" class="ghost" aria-pressed="${warm}" title="Solves that count in no average or record">Warm-up</button><button id="tall" class="ghost">All solves</button><button id="tround" class="ghost">Competition round</button>`)}<div id="tmount"></div>`;
+    <label>Session <select id="tsess"></select></label><button id="tnew" class="ghost" title="Start a new session" ${mix ? 'hidden' : ''}>New</button><button id="twarmup" class="ghost" aria-pressed="${warm}" title="Solves that count in no average or record">Warm-up</button>${ev === '3x3' ? '<button id="tscreen" class="ghost" aria-pressed="false" title="Solve the cube on the screen. These times have a session of their own">On-screen cube</button>' : ''}<button id="tall" class="ghost">All solves</button><button id="tround" class="ghost">Competition round</button>`)}<div id="tmount"></div>`;
   // under the clock, so that the clock stays where it is when you change the event or turn steps on
   const choice = casesLine(ev), below = choice ? `<div class="tbelow">${choice}</div>` : /^\dbld$/.test(ev) || steps && !mix ? `<div class="tbelow"><p class="muted">${/^\dbld$/.test(ev) ? `${steps ? 'Press Space when your memo is done, and again at the end. ' : ''}Mark DNF if the solve failed.` : `${ev === '3x3' ? `Steps are on for the session ${esc(cur)} only.` : 'Steps stay on for this event until you turn them off.'} The extra presses cost a little time, so a session of its own is a good idea.`}</p>${ev === '3bld' ? '<div id="tcond"></div>' : ''}</div>` : '';
   $('#tev').onchange = e => renderTimer(e.target.value); $('#tround').onclick = () => switchTab('round'); $('#tall').onclick = () => switchTab('solves', { event: ev, session: cur });
   const gen = S.gen; api('/api/sessions?event=' + ev).then(r => { if (gen !== S.gen) return; const names = [...new Set([cur, ...mix ? [mixName(mix)] : [], ...r.sessions.map(x => x.name)])].filter(n => !mix || n === 'warm-up' || mixOf(n)); $('#tsess').innerHTML = names.map(n => `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(sessionLabel(n))}</option>`).join(''); });
+  if ($('#tscreen')) $('#tscreen').onclick = () => { S.screen = true; renderTimer(ev); };
   const pickSession = n => { chooseSession(ev, n); renderTimer(ev); };
   $('#tsess').onchange = e => pickSession(e.target.value);
   $('#twarmup').onclick = () => { S.warm[ev] = !warm; renderTimer(ev); };
@@ -84,7 +89,8 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   const why = ev !== '3bld' ? {} : { after: last => `<div id="twhy"><button class="ghost" data-why="${esc(last.scramble || '')}">Not solved? Find the mistake</button></div>` };
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
   const more = timerMore(ev, cur), inspects = store.getItem(`inspect:${ev}`);       // what you chose last for this event
-  S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, below, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), session: cur, event: ev, steps, lookBack: ['3x3', '3x3-oh'].includes(ev), inspection: inspects ? inspects === '1' : ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', 'relay', ...BIG].includes(ev), warm,
+  const film = filmPanel();
+  S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, watch: film.watch, below, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), session: cur, event: ev, steps, lookBack: ['3x3', '3x3-oh'].includes(ev), inspection: inspects ? inspects === '1' : ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', 'relay', ...BIG].includes(ev), warm,
     ...mix ? { heightKey: mixName(mix), done: x => relayResult(x, cur) } : {},
     top: ev === '3bld' ? 'BLD' : heldTop(ev), first: waitingHtml(ev), solved: x => caseSolved(ev, x), tools: timerTools(ev),
     scramble: async () => {
@@ -93,9 +99,17 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
       let r = await api(bldScrambleUrl()); if (!r.random_state && !bldScrambleUrl().split('?')[1]) r = await officialScramble(ev);       // with conditions only the server can choose
       return { scramble: r.scramble, extra: { case: null, oll: null, pll: null, random_state: r.random_state }, html: r.random_state ? '' : '<span class="pill">random moves</span>' };
     } });
-  S.mounted = more.attach($('#tmount'), S.mounted); if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
+  S.mounted = film.attach($('#tmount'), more.attach($('#tmount'), S.mounted)); if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
   if (choice) wireChoice($('#tmount'), ev, () => renderTimer(ev));
   if ($('#tsteps')) $('#tsteps').onchange = e => { chooseSteps(store, ev, cur, e.target.value); renderTimer(ev); };
+}
+
+/** The 3x3 timer with the cube on the screen in place of one in your hands. */
+function renderScreen() {
+  $('#view').innerHTML = `${head('Timer', `<select id="tev" aria-label="Event">${optionsHtml('3x3')}</select><button id="tscreen" class="ghost on" aria-pressed="true" title="Back to your own cube">On-screen cube</button><button id="tall" class="ghost">All solves</button>`)}<div id="tmount"></div>`;
+  $('#tev').onchange = e => renderTimer(e.target.value); $('#tscreen').onclick = () => { S.screen = false; renderTimer('3x3'); }; $('#tall').onclick = () => switchTab('solves', { event: '3x3', session: SCREEN });
+  const inspects = store.getItem('inspect:3x3');
+  S.mounted = mountScreen($('#tmount'), { ...timerPrefs(), inspection: inspects ? inspects === '1' : true, scramble: async () => takeScramble(S, '3x3') || takeOwn('3x3') || timerScramble('3x3') });
 }
 
 // ---------- Cross Lab ----------

@@ -115,4 +115,42 @@ out.lessons = {};
   out.parts = [P.textHtml(['a <b>', ['one', 'two'], { table: [['h'], ['c']] }]), P.partsHtml({ slips: ['s'], doit: [['practice:x', 'Go', 'Do it.']] })];
   document.ls.change?.forEach(f => f({ target: { dataset: { did: 'fto:centre' }, checked: true } })); out.parts.push(P.isDone('fto', 'centre')); P.setDone('fto', 'centre', false); out.parts.push(P.isDone('fto', 'centre')); }
 
+// Film my solves, with a camera that is not there, and a solve on the cube on the screen
+{
+  const { made, fakeCamera, FakeRecorder } = await import('./film_fake.mjs');
+  Object.defineProperty(globalThis.navigator, 'mediaDevices', { value: fakeCamera(), configurable: true }); globalThis.MediaRecorder = FakeRecorder;
+  El.prototype.pause = function () { this.paused = true; }; El.prototype.play = function () { this.paused = false; return Promise.resolve(); }; El.prototype.load = () => {};
+  const until = async f => { for (let i = 0; i < 2400; i++) { if (await f()) return; await wait(25); } throw new Error(`waited too long for ${f}`); };
+  const press = k => { const e = { key: k, code: k === ' ' ? 'Space' : '', target: {}, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; } };
+    for (const f of document.ls.keydown.slice()) if (!e.stopped) f(e); };
+  const release = () => document.ls.keyup.slice().forEach(f => f({ code: 'Space', key: ' ', target: {}, preventDefault() {} }));
+  const mount = () => document.querySelector('#tmount'), F = out.film = {};
+  S.timerSession = {}; S.screen = false; S.settings = { ...S.settings, hold_ms: 0, any_key_stop: false }; store.setItem('inspect:skewb', '0');
+  await app.switchTab('timer', 'skewb');
+  const panel = mount().querySelector('.tfilm'), el = s => panel.querySelector(s), video = el('video');
+  await until(() => S.mounted.timer.state() === 'idle' && (mount().querySelector('#tScr').textContent || '').length > 5);
+  F.beforeClick = made.asked.length;
+  await el('[data-on]').onchange({ target: { checked: true } });
+  F.opened = [made.asked.length, made.asked[0].audio, video.srcObject === made.streams[0], el('.filmbody').hidden];
+  press(' '); await wait(40); release(); await until(() => S.mounted.timer.state() === 'running'); await wait(80);
+  press(' '); release(); await until(() => /^blob:/.test(video.src || ''));
+  F.clip = [el('[data-play]').disabled, el('[data-save]').disabled];
+  await app.switchTab('stats'); F.closed = [made.streams.every(s => s.track.stopped), made.recorders.every(r => r.state === 'inactive')];
+
+  // the cube on the screen: scrambled, the first turn starts the clock, solved stops it
+  const P = out.screen = {};
+  S.timerSession = { '3x3': 'on-screen cube' }; store.setItem('inspect:3x3', '0'); await app.switchTab('timer', '3x3');
+  const q = s => mount().querySelector(s);
+  await until(() => S.mounted?.state?.() === 'ready');
+  const back = q('[data-scr]').textContent.trim().split(/\s+/).reverse().map(m => m.endsWith("'") ? m.slice(0, -1) : m.endsWith('2') ? m : `${m}'`);
+  S.mounted.turn('y'); P.rotation = S.mounted.state(); S.mounted.turn("y'");
+  S.mounted.turn(back[0]); P.first = S.mounted.state(); await wait(30); back.slice(1).forEach(m => S.mounted.turn(m));
+  await until(() => S.mounted.state() === 'done' && q('[data-list]').innerHTML.includes('<td>'));
+  const saved = (await J('/api/solves?event=3x3&session=on-screen%20cube')).solves;
+  P.saved = [saved.length, saved[0].time_ms > 0, saved[0].extra.turns === back.length, saved[0].extra.moves === ['y', "y'", ...back].join(' ')];
+  P.shown = q('[data-result]').innerHTML.includes('turns a second');
+  press('n'); await until(() => S.mounted.state() === 'ready'); press('r'); press('Escape'); P.givenUp = [S.mounted.state(), (await J('/api/solves?event=3x3&session=on-screen%20cube')).solves.length];
+  S.screen = false; S.timerSession = {}; await app.switchTab('stats');
+}
+
 done();
