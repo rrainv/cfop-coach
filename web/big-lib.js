@@ -2,6 +2,7 @@
 import { libraryOf } from './event-lib.js';
 import { pick } from './event-drill.js';
 import { esc } from './html.js';
+import { likeOf } from './own-goals.js';
 import { BIG, algHtml, leaves, copyOf, odds, paintOf, picOf, player } from './big-data.js';
 import { netOf, stateOf, topPic } from './big3d.js';
 
@@ -22,8 +23,8 @@ const make = b => {
     ask: c => c.set === 'ollp' ? 'You do the parity alg from here. Which OLL comes after it?' : 'Which case is this? For centres and edges, choose the alg that solves it.', few: 6, clash: (c, x) => c.set === 'ollp' && leaves(c.algs[0]) === leaves(x.algs[0]) || b.n === 6 && /wings/.test(c.id) && /wings/.test(x.id),   // on the 6x6 both algs join the edge
     wordy: c => c.set !== 'oll',
     groups: () => b.sets.flatMap(([id, name]) => { const all = b.D.cases.filter(c => c.set === id), groups = [...new Set(all.map(c => c.group))]; return id === 'pll' && groups.length > 1 ? [[id, name, all], ...groups.map(g => [g, `${name}: ${g.toLowerCase()}`, all.filter(c => c.group === g)])] : [[id, name, all]]; }).filter(g => g[2].length > 1),
-    turned: c => ({ before: pick(FROM), after: c.set === 'pll' ? pick(['', 'U', "U'", 'U2']) : '' }),
-    label: c => c.set === 'ollp' ? esc(leaves(c.algs[0])) : ['centres', 'edges'].includes(c.set) ? algHtml(b.D.active(c)) : c.set === 'pll' ? esc(c.name) : `${picOf(c, 104)}<span>${esc(c.name)}</span>` };
+    turned: c => ({ before: pick(FROM), after: ['oll', 'pll'].includes(c.like) || c.set === 'pll' ? pick(['', 'U', "U'", 'U2']) : '' }),
+    label: c => c.set === 'ollp' ? esc(leaves(c.algs[0])) : ['centres', 'edges'].includes(likeOf(c)) ? algHtml(b.D.active(c)) : c.set === 'pll' ? esc(c.name) : `${picOf(c, 104)}<span>${esc(c.name)}</span>` };
   const lib = libraryOf(K);
   return Object.assign(K, { renderLibrary: lib.render, open: lib.open, view: lib.view });
 };

@@ -103,9 +103,9 @@ function mountCases(el, list) {
 const MODES = [['alg', 'Do the alg'], ['exam', 'Set exam'], ['name', 'Which kind'], ['top', 'Name the top'], ['bars', 'Read the bars'], ['thread', 'Pick up the thread']];
 const ortega = kind => () => [[kind, '', S2.cases.filter(c => c.set === 'ortega' && c.kind === kind)]], Y = ['', 'y', 'y2', "y'"], U = ['', 'U', 'U2', "U'"];
 const QUIZ = {
-  name: { ask: 'Which one is this? It can be turned, and it can have other colours.', turned: () => ({ before: pick(Y), after: pick(U) }),
+  name: { own: true, ask: 'Which one is this? It can be turned, and it can have other colours.', turned: () => ({ before: pick(Y), after: pick(U) }),
     groups: () => SETS.filter(s => ['cll', 'eg1', 'eg2'].includes(s[0])).flatMap(([set, name]) => S2.cases.filter(c => c.kind === 'top').map(x => [`${set}-${x.shape}`, `${name}: ${x.name}`, S2.cases.filter(c => c.set === set && c.shape === x.shape)])),
-    extra: (c, { after }) => after ? `<p class="muted"><span>From the side you were looking at:</span> <span>${esc(c.angles.find(a => a.turn[1] === after[1]).clue)}</span></p>` : '' },
+    extra: (c, { after }) => after && c.angles.length ? `<p class="muted"><span>From the side you were looking at:</span> <span>${esc(c.angles.find(a => a.turn[1] === after[1]).clue)}</span></p>` : '' },
   top: { ask: 'The side below is done. Which top is this?', words: true, groups: ortega('top'), turned: () => `${pick(Y)} ${pick(U)}` },
   bars: { ask: 'Top and bottom are one colour each. What do you see?', words: true, groups: ortega('bars'), turned: () => `${pick(['', 'x2'])} ${pick(Y)} ${pick(U)}` } };
 async function renderPractice(el, want) {

@@ -57,7 +57,7 @@ const MODES = [['alg', 'Do the alg'], ['exam', 'Set exam'], ['name', 'Which case
 M.quiz = {
   ask: 'Which case is this? The top may be turned. Drag the puzzle to look around it.', few: 6,
   groups: () => SETS.map(([s, name]) => [s, name, FT.cases.filter(c => c.set === s)]).filter(g => g[2].length > 1),
-  turned: c => c.set === 'centre3' ? '' : pick(['', 'U', "U'"]) };
+  turned: c => (c.like || c.set) === 'centre3' ? '' : pick(['', 'U', "U'"]) };
 async function renderPractice(el, want) {
   const gen = S.gen; await FT.load(); if (gen !== S.gen) return;
   const cases = FT.cases.length ? MODES : [];

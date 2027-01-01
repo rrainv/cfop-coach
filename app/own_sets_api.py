@@ -93,7 +93,7 @@ def more(which: str):
     row = con.execute("SELECT * FROM own_sets WHERE id=?", (which,)).fetchone()
     if not row:
         raise HTTPException(404, "This set is gone.")
-    src, cases, made = row["src"], json.loads(row["cases"]), own_cases_api.mine()
+    src, cases, made = row["src"], json.loads(row["cases"]), own_cases_api.every()
     algs, notes = {}, []
     for x in cases:
         stage, cid = stage_of(src, x)
@@ -104,14 +104,14 @@ def more(which: str):
     return {"own": [own_cases_api.as_file(made[x]) for x in cases if x in made], "algs": algs, "notes": notes[:NOTES]}
 
 
-def _checked(rows) -> list:
+def _checked(rows, event: str) -> list:
     """The cases in a file with what the simulator makes of them, or None. This takes the time, so it comes before the lock."""
     if not isinstance(rows, list) or len(rows) > MOST or len(json.dumps(rows)) > LETTERS:
         raise HTTPException(422, "This file is not a set of cases.")
     out = []
     for x in rows:
         try:
-            out.append((x, own_cases_api.read(x)))
+            out.append((x, own_cases_api.read(x, event=event)))
         except HTTPException:
             out.append((x, None))
     return out
@@ -119,13 +119,13 @@ def _checked(rows) -> list:
 
 def _bring_cases(con, rows: list) -> dict:
     """The cases somebody made, out of a file. One that is here already stays as it is here."""
-    here, new, kept, bad = own_cases_api.mine(), {}, 0, 0
+    here, new, kept, bad = own_cases_api.every(), {}, 0, 0
     for x, c in rows:
         cid = x.get("id") if isinstance(x, dict) else None
         if not isinstance(cid, str) or not own_cases_api.ID.fullmatch(cid):
             bad += 1
         elif cid in here:
-            kept += own_cases_api.as_file(here[cid]) != x
+            kept += own_cases_api.as_file(here[cid]) != {"event": "333", **x}
         elif c is None:
             bad += 1
         else:
@@ -166,11 +166,12 @@ def _bring_extras(con, src: str, cases: list, algs, notes) -> dict:
 def open_file(body: dict = Body(...)):
     """A set out of a file. The cases its maker made come along; their algs and notes only with `extras`. All of it is stored, or nothing."""
     from app.main import con
-    rows = _checked(body.get("own") or []) if body.get("src") == "sets:own" else []
+    event = next((e for e in own_cases_api.EVENTS if own_cases_api.src_of(e) == body.get("src")), None)
+    rows = _checked(body.get("own") or [], event) if event else []
     if len(json.dumps(body.get("algs") or {})) > LETTERS:
         raise HTTPException(422, "This file is not a set of cases.")
     with con.as_one():
-        made = _bring_cases(con, rows) if body.get("src") == "sets:own" else {"cases": 0, "kept": 0, "bad": 0}
+        made = _bring_cases(con, rows) if event else {"cases": 0, "kept": 0, "bad": 0}
         got = save({k: body.get(k) for k in ("name", "src", "cases")})
         extra = _bring_extras(con, got["src"], got["cases"], body.get("algs"), body.get("notes")) if body.get("extras") is True else {"algs": 0, "wrong_algs": 0, "notes": 0}
     return {**got, "made": made, **extra}

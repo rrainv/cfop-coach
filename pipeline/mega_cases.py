@@ -22,7 +22,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import clue_words, mega
+from . import own_puzzles, clue_words, mega
 from .ingest import parse_page
 from .mega import IX, KEYS, RING, SOLVED, SUFFIX
 
@@ -463,8 +463,13 @@ def load() -> dict:
 
 
 @lru_cache(None)
-def by_id() -> dict[str, dict]:
+def _fixed() -> dict[str, dict]:
     return {c["id"]: c for c in load()["cases"]}
+
+
+def by_id() -> dict[str, dict]:
+    """Every case of the library, and the ones you made yourself."""
+    return own_puzzles.with_own("mega", _fixed())
 
 
 @lru_cache(None)
@@ -480,6 +485,8 @@ def which(s: tuple) -> str | None:
 def check(cid: str, alg: str) -> dict | None:
     """What an alg of your own needs before and after it from the picture, or None when it does not do the case."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.check("mega", c, alg)
     got = fits(c["set"], mega.play(c["setup"]), alg)
     return got and {"turn": got[0], "last": got[1], "moves": mega.length(alg)}
 
@@ -487,14 +494,21 @@ def check(cid: str, alg: str) -> dict | None:
 def drill(cid: str, rng) -> dict:
     """A scramble that leaves this case, from a solved puzzle. What later steps do is mixed as well."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.drill("mega", c, rng)
+    scramble = scrambled(c, rng)
+    return {"case": cid, "scramble": scramble, **({"front": front(c, mega.play(scramble))} if c["set"] == "last" else {})}
+
+
+def scrambled(c: dict, rng) -> str:
+    """Moves from a solved puzzle to this case, with what later steps do mixed as well."""
     later = {"pair": ("co", "eo"), "eo": ("ep", "co"), "keep": ("ep", "co"), "co": ("cp", "ep"), "top": ("cp", "ep"), "ep": ("cp",), "cp": (), "last": ()}[c["set"]]
     parts = [rng.choice(TURNS)] if c["set"] == "last" else []
     for name in later:
         other = rng.choice([x for x in load()["cases"] if x["set"] == name])
         parts += [mega.undo(other["algs"][0]["alg"]), rng.choice(TURNS)]
     parts += [mega.undo(join(rng.choice(c["algs"])["alg"])), rng.choice(TURNS)]
-    scramble = join(*parts)
-    return {"case": cid, "scramble": scramble, **({"front": front(c, mega.play(scramble))} if c["set"] == "last" else {})}
+    return join(*parts)
 
 
 def front(c: dict, s: tuple) -> str:

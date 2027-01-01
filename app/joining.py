@@ -140,7 +140,7 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
     for key, r in _keyed(theirs.get("case_state") or [], "stage", "case_id").items():
         if key[0] == "bigbld" and str(key[1]).startswith("wpar-") and not same_wing:
             continue                                                      # these names mean other cases with another buffer
-        if key[0] == "sets" and key[1] in made_here and made_there.get(key[1]) != made_here[key[1]]:      # changed on one side: their algs may not fit the case here
+        if key[1] in made_here and made_there.get(key[1]) != made_here[key[1]]:      # changed on one side: their algs may not fit the case here
             r = {**r, **{k: cases[key][k] if key in cases else v for k, v in zip(ALGS, (0, "[]", 3))}}
         new = _case(cases[key], r) if key in cases else r
         if key not in cases and not _practised(r) and not _chosen(r) or key in cases and new == cases[key]:

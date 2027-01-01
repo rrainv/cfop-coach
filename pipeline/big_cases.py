@@ -15,7 +15,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-from . import nxn
+from . import nxn, own_puzzles
 from .handcost import cost
 from .nxn import SIDES, WORD, faces, invert, play
 
@@ -552,13 +552,20 @@ def load() -> dict:
 
 
 @lru_cache(None)
-def by_id(event: str) -> dict[str, dict]:
+def _fixed(event: str) -> dict[str, dict]:
     return {c["id"]: c for c in load()[event]}
+
+
+def by_id(event: str) -> dict[str, dict]:
+    """Every case of the library, and the ones you made yourself."""
+    return own_puzzles.with_own(event, _fixed(event))
 
 
 def check(event: str, cid: str, alg: str) -> dict | None:
     """The turns an alg of your own needs, or None when it does not do the case."""
     n, c = EVENTS[event], by_id(event)[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.check(event, c, alg)
     t = fits(play(c["setup"], n), alg, n, c["set"])
     return None if t is None else {"turn": t[0], "last": t[1], "moves": nxn.length(alg, n)}
 
@@ -566,6 +573,8 @@ def check(event: str, cid: str, alg: str) -> dict | None:
 def drill(event: str, cid: str, rng) -> dict:
     """Moves that lead from a solved cube, yellow on top and green in front, to this case. Not always the same ones."""
     n, c = EVENTS[event], by_id(event)[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.drill(event, c, rng)
     a = rng.choice(c["algs"])
     return {"case": cid, "scramble": invert(f"{a['turn']} {a['alg']} {a['last']}", n)}
 

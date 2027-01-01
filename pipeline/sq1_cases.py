@@ -20,7 +20,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import clue_words, sq1
+from . import own_puzzles, clue_words, sq1
 from .ingest import parse_page
 from .sq1 import BOTTOM, PIECE, SOLVED, TOP, cut, play, slices, turn, turns, undo, write
 
@@ -664,8 +664,13 @@ def load() -> dict:
 
 
 @lru_cache(None)
-def by_id() -> dict[str, dict]:
+def _fixed() -> dict[str, dict]:
     return {c["id"]: c for c in load()["cases"]}
+
+
+def by_id() -> dict[str, dict]:
+    """Every case of the library, and the ones you made yourself."""
+    return own_puzzles.with_own("sq", _fixed())
 
 
 @lru_cache(None)
@@ -681,6 +686,8 @@ def which(s: tuple) -> str | None:
 def check(cid: str, alg: str) -> dict | None:
     """What an alg of your own needs before it from the picture, or None when it does not do the case."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.check("sq", c, alg)
     typed = sq1.parse(alg)
     return fits(c["set"], play(c["setup"]), alg, typed[0] if typed and typed[0] != "/" else (0, 0))
 
@@ -688,6 +695,13 @@ def check(cid: str, alg: str) -> dict | None:
 def drill(cid: str, rng) -> dict:
     """A scramble that leaves this case, from a solved puzzle. What the next steps look at is mixed as well."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.drill("sq", c, rng)
+    return {"case": cid, "scramble": scrambled(c, rng)}
+
+
+def scrambled(c: dict, rng) -> str:
+    """Moves from a solved puzzle to this case, with what the next steps look at mixed as well."""
     parts: list = []
     if c["set"] in LATER:
         other = rng.choice([x for x in load()["cases"] if x["set"] == LATER[c["set"]]])
@@ -695,7 +709,7 @@ def drill(cid: str, rng) -> dict:
     parts += sq1.parse(_setup(rng.choice(c["algs"])))
     if c["set"] != "cs":
         parts.append(rng.choice(AUF))
-    return {"case": cid, "scramble": write(parts)}
+    return write(parts)
 
 
 def task(cid: str, rng) -> dict:

@@ -11,7 +11,7 @@ from functools import lru_cache
 from itertools import combinations, product
 from pathlib import Path
 
-from . import pyra
+from . import own_puzzles, pyra
 from .pyra import undo
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -481,8 +481,13 @@ def load() -> dict:
 
 
 @lru_cache(None)
-def by_id() -> dict[str, dict]:
+def _fixed() -> dict[str, dict]:
     return {c["id"]: c for c in load()["cases"]}
+
+
+def by_id() -> dict[str, dict]:
+    """Every case of the library, and the ones you made yourself."""
+    return own_puzzles.with_own("pyra", _fixed())
 
 
 @lru_cache(None)
@@ -574,6 +579,8 @@ def angle(c: dict, n: dict) -> int | None:
 def check(cid: str, alg: str) -> dict | None:
     """The turns an alg of your own needs from the picture, or None when it does not solve the case."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.check("pyra", c, alg)
     got = fits(c["setup"], alg, c)
     return got and {"turn": got[0], "last": got[1], "moves": pyra.length(alg)}
 
@@ -581,6 +588,8 @@ def check(cid: str, alg: str) -> dict | None:
 def drill(cid: str, rng) -> dict:
     """A scramble that leaves this case, from a solved puzzle, at any angle."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.drill("pyra", c, rng)
     first = rng.choice(SPIN) if c["set"] != "base" else ""
     if c["set"] in ("insert", "turn"):                                       # what these sets leave open is mixed up as well
         es, as_ = pyra._good("layer" if c["set"] == "insert" else "top")[("U", "")][0]

@@ -2273,10 +2273,15 @@ def bld_swap_question(kind: str = "corner"):
 
 
 # ---------------- 2x2 ----------------
+def _library(event: str, load):
+    """The cases of an event, with the ones you made yourself at the end."""
+    return answer(event, lambda: {**(got := load()), "cases": [*got["cases"], *own_cases_api.mine(event).values()]}, own_cases_api.stamp(event))
+
+
 @app.get("/api/two/cases")
 def two_library():
     """Every case of the 2x2 with its algs, clue and picture."""
-    return answer("two", two_cases.load)
+    return _library("two", two_cases.load)
 
 
 @app.get("/api/two/states")
@@ -2390,7 +2395,7 @@ def two_solve(body: dict = Body(...)):
 @app.get("/api/pyra/cases")
 def pyra_library():
     """Every case of the Pyraminx with its algs, clue and picture."""
-    return answer("pyra", pyra_cases.load)
+    return _library("pyra", pyra_cases.load)
 
 
 @app.get("/api/pyra/states")
@@ -2475,7 +2480,7 @@ def pyra_solve(body: dict = Body(...)):
 @app.get("/api/skewb/cases")
 def skewb_library():
     """Every case of the Skewb with its algs, clue and picture."""
-    return answer("skewb", skewb_cases.load)
+    return _library("skewb", skewb_cases.load)
 
 
 @app.get("/api/skewb/states")
@@ -2551,7 +2556,7 @@ def skewb_solve(body: dict = Body(...)):
 @app.get("/api/mega/cases")
 def mega_library():
     """Every case of the Megaminx with its algs and clue."""
-    return answer("mega", mega_cases.load)
+    return _library("mega", mega_cases.load)
 
 
 @app.get("/api/mega/states")
@@ -2622,7 +2627,7 @@ def mega_task_check(body: dict = Body(...)):
 @app.get("/api/sq/cases")
 def sq_library():
     """Every case of the Square-1 with its algs and clue."""
-    return answer("sq", sq1_cases.load)
+    return _library("sq", sq1_cases.load)
 
 
 @app.get("/api/sq/states")
@@ -2757,7 +2762,7 @@ def _big_routes(event: str) -> None:
 
     @app.get(f"/api/{event}/cases")
     def library():
-        return answer(event, lambda: {"cases": big_cases.load()[event]})
+        return _library(event, lambda: {"cases": big_cases.load()[event]})
 
     @app.get(f"/api/{event}/states")
     def states():

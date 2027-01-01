@@ -10,6 +10,7 @@ export const SETS = [
   ['centre3', 'Last centres', 'Three edges, or two triangles that trade places, of the last two centres.'], ['triple', 'Triples', 'The top triples are formed. Bring them home.'],
   ['tri3', 'Three triangles', 'Three top triangles show the wrong colour.'], ['tri', 'Triangles', 'The other ways the top triangles can lie.'],
   ['whole', 'Whole top', 'Corners and triangles go home with one alg. All 337 cases: first those of ten moves or fewer, then longer ones of up to 14.']];
+FT.sets = SETS;
 /** A look from behind on the left, where the orange face is. */
 export const BACK = { yaw: -2.2, tilt: .26 };
 /** The same from the other side, where the grey face is. */

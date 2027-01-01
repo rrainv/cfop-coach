@@ -5,6 +5,7 @@ import { store } from './store.js';
 import { OFTEN, comeback, often, nextCase, onward } from './case-choice.js';
 import { applyFocus } from './cases.js';
 import { comesBack, comeAgain, oncemore, usualMs, slowest, wholeAlg } from './event-data.js';
+import { likeOf, quizGroup, taskOf } from './own-goals.js';
 
 export const pick = list => list[Math.floor(Math.random() * list.length)];
 const typing = e => e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey;
@@ -97,7 +98,7 @@ export function algDrill(el, p, resumed = false) {
     if (gen !== S.gen || gone()) return;
     loading = false;
     const a = D.active(c), st = D.state(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
-    const playIt = host => p.player(host, { setup: c.setup, alg: wholeAlg(a), step: c.set, size: 200 });
+    const playIt = host => p.player(host, { setup: c.setup, alg: wholeAlg(a), step: likeOf(c), size: 200 });
     const about = scrambled => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${scrambled && p.algOf ? p.algOf(c, got) : p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}${noteLines(p.event, c.id, a.alg)}`;
     // a case never seen is taught before it is asked
     const teach = () => {
@@ -112,7 +113,7 @@ export function algDrill(el, p, resumed = false) {
     const timing = store.getItem('drillClock') === '1'; let began = 0, took = null;       // the clock is a choice, off unless you turn it on
     el.innerHTML = `${goOn()}${queue ? `<p class="muted">${asked} of ${total + added}</p>` : `<div class="seg wrapseg">${order?.length ? `<button data-from="" class="${from ? '' : 'on'}">By your plan</button>` : ''}${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
-      <p>${esc(p.task(c))}</p><p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>
+      <p>${esc(c.like ? taskOf(p.event, c) : p.task(c))}</p><p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>
       <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label>${!queue && slowest(D).length ? ` <button class="ghost sm" data-slow>Practise your ${slowest(D).length} slowest</button>` : ''}${queue ? '' : ` <label>Cases come <select data-often><option value="">Due first, then by your plan</option>${OFTEN.map(([v, l]) => `<option value="${v}" ${v === how() ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>
       `;
     wireGoOn(); const rate2 = el.querySelector('[data-often]'); if (rate2) rate2.onchange = () => { store.setItem('drillOften', rate2.value); left = []; rate2.blur(); };
@@ -153,7 +154,7 @@ export function algDrill(el, p, resumed = false) {
 export function nameDrill(el, p) {
   const D = p.data, key = `${p.event}Quiz`, turn = comeback(); let last = null;
   const ask = () => {
-    const groups = p.quiz.groups(), at = groups.find(g => g[0] === store.getItem(key)) || groups[0], list = at[2], c = last = p.quiz.only || turn.next(list, last), t = p.quiz.turned(c), { before = '', after = '' } = typeof t === 'string' ? { after: t } : t;
+    const groups = p.quiz.only || p.quiz.groups().some(g => g[0] === 'own' && g[2].length > 1) ? p.quiz.groups() : [...p.quiz.groups().filter(g => g[0] !== 'own'), ...p.quiz.own ? quizGroup(D) : []], at = groups.find(g => g[0] === store.getItem(key)) || groups[0], list = at[2], c = last = p.quiz.only || turn.next(list, last), t = p.quiz.turned(c), { before = '', after = '' } = typeof t === 'string' ? { after: t } : t;
     el.innerHTML = `<div class="row center" ${groups.length > 1 ? '' : 'hidden'}><select data-set aria-label="Cases">${groups.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></div><p>${esc(typeof p.quiz.ask === 'function' ? p.quiz.ask(c) : p.quiz.ask)}</p><div data-pic></div>
       <div class="${p.quiz.words || p.quiz.wordy?.(c) ? 'twoans' : 'kinds'}" data-ans></div><div data-out aria-live="polite"></div>`;
     // with `few`, only some of the others are offered, in the order of the list

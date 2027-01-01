@@ -12,8 +12,9 @@ export const SETS = [
   ['leg1', 'LEG-1', 'The cases of EG-1 with the bar held on the left, solved without turning the cube first. Learn it after EG-1.'],
   ['tcllp', 'TCLL+', 'The first layer is built, with one corner twisted clockwise: its white faces front. One alg does the rest.'],
   ['tcllm', 'TCLL-', 'The first layer is built, with one corner twisted anticlockwise: its white faces right. One alg does the rest.']];
+S2.sets = SETS;
 export const setName = id => SETS.find(s => s[0] === id)[1];
-export const fullName = c => c.set === 'ortega' ? c.name : `${setName(c.set)} ${c.name}`;
+export const fullName = c => ['ortega', 'own'].includes(c.set) ? c.name : `${setName(c.set)} ${c.name}`;
 export const algHtml = a => `${a.turn ? `<span class="pre" title="Turn the top or the cube like this first">${esc(a.turn)}</span> ` : ''}${chunksHtml(a)}`;
 export const picOf = (c, size, view = '3d') => (view === 'top' ? twoTop : twoCorner)(c.net, size, c.kind === 'top' ? 'Y' : '');
 /** Only the yellow stickers matter for the top; the rest is grey. */

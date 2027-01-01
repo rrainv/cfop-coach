@@ -17,7 +17,7 @@ from functools import lru_cache
 from itertools import combinations, product
 from pathlib import Path
 
-from . import clue_words, skewb
+from . import own_puzzles, clue_words, skewb
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "skewb_cases.json"
@@ -459,8 +459,13 @@ def load() -> dict:
 
 
 @lru_cache(None)
-def by_id() -> dict[str, dict]:
+def _fixed() -> dict[str, dict]:
     return {c["id"]: c for c in load()["cases"]}
+
+
+def by_id() -> dict[str, dict]:
+    """Every case of the library, and the ones you made yourself."""
+    return own_puzzles.with_own("skewb", _fixed())
 
 
 @lru_cache(None)
@@ -548,6 +553,8 @@ def which(sides: dict) -> list[dict]:
 def check(cid: str, alg: str) -> dict | None:
     """The turn an alg of your own needs from the picture, or None when it does not do the case."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.check("skewb", c, alg)
     turn = fits(c["setup"], alg, _goal(c))
     return None if turn is None else {"turn": turn, "last": "", "moves": length(alg)}
 
@@ -555,6 +562,8 @@ def check(cid: str, alg: str) -> dict | None:
 def drill(cid: str, rng) -> dict:
     """A scramble in WCA letters that leaves this case, from a solved puzzle."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.drill("skewb", c, rng)
     s = play(c["setup"])
     if c["set"] == "corners":                                                # the centres are anything
         pat = pattern(s)

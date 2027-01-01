@@ -13,6 +13,7 @@ import { notesHtml, allNotes } from './case-notes.js';
 import { twoLines } from './charts.js';
 import { movesWord, whatsNext, heldText, wholeAlg } from './event-data.js';
 import { startTrial, trialButton } from './alg-trial.js';
+import { GOALS_OF, likeOf } from './own-goals.js';
 
 const KEY = s => s.toLowerCase().replace(/eg-(\d)/g, 'eg$1').replace(/anti[- ]sune/g, 'antisune').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 let drop = () => {};                                    // forgets the cards of the library drawn last, so only one set is held
@@ -57,7 +58,7 @@ export function libraryOf(p) {
     $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1><span class="muted" id="tcount"></span><div class="grow"></div><button class="ghost" data-printsheet>Print</button><button class="ghost" id="tfind">${p.find || 'Find by colours'}</button>
         <div class="seg" id="tview">${p.views.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div><button class="ghost" id="tdrillall"></button><button class="primary" id="tdrill"></button></div>
       <div class="filters"><div class="seg wrapseg" id="tset">${[['', 'All'], ...p.sets].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>
-        ${p.extra?.() || ''}<input type="search" id="q" aria-label="Search" placeholder="Search" title="A name or moves, such as ${esc(p.example)}. Press / to jump here" value="${esc(F.q)}">
+        ${p.extra?.() || ''}${GOALS_OF[p.event] ? '<button class="ghost" data-own="new" title="A case of your own, which the app does not have">New case</button>' : ''}<input type="search" id="q" aria-label="Search" placeholder="Search" title="A name or moves, such as ${esc(p.example)}. Press / to jump here" value="${esc(F.q)}">
         <select id="tplace" aria-label="${p.place.label}"><option value="">${p.place.any}</option>${(p.place.options.call ? p.place.options() : p.place.options).map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>
         <select id="tstatus" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div></div><div id="tlist"></div>`;
     $('#tplace').value = F.place; $('#tstatus').value = F.status;
@@ -104,6 +105,7 @@ export function libraryOf(p) {
     $('#tset').onclick = e => { const b = e.target.closest('button'); if (b) { store.setItem(setKey, b.dataset.v); draw(); } };
     $('#tview').onclick = e => { const b = e.target.closest('button'); if (b) { store.setItem(viewKey, b.dataset.v); draw(); } };
     $('#tdrill').onclick = () => drill(whatsNext(D, list()).map(c => c.id)); $('#tdrillall').onclick = () => drill(list().map(c => c.id));
+    document.querySelector('.filters [data-own]')?.addEventListener('click', () => ownCase('new').catch(e => toast(e.message)));
     $('#tfind').onclick = () => { store.setItem(`${p.event}Solver`, 'own'); switchTab(p.event, 'solver'); };
     const el = $('#tlist');
     el.onclick = e => {
@@ -118,6 +120,14 @@ export function libraryOf(p) {
     el.onchange = async e => { if (e.target.dataset.act !== 'status') return; const id = e.target.closest('.case-card').dataset.id; kept.delete(id); await D.save(id, { status: e.target.value }); toast(`${full(D.by[id])} is now ${e.target.value}`); draw(); };
     draw();
     if (open && D.by[open]) openCase(open);
+  }
+
+  // ---- the cases you make yourself
+  async function ownCase(what, c) {
+    const m = await import('./own-cases.js'), got = what === 'new' ? await m.editCase('', '', p.event) : what === 'edit' ? await m.editCase(c.id, '', p.event) : await m.removeCase(c.id, c.name, p.event);
+    if (!got) return;
+    if (what === 'new') { store.setItem(setKey, 'own'); Object.assign(F, { q: '', place: '', status: '' }); }
+    closeModal(false); switchTab(p.event, what === 'edit' ? `case:${c.id}` : 'library');
   }
 
   // ---- the panel of one case
@@ -139,7 +149,7 @@ export function libraryOf(p) {
       ${caseTabs([['read', 'Recognise', `<dl class="recog precog">${c.hold ? `<div><dt>How to hold it</dt><dd>${esc(c.hold)}</dd></div>` : ''}${firstOf(c.clue) === c.clue && !main.length ? '' : `<div><dt>${esc(p.look?.(c) || 'What to look for')}</dt><dd>${esc(c.clue)}</dd>${main.length ? `<dd class="muted">${esc(main.join(' '))}</dd>` : ''}</div>`}${c.check ? `<div><dt>What to check</dt><dd>${esc(c.check)}</dd></div>` : ''}${c.way ? `<div><dt>Without its own alg</dt><dd>${esc(c.way)}</dd></div>` : ''}${p.odds(c) ? `<div><dt>How often</dt><dd>${esc(p.odds(c))}</dd></div>` : ''}</dl>
       ${c.angles?.length ? `<details class="sides"><summary>${p.sides?.title || 'The same case with the top turned'}</summary><div class="twins">${c.angles.map((x, i) => `<div class="twin flat">${p.angle(x.net, 84, c)}<span><b>${esc(p.sides?.label(x, i) || `After ${x.turn}`)}</b><span class="muted">${esc(x.clue)}</span></span></div>`).join('')}</div>${more.length ? `<p class="muted">${esc(more.join(' '))}</p>` : ''}</details>` : ''}
       ${other ? `<h3>${esc(other[0])}</h3><div class="twins">${other[1].map(x => mini(x, full(x), '')).join('')}</div>` : ''}
-      ${group.length ? `<h3>${esc(p.others?.(c) || 'The others of this group')}</h3><div class="twins">${group.map(x => mini(x)).join('')}</div>` : ''}`],
+      ${group.length ? `<h3>${esc(!c.like && p.others?.(c) || 'The others of this group')}</h3><div class="twins">${group.map(x => mini(x)).join('')}</div>` : ''}`],
       ['algs', `Algs (${algs.length})`, `<div class="yalg"><h3>Your alg</h3><span class="muted">${esc(meta(a))}</span></div>
       <div class="psetup"><span class="muted">Setup</span> <span class="alg">${esc(c.setup)}</span><button class="ghost sm" id="tsetup">Copy</button></div>
       ${does ? `<h3>What it does</h3>${does}` : ''}
@@ -147,8 +157,9 @@ export function libraryOf(p) {
       ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${p.algHtml(x)}<div class="muted same">${esc(meta(x))}</div>${notesHtml(p.event, id, x.alg, ['alg'])}</div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
       ${trialButton(algs)}<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example ${esc(p.ownExample)}" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`],
       ['you', 'You', (st.telemetry?.exec_ms || []).length > 1 ? `<div class="yalg"><h3>Your times</h3><span class="muted">The last ${st.telemetry.exec_ms.length} average ${(st.telemetry.exec_ms.reduce((x, y) => x + y, 0) / st.telemetry.exec_ms.length / 1000).toFixed(2)} s.</span></div>${twoLines([], st.telemetry.exec_ms)}` : '<p class="muted">Drill this case a few times, and your times for it show here.</p>']], (st.telemetry?.exec_ms || []).length > 1 && D.known(id) ? 'you' : 'read')}
-      ${p.foot?.(c) || ''}<p class="muted credit">${p.credit}</p>`;
+      ${p.foot?.(c) || (c.like ? '<p class="row"><button data-own="edit">Change this case</button><button class="ghost" data-own="delete">Delete this case</button></p>' : '')}${c.like ? '' : `<p class="muted credit">${p.credit}</p>`}`;
     wireTabs(box);
+    box.querySelectorAll('[data-own]').forEach(b => { b.onclick = () => ownCase(b.dataset.own, c).catch(e => toast(e.message)); });
     $('#tst').onchange = async e => { await D.save(id, { status: e.target.value }); redo(); };
     $('#tdo').onclick = () => { closeModal(); drill([id]); };
     $('#tsetup').onclick = e => copyText(c.setup, e.target);
@@ -165,7 +176,7 @@ export function libraryOf(p) {
     box.querySelectorAll('[data-watch]').forEach(b => { b.onclick = () => {
       const host = box.querySelector(`[data-under="${b.dataset.watch}"]`), again = !!host.innerHTML, x = algs[+b.dataset.watch];
       box.querySelectorAll('[data-under]').forEach(h => { h.innerHTML = ''; h.className = ''; }); if (again) return;
-      host.className = 'panel under'; p.player(host, { setup: c.setup, alg: wholeAlg(x), step: c.set, size: 210 }).play(); host.scrollIntoView({ block: 'nearest' });
+      host.className = 'panel under'; p.player(host, { setup: c.setup, alg: wholeAlg(x), step: likeOf(c), size: 210 }).play(); host.scrollIntoView({ block: 'nearest' });
     }; });
     $('#tadd').onclick = async () => { try { const r = await post(`/api/custom_alg/${p.event}/${id}`, { alg: $('#town').value, ...p.body?.() }); await D.reload(); redo(); toast(`Checked and added: ${r.alg}`); } catch (e) { $('#tmsg').textContent = e.message; } };
     applyFocus(box);

@@ -12,7 +12,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import clue_words, handcost, two
+from . import own_puzzles, clue_words, handcost, two
 from .cube import Cube, parse_moves
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -290,8 +290,13 @@ def load() -> dict:
 
 
 @lru_cache(None)
-def by_id() -> dict[str, dict]:
+def _fixed() -> dict[str, dict]:
     return {c["id"]: c for c in load()["cases"]}
+
+
+def by_id() -> dict[str, dict]:
+    """Every case of the library, and the ones you made yourself."""
+    return own_puzzles.with_own("two", _fixed())
 
 
 @lru_cache(None)
@@ -316,6 +321,8 @@ def which(net: dict) -> str | None:
 def check(cid: str, alg: str) -> dict | None:
     """The turns an alg of your own needs from the picture, or None when it does not solve the case."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.check("two", c, alg)
     if c["kind"] == "both":
         got = fits(c["setup"], alg)
     else:
@@ -365,6 +372,8 @@ def last_turn(cid: str, alg: str, rng) -> dict:
 def drill(cid: str, rng) -> dict:
     """A scramble that leaves this case, from a solved cube with yellow on top, at any angle and in any colours."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.drill("two", c, rng)
     if c["kind"] != "both":
         return two.drill(cid, rng)
     # a turn of the whole cube would move the twisted corner of TCLL to where the colours are read from

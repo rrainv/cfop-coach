@@ -1,5 +1,6 @@
 // The Pyraminx cases, what you know of them, and how the app draws them.
 import { dataOf } from './event-data.js';
+import { likeOf } from './own-goals.js';
 import { esc } from './html.js';
 import { mountPyra, only, pyraPic } from './pyra3d.js';
 
@@ -13,6 +14,7 @@ export const SETS = [
   ['vfront', 'V edge in front', 'The edge that belongs on the right sits in the open place in front. One alg does the rest.'],
   ['vright', 'Front edge on the right', 'The edge that belongs in front sits in the open place on the right. One alg does the rest.'],
   ['vtop', 'Both edges at the top', 'One bottom edge is right, the two others are at the top. One alg does the rest.']];
+SP.sets = SETS;
 /** What to do when a case comes with the top turned another way. */
 export const sideOf = x => x.then ? `${x.turn}, then the alg, then ${x.then}` : `After ${x.turn}`;
 /** The picture a scramble really shows, when it is not the main one of the case. */
@@ -23,7 +25,7 @@ export const setName = id => SETS.find(s => s[0] === id)[1];
 export const YELLOW = [['done', 'In its place'], ['flipped', 'In its place, flipped'], ['left', 'At the top, goes in from the left'], ['right', 'At the top, goes in from the right']];
 const free = { 'insert-right': 'UL', 'insert-left': 'UR' };
 /** What a case says nothing about is grey: the other edges of the top, or the edges of the bottom side. */
-const paint = c => net => c.set === 'insert' ? only(net, x => !x.toUpperCase().includes('U') || x === free[c.id]) : c.set === 'turn' ? only(net, x => x.length === 1 || x.includes('U')) : net;
+const paint = c => net => c.keep ? only(net, x => c.keep.includes(x)) : c.set === 'insert' ? only(net, x => !x.toUpperCase().includes('U') || x === free[c.id]) : c.set === 'turn' ? only(net, x => x.length === 1 || x.includes('U')) : net;
 export const picOf = (c, size, view = 'flat') => pyraPic(paint(c)(c.net), size, view);
 export const algHtml = a => `${a.turn ? `<span class="pre" title="Turn the top or the puzzle like this first">${esc(a.turn)}</span> ` : ''}<span class="alg">${esc(a.alg)}</span>`;
 export const player = (host, o) => mountPyra(host, { ...o, paint: o.case ? paint(o.case) : x => x });

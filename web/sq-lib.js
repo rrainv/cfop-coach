@@ -3,7 +3,7 @@ import { libraryOf } from './event-lib.js';
 import { dressed, say } from './schemes.js';
 import { SQ, SETS, picOf, algHtml, player, odds, slicesWord } from './sq-data.js';
 
-const layers = () => [...new Set(SQ.cases.flatMap(c => [c.top, c.bottom]))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(x => [x, x]);
+const layers = () => [...new Set(SQ.cases.filter(c => !c.like).flatMap(c => [c.top, c.bottom]))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(x => [x, x]);
 export const M = {
   event: 'sq', title: 'Square-1 library', data: SQ, sets: SETS, pic: picOf, algHtml, player, odds, count: slicesWord, find: 'Find a case',
   views: [['flat', 'Both layers'], ['3d', '3D']],

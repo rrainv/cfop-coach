@@ -30,7 +30,7 @@ from functools import lru_cache
 from itertools import combinations, permutations, product
 from pathlib import Path
 
-from . import fto
+from . import own_puzzles, fto
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "fto_cases.json"
@@ -691,8 +691,13 @@ def load() -> dict:
 
 
 @lru_cache(None)
-def by_id() -> dict[str, dict]:
+def _fixed() -> dict[str, dict]:
     return {c["id"]: c for c in load()["cases"]}
+
+
+def by_id() -> dict[str, dict]:
+    """Every case of the library, and the ones you made yourself."""
+    return own_puzzles.with_own("fto", _fixed())
 
 
 def _pattern(c: dict) -> bytes:
@@ -711,12 +716,16 @@ def fits(c: dict, alg: str) -> tuple[str, str] | None:
 def as_held(cid: str, alg: str) -> str | None:
     """An alg you typed, written for the way the picture is held, or None when it does not do the case. You may know the alg of a
     whole top from holding the puzzle another way, which no turn of U can stand for."""
+    if by_id()[cid]["set"] == own_puzzles.SET:
+        return alg if check(cid, alg) else None
     ways = [_relabel(alg, k) for k in range(3 if by_id()[cid]["set"] == "whole" else 1)]
     return next((a for a in ways if fits(by_id()[cid], a)), None)
 
 
 def check(cid: str, alg: str) -> dict | None:
     """What an alg of your own needs before and after it from the picture, or None when it does not do the case."""
+    if by_id()[cid]["set"] == own_puzzles.SET:
+        return own_puzzles.check("fto", by_id()[cid], alg)
     got = fits(by_id()[cid], alg)
     return got and {"turn": got[0], "last": got[1], "moves": fto.length(alg)}
 
@@ -759,6 +768,8 @@ def which(s) -> dict | None:
 def drill(cid: str, rng) -> dict:
     """A scramble that leaves this case, from a solved puzzle. What may be mixed at that point is mixed."""
     c = by_id()[cid]
+    if c["set"] == own_puzzles.SET:
+        return own_puzzles.drill("fto", c, rng)
     for _ in range(200):
         turn = rng.choice(TURNS)
         row = rng.choice(c["algs"])

@@ -58,6 +58,7 @@ async function renderLesson(l) {
 // ---- practice
 const MODES = [['alg', 'Do the alg'], ['exam', 'Set exam'], ['name', 'Which case'], ['thread', 'Pick up the thread']];
 P.quiz = {
+  own: true,
   ask: 'Which case is this? The colours can be others, and the top can be turned. Drag the puzzle to look around it.', few: c => ['vfront', 'vright', 'vtop'].includes(c.set) ? 8 : 0,
   groups: () => [['l3e', 'Last three edges', SP.cases.filter(c => c.set === 'l3e')], ...[...new Set(SP.cases.filter(c => c.set === 'l4e').map(c => c.group))].map(g => [g, `Last four: ${g.toLowerCase()}`, SP.cases.filter(c => c.set === 'l4e' && c.group === g)]),
     ...['left', 'right'].map(y => [y, `Last four: yellow edge at the top ${y}`, SP.cases.filter(c => c.set === 'l4e' && c.yellow === y)]), ['turn', 'Turn the corners', SP.cases.filter(c => c.set === 'turn')], ['base', 'Bottom edges', SP.cases.filter(c => c.set === 'base')], ...ONE_EDGE.map(s => [s, setName(s), SP.cases.filter(c => c.set === s)])],

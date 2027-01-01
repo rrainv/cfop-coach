@@ -95,15 +95,16 @@ function cases333() {
 /** The events that share one shape: load, then describe each case. */
 const common = (event, data, name = c => c.name, extra = () => []) => async () => {
   const D = await data(); await D.load();
-  return () => D.cases.map(c => caseEntry(event, c.id, name(c), `${EVENT[event]}, ${c.group}`, () => switchTab(event, `case:${c.id}`),
+  return () => D.cases.filter(c => !c.like).map(c => caseEntry(event, c.id, name(c), `${EVENT[event]}, ${c.group}`, () => switchTab(event, `case:${c.id}`),
     { names: [c.name, ...c.also || [], ...extra(c)], words: words(EVENT[event], c.set, c.group), algs: D.algs(c).map(a => a.then ? a.then[1] : a.alg).filter(Boolean) }));
 };
 const SHORT = { coll: 'COLL', wv: 'WV', sv: 'SV', zbll: 'ZBLL', vls: 'VLS', hls: 'HLS', ell: 'ELL', cmll: 'CMLL', eo4a: 'EO4a' };
 /** The cases you made. They change, so they are asked for every time. */
 async function casesOwn() {
-  const [cases, states] = await Promise.all([api('/api/own-cases'), api('/api/sets/states')]);
-  return () => cases.map(c => caseEntry('sets', c.id, c.name, `3x3 Your own cases, ${c.group}`, async () => (await import('./sets.js')).openSetCase('own', '', c.id),
-    { names: [c.name], words: words('3x3', 'own', c.group), algs: [...c.algs, ...states[c.id]?.custom_algs || []] }));
+  const cases = await api('/api/own-cases'), at = e => e === '333' ? 'sets' : e, states = Object.fromEntries(await Promise.all([...new Set(cases.map(c => at(c.event)))].map(async e => [e, await api(`/api/${e}/states`)])));
+  return () => cases.map(c => { const e = at(c.event), puzzle = e === 'sets' ? '3x3' : EVENT[e];
+    return caseEntry(e, c.id, c.name, `${puzzle} Your own cases, ${c.group}`, e === 'sets' ? async () => (await import('./sets.js')).openSetCase('own', '', c.id) : () => switchTab(e, `case:${c.id}`),
+      { names: [c.name], words: words(puzzle, 'own', c.group), algs: [...c.algs, ...states[e][c.id]?.custom_algs || []] }); });
 }
 /** The extra 3x3 sets, by name only: the pictures and clues come when a case is opened. */
 async function casesSets() {

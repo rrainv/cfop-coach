@@ -4,9 +4,9 @@ import { S2, SETS, setName, fullName, algHtml, picOf, player, odds } from './two
 import { twoCorner } from './two-pic.js';
 
 const small = size => Math.round(size * .77);                             // a cube fills its picture more than a Pyraminx does
-const shapes = () => [...new Map(S2.cases.filter(c => c.kind !== 'bars').map(c => [c.shape, c.set === 'ortega' ? c.name : c.group])).entries(), ['bars', 'Both layers']];
+const shapes = () => [...new Map(S2.cases.filter(c => c.kind !== 'bars' && !c.like).map(c => [c.shape, c.set === 'ortega' ? c.name : c.group])).entries(), ['bars', 'Both layers']];
 export const T = {
-  event: 'two', title: '2x2 library', data: S2, sets: SETS, full: fullName, search: c => `${setName(c.set)} ${c.name}`, pic: (c, size, view) => picOf(c, small(size), view), angle: (net, size) => twoCorner(net, small(size)), algHtml, player, odds,
+  event: 'two', title: '2x2 library', data: S2, sets: SETS, full: fullName, search: c => c.like ? c.name : `${setName(c.set)} ${c.name}`, pic: (c, size, view) => picOf(c, small(size), view), angle: (net, size) => twoCorner(net, small(size)), algHtml, player, odds,
   views: [['top', 'Top'], ['3d', '3D']], home: '3d',
   place: { label: 'Shape', any: 'All shapes', options: shapes, of: c => c.kind === 'bars' ? 'bars' : c.shape },
   look: c => c.kind === 'both' ? `What only this ${c.group} has` : '',

@@ -56,6 +56,7 @@ async function renderLesson(l) {
 // ---- practice
 const MODES = [['alg', 'Do the alg'], ['exam', 'Set exam'], ['name', 'Which case'], ['thread', 'Pick up the thread']];
 K.quiz = {
+  own: true,
   ask: 'Which case is this? The puzzle may be turned to another side. Drag it to look around it.',
   groups: () => [['corners', 'Corners: Pi or Peanut', SK.cases.filter(c => c.set === 'corners')], ...['L4C', 'L5C'].map(g => [g, `Centres: ${g}`, SK.cases.filter(c => c.set === 'centres' && c.group === g)]),
     ...[...new Set(SK.cases.filter(c => c.set === 'all').map(c => c.group))].map(g => [g, `All at once: ${g}`, SK.cases.filter(c => c.set === 'all' && c.group === g)]),

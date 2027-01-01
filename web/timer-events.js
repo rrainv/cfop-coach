@@ -42,7 +42,7 @@ const sq = set => fetched('/api/sq/cases', 'sq', l => l.filter(c => c.set === se
 const slot = pack => fetched(`/api/sets/cases?pack=${pack}`, 'sets', l => l, async () => { const m = await import('./sets-data.js'); return c => m.picOf(c, 54); });
 /** The cases you made yourself. They change, so they are asked for each time. */
 const ownCases = { list: [], states: {}, async load() {
-  const [packs, m] = await Promise.all([api('/api/own-cases'), import('./sets-data.js')]); ownCases.draw = m.picOf;
+  const [packs, m] = await Promise.all([api('/api/own-cases?event=333'), import('./sets-data.js')]); ownCases.draw = m.picOf;
   [ownCases.list, ownCases.states] = packs.length ? await Promise.all([api('/api/sets/cases?pack=own').then(x => x.cases), api('/api/sets/states')]) : [[], {}];
 }, all: () => ownCases.list.map(c => ({ id: c.id, name: c.name, group: c.group, weight: 1, pic: (px = 54) => ownCases.draw(c, px) })), status: id => ownCases.states[id]?.status || 'unseen' };
 /** For each choice of cases: [key, words, where the cases come from]. OLL and PLL together have two of them. */

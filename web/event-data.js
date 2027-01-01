@@ -1,21 +1,24 @@
 // The cases of one event and what you know of them, for the events that keep to the common shape (one-handed, 2x2, 4x4 to 7x7, Pyraminx, Skewb, Megaminx, Square-1).
 import { api, put } from './core.js';
 import { dressed } from './schemes.js';
+import { markOwn } from './own-goals.js';
 
 export const KNOWN = ['comfortable', 'mastered'];
 const FRESH = { status: 'unseen', comfort: 3, active_alg: 0, custom_algs: [], reps: 0 };
 /** `stage` names the addresses: /api/<stage>/cases and /api/<stage>/states. */
 export function dataOf(stage) {
   const D = {
-    stage, cases: null, by: {}, states: {}, redraw: null,
+    stage, cases: null, by: {}, states: {}, redraw: null, sets: null,             // `sets`: the list of sets, which grows by your own cases
     async load() {
       if (!D.cases) {
         const [lib, states] = await Promise.all([api(`/api/${stage}/cases`), api(`/api/${stage}/states`)]);
-        lib.cases.forEach(c => dressed(stage, c, ['clue']));
-        Object.assign(D, { cases: lib.cases, by: Object.fromEntries(lib.cases.map(c => [c.id, c])), states });
+        lib.cases.forEach(c => c.like || dressed(stage, c, ['clue']));             // your own words stay as they are
+        Object.assign(D, { cases: lib.cases, by: Object.fromEntries(lib.cases.map(c => [c.id, c])), states }); if (D.sets) markOwn(D.sets, D.cases);
       }
       return D;
     },
+    /** After a change of your own cases. */
+    async fresh() { D.cases = null; return D.load(); },
     async reload() { D.states = await api(`/api/${stage}/states`); },
     state: id => D.states[id] || FRESH,
     known: id => KNOWN.includes(D.state(id).status),

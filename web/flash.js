@@ -30,18 +30,19 @@ import { FT, SETS as FTO_SETS, picOf as ftoPicOf } from './fto-data.js';
 import { openFto } from './fto-lib.js';
 import { apply as ftoApply } from './fto3d.js';
 import { FLASH_SETS } from './flash-sets.js';
+import { likeOf } from './own-goals.js';
 import { player as setsPlayer } from './sets-data.js';
 import * as R from './flash-rules.js';
 import * as V from './views-rules.js';
 
-const shared = (name, D, sets, open) => ({ name, sets: () => sets, load: () => D.load(), cases: s => D.cases.filter(c => c.set === s), status: (s, c) => D.state(c.id).status, open: (s, id) => open(id) });
+const shared = (name, D, sets, open) => ({ name, sets: () => sets.filter(s => s[0] !== 'ollp'), load: () => D.load(), cases: s => D.cases.filter(c => c.set === s), status: (s, c) => D.state(c.id).status, open: (s, id) => open(id) });
 // "Parity and OLL" has no names to learn: its own exercise asks for the OLL that comes next.
 export const EVENTS = {
   '333': { name: '3x3', sets: () => [['f2l', 'F2L'], ['oll', 'OLL'], ['pll', 'PLL']], load: async () => {}, cases: s => S.data.stages[s], status: (s, c) => stateOf(s, c.id).status, open: (s, id) => openCase(s, id) },
   sets: FLASH_SETS,
   oh: shared('One-handed', OH, OH_SETS, openOh),
   two: shared('2x2', S2, TWO_SETS, openTwo),
-  ...Object.fromEntries(Object.entries(BIG).map(([e, b]) => [e, shared(b.name, b.D, b.sets.filter(s => s[0] !== 'ollp'), id => LIB[e].open(id))])),
+  ...Object.fromEntries(Object.entries(BIG).map(([e, b]) => [e, shared(b.name, b.D, b.sets, id => LIB[e].open(id))])),
   pyra: shared('Pyraminx', SP, PYRA_SETS, openPyra),
   skewb: shared('Skewb', SK, SKEWB_SETS, openSkewb),
   mega: shared('Megaminx', MG, MEGA_SETS, openMega),
@@ -87,7 +88,7 @@ export function itemsOf(ev, set) {
   return all;
 }
 /** A button for a centres or an edges case of the big cubes shows its alg, as in their quiz. The names there are only numbers. */
-const buttonText = (ev, x) => ev === 'sets' ? `${esc(x.label)} <span class="muted">${esc(FLASH_SETS.algOf(x.c))}</span>` : LIB[ev] && ['centres', 'edges'].includes(x.set) ? LIB[ev].algHtml(BIG[ev].D.active(x.c)) : esc(x.label);
+const buttonText = (ev, x) => ev === 'sets' ? `${esc(x.label)} <span class="muted">${esc(FLASH_SETS.algOf(x.c))}</span>` : LIB[ev] && ['centres', 'edges'].includes(likeOf(x.c)) ? LIB[ev].algHtml(BIG[ev].D.active(x.c)) : esc(x.label);
 
 // ---------- the pictures ----------
 const maskOf = (ev, c) => ev === 'oh' ? c.pic.mask : activeAlg('oll', c).exec_mask || c.canonical_mask;
@@ -114,12 +115,12 @@ export function draw(host, ev, x, pose, all, small = false, view = '') {
   else if (BIG[ev]) bigPlayer(BIG[ev].n)(host, { ...bare, case: c, setup: moves });
   else if (ev === 'pyra') host.innerHTML = pyraPicOf({ ...c, net: pyraApply(pyraSolved(), moves) }, small ? 190 : 340);
   else if (ev === 'skewb') host.innerHTML = skewbPicOf({ ...c, net: skewbApply(skewbSolved(), moves) }, size);
-  else if (ev === 'mega') host.innerHTML = megaPic(megaPaint(set)(megaApply(megaSolved(), moves)), size, set === 'pair' ? '3d' : 'flat');
+  else if (ev === 'mega') host.innerHTML = megaPic(megaPaint(likeOf(c))(megaApply(megaSolved(), moves)), size, likeOf(c) === 'pair' ? '3d' : 'flat');
   else if (ev === 'fto') host.innerHTML = ftoPicOf({ ...c, pic: ftoApply(c.pic, pose.after) }, small ? 150 : 230);
-  else host.innerHTML = `<span class="sqtwo">${sqLayers(sqApply(sqSolved(), moves), { size: small ? 90 : 160, paint: sqPaint(set) })}</span>`;
+  else host.innerHTML = `<span class="sqtwo">${sqLayers(sqApply(sqSolved(), moves), { size: small ? 90 : 160, paint: sqPaint(likeOf(c)) })}</span>`;
 }
 const poseOf = (ev, x) => lastLayer(ev, x.set) ? { k: Math.floor(Math.random() * 4), y: Math.floor(Math.random() * 4), before: '', after: '' }
-  : { k: 0, y: 0, ...R.turns(ev, x.set, x.c.kind) };
+  : { k: 0, y: 0, ...R.turns(ev, likeOf(x.c) || x.set, x.c.kind) };
 
 /** What tells the two apart, and the pose that lines the second one up with the first. */
 function compare(ev, shown, said, pose, all) {
