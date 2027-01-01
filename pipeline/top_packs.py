@@ -1,7 +1,7 @@
 """Builds data/mega_packs.json and data/fto_packs.json: the last layer in fewer looks.
 
 Megaminx, "top": edges and corners grey side up in one alg. All 240 ways in which both are wrong.
-Megaminx, "last": edges and corners home in one alg, see mega_last.py.
+Megaminx, "last": edges and corners home in one alg, see mega_last.py. "keep": the last pair with the edges of the top, see mega_insert.py.
 FTO, "whole": the corners on top and their triangles go home in one alg, all 337 cases. The algs come from fto_whole.py, whose
 search meets every alg of up to 14 turns; the fewest turns of each case are proven there. First the cases with an alg of at most
 MOST turns, then the longer ones. The first 73 were in the app before the others: they keep their number and how they are held.
@@ -21,6 +21,7 @@ from pathlib import Path
 from . import fto, fto_whole, mega
 from . import fto_cases as fc
 from . import mega_cases as mc
+from . import mega_insert as mi
 from . import mega_last as ml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -157,7 +158,7 @@ def build_mega(pool) -> dict:
         rows.append((*_mega_group(k), mc.cost(ways[0]["alg"]), k, {"set": "top", "odds": [odds, 1296], "setup": setup, "clue": _mega_clue(s), "algs": ways}))
     rows.sort(key=lambda r: r[:2] + r[3:5])
     last = ml.build(list(pool.map(ml.search, ml.JOBS)))
-    return {"source": "app", "cases": [{"id": f"top-{n}", "group": r[2], "name": f"Top {n}", **r[5]} for n, r in enumerate(rows, 1)] + last}
+    return {"source": "app", "cases": [{"id": f"top-{n}", "group": r[2], "name": f"Top {n}", **r[5]} for n, r in enumerate(rows, 1)] + last + mi.build(list(pool.map(mi.search, mi.JOBS)))}
 
 
 # ---------------- FTO ----------------

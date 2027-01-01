@@ -13,7 +13,7 @@ from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 _MEGA = json.loads((DATA / "mega_packs.json").read_text("utf-8"))["cases"]
-MEGA, LAST = ([c for c in _MEGA if c["set"] == s] for s in ("top", "last"))
+MEGA, LAST, KEPT = ([c for c in _MEGA if c["set"] == s] for s in ("top", "last", "keep"))
 FTO = json.loads((DATA / "fto_packs.json").read_text("utf-8"))["cases"]
 SHORT, LONGER = FTO[:101], FTO[101:]
 lesson = lambda event, name: node("globalThis.document = { querySelector: () => null, addEventListener() {}, documentElement: {} };"
@@ -64,7 +64,7 @@ def test_the_megaminx_lesson():
 
 
 def test_every_way_the_edges_are_not_home_is_there_once():
-    assert {c["set"] for c in _MEGA} == {"top", "last"}
+    assert {c["set"] for c in _MEGA} == {"top", "last", "keep"}
     want = ml.every()
     assert len(LAST) == len(want) == 136 and sum(want.values()) == 3600 * 11 // 12
     assert {ml._key_of(mega.play(c["setup"])): c["odds"] for c in LAST} == {k: [n // 5, 720] for k, n in want.items()} and all(n % 5 == 0 for n in want.values())
@@ -134,6 +134,34 @@ def test_the_megaminx_lesson_on_going_home():
         one += c["odds"][0] * c["algs"][0]["moves"]
         two += c["odds"][0] * (first["moves"] + (by[then]["algs"][0]["moves"] if then else 0))
     assert (round(one / 660), round(two / 660)) == (16, 24)
+
+
+def test_every_case_of_the_last_pair_with_the_edges():
+    """The fifteen other ways the edges can lie, for each of the four shapes; every alg puts the pair in and turns the edges up."""
+    from pipeline import mega_insert as mi
+    assert len(KEPT) == 60 and {mi.key(mega.play(c["setup"])) for c in KEPT} == set(mi.every()) and len(set(mi.every())) == 60
+    shapes = {name: way for way, name in mi.SHAPES}
+    by, two = mc.by_id(), 0
+    for c in KEPT:
+        s = mega.play(c["setup"])
+        assert mc._pair_at(s) == mc._pair_at(mega.play(mega.undo(shapes[c["group"]]))), c["id"]           # held as the group says
+        after = mega.play(shapes[c["group"]], s)
+        assert mega.below_done(after) and any(mc.read(after)[1])                                          # three turns alone leave edges wrong
+        two += 3 + by[mc.which(after)]["algs"][0]["moves"]
+        assert 2 <= len(c["algs"]) <= mi.KEEP and c["clue"] == mi.clue(s)
+        for a in c["algs"]:
+            end = mega.play(mc.join(a["turn"], a["alg"]), s)
+            assert mega.below_done(end) and not any(mc.read(end)[1]) and a["moves"] == mega.length(a["alg"]), c["id"]
+    assert len({(c["group"], c["clue"]) for c in KEPT}) == 60
+    assert (round(sum(c["algs"][0]["moves"] for c in KEPT) / 60), round(two / 60)) == (7, 10)
+    picked = [by[i] for i in lesson("mega", "pair-and-edges")["list"]]
+    assert [c["algs"][0]["moves"] for c in picked[:2]] == [4, 4] and mi.mirrored(picked[0]["algs"][0]["alg"]) == picked[1]["algs"][0]["alg"]
+    firsts = {n: {mi.key(mega.play(mega.undo(mi.mirrored(a["alg"])))) for c in KEPT if c["group"].startswith("Right") for a in c["algs"]} for n in (0,)}
+    assert {k for k in mi.every() if k[0] > 1} <= firsts[0]                                               # the left hand mirrors the right
+    rng = random.Random(3)
+    for c in KEPT:
+        s = mega.play(mc.drill(c["id"], rng)["scramble"])
+        assert mi.key(s) == mi.key(mega.play(c["setup"])), c["id"]
 
 
 def test_the_whole_fto_top():

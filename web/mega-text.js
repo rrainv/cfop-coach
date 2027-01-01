@@ -185,6 +185,14 @@ export const LESSONS = dressed('mega', [
     'After that, go through the pairs with a piece in the slot. They are the ones where the way you find by thinking is often much longer.',
     'Some cubers go on and turn edges and corners up in one alg. That is the next lesson. The one after it brings them home in one. With both the last layer is two algs.'],
     doit: [['plan', 'Open your plan', 'Choose what to learn next.']] },
+  { id: 'pair-and-edges', level: 'Extra sets', title: 'The last pair and the edges in one alg', about: '60 cases that take the edges up out of the last layer.', text: [
+    'After the last pair the edges of the top are wrong in 15 of 16 solves, and turning them up is a step of its own. But they can be turned while the pair goes in. The pair and the edges take about 10 moves one after the other, and about 7 in one alg.',
+    'The set has the four shapes of a pair that three turns put in: joined or apart, for the right hand and for the left. With any other pair, make one of these shapes first, or do the steps as before.',
+    ['Turn the top until the pair lies as in the picture. That names the shape.', 'Look at the other four edges on top: which of them are grey?', 'Look into the open slot. An edge of the top lies there, and its grey side is in front or on the right.'],
+    'Begin with two edges or fewer to turn. The two first cases are four turns each, and one is the mirror image of the other. Every case for the left hand mirrors one for the right, so you learn thirty and get sixty.'],
+    list: ['keep-1', 'keep-31', 'keep-2', 'keep-32', 'keep-3', 'keep-33', 'keep-16', 'keep-46', 'keep-17', 'keep-47'],
+    slips: ['The pair is in, and two edges are still wrong: you missed the edge in the slot. It counts like the four on top.', 'You look for the case too long: do the pair in three turns and go on. The set only pays when you see the edges before the pair is ready.'],
+    doit: [['library:keep', 'See the whole set', 'Four groups, one for each shape of the pair.'], ['plan', 'Open the study plan', 'Add one group at a time.']] },
   { id: 'top-in-one', level: 'Extra sets', title: 'Edges and corners up in one alg', about: '240 cases that save a look in nearly every solve.', text: [
     'In 25 of 27 solves both the edges and the corners of the top are wrong. The two steps then take about 16 moves. One alg for both takes about 11, and you look only once.',
     'There are 240 cases, so this is a set for months. You need not learn all of it to use it: when you do not know a case, do the edges and then the corners as before.',

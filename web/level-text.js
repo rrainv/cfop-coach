@@ -168,6 +168,7 @@ export const LADDER = {
     { goal: 'You find the next pair while you solve this one, all the way to the top.', work: [
       ['Better algs for the same case', 'Each case has more than one. Keep the one that fits your hands.', 'Open the library', 'mega', 'library'],
       ['Turning well', 'How to hold it, and which version of an alg to keep.', 'Open the lesson', 'mega', 'lesson:hands'],
+      ['The last pair and the edges in one alg', '60 cases that take one step out of the last layer.', 'Open the lesson', 'mega', 'lesson:pair-and-edges'],
       ['Edges and corners up in one alg', '240 cases that save a look in nearly every solve.', 'Open the lesson', 'mega', 'lesson:top-in-one'],
       ['Edges and corners home in one alg', '136 cases. With them the last layer is two algs.', 'Open the lesson', 'mega', 'lesson:home-in-one']] }] },
   fto: { name: 'FTO', unit: 'seconds', ask: 'Your usual average', limits: [120, 60, 30], timer: 'fto', levels: [

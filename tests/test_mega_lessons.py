@@ -23,7 +23,7 @@ def star(s):
 def test_every_lesson_does_what_it_says():
     lessons, white = node(STUB + "const g = await import(web + '/mega-text.js'), m = await import(web + '/mega3d.js'); console.log(JSON.stringify([g.LESSONS.map(l => ({ ...l, cases: (l.cases || []).map(c => ({ ...c, to: c.held && m.heldAs(...c.held)(m.SIDES) })) })), m.SIDES]))", None)
     ends = {"solved": lambda s: s == mega.SOLVED, "star": star, "pair": mega.below_done}
-    assert len({x["id"] for x in lessons}) == len(lessons) == 24
+    assert len({x["id"] for x in lessons}) == len(lessons) == 25
     for x in lessons:
         assert x["text"] and x["about"].endswith(".") and all(i in mc.by_id() for i in x.get("list", []))
         for k in x["cases"]:
@@ -94,7 +94,7 @@ def test_a_few_corner_algs_do_every_case():
 
 def test_the_finder_names_every_case_and_the_turn():
     by = mc.by_id()
-    data = [k for k in CASES if k["set"] not in ("pair", "top", "last")] + [k for k in CASES if k["set"] in ("top", "last")]
+    data = [k for k in CASES if k["set"] not in ("pair", "keep", "top", "last")] + [k for k in CASES if k["set"] in ("top", "last")]
     got = node(STUB + """const r = await import(web + '/mega-rules.js'), m = await import(web + '/mega3d.js');
       console.log(JSON.stringify(data.map(c => r.TURNS.map(t => { const s = m.apply(m.apply(m.solved(), c.setup), t + (['ep', 'cp', 'last'].includes(c.set) ? ' y2' : ''));
         if (['eo', 'co', 'top'].includes(c.set)) return r.greyFits(data, new Set([...r.TOP, ...r.BARS].filter(i => s[i] === 'U'))).map(x => [x[0].id, x[1], 'F']);
@@ -128,7 +128,7 @@ def test_the_finder_names_every_case_and_the_turn():
 
 
 def test_addresses():
-    assert len(c.get("/api/mega/cases").json()["cases"]) == 84 + 240 + 136
+    assert len(c.get("/api/mega/cases").json()["cases"]) == 84 + 240 + 136 + 60
     t = c.get("/api/mega/task").json()
     ok = c.post("/api/mega/task", json={**t, "text": t["ways"][0]["alg"]}).json()
     assert ok["ok"] and ok["moves"] == t["ways"][0]["moves"]

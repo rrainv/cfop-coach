@@ -6,7 +6,7 @@ import { NAMES, PIECES, SIDES, apply, heldAs, mountMega, megaPic, solved } from 
 
 export const MG = dataOf('mega');
 export const SETS = dressed('mega', [
-  ['pair', 'Pairs', 'A corner and an edge go into the last slot, below the front and the right side.'], ['eo', 'Edges up', 'Turn the edges of the last layer grey side up.'],
+  ['pair', 'Pairs', 'A corner and an edge go into the last slot, below the front and the right side.'], ['keep', 'Pair, edges up', 'The last pair goes in and turns every edge of the top grey side up on the way. Sixty cases for the four easiest shapes of a pair.'], ['eo', 'Edges up', 'Turn the edges of the last layer grey side up.'],
   ['co', 'Corners up', 'Turn the corners grey side up.'], ['ep', 'Edges home', 'Bring the edges to their sides.'], ['cp', 'Corners home', 'Bring the corners to their places. That ends the solve.'], ['top', 'Top in one', 'Edges and corners grey side up with one alg, for the 240 ways in which both are wrong.'],
   ['last', 'Home in one', 'The top is grey. Edges and corners go home with one alg, for the 136 ways in which the edges are wrong.']]);
 /** How to hold it, said with colours: the side in front, and the edge the top brings there. */
@@ -20,7 +20,7 @@ export const paint = set => state => {
   return state.map((c, i) => {
     const mates = AT[PIECE[i]], last = mates.length > 1 && mates.some(j => state[j] === 'U'), corner = mates.length === 3;
     if (!last) return c;
-    if (set === 'pair' || set === 'eo' && corner) return 'X';
+    if (set === 'pair' || (set === 'eo' || set === 'keep') && corner) return 'X';
     return set === 'ep' && !corner || c === 'U' ? c : 'X';
   });
 };
@@ -32,10 +32,10 @@ export const lessonPaint = c => state => {
 const seen = {};
 export const stateOf = c => seen[c.id] ||= apply(solved(), c.setup);
 /** From above a pair would be out of sight, so it is always drawn whole. */
-export const picOf = (c, size, view = 'flat') => megaPic(paint(c.set)(stateOf(c)), size, c.set === 'pair' ? '3d' : view);
+export const picOf = (c, size, view = 'flat') => megaPic(paint(c.set)(stateOf(c)), size, ['pair', 'keep'].includes(c.set) ? '3d' : view);
 export const algHtml = a => `${a.turn ? `<span class="pre" title="Turn the top like this first">${esc(a.turn)}</span> ` : ''}<span class="alg">${esc(a.alg)}</span>`;
 export const player = (host, o) => mountMega(host, { ...o, paint: o.paint || paint(o.step || o.case?.set) });
 export const odds = c => {
   const [n, of] = c.odds;
-  return c.set === 'pair' ? '' : `Comes up ${n === 1 ? 'once' : `${n} times`} in ${of} when you get to this step.`;
+  return c.set === 'pair' ? '' : c.set === 'keep' ? 'One of the sixteen ways in which the edges can lie with this shape of the pair.' : `Comes up ${n === 1 ? 'once' : `${n} times`} in ${of} when you get to this step.`;
 };

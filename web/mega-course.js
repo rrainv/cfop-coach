@@ -8,6 +8,7 @@ import { linksOf, slipSum, standsStill, watchOf } from './course-rules.js';
 
 const task = kind => ['task', kind, renderTask], { lesson, page } = linksOf('mega', LESSONS), titled = id => LESSONS.find(l => l.id === id).title;
 const TOP = ['top-1', 'top-2', 'top-21', 'top-22', 'top-81', 'top-82', 'top-83', 'top-84', 'top-85', 'top-101', 'top-102'];
+const KEEP = ['keep-1', 'keep-31', 'keep-2', 'keep-32', 'keep-3', 'keep-33', 'keep-16', 'keep-46', 'keep-17', 'keep-47'];
 const HOME = ['last-63', 'last-64', 'last-67', 'last-68', 'last-5', 'last-6', 'last-3', 'last-4', 'last-65', 'last-66'];
 const FOUR = ['cp-1', 'cp-2', 'cp-3', 'cp-4'], THREE = ['co-5', 'co-6', 'co-7', 'co-8'];
 const BAR3 = { need: 3, of: 4, check: 1 };
@@ -32,6 +33,7 @@ const KEYS = {
   'star-plan': 'Say all the turns of the star to yourself before you make the first one.',
   hands: 'Hold it by the lower half, so that the top stays free.',
   next: 'Corners up first, because nearly every solve needs that step.',
+  'pair-and-edges': 'The shape of the pair, the four other edges on top, then the edge in the slot.',
   'top-in-one': 'Edges first, then count the twisted corners, then the grey in front and on the right.',
   'home-in-one': 'Front edge home first, then two more edges and three corners.',
   'free-pairs': 'A pair that lies together for your open side goes first. For everything else, keep the order.',
@@ -126,6 +128,7 @@ const ROUNDS = {
   'star-plan': { do: ['task', 'star', host => renderStar(host, { size: '5' })] },
   hands: { do: ['do', 'Do R U R\' U R U2\' R\' six times without a pause, holding it by the lower half. A solved puzzle ends solved.', { clock: true }], bar: BAR3 },
   next: { do: ['ask', ASK.next] },
+  'pair-and-edges': { do: [['read', KEEP], ['next', KEEP], ['do', 'Turn the top until the pair lies as in the picture, name the case, then do its alg.', { scramble: KEEP }]], bar: BAR3 },
   'top-in-one': { do: [['read', TOP], ['next', TOP], ['do', 'Name the case from the top, the front and the right, then do its alg.', { scramble: TOP }]], bar: BAR3 },
   'home-in-one': { do: [['read', HOME], ['next', HOME], ['do', 'Turn the top until the front edge is home, name the case, then do its alg.', { scramble: HOME }]], bar: BAR3 },
   'free-pairs': { do: [task('pair'), ['ask', [

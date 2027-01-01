@@ -4,7 +4,7 @@ import { choose } from './event-drill.js';
 import { askIn, stopsIn } from './thread-rules.js';
 import { applyFocus } from './cases.js';
 
-const EXTRA = { mega: ['top', 'last'], fto: ['whole'], pyra: ['flip', 'vleft', 'vfront', 'vright', 'vtop'] };          // large sets for later: not asked before you start one
+const EXTRA = { mega: ['keep', 'top', 'last'], fto: ['whole'], pyra: ['flip', 'vleft', 'vfront', 'vright', 'vtop'] };          // large sets for later: not asked before you start one
 
 const KNOWN = ['learning', 'shaky', 'comfortable', 'mastered'];
 /** `p`: as in event-lib.js; `p.midway`: what its player needs besides for a puzzle that stands still. */

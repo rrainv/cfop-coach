@@ -245,6 +245,8 @@ def done(name: str, s: tuple) -> bool:
         return False
     if name == "pair":
         return True
+    if name == "keep":
+        return not any(read(s)[1])
     ep, eo, cp, co = read(s)
     return not any(eo) and (name == "eo" or not any(co) and (name in ("co", "top") or _placing(ep) == _placing(_ID) and (name == "ep" or s == SOLVED)))
 
@@ -467,7 +469,7 @@ def by_id() -> dict[str, dict]:
 
 @lru_cache(None)
 def _keys() -> dict[tuple, str]:
-    return {key(mega.play(c["setup"])): c["id"] for c in load()["cases"] if c["set"] not in ("top", "last")}
+    return {key(mega.play(c["setup"])): c["id"] for c in load()["cases"] if c["set"] not in ("keep", "top", "last")}
 
 
 def which(s: tuple) -> str | None:
@@ -485,7 +487,7 @@ def check(cid: str, alg: str) -> dict | None:
 def drill(cid: str, rng) -> dict:
     """A scramble that leaves this case, from a solved puzzle. What later steps do is mixed as well."""
     c = by_id()[cid]
-    later = {"pair": ("co", "eo"), "eo": ("ep", "co"), "co": ("cp", "ep"), "top": ("cp", "ep"), "ep": ("cp",), "cp": (), "last": ()}[c["set"]]
+    later = {"pair": ("co", "eo"), "eo": ("ep", "co"), "keep": ("ep", "co"), "co": ("cp", "ep"), "top": ("cp", "ep"), "ep": ("cp",), "cp": (), "last": ()}[c["set"]]
     parts = [rng.choice(TURNS)] if c["set"] == "last" else []
     for name in later:
         other = rng.choice([x for x in load()["cases"] if x["set"] == name])
