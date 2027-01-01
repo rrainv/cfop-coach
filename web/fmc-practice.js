@@ -1,6 +1,8 @@
 // Practice for fewest moves: the cases of the library one by one, and short tasks on a scramble that the app can check.
 import { $, esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
+import { comesNext } from './case-choice.js';
+import { stages } from './fmc-plan.js';
 import { switchTab } from './app.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
@@ -38,11 +40,11 @@ export function renderFmcPractice(host, arg) {
 function cases(host, picked) {
   const gen = S.gen; let queue = picked ? [...picked].sort(() => Math.random() - .5) : null, from = store.getItem('fmcDrillSet') || 'corner', last = null, off = null; const total = queue?.length;
   if (!SETS.some(s => s[0] === from)) from = 'corner';
+  const passed = new Set(); let order = null;                            // new ones you skipped, and the order of the study plan
   const next = () => {
     off?.(); if (gen !== S.gen) return;
     if (queue && !queue.length) { host.innerHTML = `<div class="panel drill"><h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.</p><p class="row center"><button data-to="library">Library</button><button class="primary" data-to="plan">Study plan</button></p></div>`; host.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => switchTab('fmc', b.dataset.to); }); return; }
-    const list = FM.cases.filter(c => c.set === from), due = list.filter(c => isDue(c.id)), met = list.filter(c => fmcState(c.id).status !== 'unseen');
-    const c = last = queue ? FM.by[queue.shift()] : pick([due, met, list].find(l => l.length > 1).filter(x => x !== last)), a = activeFor(c), st = fmcState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
+    const c = last = queue ? FM.by[queue.shift()] : comesNext(FM.cases.filter(x => x.set === from), { due: isDue, status: id => fmcState(id).status, last, passed, order: order ||= stages().flatMap(s => s.cases) }), a = activeFor(c), st = fmcState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     host.innerHTML = `<div class="panel drill">${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg">${SETS.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(setName(c.set))}. The shortest way has ${movesOf(c.moves)}.</p><div class="bnet">${netSvg(c.net, 300, marksOf(c))}</div><p>${esc(c.clue)}</p>
       <p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div><p class="muted">To set it up, take a solved cube with white on top and green in front and do ${mono(c.setup)}</p></div>`;
@@ -56,7 +58,7 @@ function cases(host, picked) {
     };
     let saving = false;
     const rate = async r => { if (saving) return; saving = true; try { FM.states[c.id] = await post('/api/review', { stage: 'fmcalg', case_id: c.id, rating: r }); } catch (e) { saving = false; return toast(`That did not work: ${e.message}`); } if (gen === S.gen) { if (r === 1 && queue) queue.push(c.id); next(); } };
-    host.querySelector('[data-show]').onclick = show; host.querySelector('[data-skip]').onclick = next;
+    host.querySelector('[data-show]').onclick = show; host.querySelector('[data-skip]').onclick = () => { if (st.status === 'unseen') passed.add(c.id); next(); };
     host.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { store.setItem('fmcDrillSet', from = b.dataset.from); last = null; next(); }; });
     off = onViewKey(e => { if (e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); show(); } else if (host.querySelector('[data-rate]') && '1234'.includes(e.key)) { e.preventDefault(); rate(+e.key); } });
   };

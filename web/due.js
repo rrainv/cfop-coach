@@ -4,6 +4,7 @@ import { $, esc, api, S, head } from './core.js';
 import { store } from './store.js';
 import { english } from './lang.js';
 import { switchTab } from './app.js';
+import { mine } from './myevents.js';
 import { startDrill } from './practice-screens.js';
 import { EVENT, placeOf } from './progress.js';
 import { PACKS } from './sets-text.js';
@@ -109,7 +110,7 @@ function timeNote(events, steps) {
 
 function start(events) {
   const touched = events.some(e => e.touched);
-  if (!touched) return '<p>You have not started any cases yet, so nothing can be due. Open the study plan of an event, and its cases come back here when it is time to repeat them.</p>';
+  if (!touched) return '<p>You have not started any cases yet, so nothing can be due. Open the study plan of an event, and its cases come back here when it is time to repeat them.</p><p><button class="primary" data-firstplan>Open the study plan</button></p>';
   const off = away(), have = PUZZLES.filter(p => p[2].some(id => { const e = events.find(x => x.event === id); return e && wanted(e).length; }));
   const p = plan(events), due = events.reduce((n, e) => n + e.due.length, 0), reach = events.filter(e => !off.includes(PUZZLES.find(x => x[2].includes(e.event))[0])).reduce((n, e) => n + e.due.length, 0), taken = p.steps.reduce((n, s) => n + s.ids.filter(i => events.find(e => e.event === s.event).due.includes(i)).length, 0);
   const next = events.map(e => e.next_due).filter(Boolean).sort((a, b) => new Date(a) - new Date(b))[0];
@@ -159,6 +160,7 @@ export async function renderDue() {
   $('#view').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if ('flash' in b.dataset) switchTab('flash');
+    else if ('firstplan' in b.dataset) { const first = mine()[0]; first === '333' || !first ? switchTab('plan') : switchTab(first, 'plan'); }
     else if ('type' in b.dataset) switchTab('type');
     else if (b.dataset.puzzle) { const off = away(), id = b.dataset.puzzle; store.setItem('dueAway', (off.includes(id) ? off.filter(x => x !== id) : [...off, id]).join(',')); draw(); $(`[data-puzzle="${id}"]`)?.focus(); }
     else if (b.dataset.min) { store.setItem('dueMinutes', b.dataset.min); draw(); $(`[data-min="${b.dataset.min}"]`)?.focus(); }

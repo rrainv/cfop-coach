@@ -27,6 +27,13 @@ export function onward(list, { order = [], passed = new Set() } = {}, rnd = Math
   const many = begun.flatMap(x => learning.includes(x) ? [x, x, x] : [x]);
   return many.length ? many[Math.floor(rnd() * many.length)].id : null;
 }
+/** The next case of a set: one that is due, or `onward`. The case just done comes again only where there is no other. `due` and `status` take an id. */
+export function comesNext(list, { due, status, last = null, order = [], passed }, rnd = Math.random) {
+  const free = list.filter(c => c !== last), waiting = free.filter(c => due(c.id));
+  if (waiting.length) return waiting[Math.floor(rnd() * waiting.length)];
+  const id = onward(free.map(c => ({ id: c.id, status: status(c.id) })), { order, passed }, rnd);
+  return free.find(c => c.id === id) || free[0] || list[0];
+}
 /** What was kept for a list of cases: { ids: the ones that take part or null for all, how, left }. */
 export function choiceOf(store, key) {
   let x = {}; try { x = JSON.parse(store.getItem(`cases:${key}`) || '{}') || {}; } catch { /* nothing usable */ }

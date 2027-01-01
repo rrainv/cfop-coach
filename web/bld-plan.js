@@ -34,7 +34,7 @@ function pairs(kind) {
   return [...by].sort((a, b) => cost(a[1]) - cost(b[1])).map(([l, cs]) => ({ id: `${kind}-${l}`, name: `${kind === 'corner' ? 'Corner' : 'Edge'} pairs with ${l} first`, about: `${cs.length} commutators, about ${Math.round(cost(cs))} moves each. The easy ones come first.`, lesson: 'comm-idea',
     cases: [...cs].sort((a, b) => noSetup(b) - noSetup(a) || stored(a).length - stored(b).length).map(c => c.id) }));
 }
-function stages() {
+export function stages() {
   const of = (id, name, about, fn, lesson) => ({ id, name, about, lesson, cases: SB.cases.filter(fn).map(c => c.id) }), top = c => c.pieces.every(p => p[0] === 'U');
   const letters = SB.method ? [of('letters-edge', 'The edge letters', SB.method === 'm2' ? 'A short setup and M2 for every letter.' : 'A setup and the T perm for every letter.', c => c.set === 'letters' && c.kind === 'edge', SB.method === 'm2' ? 'm2' : 'swap'),
     of('letters-corner', 'The corner letters', 'A setup and one alg for every letter.', c => c.set === 'letters' && c.kind === 'corner', 'swap')] : [];
