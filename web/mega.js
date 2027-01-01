@@ -16,8 +16,10 @@ import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { doneBox, isDone, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { MEGA } from './depth-mega-text.js';
 import { mountLessonCases } from './lesson-cases.js';
+addDepth(MEGA);
 
 const go = (arg = '') => arg === 'timer' ? switchTab('timer', 'megaminx') : switchTab('mega', arg);
 const opened = () => (store.getItem('megaOpened') || '').split(',').filter(Boolean);

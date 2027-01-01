@@ -61,7 +61,7 @@ export const BIG_DEPTH = {
     why: ['On a 3x3 two edges can only trade places if two corners do so as well. Here an edge is two pieces. Swapping whole edges is two swaps, and the cube allows that.',
       'Each half turn of an inner layer trades pieces in twos. So nothing stays apart at the end, and the alg is easy to remember.'] },
   'four:yau': { level: 2, thumb: A.step('yau-cross', 3, -1, '', WHITE, LEFT),
-    figs: { 1: [A.step('yau-cross', 0, -1, 'Two centres', CEN, LEFT), TO, A.step('yau-cross', 3, -1, 'Three cross edges', WHITE, LEFT), TO, A.step('yau-centres', 2, -1, 'All centres', CEN, LEFT), TO, A.step('yau-last', 0, -1, 'The whole cross', WHITE, BELOW), TO, A.step('yau-edges', 2, -1, 'All edges', EDG)] },
+    figs: { 1: [A.step('yau-cross', 0, -1, 'Two centres', CEN, LEFT), TO, A.step('yau-cross', 3, -1, 'Three cross edges', WHITE, LEFT), TO, A.step('yau-centres', 2, -1, 'All centres', CEN, LEFT), TO, A.step('yau-last', 0, -1, 'The whole cross', WHITE, BELOW)] },
     short: ['Two centres, three cross edges, four centres, the last cross edge, eight edges, 3x3.', 'The cross is ready when the 3x3 part begins.', 'Nearly every fast solver does it like this.'],
     why: ['Early on almost nothing is finished that you could break. So the cross edges are cheap at that moment and dear later.',
       'The three edges stand on the left, where your hand holds the cube. The wide turns on the right never reach them.',

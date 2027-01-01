@@ -9,7 +9,7 @@ export const figsOf = (z, lessons, held = '') => {
   const pic = (w = '', p = 'all', s = '', more = {}) => ({ ...(z ? { z } : {}), s: `${held} ${s}`.trim(), p, w, ...more });
   const step = (id, i, n, w = '', p = 'all', more = {}) => {
     const c = lessons.find(l => l.id === id).cases[i], all = (c.alg || '').split(' ').filter(Boolean);
-    return { ...(z ? { z } : {}), s: [held, c.setup, ...all.slice(0, n < 0 ? all.length : n)].filter(Boolean).join(' '), p, w, ...more };
+    return { ...(z ? { z } : {}), ...(z === 'mega' && c.held ? { held: c.held } : {}), ...(p === 'see' ? { see: c.see || [] } : {}), ...(p.startsWith('go:') ? { rest: all.slice(n < 0 ? all.length : n).join(' ') } : {}), s: [held, c.setup, ...all.slice(0, n < 0 ? all.length : n)].filter(Boolean).join(' '), p, w, ...more };
   };
   return { pic, step };
 };

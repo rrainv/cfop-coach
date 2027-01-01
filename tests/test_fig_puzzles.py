@@ -7,8 +7,8 @@ CASES = [  # puzzle, setup, paint, stickers in colour
     ("four", "", "set:centres", 24), ("four", "", "k2", 48), ("four", "", "at:UF", 4), ("four", "R U", "k3", 24), ("five", "", "at:UFR", 3), ("six", "", "k1", 96), ("four", "", "nth:U33", 1), ("four", "", "nth:F43", 2), ("four", "", "lay:R2", 48), ("five", "", "lay:2R", 20), ("five", "", "lay:R", 45), ("seven", "", "side:F", 49),
     ("pyra", "", "at:UL", 2), ("pyra", "R U", "of:UL", 2), ("pyra", "", "col:G", 9), ("pyra", "", "side:F", 9),
     ("skewb", "", "at:UFR", 3), ("skewb", "", "k1", 6), ("skewb", "R", "of:UFR", 3), ("skewb", "", "k3", 24),
-    ("mega", "", "at:U", 1), ("mega", "", "at:U.F", 2), ("mega", "", "at:U.F.R", 3), ("mega", "", "at:BR", 1), ("mega", "R U", "of:U.F.R", 3), ("mega", "", "k2", 60),
-    ("fto", "", "side:F", 9), ("fto", "", "k4", 24), ("fto", "", "k2", 24), ("fto", "", "k1", 24), ("fto", "R", "col:F", 9),
+    ("mega", "", "at:U", 1), ("mega", "", "at:U.F", 2), ("mega", "", "at:U.F.R", 3), ("mega", "", "at:BR", 1), ("mega", "R U", "of:U.F.R", 3), ("mega", "", "k2", 60), ("mega", "", "set:eo", 112),
+    ("fto", "", "side:F", 9), ("fto", "", "k4", 24), ("fto", "", "k2", 24), ("fto", "", "k1", 24), ("fto", "R", "col:F", 9), ("fto", "", "go:cU", 9), ("fto", "", "go:t3", 6),
 ]
 
 

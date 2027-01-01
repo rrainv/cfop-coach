@@ -87,7 +87,7 @@ export const GLYPHS = {
 };
 const glyph = name => `<svg class="lglyph" viewBox="0 0 64 64" aria-hidden="true">${GLYPHS[name]}</svg>`;
 
-const canvas = (f, size) => `<canvas data-fig="${esc(JSON.stringify({ z: f.z, s: f.s, p: f.p, below: f.below, left: f.left, cam: f.cam }))}" style="width:${size}px;height:${size}px" ${f.w ? `role="img" aria-label="${esc(f.w)}"` : 'aria-hidden="true"'}></canvas>`;
+const canvas = (f, size) => `<canvas data-fig="${esc(JSON.stringify({ z: f.z, s: f.s, p: f.p, below: f.below, left: f.left, cam: f.cam, held: f.held, see: f.see, flat: f.flat, rest: f.rest }))}" style="width:${size}px;height:${size}px" ${f.w ? `role="img" aria-label="${esc(f.w)}"` : 'aria-hidden="true"'}></canvas>`;
 function one(f, size) {
   if (f === '→') return '<span class="larrow" aria-hidden="true">→</span>';
   if (f.g) return glyph(f.g);
@@ -100,9 +100,9 @@ function one(f, size) {
   if (f.flow) return `<figure class="lfig wide"><div class="lflow">${f.flow.map(x => Array.isArray(x) ? `<span><b>${esc(x[0])}</b><small>${esc(x[1])}</small></span>` : `<span>${esc(x)}</span>`).join('<i aria-hidden="true">→</i>')}</div>${note(f)}</figure>`;
   if (f.chips) return `<figure class="lfig wide"><div class="lflow alg">${f.chips.map(x => `<span>${esc(x)}</span>`).join('')}</div>${note(f)}</figure>`;
   if (f.ring) return `<figure class="lfig">${ringSvg(f)}${note(f)}</figure>`;
-  return `<figure class="lfig">${canvas(f, size)}${f.w ? `<figcaption>${esc(f.w)}</figcaption>` : ''}</figure>`;
+  return `<figure class="lfig${f.flat && f.z === 'sq' ? ' duo' : ''}">${canvas(f, size)}${f.w ? `<figcaption>${esc(f.w)}</figcaption>` : ''}</figure>`;
 }
-export const figsHtml = (list, size = 96) => list?.length ? `<div class="lfigs${list.length > 4 ? ' many' : ''}">${list.map(f => one(f, size)).join('')}</div>` : '';
+export const figsHtml = (list, size = 96) => list?.length ? `<div class="lfigs${list.length > 4 ? ' many' : ''}${list.length > 6 && list.includes('→') ? ' four' : ''}">${list.map(f => one(f, size)).join('')}</div>` : '';
 /** The picture of a row in a list of lessons; the row says the words. */
 export const thumbHtml = f => `<span class="thumb" aria-hidden="true">${f ? f.g ? glyph(f.g) : canvas(f, 64) : ''}</span>`;
 /** Draws the cubes in `root` that are not drawn yet. */

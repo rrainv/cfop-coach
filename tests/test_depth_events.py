@@ -6,7 +6,7 @@ import pytest
 from tests.test_depth import PAGE, words
 from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
-FILES = {"two": "depth-two-text.js", "pyra": "depth-pyra-text.js", "skewb": "depth-skewb-text.js", "oh": "depth-oh-text.js", "roux": "depth-roux-text.js", "fmc": "depth-fmc-text.js", "four": "depth-big-text.js", "five": "depth-big-text.js", "six": "depth-big-text.js", "seven": "depth-big-text.js", "fourbld": "depth-bigbld-text.js", "fivebld": "depth-bigbld-text.js"}                                                      # event: its file
+FILES = {"two": "depth-two-text.js", "pyra": "depth-pyra-text.js", "skewb": "depth-skewb-text.js", "oh": "depth-oh-text.js", "roux": "depth-roux-text.js", "fmc": "depth-fmc-text.js", "four": "depth-big-text.js", "five": "depth-big-text.js", "six": "depth-big-text.js", "seven": "depth-big-text.js", "fourbld": "depth-bigbld-text.js", "fivebld": "depth-bigbld-text.js", "mega": "depth-mega-text.js", "sq": "depth-sq-text.js", "fto": "depth-fto-text.js"}                                                      # event: its file
 
 
 @pytest.fixture(scope="module")
@@ -21,7 +21,7 @@ def all_():
           for (const [k, v] of Object.entries(D)) { if (k.split(':')[0] !== event) continue; out.depth[k] = v;
             for (const [where, l] of [['thumb', [v.thumb]], ...Object.values(v.figs || {}).map(x => ['steps', x]), ...v.why.filter(y => y.f).map(y => ['why', y.f])]) for (const x of l) {
               const seen = x.z ? (await Z.figState(x)).seen : x.s === undefined ? f.figsHtml([x]).length : f.stickersOf(x).filter(s => s[2] !== 'X').length; out.figs.push([k, where, x, seen]); }
-            const see = s => { const r = L.t(s), m = (r.match(/[a-z]{3,}/gi) || []).filter(x => !/^(perm|sune|anti|cll|oll|pll|tcll|ortega|niklas|dnf|dbr|dbl|cmll|cfop|roux|dfr|uf|eolr|yau|hoya|ll|skewb|pyraminx|peanut|sexy|sledge|hedge|sledgehammer|good|niky|lefty|righty|bars|flip)$/i.test(x)); if (m.length) out.english.push(`${k}: ${s} => ${r}`); };
+            const see = s => { const r = L.t(s), m = (r.replace(/(Corners|Edges) \d|Corner move/g, '').match(/[a-z]{3,}/gi) || []).filter(x => !/^(perm|sune|anti|cll|oll|pll|tcll|ortega|niklas|dnf|dbr|dbl|cmll|cfop|roux|dfr|uf|eolr|kite|barrel|adj|opp|yau|hoya|ll|skewb|pyraminx|peanut|sexy|sledge|hedge|sledgehammer|good|niky|lefty|righty|bars|flip)$/i.test(x)); if (m.length) out.english.push(`${k}: ${s} => ${r}`); };
             const walk = (x, key) => typeof x === 'string' ? ['s', 'p', 'g', 'z', 'ring', 'mid', 'face'].includes(key) || KINDS.includes(x) || see(x) : x && typeof x === 'object' && Object.entries(x).forEach(([a, b]) => walk(b, Array.isArray(x) ? '' : a));
             walk(v.figs, ''); v.why.forEach(y => y.f && walk(y.f, '')); } }
         console.log(JSON.stringify({ ...out, glyphs: Object.keys(f.GLYPHS) })); process.exit(0)""", FILES)

@@ -16,8 +16,10 @@ import { examOf, renderExam } from './exam.js';
 import { threadDrill } from './event-thread.js';
 import { renderLevels } from './levels.js';
 import { doneBox, isDone, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { SQUARE1 } from './depth-sq-text.js';
 import { mountLessonCases } from './lesson-cases.js';
+addDepth(SQUARE1);
 
 const go = (arg = '') => arg === 'timer' ? switchTab('timer', 'square1') : switchTab('sq', arg);
 const opened = () => (store.getItem('sqOpened') || '').split(',').filter(Boolean);

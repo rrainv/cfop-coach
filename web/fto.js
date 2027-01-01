@@ -17,8 +17,10 @@ import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { doneBox, isDone, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { FTO } from './depth-fto-text.js';
 import { mountLessonCases } from './lesson-cases.js';
+addDepth(FTO);
 
 const go = (arg = '') => arg === 'timer' ? switchTab('timer', 'fto') : switchTab('fto', arg);
 const opened = () => (store.getItem('ftoOpened') || '').split(',').filter(Boolean);
