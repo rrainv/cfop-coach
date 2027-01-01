@@ -67,7 +67,7 @@ async function renderLesson(id) {
   const l = await api(`/api/lessons/${id}`);
   if (gen !== S.gen) return;
   const view = lessonView('f2l', S.views.f2l === 'top' ? 'top' : '3d', TOP_3D), pic = (s, v) => diagram('f2l', caseOf('f2l', s.case_id), null, v === '3d' ? 104 : 92, v, 0, 'FR');
-  $('#view').innerHTML = `<div class="page">${head(esc(l.title), '<button id="lback">All lessons</button><button id="lquiz">Recognition quiz</button><button class="primary" id="lgo">Practise on my cube</button>')}
+  $('#view').innerHTML = `<div class="page">${head(esc(l.title), '<button class="ghost" data-printlesson>Print</button><button id="lback">All lessons</button><button id="lquiz">Recognition quiz</button><button class="primary" id="lgo">Practise on my cube</button>')}
     ${textHtml([l.how])}<p><button data-ideas>The ideas behind these</button></p><p class="muted">How to spot it: ${esc(l.look)} Hold the cube yellow on top with the slot at front-right.</p><div id="lsteps">${viewSwitch(TOP_3D, view)}
     ${l.steps.map(s => `<div class="step" data-case="${esc(s.case_id)}">
       <button class="pic" title="Open the case">${pic(s, view)}</button>

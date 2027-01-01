@@ -9,7 +9,10 @@ function onPaper(from) {
     const img = document.createElement('img'); img.src = drawn[i].toDataURL(); img.alt = c.getAttribute('aria-label') || ''; c.replaceWith(img);
   });
   copy.querySelectorAll('.pmoves button').forEach(b => b.replaceWith(Object.assign(document.createElement('span'), { textContent: `${b.textContent.trim()} ` })));
-  copy.querySelectorAll('.head, .lnav, .lgo, .rfoot, .todo, .player .row, button, input, select, textarea, video').forEach(x => x.remove());
+  copy.querySelectorAll('button').forEach(b => {                                                    // a picture you can press is still a picture
+    if (b.querySelector('img, svg:not(.ic)')) { const d = document.createElement('div'); d.className = b.className; d.append(...b.childNodes); b.replaceWith(d); }
+  });
+  copy.querySelectorAll('#gquiz, .seg, .state, .head, .lnav, .lgo, .rfoot, .todo, .player .row, button, input, select, textarea, video').forEach(x => x.remove());
   copy.querySelectorAll('details').forEach(d => { d.open = true; });
   copy.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
   copy.querySelectorAll('[hidden]').forEach(x => x.remove());

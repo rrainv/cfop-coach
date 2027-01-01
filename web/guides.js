@@ -32,7 +32,7 @@ const openHtml = s => `<div class="gopen"><span class="muted">Moves for each ope
 export function renderGuide(id) {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
   if (id === 'first-solve') return switchTab('lessons', 'route');
-  const back = '<button id="gback">All lessons</button>', done = () => { $('#gback').onclick = () => switchTab('lessons'); };
+  const back = '<button class="ghost" data-printlesson>Print</button><button id="gback">All lessons</button>', done = () => { $('#gback').onclick = () => switchTab('lessons'); };
   if (id === 'words') return renderWords(back, done);
   const list = [F2L_GUIDES, SOLVES].find(l => l.some(x => x.id === id)) || GUIDES, g = list.find(x => x.id === id) || GUIDES[0];
   if (!opened().includes(g.id)) store.setItem('guidesOpened', [...opened(), g.id].join(','));
