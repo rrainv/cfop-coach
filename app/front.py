@@ -38,7 +38,7 @@ async def _whole(receive):
     body = b"".join(parts)
     if _HALF.search(body):
         try:
-            body = json.dumps(json.loads(body), ensure_ascii=False).encode("utf-8", "replace")
+            body = json.dumps(json.loads(body), ensure_ascii=False).encode("utf-8", "ignore")
         except (ValueError, RecursionError):
             pass                                                # not JSON: the page it is for says so
     return receive, {"type": "http.request", "body": body, "more_body": False}
