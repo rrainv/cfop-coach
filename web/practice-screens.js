@@ -2,7 +2,7 @@
 import { noteLines } from './case-notes.js';
 import { store } from './store.js';
 import { appear, fade } from './motion.js';
-import { $, esc, api, post, S, caseOf, stateOf, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
+import { $, esc, api, post, S, caseOf, stateOf, startTimer, cancelTimers, onViewKey, head, toast, intoPage } from './core.js';
 import { turnsTo } from './reading.js';
 import { activeAlg, turnOf, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, diagram, practiceDiagram, recognition } from './cases.js';
 import { label } from './browse.js';
@@ -114,7 +114,7 @@ export function startDrill(items, back = null) {      // back = [label, function
   cancelTimers();
   const queue = items.filter(i => i.stage !== 'cross'), warm = items.some(i => i.stage === 'cross'); let idx = 0; const reviewed = new Map(), returns = new Map();
   if (!queue.length) return warm ? switchTab('cross') : toast('Nothing to drill right now.');
-  loadSlow();
+  loadSlow(); intoPage();
   const step = async () => {
     if (idx >= queue.length) {
       const cases = [...reviewed.values()], done = cases.length, first = cases.map(([st, id]) => S.user[`${st}:${id}`]?.due).filter(Boolean).sort()[0], name = ([st, id]) => `${st.toUpperCase()} ${id}`;

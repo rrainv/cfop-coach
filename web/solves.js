@@ -1,6 +1,6 @@
 // Every solve of a session, and the tools for sessions.
 import { cut } from './html.js';
-import { $, esc, api, post, put, S, cancelTimers, keyed, chooseSession, head, toast } from './core.js';
+import { $, esc, api, post, put, S, cancelTimers, keyed, onViewKey, chooseSession, head, toast } from './core.js';
 import { ask } from './dialog.js';
 import { fmt, plainTime, single } from './clock-text.js';
 import { nameOf, own, readKey } from './own-averages.js';
@@ -106,7 +106,7 @@ export async function renderSolves(arg) {
     const n = view.marked.size; $('#sbar').classList.toggle('marked', n > 0);
     $('#sbar').innerHTML = `<span class="muted">${view.record ? `${view.record === 'single' ? 'Best single' : 'Best ' + nameOf(view.record)}: ${solves(r.matching)}. ${!trim || r.rows.length < r.matching ? '' : ' Times in brackets are left out of the average.'}` : narrowed ? `${r.matching} of ${solves(r.total)} shown` : ''}</span>
       ${view.record && view.record !== 'single' ? '<button class="sm" data-act="sheet">Copy these solves</button>' : ''}${view.record ? '<button class="sm" data-act="all">Show all solves</button>' : ''}<div class="grow"></div>
-      ${n ? `<b>${n} marked</b><button class="sm" data-act="move">Move to…</button><button class="sm danger" data-act="delete">Delete</button><button class="sm ghost" data-act="unmark">Unmark</button>` : ''}
+      ${n ? `<b>${n} marked</b><button class="sm" data-act="move">Move to…</button><button class="sm danger" data-act="delete" title="Delete key">Delete</button><button class="sm ghost" data-act="unmark">Unmark</button>` : ''}
       ${r.matching > r.rows.length ? `<button class="sm ghost" data-act="markall">Mark all ${r.matching}</button>` : ''}`;
     if (!r.rows.length) { $('#slist').innerHTML = `<div class="empty">${r.total && f.odd ? 'No solve is that far from the ones around it.' : r.total ? 'No solve matches these filters. Clear them to see all.' : 'No solves in this session. Time one in the Timer and it appears here.'}</div>`; return; }
     const out = trim && r.rows.length === r.matching ? leftOut(r.rows.map(effective), trim) : new Set();
@@ -296,6 +296,8 @@ export async function renderSolves(arg) {
       view.page = 0; view.record = null; view.open = null; view.marked.clear(); load();
     }, 250);
   }));
+  // the bar with what you can do stands above the list, far from a row you marked with the keyboard
+  onViewKey(e => { if (e.key === 'Delete' && !e.repeat && view.marked.size && !e.target.matches?.('input:not([type=checkbox]),textarea,select')) { e.preventDefault(); acts.delete(); } });
   await reload();
   const to = gen === S.gen && fullest(); if (to) { view.session = to; fresh(); fill(); await reload(); }
 }

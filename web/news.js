@@ -12,6 +12,8 @@ const part = (tab, sel, arg) => async () => { await switchTab(tab, arg); setTime
 /** The newest first: [version, [[heading, [[what it is, how it opens], ...]], ...]]. Only what you can use; what was corrected comes without a button. */
 export const NEWS = [['0.15.0', [
   ['Practice', [
+    ['Back after a break: "I took a break" on the Stuck page compares you with your times before it.', to('lessons', 'stuck')],
+    ['With the keyboard, Space presses the button you went to, and Ctrl+Z takes back a deleted solve.'],
     ['After a break, look through the cases that wait. What you still know comes back later.', to('due')],
     ['The inspection trainer: fifteen seconds for your own plan, and your moves are judged.', cross('inspect')],
     ['The last turn: know the turn after a PLL before its alg begins.', to('lastturn')],

@@ -38,6 +38,11 @@ export const failed = (host, e, again) => {
   host.innerHTML = `<p>That did not work: ${esc(e.message)}</p><p class="row center"><button data-retry>Try again</button></p>`;
   const b = host.querySelector('[data-retry]'); if (b) b.onclick = () => again();
 };
+/** With the keyboard: the next Tab begins in the page and not in the menu, after what you pressed is gone. */
+export function intoPage() {
+  const main = document.querySelector('#main'); if (!keyed() || !main || $('#view')?.contains(document.activeElement)) return;
+  main.tabIndex = -1; main.focus({ preventScroll: true });
+}
 // quiet behind dialogs; the returned function removes the handler, for a screen that redraws itself
 export const onViewKey = fn => {
   const handler = e => { if (!blocked() && !pressesButton(e)) fn(e); };

@@ -43,7 +43,7 @@ html.desktop{--titlebar:34px}
 .logo .f{fill:var(--logo-f);stroke:var(--logo-g);stroke-linejoin:round}.logo .i{fill:none;stroke:var(--logo-g);stroke-linecap:round}.logo .b{fill:var(--logo-g)}.logo .e{fill:var(--logo-f)}.logo .o{fill:none;stroke:var(--logo-g);stroke-linecap:round}.logo .s{fill:none;stroke:var(--logo-f);stroke-linecap:round}.logo .m{fill:none;stroke:var(--logo-f);stroke-width:2.5}.logo .body{fill:#161412;stroke:var(--logo-g);stroke-width:4}.logo .cy{fill:#f2c31a}.logo .cl{fill:#2fa857}.logo .cr{fill:#ea8424}
 .grow{flex:1}
 #main,.modal-box,#tabs{scrollbar-width:thin;scrollbar-color:var(--hover) transparent}
-#main{overflow-y:auto;scrollbar-gutter:stable}
+#main{overflow-y:auto;scrollbar-gutter:stable}#main:focus{outline:none}
 #view{padding:24px 28px 56px;max-width:1500px;margin:0 auto}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
 

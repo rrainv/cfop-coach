@@ -26389,5 +26389,8 @@
 "You are not within a tenth of your old times yet.": "До прежнего времени пока больше десятой части.",
 "That can take longer than two weeks.": "На это может уйти больше двух недель.",
 "Go on with ordinary solves and what is due.": "Продолжай обычные сборки и повторяй то, что подошло.",
-"The timed check-up times cross, pairs, OLL and PLL one by one.": "Проверка на время замеряет крест, пары, OLL и PLL по отдельности."
+"The timed check-up times cross, pairs, OLL and PLL one by one.": "Проверка на время замеряет крест, пары, OLL и PLL по отдельности.",
+"Delete key": "Клавиша Delete",
+"Back after a break: \"I took a break\" on the Stuck page compares you with your times before it.": "После перерыва: раздел «После перерыва всё стало медленнее» на странице «Застрял?» сравнивает с твоими прежними временами.",
+"With the keyboard, Space presses the button you went to, and Ctrl+Z takes back a deleted solve.": "С клавиатуры пробел нажимает выбранную кнопку, а Ctrl+Z возвращает удалённую сборку."
 }
