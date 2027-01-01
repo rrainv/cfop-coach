@@ -43,7 +43,7 @@ from pipeline import big_cases, big_tasks, nxn, oh_cases, oh_cross
 from pipeline import sq1_solver
 from pipeline import fto as fto_mod
 from pipeline import bigbld as bigbld_mod
-from app import bigbld_api, cards_api, colpi, due_api, fto_api, left_api, neutral_api, roux_api, scrambles_api, shared_round, sets_api, skills_api, solves_api, start_api, type_api
+from app import bigbld_api, cards_api, colpi, due_api, fto_api, left_api, neutral_api, roux_api, scrambles_api, shared_round, sets_api, skills_api, solves_api, start_api, summary_api, type_api
 from app import openings_api
 from app import first_steps_api
 from pipeline import cross_colours
@@ -3411,6 +3411,7 @@ class WebFiles(StaticFiles):
 app.include_router(sets_api.router)
 app.include_router(due_api.router)
 app.include_router(left_api.router)
+app.include_router(summary_api.router)
 app.include_router(skills_api.router)
 app.include_router(colpi.router)
 app.include_router(cards_api.router)
