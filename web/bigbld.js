@@ -13,7 +13,9 @@ import { LESSONS } from './bigbld-text.js';
 import { renderPractice } from './bigbld-solve.js';
 import { mountBig, PAINT } from './big3d.js';
 import { doneBox, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { BIGBLD_DEPTH } from './depth-bigbld-text.js';
+addDepth(BIGBLD_DEPTH);
 
 const opened = event => (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
 

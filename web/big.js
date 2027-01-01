@@ -17,8 +17,10 @@ import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { doneBox, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { BIG_DEPTH } from './depth-big-text.js';
 import { mountLessonCases } from './lesson-cases.js';
+addDepth(BIG_DEPTH);
 
 const opened = event => (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
 export function renderBig(event, arg = '') {

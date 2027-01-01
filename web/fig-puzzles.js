@@ -6,6 +6,8 @@
 //   col:W               stickers of this colour (the letter the puzzle uses for it)
 //   side:F              everything on this side now
 //   k1, k2, k3, k4      pieces with so many stickers: centres, edges, corners
+//   nth:U33             4x4 and up: the piece with this sticker, its row and column on the side counted from 1
+//   lay:R2, lay:2R      4x4 and up: the two outer layers of a side, or only the second one
 //   set:name            what the lessons of the event paint for this step (4x4 and up: centres, edges, yellow, white; Square-1: cs, co ...)
 // `cam: [yaw, tilt]` looks from another side.
 const sorted = x => [...x].sort().join('.');
@@ -17,7 +19,10 @@ const nets = (m, PIECES) => {
 const flat = at => ({ list: s => at.map((x, i) => ({ ...x, c: s[i] })), back: (s, keep) => typeof s === 'string' ? [...s].map((c, i) => keep[i] ? c : 'X').join('') : s.map((c, i) => keep[i] ? c : 'X') });
 /** Stickers at the same point belong to one piece. */
 const byPoint = rows => { const by = {}; rows.forEach(([p, f]) => (by[p] ||= []).push(f)); return flat(rows.map(([p, f]) => ({ id: p, side: f, place: sorted(by[p]) }))); };
-const cube = n => async () => { const m = await import('./big3d.js'); return { P: m.puzzle(n), sets: m.PAINT, ...byPoint(m.places(n).map(([p], i) => [p.join(), m.SIDES[Math.floor(i / (n * n))]])) }; };
+const cube = n => async () => { const m = await import('./big3d.js'); const all = m.places(n), ids = all.map(([p]) => p.join()), sign = { U: [1, 1], D: [1, -1], R: [0, 1], L: [0, -1], F: [2, 1], B: [2, -1] };
+  const nth = w => ids[m.SIDES.indexOf(w[0]) * n * n + (w[1] - 1) * n + +w[2] - 1], deep = (id, side) => (n - 1 - sign[side][1] * id.split(',')[sign[side][0]]) / 2;
+  const lay = (w, id) => /^\d/.test(w) ? deep(id, w[1]) === w[0] - 1 : deep(id, w[0]) < +(w[1] || 1);
+  return { P: m.puzzle(n), sets: m.PAINT, nth, lay, ...byPoint(m.places(n).map(([p], i) => [p.join(), m.SIDES[Math.floor(i / (n * n))]])) }; };
 const LOAD = {
   two: async () => { const { CUBE } = await import('./cube3d.js'), P = { ...CUBE, start: () => CUBE.start(true) }, side = { '0,1,0': 'U', '0,-1,0': 'D', '0,0,1': 'F', '0,0,-1': 'B', '1,0,0': 'R', '-1,0,0': 'L' }, rows = P.start().map(([p, n]) => [String(p), String(n)]);
     const touch = p => p.split(',').map((x, i) => 'RUF LDB'[+x > 0 ? i : 4 + i]), tag = ([p, n]) => ({ id: String(p), side: side[n], place: sorted(touch(String(p))) });
@@ -44,7 +49,7 @@ export async function figState(f) {
   for (const word of words.split('+')) {
     const [kind, what = ''] = word.split(':'), key = sorted(what.includes('.') ? what.split('.') : f.z === 'mega' && what.length < 4 && home.some(x => x.place === what) ? [what] : what);
     const painted = kind === 'set' ? Z.list(Z.sets[what](s)) : null, own = kind === 'of' ? Object.values(was[key] || {}).map(sorted) : [];
-    list.forEach((x, i) => { if (kind === 'at' ? x.place === key : kind === 'of' ? own.includes(sorted(mates[x.id])) : kind === 'col' ? x.c === what : kind === 'side' ? x.side === what : kind[0] === 'k' ? mates[x.id].length === +kind[1] : painted && painted[i].c !== 'X') keep[i] = true; });
+    list.forEach((x, i) => { if (kind === 'at' ? x.place === key : kind === 'of' ? own.includes(sorted(mates[x.id])) : kind === 'col' ? x.c === what : kind === 'side' ? x.side === what : kind === 'nth' ? x.id === Z.nth(what) : kind === 'lay' ? Z.lay(what, x.id) : kind[0] === 'k' ? mates[x.id].length === +kind[1] : painted && painted[i].c !== 'X') keep[i] = true; });
   }
   return { P, s: Z.back(s, keep), seen: keep.filter(Boolean).length };
 }

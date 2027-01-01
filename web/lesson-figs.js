@@ -8,7 +8,7 @@
 //   { chips: [moves, ...], note }                            an alg in its groups
 //   { ring: 'GOBR', mid: 'W', note }                         the colours around one colour: front, right, back, left
 //   { cycle: 4, apart: 3, note }                           pieces that lead to each other, the buffer in yellow; apart: a group beside it
-//   { face: 'corner' | 'edge', note }                        one side with the order of its letters
+//   { face: 'corner' | 'edge' | 'centre' | 'wing' | 'plus', note }   one side with the order of its letters; centre and wing: 4x4, plus: the t-centres of a 5x5
 //   { z: 'pyra', s, p, w, cam }                             another puzzle; its paints are listed in fig-puzzles.js
 //   { g: 'name' }                                            a drawing from GLYPHS, for the lists
 import { esc } from './html.js';
@@ -55,8 +55,10 @@ function cycleSvg({ cycle, apart }) {
 }
 /** One side of the cube with 1 to 4 where its letters go. */
 function faceSvg(kind) {
-  const spots = kind === 'corner' ? [[0, 0], [2, 0], [2, 2], [0, 2]] : [[1, 0], [2, 1], [1, 2], [0, 1]], n = (x, y) => spots.findIndex(([a, b]) => a === x && b === y);
-  return `<svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true">${[0, 1, 2].flatMap(y => [0, 1, 2].map(x => { const i = n(x, y); return `<rect x="${x * 32 + 1}" y="${y * 32 + 1}" width="30" height="30" rx="4" fill="var(--c-${i < 0 && (x !== 1 || y !== 1) ? 'X' : 'G'})"/>${i < 0 ? '' : `<text x="${x * 32 + 16}" y="${y * 32 + 22}" text-anchor="middle" font-size="17" font-weight="600" fill="#121214">${i + 1}</text>`}`; })).join('')}</svg>`;
+  const [size, x0, y0] = { corner: [3, 0, 0], edge: [3, 1, 0], centre: [4, 1, 1], wing: [4, 1, 0], plus: [5, 2, 1] }[kind], all = [...Array(size).keys()], wide = size * 32;
+  const spots = [[x0, y0]]; while (spots.length < 4) { const [x, y] = spots.at(-1); spots.push([size - 1 - y, x]); }        // a quarter turn from each to the next
+  const n = (x, y) => spots.findIndex(([a, b]) => a === x && b === y), middle = v => size % 2 && v === (size - 1) / 2;
+  return `<svg viewBox="0 0 ${wide} ${wide}" width="96" height="96" aria-hidden="true">${all.flatMap(y => all.map(x => { const i = n(x, y); return `<rect x="${x * 32 + 1}" y="${y * 32 + 1}" width="30" height="30" rx="4" fill="var(--c-${i < 0 && !(middle(x) && middle(y)) ? 'X' : 'G'})"/>${i < 0 ? '' : `<text x="${x * 32 + 16}" y="${y * 32 + 22}" text-anchor="middle" font-size="17" font-weight="600" fill="#121214">${i + 1}</text>`}`; })).join('')}</svg>`;
 }
 const S = 'fill="none" stroke="var(--muted)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"', box = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.500" fill="var(--c-${c})"/>`;
 /** Drawings for lessons no cube stands for. */
