@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 
 GROWING = ("solves", "review_log", "drills", "looks", "rounds", "tries")
 WING_BUFFER = "bigbld_wing_buffer"
+LEFT = "left_switch"
 
 
 def _time(row: dict, column: str = "ts") -> datetime | None:
@@ -106,6 +107,19 @@ def _case(mine: dict, theirs: dict) -> dict:
     return {**out, "custom_algs": json.dumps(own + more)} if more else out
 
 
+def _algs(row: dict) -> list:
+    return [row.get(k) for k in ALGS]
+
+
+def _record(settings: dict) -> dict:
+    """What the switch for left-hand algs did (app/left_api.py)."""
+    try:
+        got = json.loads(settings.get(LEFT) or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return {k: v for k, v in got.items() if isinstance(v, dict) and {"alg", "was", "added"} <= v.keys()} if isinstance(got, dict) else {}
+
+
 def _keyed(rows: list, *keys: str) -> dict:
     return {tuple(r.get(k) for k in keys): r for r in rows}
 
@@ -121,6 +135,7 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
     here, there = ({r.get("key"): r.get("value") for r in d.get("settings") or []} for d in (mine, theirs))
     same_wing = here.get(WING_BUFFER) == there.get(WING_BUFFER)
     cases, changed = _keyed(mine["case_state"], "stage", "case_id"), 0
+    switched, gave = _record(here), _record(there)                        # left-hand algs the switch gave, here and there
     for key, r in _keyed(theirs.get("case_state") or [], "stage", "case_id").items():
         if key[0] == "bigbld" and str(key[1]).startswith("wpar-") and not same_wing:
             continue                                                      # these names mean other cases with another buffer
@@ -128,6 +143,9 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
         if key not in cases and not _practised(r) and not _chosen(r) or key in cases and new == cases[key]:
             continue
         cases[key], changed = new, changed + 1
+        name = ":".join(map(str, key))
+        if name in gave and name not in switched and _algs(new) == _algs(r):   # so that "Back to the usual algs" works here too
+            switched[name] = gave[name]
     out["case_state"] = list(cases.values())
 
     other = came["drills"] + came["looks"] + came["rounds"] + came["tries"]
@@ -157,5 +175,6 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
             sets[key], other = r, other + 1
     out["own_sets"] = list(sets.values())
     notes = [r for r in theirs.get("settings") or [] if str(r.get("key")).startswith("session:") and r["key"] not in here]
-    out["settings"], other = [*(mine.get("settings") or []), *notes], other + len(notes)
+    own = [r for r in mine.get("settings") or [] if r.get("key") != LEFT or not switched]
+    out["settings"], other = [*own, *([{"key": LEFT, "value": json.dumps(switched)}] if switched else []), *notes], other + len(notes)
     return out, {"solves": came["solves"], "reviews": came["review_log"], "cases": changed, "other": other}

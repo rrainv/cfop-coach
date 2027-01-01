@@ -21,7 +21,7 @@ export const goOnAt = ({ event, session }) => Object.hasOwn(LABEL, event) ? ['ti
 /** What came in, most first: one line for each session. */
 export const broughtHtml = r => {
   const rows = r.imported.filter(x => x.count).sort((a, b) => b.count - a.count), n = rows.reduce((s, x) => s + x.count, 0);
-  return `<p>${n} new ${n === 1 ? 'solve' : 'solves'}.${r.skipped ? ` ${r.skipped} were here already.` : ''}</p>${rows.length ? `<table class="table">${rows.slice(0, 12).map(x => `<tr><td>${esc(EVENTS[x.event] || x.event)}</td><td data-raw>${esc(x.session)}</td><td>${x.count}</td></tr>`).join('')}</table>` : ''}
+  return `<p>${n} new ${n === 1 ? 'solve' : 'solves'}.${r.skipped ? ` ${r.skipped} were here already.` : ''}</p>${r.trash ? `<p>${r.trash} of them ${r.trash === 1 ? 'is' : 'are'} in the trash. You can take them back in the list of all solves.</p>` : ''}${rows.length ? `<table class="table">${rows.slice(0, 12).map(x => `<tr><td>${esc(EVENTS[x.event] || x.event)}</td><td data-raw>${esc(x.session)}</td><td>${x.count}</td></tr>`).join('')}</table>` : ''}
     ${rows.length > 12 ? `<p>And ${rows.length - 12} more ${rows.length === 13 ? 'session' : 'sessions'}.</p>` : ''}`;
 };
 /** Asks for a file and brings it in. `event` is for a plain list, which does not say its event. Gives the session with the most

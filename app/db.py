@@ -402,7 +402,7 @@ def connect(path: str | Path) -> LockedConnection:
     con = LockedConnection(raw)
     con.path, con.unmended = path, not mended and (state == ROWS or lost > 0)
     told = con.execute("SELECT old FROM repaired").fetchone()
-    con.doubt = path.with_name(told["old"]) if told else None
+    con.doubt = path.with_name(told["old"]) if told and told["old"] else None
     return con
 
 

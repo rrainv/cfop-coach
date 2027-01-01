@@ -70,7 +70,7 @@ from pipeline.oll import verify_alg
 from pipeline.recognition import oll_corner, oll_text
 from pipeline.pll import verify_f2l_alg, verify_pll_alg
 
-from . import trigger_ideas, upgrades, beginner, coach, lookahead, steps as steps_mod, cstimer, lookalikes, queue, stats as st_mod, suggest, updater
+from . import trigger_ideas, upgrades, beginner, coach, lookahead, steps as steps_mod, cstimer, known_solves, lookalikes, queue, stats as st_mod, suggest, updater
 from . import builder, plan as plan_mod, profiles
 from .presets import presets
 from .db import connect_or_begin, row_to_state
@@ -143,10 +143,12 @@ _states_kept: list = [None, {}]
 
 def _states() -> dict[str, dict]:
     """All 3x3 cases with their place in the plan. Worked out again only after a write; every caller gets its own copies."""
-    if _states_kept[0] != (id(con), con.version()):
-        fresh = _read_states()                              # may write itself: new cases, first review dates
-        _states_kept[:] = [(id(con), con.version()), fresh]
-    return {k: {**st, "custom_algs": [*st["custom_algs"]]} for k, st in _states_kept[1].items()}
+    with con.locked():                                          # a write between the reading and its version would be missed for good
+        if _states_kept[0] != (id(con), con.version()):
+            fresh = _read_states()                              # may write itself: new cases, first review dates
+            _states_kept[:] = [(id(con), con.version()), fresh]
+        kept = _states_kept[1]
+    return {k: {**st, "custom_algs": [*st["custom_algs"]]} for k, st in kept.items()}
 
 
 def _read_states() -> dict[str, dict]:
@@ -1215,11 +1217,6 @@ def _moment(seconds) -> str:
     return _now().isoformat()
 
 
-def _sig(solve) -> tuple:
-    """A solve as a text export keeps it: the time in hundredths, the penalty and the scramble on one line."""
-    return math.floor(solve["time_ms"] / 10 + .5), solve["penalty"], " ".join((solve["scramble"] or "").split())
-
-
 def _times_in(data, ev, into) -> list[dict]:
     """The sessions of a timer's export file, or one session from a text."""
     if found := other_timers.read(data):
@@ -1247,52 +1244,28 @@ def import_cstimer(body: dict = Body(...)):
         groups = _times_in(data, ev, into)
     except (csv.Error, OverflowError, RecursionError):
         raise HTTPException(422, "This cannot be read as a list of times.")
-    summary, skipped = [], 0
-    incoming = {}                                     # (event, session) -> the solves this file has for it, in order
+    summary, skipped, thrown = [], 0, 0
+    incoming = {}                                     # (event, session) -> the times this file has for it, in order
     for g in groups:
-        incoming.setdefault((g["event"], g["name"]), []).extend(_sig(s) for s in g["solves"])
+        incoming.setdefault((g["event"], g["name"]), []).extend(known_solves.hundredths(s["time_ms"]) for s in g["solves"])
     with con:
-        # what was there before this import, counted: dated solves, and solves by time and scramble (in any session)
-        dated, mixed = Counter(), Counter()
-        for event in {e for e, _ in incoming}:
-            # cases and parts of a solve came in as "free" before 0.14: they are known there too
-            for r in con.execute("SELECT scramble,time_ms,penalty,ts FROM solves WHERE event=? OR event=?", (event, "free" if event in cstimer.WAS_FREE else event)):
-                dated[(event, r["ts"], r["time_ms"], r["scramble"])] += 1
-                mixed[(event, *_sig(r)[::2])] += 1
-        # A solve with no date and no scramble: an equal time proves nothing. It is known only when the file repeats the
-        # session from its first solve on, so far as both go (the same file again, or a longer export of it).
-        known = {}
-        for (event, name), new in incoming.items():
-            old = [_sig(r) for r in con.execute("SELECT scramble,time_ms,penalty FROM solves WHERE event IN (?,?) AND session=? ORDER BY id",
-                                                (event, "free" if event in cstimer.WAS_FREE else event, name))]
-            n = min(len(new), len(old))
-            known[event, name] = n if new[:n] == old[:n] else 0
-            # or the whole file is how the session ends (a list added after another, sent again). One equal time proves nothing.
-            if len(new) > 1 and old[-len(new):] == new:
-                known[event, name] = len(new)
+        # what was there before this import. Cases and parts of a solve came in as "free" before 0.14: they are known there too
+        known = {event: known_solves.read(con, (event, "free") if event in cstimer.WAS_FREE else (event,)) for event in {e for e, _ in incoming}}
+        bare = {(event, name): known[event].repeated(name, times) for (event, name), times in incoming.items()}
         place = Counter()
         for g in groups:
             event, name = g["event"], g["name"]
             added = 0
             for sv in g["solves"]:
-                when, (hundredths, _, line) = _moment(sv.get("date") if sv["ts"] is None else sv["ts"]), _sig(sv)
+                when, own_date = _moment(sv.get("date") if sv["ts"] is None else sv["ts"]), isinstance(sv["ts"], (int, float))
                 at = place[event, name]
                 place[event, name] += 1
-                short = (event, hundredths, line)
-                if isinstance(sv["ts"], (int, float)):          # with a date of its own it is known by that
-                    key = (event, when, sv["time_ms"], sv["scramble"])
-                    found = dated[key] > 0
-                    if found:
-                        dated[key] -= 1
-                        mixed[short] -= 1
-                elif line:
-                    found = mixed[short] > 0
-                    if found:
-                        mixed[short] -= 1
-                else:
-                    found = at < known[event, name]
-                if found:
-                    skipped += 1
+                if own_date or known_solves.line(sv["scramble"]):
+                    found = known[event].find(sv["time_ms"], sv["scramble"], when if own_date else None)
+                else:                                                     # no date and no scramble: only the list as a whole can be known
+                    found = bare[event, name].get(at)
+                if found is not None:
+                    skipped, thrown = skipped + 1, thrown + found
                     continue
                 con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES(?,?,?,?,?,?,?)",
                             (event, name, sv["scramble"], sv["time_ms"], sv["penalty"], sv["note"], when))
@@ -1300,7 +1273,7 @@ def import_cstimer(body: dict = Body(...)):
             summary.append({"event": event, "session": name, "count": added})
     if not any(g["solves"] for g in groups):
         raise HTTPException(422, "no solves found in that data")
-    return {"imported": summary, "skipped": skipped}
+    return {"imported": summary, "skipped": skipped, "trash": thrown}
 
 
 @app.delete("/api/sessions/{event}/{name:path}")

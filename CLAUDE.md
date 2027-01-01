@@ -39,7 +39,7 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `web/film.js`, `film-record.js`: filming a solve. `web/screen-timer.js`, `screen-rules.js`: timed solves on the screen. `web/sittings.js`, `sitting-rules.js`: how a sitting goes.
 - `web/expect-rules.js`: what average and cutoff to expect at a competition, on the page of `round.js`.
 - `web/judging.js`, `judge-rules.js`: judging at a competition. Every sentence about the WCA rules names their date; when new regulations come, compare each and change the date (grep "January 2027").
-- `app/cstimer.py`, `other_timers.py`, `web/bring-solves.js`: solves from other timers. `web/search-things.js`: everyday words the search should know.
+- `app/cstimer.py`, `other_timers.py`, `web/bring-solves.js`: solves from other timers. `app/known_solves.py` says which of them are here already, the trash included. `web/search-things.js`: everyday words the search should know.
 - `web/support.js`: the donation link, hidden while `SUPPORT` is empty.
 - `app/front.py`: the outermost layer. It refuses strangers and serves `web/` from memory. `app/fast.py` with `con.version()` keeps an answer until the data changes. `app/joining.py` adds the data of another computer.
 - `desktop.py`: the native window. It runs the backend on a free local port inside pywebview.

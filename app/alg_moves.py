@@ -236,8 +236,11 @@ def run(con, cases: dict) -> None:
     for (name, version), step in zip(MARKERS, steps):
         if not _done(con, name, version):
             with con:
-                step()
-                _mark(con, name, version)
+                # a write takes the file for us before the marker is read again: the app may have been opened twice
+                con.execute("UPDATE settings SET value=value WHERE key=?", (name,))
+                if not _done(con, name, version):
+                    step()
+                    _mark(con, name, version)
     if not _done(con, "alg_lists", LISTS):
         with con:
             _mark(con, "alg_lists", LISTS)
