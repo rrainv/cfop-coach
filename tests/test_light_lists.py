@@ -97,3 +97,23 @@ def test_a_kept_answer_is_made_again_only_when_its_key_changes():
     make = lambda: made.append(1) or {"ü": [1, None, True]}
     a, b, c = fast.answer("test", make, 1), fast.answer("test", make, 1), fast.answer("test", make, 2)
     assert a.body == b.body == c.body == '{"ü":[1,null,true]}'.encode() and len(made) == 2
+
+
+def test_the_sticker_buttons_in_settings_keep_their_size():
+    """The colour neutrality course has a small square of the same name. Each names its own element, so neither changes the other."""
+    css = (ROOT / "web" / "style.css").read_text("utf-8")
+    assert "button.swatch{width:30px;height:30px" in css and not re.search(r"(?<![\w#-])\.swatch\s*\{", css.replace("button.swatch", "").replace("i.swatch", ""))
+
+
+def test_the_length_of_an_answer_does_not_give_it_away():
+    """The right answer comes first in the files. It used to be the longest of all in 60 % of the questions."""
+    one = r"""(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")"""
+    rows, longest, by_chance = 0, 0, 0
+    for path in sorted((ROOT / "web").glob("*-course*.js")):
+        for m in re.finditer(rf"\[\s*({one}),\s*\[((?:\s*{one}\s*,?)+)\]\s*,\s*{one}", path.read_text("utf-8")):
+            n = [len(x) - 2 for x in re.findall(one, m[2])]
+            if len(n) < 2 or not m[1][:-1].endswith("?"):
+                continue
+            rows += 1; longest += n[0] > max(n[1:]); by_chance += 1 / len(n)
+            assert n[0] <= 1.3 * max(n[1:]) + 20, (path.name, m[0][:200])
+    assert rows > 600 and longest / rows < .45, (rows, longest, by_chance)

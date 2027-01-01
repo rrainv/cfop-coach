@@ -21,9 +21,9 @@ const KEYS = {
 };
 
 const READY_Q = [
-  ['Your single 3x3 blindfolded solves fail three times in four. Is it time for two cubes?', ['No, make single cubes work more often than not first', 'Yes, two cubes teach faster', 'Yes, with smaller words', 'Only if you have a route'], 'If single cubes often fail, two will fail more and teach little.'],
+  ['Your single 3x3 blindfolded solves fail three times in four. Is it time for two cubes?', ['No, make single cubes safer first', 'Yes, two cubes teach faster', 'Yes, with smaller words', 'Only if you have a route'], 'If single cubes often fail, two will fail more and teach little.'],
   ['You want to try multi-blind. Which algs do you have to learn?', ['None, you use the ones for one cube', 'A new set for the second cube', 'Faster algs for every letter', 'A separate corner method'], 'Nothing new is turned. Holding and ordering the memory is what is new.'],
-  ['How does the clock run in an attempt?', ['One clock for everything, from the first look to the last turn', 'One clock per cube', 'Only the solving counts', 'The clock stops while you memorise'], 'Memorising and solving share the same clock.'],
+  ['How does the clock run in an attempt?', ['One clock, from first look to last turn', 'One clock per cube', 'Only the solving of the cubes counts', 'The clock stops while you memorise'], 'Memorising and solving share the same clock.'],
   ['You can solve a single cube blindfolded most of the time, but slowly. What is new in multi-blind?', ['Holding more memory and keeping it in order', 'Another way to turn', 'Another buffer', 'A different letter scheme for each cube'], 'Buffers, letters and algs stay the same.'],
   ['Which lessons should you finish before this course?', ['The blindfolded lessons', 'The 4x4 lessons', 'The fewest moves lessons', 'The 2x2 lessons'], 'Multi-blind rests on the single blindfolded solve.'],
   ['You have learnt all your 3x3 letters and buffers. What happens with them here?', ['They are used unchanged on every cube', 'Each cube gets new letters', 'Only edges keep theirs', 'They are replaced by words only'], 'The same buffers, letters and algs as for one cube.'],
@@ -34,18 +34,18 @@ const PLACES_Q = [
   ['A place holds two or three pairs. About how many places does one cube need?', ['Four to five', 'One', 'Twenty', 'Ten to twelve'], 'A cube takes about four to five places for edges and corners.'],
   ['Which way do you walk your route?', ['Always the same way', 'Backwards on even days', 'By the shortest way today', 'Any way, the places are what counts'], 'A fixed order is what keeps the cubes apart.'],
   ['You solve cube one. Which places do you walk?', ['Only the places of cube one', 'All places, then start over', 'The last places first', 'The places of cube two'], 'Each cube has its own places, so the others can wait.'],
-  ['You cannot find enough good spots at home. What is best?', ['Use another walk you know well, with places in order', 'Put two cubes on one place', 'Skip the places for the second cube', 'Memorise letters only'], 'A route is any walk you know well, with a fixed order.'],
+  ['You cannot find enough good spots at home. What is best?', ['Use another walk you know well', 'Put two cubes on one place', 'Skip the places for the second cube', 'Memorise letters only'], 'A route is any walk you know well, with a fixed order.'],
 ];
 const ORDER_Q = [
   ['You have memorised four cubes. Which do many people solve first?', ['The last one, while it is fresh', 'The first one, before it fades', 'The hardest one', 'Any one with parity'], 'The early cubes have had the most reviews, so they can wait.'],
-  ['You are halfway through cube two and a picture is gone. What do you do?', ['Skip the cube, solve the others and come back', 'Think until it comes, however long', 'Guess the letters', 'Stop the whole attempt'], 'An unsolved cube costs the same whether you tried it or not.'],
+  ['You are halfway through cube two and a picture is gone. What do you do?', ['Go on to the others and come back', 'Think until it comes back to you', 'Guess the letters', 'Stop the whole attempt'], 'An unsolved cube costs the same whether you tried it or not.'],
   ['You are on the edges of cube one. When do you start cube two?', ['When cube one is fully solved', 'When all edges of all cubes are done', 'As soon as you like', 'After the corners of cube two'], 'Solve one cube fully before you take the next.'],
-  ['Within one cube, which order do you follow?', ['Edges, parity if there is one, then corners', 'Corners, then edges, then parity', 'Whatever pictures come first', 'Parity first'], 'Edges, parity, corners, and then the next cube.'],
+  ['Within one cube, which order do you follow?', ['Edges, parity, then corners', 'Corners, then edges, then parity', 'Whatever pictures come first', 'Parity first'], 'Edges, parity, corners, and then the next cube.'],
   ['You have reviewed the first cube many times and the last one once. Which should you solve first?', ['The last one', 'The first one', 'The middle one', 'It makes no difference'], 'The last has had the fewest reviews, so take it while it is fresh.'],
   ['The clock is running low and one cube is gone from memory. What is it worth?', ['The same as a cube you failed to solve', 'Less than a failed cube', 'More than a solved one', 'Nothing is counted if you skip'], 'An unsolved cube costs a point, so spend the time on the others.'],
 ];
 const COUNT_Q = [
-  ['Your last three attempts of four cubes were 4 of 4 or 3 of 4. What is sensible?', ['Try five if there is time left', 'Try eight at once', 'Go down to two', 'Stay at four for good'], 'Add a cube when the last attempts are clean or nearly clean.'],
+  ['Your last three attempts of four cubes were 4 of 4 or 3 of 4. What is sensible?', ['Try five if there is time left', 'Try eight cubes at once', 'Go down to two', 'Stay at four for good'], 'Add a cube when the last attempts are clean or nearly clean.'],
   ['In your last attempts you often missed two or more cubes. What now?', ['Try fewer and make them reliable', 'Add one, to push yourself', 'Keep the count and hurry', 'Skip the review'], 'Each missed cube takes a point away.'],
   ['You solve 5 of 7. How many points?', ['3', '5', '2', '4'], 'Solved minus unsolved: five minus two.'],
   ['One more cube that you solve changes your points how?', ['Up by one', 'Up by two', 'Not at all', 'Down by one'], 'A solved cube adds a point, a missed one takes a point away.'],
@@ -111,25 +111,25 @@ const ROUNDS = {
   score: { do: task('score') },
   risk: { do: ['ask', [
     ['You solve about nine of ten cubes when you try six. With ten cubes it would be about seven of ten. Which gives more points on average?', ['Six cubes', 'Ten cubes', 'Both the same'], 'Six cubes give 4.8, ten give 4.0.'],
-    ['From which rate on is a cube worth a point or a part of it?', ['When you solve it more often than not', 'Only when it always works', 'From one in ten'], 'A miss takes away as much as a success gives.'],
+    ['From which rate on is a cube worth a point or a part of it?', ['From more than one in two', 'Only when it always works', 'From one in ten'], 'A miss takes away as much as a success gives.'],
     ['Your last attempt was perfect, the four before were not. What do you count?', ['All five together', 'The last one', 'The best one'], 'One attempt says little.'],
     ['You solve eight of ten on average and try ten cubes. How many points can you expect?', ['6', '8', '10', '4'], 'Eight solved minus two missed.'],
-    ['Why try two cubes too many now and then in practice?', ['Your normal number feels short afterwards', 'It gives the best results', 'The rules ask for it'], 'It is practice for the memory, not for the points.'],
+    ['Why try two cubes too many now and then in practice?', ['Your usual number feels short', 'It gives the best results', 'The rules ask for it'], 'It is practice for the memory, not for the points.'],
   ]] },
   'clock-plan': { do: ['ask', [
     ['You try eight cubes. How many minutes are there for each, with everything in it?', ['7.5', '10', '6', '5'], 'Sixty minutes for eight cubes.'],
     ['The minute for the blindfold comes, and one cube feels weak. What do you do?', ['Put the blindfold on', 'Review it once more', 'Review all of them again'], 'The minute was chosen when you were calm.'],
     ['Your plan needs 66 minutes for nine cubes. What do you change?', ['Try eight', 'Hope for a quicker memo', 'Leave out the reviews'], 'A plan that does not fit at home will not fit on the day.'],
-    ['Which part is the largest for most people, next to the first memo?', ['Reviews of cubes they already know', 'Putting the cubes in a row', 'The last cube'], 'A cube that comes back at once needs only a quick look.'],
-    ['Why keep five minutes free?', ['For a cube you have to come back to', 'To rest', 'To check the solved cubes'], 'A lost picture often comes back later.'],
+    ['Which part is the largest for most people, next to the first memo?', ['Reviews of earlier cubes', 'Putting the cubes in a row', 'The last cube'], 'A cube that comes back at once needs only a quick look.'],
+    ['Why keep five minutes free?', ['For a cube you have to come back to', 'To rest before the last cube', 'To check the solved cubes'], 'A lost picture often comes back later.'],
     ['When do you decide how the time is divided?', ['Before the attempt', 'After the first memo', 'When half of the time is over'], 'In the attempt you have no head for it.'],
   ]] },
   'lost-cube': { do: ['ask', [
-    ['A place is empty, and you have not begun this cube. You have tried three ways to get it back. What now?', ['Put it down and take the next cube', 'Wait until it comes', 'Guess the letters'], 'Come back at the end.'],
+    ['A place is empty, and you have not begun this cube. You have tried three ways to get it back. What now?', ['Take the next cube', 'Wait until it comes back', 'Guess the letters'], 'Come back at the end.'],
     ['What do you try first when a picture does not come?', ['Go on to the next place', 'Start the route from the beginning', 'Take off the blindfold'], 'The next picture often pulls the missing one back.'],
-    ['You stop in the middle of a cube. What must you remember?', ['The letter you stopped at and how you held the cube', 'Only the time', 'Nothing, start it again'], 'Otherwise the rest of its letters is useless.'],
+    ['You stop in the middle of a cube. What must you remember?', ['The letter, and how you held the cube', 'Only how much time was left then', 'Nothing, start it again'], 'Otherwise the rest of its letters is useless.'],
     ['The same place is empty again and again. What do you change?', ['The place', 'The words of all pairs', 'The number of cubes'], 'A weak place loses whatever you put there.'],
-    ['One pair is missing and no other cube is waiting. What may help?', ['Ask which letters are not in your memo', 'Turn anything and look', 'Say the memo faster'], 'Only a few letters are left, and a word may come to mind.'],
+    ['One pair is missing and no other cube is waiting. What may help?', ['Ask which letters are missing', 'Turn anything and look', 'Say the memo faster'], 'Only a few letters are left, and a word may come to mind.'],
   ]] },
 };
 

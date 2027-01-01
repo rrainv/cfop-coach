@@ -41,7 +41,7 @@ const row = c => {
 
 export function renderFmcLib(host) {
   host.innerHTML = `<div class="filters"><div class="seg" id="lset">${SETS.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>
-      <input type="search" id="q" placeholder="Search" title="Places such as UF DR, a kind such as 4c2e, or moves. Press / to jump here" value="${esc(F.q)}">
+      <input type="search" id="q" aria-label="Search" placeholder="Search" title="Places such as UF DR, a kind such as 4c2e, or moves. Press / to jump here" value="${esc(F.q)}">
       <select class="keep" id="lgroup" aria-label="Kind"></select>
       <select class="keep" id="lstat" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div>
     <div class="row blibhead"><span class="muted" id="bcount"></span><div class="seg keep" id="lview"><button data-v="all">All cases</button><button data-v="mine">On your cube</button></div><button class="ghost" data-printsheet>Print</button><button class="primary keep" id="ldrill"></button></div>

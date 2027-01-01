@@ -61,7 +61,7 @@ function parityHtml() {
 function draw(event) {
   const F = filterOf(event), d = BB.events[event], host = $('#bblib');
   host.innerHTML = `${setupHtml(event)}<div class="filters"><div class="seg wrapseg" id="bbset">${d.sets.map(s => `<button data-v="${s.id}">${s.name}</button>`).join('')}</div>
-      <input type="search" id="q" placeholder="Search" title="Letters such as BD, places such as UFr DBl, or moves. Press / to jump here" value="${esc(F.q)}">
+      <input type="search" id="q" aria-label="Search" placeholder="Search" title="Letters such as BD, places such as UFr DBl, or moves. Press / to jump here" value="${esc(F.q)}">
       <select id="bbstat" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select><select class="keep" id="bbkind" aria-label="Setup"><option value="">Any setup</option><option value="direct">No setup</option><option value="setup">With setup</option></select></div>
     <div class="row blibhead"><span class="muted" id="bcount"></span><span class="grow"></span><select class="keep" id="bbpart" aria-label="First letter"></select><div class="seg keep" id="bbview"><button data-v="list">List</button><button data-v="table">Table</button></div><button class="ghost" data-printsheet>Print</button><button class="primary" id="bbdrill"></button></div>
     <div id="bblist" data-pics="bigbld"></div><div id="bbpar"></div>

@@ -39,22 +39,22 @@ const KINDS_Q = [
   ['You read 2R in an alg. What do you turn?', ['Only the second layer from the right', 'Both right layers together', 'The right side twice', 'The second layer from the left'], '2R is the inner slice alone.'],
   ['You read Rw in an alg. What do you turn?', ['Both right layers together', 'Only the inner right layer', 'The whole cube', 'Only the outer right layer'], 'Rw is a wide turn.'],
   ['You type a small r into this app, meaning the inner slice. What will the app do?', ['Read it as Rw, two layers', 'Read it as 2R, one layer', 'Read it as R', 'Refuse the alg'], 'Type 2R for the inner slice alone.'],
-  ['A 4x4 has no fixed middles. How do you know which colour belongs on top?', ['From the hold you choose: white up and green front in the examples', 'From the first centre you see', 'From the corner in the top layer', 'It does not matter at all'], 'The hold is yours. The course takes white on top and green in front.'],
+  ['A 4x4 has no fixed middles. How do you know which colour belongs on top?', ['From the way you choose to hold it', 'From the first centre you see', 'From the corner in the top layer', 'It does not matter at all'], 'The hold is yours. The course takes white on top and green in front.'],
   ['An x-centre sits on the front side. Which place can it never go to?', ['A wing place', 'A centre place on the top', 'A centre place on the back', 'Another centre place on the front'], 'A centre piece only ever goes to a centre place.'],
 ];
 const R2_Q = [
-  ['You do one r2 letter and stop. Why do some centres look wrong?', ['2R2 also moves centres and wings in its slice', 'The setup was not undone', 'r2 always scrambles the corners', 'The buffer was chosen wrongly'], 'After an even number of letters all of that is back.'],
-  ['Your setup for a letter would move the wing in the buffer. What is wrong?', ['A setup must leave the buffer where it is', 'Nothing, the undo fixes it', 'You must do 2R2 twice', 'You should turn the whole cube'], 'The swap is with the buffer, so the buffer has to wait in its place.'],
+  ['You do one r2 letter and stop. Why do some centres look wrong?', ['2R2 also moves centres and wings in its slice', 'The setup was not undone after the letter', 'r2 always scrambles the corners', 'The buffer was chosen wrongly'], 'After an even number of letters all of that is back.'],
+  ['Your setup for a letter would move the wing in the buffer. What is wrong?', ['A setup must leave the buffer where it is', 'Nothing, the undo brings it back later', 'You must do 2R2 twice', 'You should turn the whole cube'], 'The swap is with the buffer, so the buffer has to wait in its place.'],
   ['The target is Q, the wing at UBr. What do you turn?', ['Just 2R2', 'A long setup and then 2R2', 'The 15-turn swap', 'Nothing, it is already solved'], 'UBr is where 2R2 puts the swap, so no setup is needed.'],
   ['Your wing memo has seven letters. How do you shoot the last one?', ['With the odd wing parity alg', 'With r2 like the others', 'Twice with r2', 'With the corner parity alg'], 'With an odd number of letters the last one uses the parity alg.'],
   ['You did two r2 letters. What has moved?', ['Three wings in a ring', 'Only two wings', 'Three wings and many centres', 'Two wings and two corners'], 'Two letters of r2 do exactly one ring of three wings.'],
-  ['After your setup you did 2R2 and forgot to undo the setup. What should you have done?', ['Turn the setup moves backwards right after 2R2', 'Turn the setup again as it was', 'Turn 2R2 a second time', 'Start the next setup at once'], 'A setup, 2R2, the setup undone. That is one letter.'],
+  ['After your setup you did 2R2 and forgot to undo the setup. What should you have done?', ['Undo the setup right after 2R2', 'Turn the setup again as it was', 'Turn 2R2 a second time', 'Start the next setup at once'], 'A setup, 2R2, the setup undone. That is one letter.'],
 ];
 const ORDER_Q = [
   ['You have traced centres, wings and corners. What do you solve first?', ['The centres', 'The wings', 'The corners', 'The parity algs'], 'The parity algs move centres about, so the centres go first.'],
   ['Your wing memo is odd. When do you do the odd wing alg?', ['After the wing pairs', 'Before the centres', 'At the very end of the solve', 'Before the first wing pair'], 'It is for the last letter, after all the pairs.'],
   ['Your corner memo is odd. What follows the last corner shot?', ['The corner parity alg', 'The odd wing alg', 'Another corner shot', 'Nothing'], 'A single Old Pochmann corner alg leaves two whole edges swapped.'],
-  ['Why should you not solve centres after a parity alg?', ['The parity alg moved centres, so your memo no longer fits', 'Centre algs move the corners', 'It takes too long', 'The wings would be solved twice'], 'The centres you traced would not be where you remember them.'],
+  ['Why should you not solve centres after a parity alg?', ['The parity alg has moved some centres', 'Centre algs move the corners', 'It takes too long', 'The wings would be solved twice over'], 'The centres you traced would not be where you remember them.'],
   ['Which two can swap their order without spoiling anything?', ['Wings and corners', 'Centres and the odd wing alg', 'Centres and the corner parity alg', 'Wing pairs and the odd wing alg'], 'Corner pairs and the corner parity alg leave the wings where they were.'],
   ['Which memory order keeps the first solved part freshest?', ['Corners, then wings, then centres last', 'Centres first, corners last', 'Any order but wings last', 'Wings, then centres, then corners'], 'Many memorise last what they solve first.'],
 ];
@@ -90,7 +90,7 @@ const FIVE_KEYS = {
 };
 const MOVE_Q = [
   ['A 4x4 x-centre commutator you know. What happens on the 5x5?', ['It does the same to the x-centres', 'It no longer works', 'It moves the middle edges too', 'It moves t-centres instead'], 'Second-layer and outer turns do the same to these pieces on both cubes.'],
-  ['You do wide turns on a 5x5. Which pieces stay in their places?', ['The middle piece of each side', 'The t-centres', 'The wings', 'The middle edges'], 'The middle of each side stays, so it decides the hold.'],
+  ['You do wide turns on a 5x5. Which pieces stay in their places?', ['The middle piece of each side', 'The t-centres beside the middle', 'The wings', 'The middle edges'], 'The middle of each side stays, so it decides the hold.'],
   ['You read M in a 5x5 alg. What turns?', ['Only the middle layer', 'All three inner layers', 'The second layer from the left', 'The left half of the cube'], 'On a big cube M is the middle layer alone.'],
   ['Which kinds do you have on a 5x5 that a 4x4 does not?', ['Middle edges and t-centres', 'Wings and x-centres', 'Corners and x-centres', 'Wings and corners'], 'Their algs and lists are what you still have to learn.'],
   ['You know corner and wing letters from the 4x4. What happens to them on the 5x5?', ['They stay as they are', 'They must be relearned', 'Wings get two letters', 'Corners lose their buffer'], 'Letters and buffers carry over unchanged.'],
@@ -98,32 +98,32 @@ const MOVE_Q = [
 ];
 const MIDGE_Q = [
   ['You shoot middle edges with M2 after solving the centres. What can go wrong?', ['T-centres land on the wrong sides', 'The corners twist', 'The scramble changes', 'Nothing, it is the normal way'], 'For more than half of the pairs, M2 two at a time leaves t-centres wrong.'],
-  ['You do a T perm to shoot a middle edge. What else moves?', ['The wings beside the whole edges', 'Only two corners', 'Only the middle edges', 'The x-centres'], 'A T perm moves whole edges, wings included.'],
-  ['You want a safe alg for two middle-edge letters. Where do you look?', ['The clean three-cycles in the library', 'Your usual 3x3 perms', 'The corner algs', 'The odd wing alg'], 'The library holds only the cycles that move nothing else you can see.'],
-  ['A middle edge is flipped in place. What do you use?', ['A flip alg from the library for two pieces', 'Two M2 shots', 'The wing parity alg', 'A whole cube turn'], 'Flips are one alg for two pieces turned in place.'],
+  ['You do a T perm to shoot a middle edge. What else moves?', ['The wings beside the whole edges', 'Only two corners of the top layer', 'Only the middle edges', 'The x-centres'], 'A T perm moves whole edges, wings included.'],
+  ['You want a safe alg for two middle-edge letters. Where do you look?', ['The clean three-cycles in the library', 'Among your usual 3x3 perms', 'The corner algs', 'The odd wing alg'], 'The library holds only the cycles that move nothing else you can see.'],
+  ['A middle edge is flipped in place. What do you use?', ['A flip alg for two pieces', 'Two M2 shots', 'The wing parity alg', 'A whole cube turn'], 'Flips are one alg for two pieces turned in place.'],
   ['A clean alg turns M. Which layer is that on the 5x5?', ['The single middle layer', 'All layers between the outer two', 'The left two layers', 'The front slice'], 'M means only the middle layer on a big cube.'],
   ['Your 3x3 buffer and letters: what is their place on the 5x5 middle edges?', ['The same letters and buffer', 'New letters are needed', 'Only the buffer changes', 'They are used for wings instead'], 'Middle edges are the edges of a 3x3.'],
 ];
 const FIVE_PARITY_Q = [
   ['Your corner memo is odd. What do you know about the middle edges?', ['They are odd too', 'They are even', 'Nothing', 'The wings are odd'], 'Corners and middle edges are odd or even together.'],
-  ['The corners are odd. When does the parity alg come?', ['After the corner and middle-edge pairs, before the wings', 'After the wings', 'First of all', 'At the very end'], 'It carries the wings beside the edges, so it goes before them.'],
-  ['You traced the wings before adding the parity alg. What do you have to do?', ['Trace them as they will be after the alg', 'Trace them again after solving', 'Ignore it', 'Trace the corners again'], 'The two wings beside your buffer edge trade with the two beside the last middle edge.'],
+  ['The corners are odd. When does the parity alg come?', ['Before the wings', 'After the wings', 'First of all', 'At the very end'], 'It carries the wings beside the edges, so it goes before them.'],
+  ['You traced the wings before adding the parity alg. What do you have to do?', ['Trace them as the alg leaves them', 'Trace them again after solving', 'Ignore it', 'Trace the corners again'], 'The two wings beside your buffer edge trade with the two beside the last middle edge.'],
   ['Only the wing memo is odd. Which extra alg do you use?', ['The 15-turn wing swap', 'The middle edge and corner alg', 'Both', 'None'], 'Odd wings use the same swap as on the 4x4.'],
   ['Can the centres give you parity?', ['No, never', 'Yes, the x-centres', 'Yes, the t-centres', 'Only after M2'], 'Two centres of one colour can trade places.'],
-  ['The parity alg for the edge and corner turns only outer sides. What does that carry with it?', ['The wings beside each middle edge', 'The t-centres', 'The x-centres', 'Nothing at all'], 'Whole edges move, and each has two wings.'],
+  ['The parity alg for the edge and corner turns only outer sides. What does that carry with it?', ['The wings next to middle edges', 'The t-centres', 'The x-centres', 'Nothing at all'], 'Whole edges move, and each has two wings.'],
 ];
 const WHOLE_Q = [
   ['You have just put on the blindfold. What do you solve first?', ['X-centres', 'Wings', 'Corners', 'The parity alg'], 'Centres come first, x before t.'],
   ['You have finished middle edges and corners, both odd. What comes next?', ['The parity alg', 'The wings', 'The t-centres', 'Nothing, you are done'], 'The last middle edge and corner go into the parity alg.'],
   ['The last wing alg is done. What is left?', ['Nothing', 'The corners', 'The parity alg', 'The centres'], 'The wings, then their odd alg, come last.'],
-  ['You forget a wing picture halfway. What do you keep safe by having one route stretch per orbit?', ['The other orbits are still in place', 'The whole memo is lost', 'You can redo the centres', 'You can look again'], 'A lost picture costs a few letters, not the whole solve.'],
-  ['Your scramble ends with a turn of the whole cube. How do you find your hold?', ['Turn it until the middle pieces on top and in front have your colours', 'Turn it until a corner is home', 'Trace from the hold it lands in', 'Choose the hold with the fewest unsolved centres'], 'The middle pieces of a 5x5 show which colour each side has.'],
-  ['Where do the t-centres go in the order?', ['After the x-centres, before the middle edges', 'After the wings', 'Before the x-centres', 'Last of all'], 'X-centres, t-centres, middle edges, corners, parity, wings.'],
+  ['You forget a wing picture halfway. What do you keep safe by having one route stretch per orbit?', ['The other orbits are still there', 'The whole memo is lost', 'You can do the centres once more', 'You can look again'], 'A lost picture costs a few letters, not the whole solve.'],
+  ['Your scramble ends with a turn of the whole cube. How do you find your hold?', ['By the middle pieces on top and in front', 'By the first corner that is home', 'Trace from the hold it lands in', 'Choose the hold with the fewest unsolved centres'], 'The middle pieces of a 5x5 show which colour each side has.'],
+  ['Where do the t-centres go in the order?', ['Right after the x-centres', 'After the wings, before corners', 'Before the x-centres', 'Last of all'], 'X-centres, t-centres, middle edges, corners, parity, wings.'],
 ];
 const MEMO_Q = [
   ['A 5x5 memo is about how many letters?', ['About 85', 'About 25', 'About 200', 'About 40'], 'That is too much for one quick pass, so you need places.'],
   ['Which parts should you review most often?', ['The ones memorised first', 'The ones memorised last', 'Only the wings', 'None, review once'], 'The oldest parts fade first.'],
-  ['You keep forgetting which list is the wings. What helps?', ['Each orbit gets its own stretch of the route', 'A faster memo', 'Fewer places', 'Saying all letters in one list'], 'Then you know where each list begins.'],
+  ['You keep forgetting which list is the wings. What helps?', ['A stretch of the route for each orbit', 'A faster memo', 'Fewer places', 'Saying all letters in one long list'], 'Then you know where each list begins.'],
   ['When should you review a stretch for the first time?', ['Right after you place it', 'Only at the very end', 'During the solve', 'Never'], 'Once right after placing, once more before the blindfold.'],
   ['Pictures fade after another task. Which practice shows this?', ['Delayed recall', 'Tracing', 'Writing commutators', 'Choosing the hold'], 'Recall after a pause shows which pictures fade.'],
   ['Before you try the whole cube, what should you practise alone?', ['Memo and recall', 'The full solve at speed', 'Looking at the scramble', 'Turning fast'], 'Memo and recall alone first, then the whole cube.'],

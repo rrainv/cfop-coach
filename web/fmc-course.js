@@ -31,9 +31,9 @@ const ROUNDS = {
     ['In the middle of your solution you turn the whole cube with y. What does it add to the result?', ['Nothing', 'One move', 'Two moves'], 'Turning the whole cube costs nothing in the result.'],
     ['You want to turn a middle layer. What do you write?', ['Two turns of sides', 'M, counted as one move', 'M2, counted as two moves'], 'Middle layer turns are not allowed, so they are written as two turns.'],
     ['Your solution is right on your cube, but one apostrophe was copied wrong. What happens?', ['The attempt does not count', 'One move is added', 'The judge reads what you meant'], 'The written solution has to solve the scramble exactly as written.'],
-    ['Five minutes are left and you have a solution in your draft. What do you do?', ['Write it out and check it on a freshly scrambled cube', 'Search for one more insertion', 'Start again on the inverse scramble'], 'The last minutes are for writing and checking, not for searching.'],
+    ['Five minutes are left and you have a solution in your draft. What do you do?', ['Write it out and check it', 'Search for one more insertion', 'Start again on the inverse scramble'], 'The last minutes are for writing and checking, not for searching.'],
     ['May you hand in the scramble written backwards?', ['No: the solution has to be your own', 'Yes, if it has 80 moves or fewer', 'Yes, but each move counts twice'], 'You may not take the scramble backwards, or any part of it.'],
-    ['Your solution has 70 turns of sides and 15 turns of the whole cube. Is it within the limit?', ['No: for the 80 move limit, turns of the cube count too', 'Yes: turns of the cube never count', 'Yes: the limit is 100 moves'], 'They cost nothing in the result, but they do count towards the limit of 80.'],
+    ['Your solution has 70 turns of sides and 15 turns of the whole cube. Is it within the limit?', ['No, turns of the cube count too', 'Yes: turns of the cube never count', 'Yes: the limit is 100 moves'], 'They cost nothing in the result, but they do count towards the limit of 80.'],
   ]] },
   first: { do: [task('cancel'), ['do', 'Solve this the way you know, slowly, and write one line for each step. Then look for turns that cancel.', { scramble: true }]] },
   writing: { do: task('plain') },
@@ -50,7 +50,7 @@ const ROUNDS = {
   skeleton: { do: ['ask', [
     ['Your skeleton has 20 moves and three corners are left. About how long will the solution be?', ['About 25 or 26 moves', 'About 20 moves', 'About 40 moves'], 'A commutator is eight or nine moves and some of them cancel.'],
     ['You have a 2x2x3. What are you aiming for now?', ['Everything but three corners', 'Everything but the last layer, then OLL and PLL', 'The first two layers, then any alg'], 'Stop before the end and leave three corners for an insertion.'],
-    ['Why not finish with OLL and PLL?', ['They cost about 20 moves for a handful of pieces', 'The rules do not allow them', 'They turn too many edges'], 'Those moves are far more than an insertion costs.'],
+    ['Why not finish with OLL and PLL?', ['They cost about 20 moves', 'The rules do not allow them', 'They turn too many edges'], 'Those moves are far more than an insertion costs.'],
     ['You have skeletons of 19 and 20 moves, each with three corners. What do you do?', ['Keep both and try insertions in both', 'Throw away the longer one', 'Keep only the one you found last'], 'You do not know yet what the last step will cost in each.'],
     ['You try a short ending from your block. What do you write down?', ['What is left, and the number of moves', 'Only the number of moves', 'Nothing, unless it solves the cube'], 'Without the leftover you cannot compare the endings.'],
     ['Which leftover do you want most?', ['Three corners that have to change places', 'Two swapped corners and two swapped edges', 'Two flipped edges'], 'Three corners take one commutator. The other two are expensive.'],
@@ -58,7 +58,7 @@ const ROUNDS = {
   insertions: { do: task('insert'), bar: { need: 2, of: 3, check: 1 } },
   'more-insertions': { do: [['ask', [
     ['Five corners are left in one cycle. How many commutators do you need?', ['Two', 'One', 'Three'], 'The first leaves three corners and the second solves them.'],
-    ['You put in the first commutator. What do you do before the second?', ['Write the new skeleton and search all of it again', 'Put the second right after the first', 'Search only at the very end'], 'The second one may fit anywhere, also into the middle of the first.'],
+    ['You put in the first commutator. What do you do before the second?', ['Search the new skeleton again', 'Put the second right after the first', 'Search only at the very end'], 'The second one may fit anywhere, also into the middle of the first.'],
     ['You have three corners left after 24 moves, or five corners left after 23. Which do you prefer?', ['The three corners', 'The five corners, one move shorter', 'Neither can be finished'], 'Five corners need a second commutator, so that skeleton has to be a good deal shorter.'],
     ['Three edges are left. Where do the cheapest insertions fit?', ['Where two opposite sides are turned anyway', 'Only at the very start', 'Right after a turn of the whole cube'], 'They move two opposite sides together, so those turns can cancel.'],
     ['Two corners are twisted in place. What does that cost with one commutator?', ['14 moves', '4 moves', '8 moves'], 'It takes one long commutator, or two short ones. Another skeleton is often better.'],
@@ -70,12 +70,12 @@ const ROUNDS = {
   triggers: { do: task('see') },
   corners: { do: [task('groups'), task('htr')] },
   hour: { do: ['ask', [
-    ['It is minute 3 of your hour. What are you doing?', ['Only looking: the scramble on two cubes, and its inverse', 'Building the first block you see', 'Looking for insertions'], 'The first five minutes are for looking and for writing down the inverse scramble.'],
+    ['It is minute 3 of your hour. What are you doing?', ['Only looking, also at the inverse', 'Building the first block you see', 'Looking for insertions'], 'The first five minutes are for looking and for writing down the inverse scramble.'],
     ['At minute 40 you have your first complete solution. What now?', ['Write it out clearly at once', 'Keep searching and write it at the end', 'Hand it in and leave'], 'Once it is written, you cannot come away with nothing.'],
     ['At minute 20 you find a start that does not look good. What do you do with it?', ['Write it down with its number of moves', 'Leave it out, only good ones count', 'Keep it in your head'], 'A start you did not write down is a start you find twice.'],
-    ['At minute 50 you have a skeleton with three corners left. What now?', ['Insertions, into the best skeleton first', 'New starts on the other side', 'Copy out the scramble again'], 'This is the time for insertions.'],
+    ['At minute 50 you have a skeleton with three corners left. What now?', ['Insertions into the best skeleton', 'New starts on the other side', 'Copy out the scramble again'], 'This is the time for insertions.'],
     ['Your shorter solution fails the check with four minutes left, and you do not see why. What do you hand in?', ['The longer one that works', 'The shorter one, and hope', 'Nothing'], 'A longer solution that solves beats a short one that does not.'],
-    ['After the attempt, what is worth most?', ['One short block or insertion that you understand', 'Another full attempt at once', 'Learning the solution by heart'], 'Understanding one step helps every later attempt.'],
+    ['After the attempt, what is worth most?', ['One short idea that you understand', 'Another full attempt at once', 'Learning the solution by heart'], 'Understanding one step helps every later attempt.'],
   ]] },
 };
 

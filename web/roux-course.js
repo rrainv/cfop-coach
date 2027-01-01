@@ -51,8 +51,8 @@ const ROUNDS = {
     ['Both blocks are done. What do you solve next?', ['The four top corners', 'A cross underneath', 'The six edges that are left', 'Four pairs'], 'After the two blocks come the four top corners, and the six edges are last.'],
     ['The blocks and the corners are done. Which turns finish the cube?', ['M and U', 'R and U', 'R and F', 'U and D'], 'The six edges that are left are solved with the middle slice and the top. Both turns leave the blocks alone.'],
     ['Both blocks are built. How many edges are still loose?', ['Six', 'Four', 'Eight', 'Two'], 'A block holds three edges, so six of the twelve are in the blocks and six are left.'],
-    ['A friend wants a method with few algs, much of it worked out by looking. Does Roux fit?', ['Yes: with the corners in two looks it takes four algs', 'No: it needs all of OLL and PLL first', 'No: every step is learned by heart'], 'The blocks and the last edges are worked out, and two looks for the corners need only four algs.'],
-    ['Which of these is one block of Roux?', ['A 1x2x3 on one side, one row short of the top', 'A 2x2x2 around one corner', 'A cross with two pairs', 'The whole bottom layer'], 'Each block is three long and two high and lies against one side.'],
+    ['A friend wants a method with few algs, much of it worked out by looking. Does Roux fit?', ['Yes, it needs about four algs at first', 'No: it needs all of OLL and PLL first', 'No: every step is learned by heart'], 'The blocks and the last edges are worked out, and two looks for the corners need only four algs.'],
+    ['Which of these is one block of Roux?', ['A 1x2x3 low on one side', 'A 2x2x2 around one corner', 'A cross with two pairs', 'The whole of the bottom layer'], 'Each block is three long and two high and lies against one side.'],
     ['You are about to start your first solve with Roux. What do you build first?', ['A block on the left side', 'A cross', 'The four top corners', 'The middle slice'], 'The block on the left comes first, then its mirror on the right.'],
   ]] },
   hold: { do: ['ask', [
@@ -61,7 +61,7 @@ const ROUNDS = {
     ['Which colour is underneath both blocks?', ['White', 'Yellow', 'Green', 'Blue'], 'Yellow is on top, so white is underneath.'],
     ['While you build a block, the white centre is in front and not underneath. What do you do?', ['Go on: the middle slice is solved at the very end', 'Turn the whole cube until white is underneath', 'Do M turns first, until white is underneath'], 'The centres of the middle slice are not part of a block, so they can be anywhere on the slice.'],
     ['The first block is in on the left. How do you hold the cube for the second?', ['As it is: the second block goes on the right', 'Turned so that the first block is on the right', 'Turned so that the first block is underneath'], 'Both blocks stay where they belong, and you do not turn the cube while you build.'],
-    ['You have done an M turn. Is the red centre still on the left?', ['Yes: a slice turn never moves it', 'No: it went to the top', 'No: it went to the front'], 'M turns only the slice between left and right, so the two side centres stay.'],
+    ['You have done an M turn. Is the red centre still on the left?', ['Yes, it never moves that one', 'No: it went to the top', 'No: it went to the front'], 'M turns only the slice between left and right, so the two side centres stay.'],
   ]] },
   moves: { do: ['move', ['M', "M'", 'M2', 'r', "r'", 'R', "R'", 'U', "U'"]] },
   pieces: { do: ['ask', [
@@ -85,11 +85,11 @@ const ROUNDS = {
   inspect: { do: ['do', 'Take 15 seconds and say the moves of your square out loud. Then do them without looking away, and finish the block.', { scramble: true }], bar: { need: 3, of: 4, check: 1 } },
   wastes: { do: ['ask', [
     ["Your moves have M2 followed by M'. What do you do instead?", ['M', "M'", 'M2', 'Nothing at all'], "A half turn and then a quarter turn back leave one quarter turn: M."],
-    ["You find M followed by M' with nothing between. What is left?", ['Nothing: the two cancel', 'M2', 'M'], 'The second turn undoes the first.'],
+    ["You find M followed by M' with nothing between. What is left?", ['Nothing at all', 'M2 in one go', 'M'], 'The second turn undoes the first.'],
     ['The first block is in. Which turns can you use for the second without breaking it?', ['R, r, U and M', 'R, U and F', 'R, U and D', 'r, U and B'], 'None of R, r, U and M moves the left block. F, B and D do.'],
     ['Both blocks are done. When do you look at the side colours of the corners?', ['After the yellow shape is solved, before the second alg', 'Before anything else, with the yellow shape', 'After the last six edges'], 'First the yellow shape before the first alg, then the side colours before the second.'],
     ['In the last step you look at the whole top after every move. What is better?', ['Plan two or three moves at once', 'Turn the cube to see every side', 'Do each move twice to be sure'], 'There are only two kinds of turns, so a few moves can be planned together.'],
-    ['You want to see the other side of a block while you build. What does turning the whole cube cost?', ['A pause in which no side turns', 'One move each time', 'Nothing at all'], 'It counts no moves, but it is a moment in which you do not turn a side. Both blocks can be built without it.'],
+    ['You want to see the other side of a block while you build. What does turning the whole cube cost?', ['A pause without turns', 'One move each time', 'Nothing at all'], 'It counts no moves, but it is a moment in which you do not turn a side. Both blocks can be built without it.'],
   ]] },
   oh: { do: ['do', 'Build the first block with one hand. Put the cube on the table for M turns if you want to.', { scramble: true }], bar: { need: 3, of: 4, check: 1 } },
 };

@@ -31,14 +31,14 @@ const ASK = {
   pieces: [
     ['You turn one corner of a Skewb. How much of the puzzle moves?', ['Half of it: four corners and three centres.', 'Only that corner and the centres beside it.', 'Three corners and one centre.'], 'Every turn moves one half of the puzzle.'],
     ['You want to know which colour a side will have. Where do you look?', ['At the corners of that side.', 'At the centre of that side.', 'At the centre across from that side.'], 'Centres travel, so they do not tell you the colour.'],
-    ['What has happened to the corner in the middle of the turn?', ['It stayed in its place and only spun.', 'It moved to another side.', 'It did not move at all.'], 'It stays where it is and only turns.'],
+    ['What has happened to the corner in the middle of the turn?', ['It only spun in place.', 'It moved to another side.', 'It did not move at all.'], 'It stays where it is and only turns.'],
     ['Two corners belong next to each other. What shows it?', ['They have the same two colours along the edge between them.', 'They have the same three colours.', 'The centres next to them have the same colour.'], 'Matching corners show the same two colours along their edge.'],
     ['Your white layer is at the bottom. Which colour belongs on top?', ['Yellow.', 'Green.', 'Orange.'], 'The colours lie as on a 3x3, so white is across from yellow.'],
     ['You turn the same corner three times from a solved puzzle. What do you get?', ['It is solved again.', 'One half stays turned.', 'Only the centres are moved.'], 'Three turns bring a corner around once.'],
   ],
   all: [
     ['After a layer you do not know the one alg for this case. What do you do?', ['The corners first, then the centres, as before.', 'Turn the layer apart and build another.', 'Do S until the case changes to one you know.'], 'You can use the cases you know and solve the rest in two steps.'],
-    ['After a layer all four upper corners are right. What is left?', ['Only the centres, which one alg can solve.', 'The corners need S first.', 'The layer has to be done again.'], 'With right corners, one of the 14 centre cases finishes.'],
+    ['After a layer all four upper corners are right. What is left?', ['Only the centres.', 'The corners need S first.', 'The layer has to be done again.'], 'With right corners, one of the 14 centre cases finishes.'],
     ['An alg for a case is made of S and H with turns of the whole puzzle. What is its drawback and its gain?', ['It has more moves, but your hands know the moves.', 'It has fewer moves, but it is hard to remember.', 'It only works when the corners are already right.'], 'The library shows such an alg first where there is one.'],
     ['You know an alg for every case after the layer. How many looks and steps does your solve have?', ['Two steps and one short stop.', 'Three steps and two stops.', 'One step and no stop.'], 'The layer and then one alg.'],
     ['You want to start learning these cases. Which ones first?', ['Those you meet in your own solves.', 'All 134 at once in a row.', 'Only those with the most moves.'], 'They help as soon as you see one you know.'],
@@ -46,11 +46,11 @@ const ASK = {
   ],
   ways: [
     ['You know only S. Which way can you use today?', ['Layer, corners, centres, with nothing but S.', 'Corners, then one alg for the centres.', 'All at once after the layer.'], 'It needs no other alg.'],
-    ['You know the centre algs but not the algs for all at once. Which way fits?', ['The corners, then one alg for the centres.', 'Only the trigger.', 'All at once.'], 'The centres are finished with one alg.'],
+    ['You know the centre algs but not the algs for all at once. Which way fits?', ['The corners, then the centres.', 'Only the trigger.', 'All at once.'], 'The centres are finished with one alg.'],
     ['Which way has a look less than the other two?', ['All at once after the layer.', 'Only the trigger.', 'Corners, then one alg for the centres.'], 'It does corners and centres with one look and one alg.'],
     ['Two ways need the same number of moves here. What can still make one better?', ['Fewer looks and rounds.', 'A longer scramble.', 'More turns of the whole puzzle.'], 'A round saved or a look saved is time saved.'],
-    ['What does one alg for the centres save on average, compared with S alone?', ['A round or two of S z2 S.', 'The whole layer.', 'All looks.'], 'On average it saves you a round or two.'],
-    ['You want to compare ways on your own scrambles. How do you hold the puzzle first?', ['White on top and green in front, then turn it over with z2.', 'White on top, and leave it so.', 'Yellow on the bottom and red in front.'], 'Scramble that way, then z2 puts white at the bottom.'],
+    ['What does one alg for the centres save on average, compared with S alone?', ['A round or two of S.', 'The whole layer.', 'All looks.'], 'On average it saves you a round or two.'],
+    ['You want to compare ways on your own scrambles. How do you hold the puzzle first?', ['White on top, then over with z2.', 'White on top, and leave it so.', 'Yellow on the bottom and red in front.'], 'Scramble that way, then z2 puts white at the bottom.'],
   ],
 };
 const ROUNDS = {

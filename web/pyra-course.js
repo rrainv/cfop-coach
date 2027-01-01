@@ -32,7 +32,7 @@ const KEYS = {
 const ASK = {
   pieces: [
     ['You turned a tip and nothing else on the puzzle seems to have changed. What happened?', ['A tip turns on its own and touches no other piece.', 'Some edges moved too, at the back of the puzzle.', 'The corner under it turned along with it.'], 'A tip is separate from all other pieces.'],
-    ['You want to know which colour belongs on a side. Which pieces tell you?', ['The corners, which never leave their places.', 'The edges next to that side.', 'The pieces you moved last.'], 'A corner only turns where it is, as a centre does on a 3x3.'],
+    ['You want to know which colour belongs on a side. Which pieces tell you?', ['The corners beside it.', 'The edges next to that side.', 'The pieces you moved last.'], 'A corner only turns where it is, as a centre does on a 3x3.'],
     ['A corner shows the wrong colour at the bottom. How does it get right?', ['It turns where it is.', 'It has to travel to another place first.', 'Its tip has to be turned to fix it.'], 'A corner never leaves its place, it only turns there.'],
     ['All corners and tips are right and the puzzle is still not solved. Which pieces are wrong?', ['Edges.', 'Corners.', 'Tips.'], 'The edges are the only pieces that travel.'],
     ['You set all the tips at the start. What happens to them while you solve the rest?', ['Each stays matched with the corner under it.', 'The big turns mix them up again.', 'They have to be set again after every alg.'], 'Nothing you do later will spoil a tip that matches its corner.'],
@@ -44,14 +44,14 @@ const ASK = {
     ['You have a V, but you do not know this case of the last four edges. What do you do?', ['Put the last edge in as before, then do the last three edges.', 'Start the whole solve again with the top.', 'Turn the top until a case you know appears by itself.'], 'You can use a case when you know it, and fill the gap the old way when you do not.'],
     ['Three edges around one corner already lie almost together. Which way uses that?', ['Beginning with the top.', 'A V, then the last four edges.', 'A whole layer, then the last three edges.'], 'That way begins with the three edges around one corner.'],
     ['In the way that begins with the top, the three lower corners are turned. What do you look at to read the case?', ['The yellow stickers alone.', 'The bars beside the top corner.', 'The colours of the six edges.'], 'The 10 cases of those corners are read from yellow alone.'],
-    ['One way costs fewer moves but stops you more often than another. What should decide?', ['How often you have to stop and look, and how the algs lie in your hands.', 'Only the number of moves.', 'Which way you learned first.'], 'Moves are not everything.'],
+    ['One way costs fewer moves but stops you more often than another. What should decide?', ['How often you have to stop and look.', 'Only the number of moves in it.', 'Which way you learned first.'], 'Moves are not everything.'],
   ],
   families: [
     ['An alg is a way in from the right with a sledge after it. Which one is it?', ['Super Sledge.', 'Good Niky.', 'Left Sexy.'], 'Super Sledge is a way in from the right and then a sledge.'],
     ['Which two algs turn only the two lower corners?', ['Sledge and Hedge.', 'Sexy and Left Sexy.', 'Righty and Lefty.'], 'Sledge and Hedge use the two lower corners, without the top.'],
     ['An alg is one way in from the right and then one from the left. Which one is it?', ['Good Niky.', 'Super Sledge.', 'Hedge.'], 'Good Niky is made of a way in from each side.'],
-    ['Righty and Lefty are moves you know from your first solve. What are they?', ['The two ways an edge goes into the layer.', 'The two directions of a tip.', 'The turns of the whole puzzle.'], 'They are the three move ways in.'],
-    ['A new long alg looks hard. What should you look for first?', ['Short algs inside it that you know already.', 'The number of tips it moves.', 'Whether it has a y at the front.'], 'Most longer algs are made of the short groups.'],
+    ['Righty and Lefty are moves you know from your first solve. What are they?', ['The ways an edge goes in.', 'The two directions of a tip.', 'The turns of the whole puzzle.'], 'They are the three move ways in.'],
+    ['A new long alg looks hard. What should you look for first?', ['Short algs that you know.', 'The number of tips it moves.', 'Whether it has a y at the front.'], 'Most longer algs are made of the short groups.'],
     ['Where R\' at the end of the first part meets R\' at the start of the second, what happens?', ['The two become one R.', 'Both are left out.', 'They become R2, which is done twice.'], 'Two turns one way are the same as one turn the other way.'],
   ],
 };

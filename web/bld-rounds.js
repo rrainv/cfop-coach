@@ -153,8 +153,8 @@ export const AFTER = [
 export const RATES = [
   ['The first of three solves worked. What about the next one?', ['Go faster', 'The same pace', 'Slower, to be sure'], 'You have a result. A miss now costs nothing.'],
   ['The first of three solves did not work. What about the next one?', ['The same pace', 'Much slower', 'Faster, to make up for it'], 'It is the pace you practised. Another one is new for you on the worst day for it.'],
-  ['At home three of ten solves work. What do you change first?', ['Slow down until about half of them work', 'Turn faster', 'Learn commutators'], 'With three of ten, one round in three ends without a result.'],
-  ['At home nine of ten solves work. What now?', ['Take a little time away from the memo', 'Keep that pace for ever', 'Go over the memo once more'], 'You have more safety than you need. Give some of it for speed.'],
+  ['At home three of ten solves work. What do you change first?', ['Slow down for a while', 'Turn faster', 'Learn commutators'], 'With three of ten, one round in three ends without a result.'],
+  ['At home nine of ten solves work. What now?', ['Take a little time off the memo', 'Keep that pace for ever', 'Go over the memo once more'], 'You have more safety than you need. Give some of it for speed.'],
   ['Half of your solves work. How often does at least one of three work?', ['About seven rounds in eight', 'About half of the rounds', 'In every round'], 'All three fail only when each of them does: a half of a half of a half, which is one in eight.'],
   ['How should most of your practice at home go?', ['At the pace that works', 'As fast as you can', 'Slower every day'], 'What you repeat is what you learn. Practise the edge only now and then.'],
   ['You are at a pace where seven of ten work, and the last two solves missed. What does that mean?', ['Nothing yet, look at the last twenty', 'The pace is too fast', 'You are tired and should stop'], 'With seven of ten, two misses in a row are quite normal.'],

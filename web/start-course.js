@@ -42,8 +42,8 @@ const KEYS = {
 };
 const ROUNDS = {
   cube: { do: ['ask', [
-    ['You see an edge with green and white. Where does it belong?', ['Between the green and the white centre', 'Anywhere on the white side', 'Anywhere on the green side'], 'Each piece has one place, and the centres of its colours are next to it.'],
-    ['One side is all green, but the stickers around it do not match the sides next to it. How much of the cube is solved?', ['Nothing yet, the pieces are in the wrong places', 'The green side', 'Half of the cube'], 'A piece is right only when all of its colours are right.'],
+    ['You see an edge with green and white. Where does it belong?', ['Between those two centres', 'Anywhere on the white side', 'Anywhere on the green side'], 'Each piece has one place, and the centres of its colours are next to it.'],
+    ['One side is all green, but the stickers around it do not match the sides next to it. How much of the cube is solved?', ['Nothing yet', 'The green side', 'Half of the cube'], 'A piece is right only when all of its colours are right.'],
     ['Which piece has three colours?', ['A corner', 'An edge', 'A centre'], 'Corners have three, edges have two, centres have one.'],
     ['The yellow centre is on top. Which centre is at the bottom?', ['White', 'Green', 'You cannot know'], 'Centres never change places, and yellow is always opposite white.'],
     ['You turn the right side. Which piece stays where it is?', ['The centre of the right side', 'The corner at the front right', 'The edge at the front right'], 'A centre only turns on the spot. The corners and edges of that side move.'],
@@ -66,7 +66,7 @@ const ROUNDS = {
   'next-pair': { do: [task('next-corner'), task('next-edge')] },
   'cn-worth': { do: ['ask', [
     ['What does colour neutral mean?', ['You can start the cross on the colour you choose', 'You solve every cube without looking at colours', 'You always start on white'], 'You pick the cross colour that is easiest on each scramble.'],
-    ['You still plan the cross one step at a time. What should you do first?', ['Learn to plan the whole cross on white', 'Learn all six colours', 'Learn the pairs on yellow'], 'Planning the whole cross gives more than a second colour.'],
+    ['You still plan the cross one step at a time. What should you do first?', ['Plan the whole white cross', 'Learn the cross on all six colours', 'Learn the pairs on yellow'], 'Planning the whole cross gives more than a second colour.'],
     ['Which second colour is the cheapest to add to white?', ['Yellow', 'Green', 'Red'], 'Yellow has the same side colours, only in the opposite order.'],
     ['What happens to your times in the first weeks of a new colour?', ['Solves on it are slower', 'Every solve is faster at once', 'Nothing changes'], 'The colours are in places you do not expect yet.'],
     ['Which way saves the most turns on average?', ['All six colours', 'White or yellow', 'White only'], 'The more colours you can choose from, the shorter the best cross.'],

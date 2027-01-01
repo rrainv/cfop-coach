@@ -95,7 +95,7 @@ export function renderBrowse() {
         ${stage === 'pll' ? `<label class="opt"><input type="checkbox" data-pref="pllTwo" ${store.getItem('pllTwo') !== '0' ? 'checked' : ''}>Show two sides only</label>` : ''}
         ${stage === 'f2l' ? `<label class="opt"><input type="checkbox" data-pref="f2lAny" ${store.getItem('f2lAny') === '1' ? 'checked' : ''}>Drill random slots</label>` : ''}</div></details></div>
     <div class="filters">
-      <input type="search" id="q" placeholder="Search" title="Number, name or moves. Press / to jump here" value="${esc(S.q)}">
+      <input type="search" id="q" aria-label="Search" placeholder="Search" title="Number, name or moves. Press / to jump here" value="${esc(S.q)}">
       ${stage === 'f2l' ? `<select id="slots" aria-label="Slot" title="The slot the pair goes into">${SLOTS.map(([k, l]) => `<option value="${k}" ${k === slotNow() ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
       <select id="fg" aria-label="Group"><option value="">All shapes</option>${groups.map(g => `<option ${g === S.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <select id="fs" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}" ${s === S.status ? 'selected' : ''}>${label(s)}</option>`).join('')}</select>
