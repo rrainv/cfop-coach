@@ -271,7 +271,7 @@ def state():
 
 def _learned(stage: str, case_id: str) -> None:
     """The first time a case went from being learned to known. One marked as known from the start is no progress."""
-    if stage not in ("oll", "pll", "f2l"):
+    if stage not in ("oll", "pll", "f2l", "sets", *OTHER.values()):                                        # letter pairs are no cases
         return
     con.execute("INSERT OR IGNORE INTO milestones(stage,case_id,ts) VALUES(?,?,?)", (stage, case_id, _now().isoformat()))
 

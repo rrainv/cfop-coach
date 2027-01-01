@@ -84,6 +84,32 @@ def test_the_steps_of_the_3x3():
     assert [(s["name"], s["usual"]) for s in get()["steps"]] == [("Cross", 3000), ("F2L", 10000), ("OLL", 3000), ("PLL", 4000)]
 
 
+def test_the_steps_use_every_solve_of_the_weeks():
+    for _ in range(150):
+        solve(20000, 60, splits=[8000, 6000, 3000, 3000], extra={"steps": "cfop"})
+    for _ in range(100):
+        solve(12000, 1, splits=[2000, 5000, 2000, 3000], extra={"steps": "cfop"})
+    assert get(12)["steps"][0]["usual"] == 8000 and get(4)["steps"][0]["usual"] == 2000
+
+
+def test_different_relays_are_only_counted():
+    for i in range(6):
+        solve(25000, 1, event="relay", session="2x2 + 3x3")
+        solve(400000, 1, event="relay", session="2x2 to 7x7")
+    e = get()["events"][0]
+    assert e["solves"] == 12 and "median" not in e and e["before"] is None
+
+
+def test_a_case_of_another_event_counts_as_learned_when_you_learn_it():
+    case = next(iter(main.two_cases.by_id()))
+    with main.con:
+        main.con.execute("DELETE FROM case_state WHERE stage='two'")
+    for status in ("learning", "comfortable"):
+        assert c.put(f"/api/state/two/{case}", json={"status": status}).status_code == 200
+    assert get()["elsewhere"] == {"two": 1} and c.get("/api/progress").json()["week"]["elsewhere"] == {"two": 1}
+    assert c.get("/api/progress").json()["pace"] is None                       # the pace is that of the 3x3
+
+
 @pytest.mark.parametrize("weeks", [0, 2, 53, "x"])
 def test_other_spans_are_refused(weeks):
     assert c.get("/api/summary", params={"weeks": weeks}).status_code == 422
@@ -104,6 +130,6 @@ def test_the_sentences():
     text = [" ".join(p) for p in got[0]]
     assert text[0] == "Practised on 3 days of 28, about 3 hours. 1 review of cases."
     assert text[1] == "3x3: 6 solves. 1 DNF. Usual time: 22.00. In the 4 weeks before: 23.00. Best single: 20.00. Best average of 5: 21.00."
-    assert text[2] == "Fewest moves: 1 solve." and "Cross 3.00" in text[3] and text[4] == "Learned on the 3x3: OLL 27."
+    assert text[2] == "Fewest moves: 1 solve." and "Cross: 3.00." in text[3] and text[4] == "Learned on the 3x3: OLL 27."
     assert text[5:] == ["Learned, 2x2: 2 cases.", "Missed most often: PLL JA (2)."]
     assert got[1] == [["Nothing logged in this time."]]

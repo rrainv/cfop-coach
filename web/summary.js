@@ -17,7 +17,7 @@ const WORDS = { fmt, single, timed: e => NAMES[e] || e, event: e => e === 'sets'
 export async function mountSummary(host) {
   const gen = S.gen; let weeks = +store.getItem('summaryWeeks') || 4, asked = 0;
   if (!SPANS.some(([n]) => n === weeks)) weeks = 4;
-  host.innerHTML = `<details class="fold"><summary><h3>A summary to copy</h3></summary><p class="muted">For a coach, a friend or your notebook. Nothing is sent: you copy the text and put it where you like.</p>
+  host.innerHTML = `<details class="fold"><summary><h3>A summary to copy</h3></summary><p class="muted">For a coach, a friend or your notebook. Nothing is sent: you copy the text and put it where you like.</p><p class="muted">Warm-up and competition rounds count towards the days and minutes, but not as solves.</p>
     <div class="row"><div class="seg" data-span>${SPANS.map(([n, name]) => `<button data-v="${n}">${name}</button>`).join('')}</div><button class="primary" data-copy disabled>Copy</button></div><div class="panel sumtext" aria-live="polite"></div></details>`;
   const box = host.querySelector('.sumtext'), copy = host.querySelector('[data-copy]');
   const draw = async () => {

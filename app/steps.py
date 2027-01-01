@@ -64,14 +64,15 @@ def _row(name: str, times: list[float]) -> dict:
     return out
 
 
-def analyse(solves: list[dict], event: str = "3x3") -> dict:
+def analyse(solves: list[dict], event: str = "3x3", most: int = RECENT) -> dict:
     """``solves`` oldest first: {time_ms, penalty, splits, kind}. DNFs and solves without steps are left out.
 
-    The newest solve says which steps are shown. Solves in a finer kind are added up into it; others are counted as ``other``."""
+    The newest solve says which steps are shown. Solves in a finer kind are added up into it; others are counted as ``other``.
+    ``most``: how many of the newest solves are used."""
     kinds = EVENTS.get(event, [])
     if event in BLIND:
         solves = [{**s, "kind": "memo"} if not s["kind"] and len(s["splits"]) == 2 else s for s in solves]
-    rows = [s for s in solves if s["kind"] in kinds and len(s["splits"]) == len(KINDS[s["kind"]]) and s["penalty"] != "DNF"][-RECENT:]
+    rows = [s for s in solves if s["kind"] in kinds and len(s["splits"]) == len(KINDS[s["kind"]]) and s["penalty"] != "DNF"][-most:]
     level = rows[-1]["kind"] if rows else None
     if level in CFOP:                # halves are used only when there is nothing finer
         level = "cfop" if any(s["kind"] in ("cfop", "pairs") for s in rows) else "halves"

@@ -17,7 +17,7 @@ WEEKS = (1, 4, 12)
 FEWEST = 5                                       # solves before a time says anything
 MISSED = 8                                       # cases named as missed most often
 THREE = ("oll", "pll", "f2l")
-NO_TIME = ("fmc", "mbld")                        # their results are not times
+NO_TIME = ("fmc", "mbld", "relay", "free")       # no times, or times of different things: only counted
 
 
 def _day(ts):
@@ -69,11 +69,12 @@ def summary(weeks: int = 4):
         line["before"] = _times(then[event])["median"] if event in then and event not in NO_TIME else None
         events.append(line)
     found = steps.analyse([{"time_ms": r["time_ms"], "penalty": r["penalty"], "splits": json.loads(r["splits"]), "kind": json.loads(r["extra"]).get("steps")}
-                           for r in now.get("3x3", [])])
+                           for r in now.get("3x3", [])], most=len(now.get("3x3", [])) or 1)
     elsewhere: dict = {}
+    event_of = {**{s: e for e, s in main.OTHER.items()}, "sets": "sets"}
     for stage, _ in learned:
-        if stage not in THREE:
-            elsewhere[stage] = elsewhere.get(stage, 0) + 1
+        if stage in event_of:
+            elsewhere[event_of[stage]] = elsewhere.get(event_of[stage], 0) + 1
     return {"first": first.isoformat(), "last": (after - timedelta(days=1)).isoformat(), "days": len(days), "of": weeks * 7,
             "minutes": round(sum(d["ms"] for d in days.values()) / 60000), "reviews": sum(d["reviews"] for d in days.values()),
             "events": events, "steps": [{"name": s["name"], "usual": s["usual"]} for s in found["steps"]] if found["count"] >= FEWEST else [],
