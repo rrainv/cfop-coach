@@ -15,7 +15,8 @@ import { renderFmcLib } from './fmc-lib.js';
 import { fmcPlan } from './fmc-plan.js';
 import { renderFmcPractice } from './fmc-practice.js';
 import { renderFinder } from './fmc-finder.js';
-import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
+import { doneBox, partsHtml } from './lesson-parts.js';
+import { introOf } from './lesson-depth.js';
 
 const HOUR = 3600e3, WARN = 3300e3;
 const go = (arg = '') => switchTab('fmc', arg);
@@ -82,8 +83,8 @@ const every = fn => { const t = setInterval(fn, 500); S.scope.signal.addEventLis
 function renderLesson(l) {
   const next = LESSONS[LESSONS.indexOf(l) + 1];
   if (!opened().includes(l.id)) store.setItem('fmcOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, back())}${introHtml(l)}
-    ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, back())}${introOf('fmc', l)}
+    ${(l.cases || []).map((c, i) => `<section class="gstep" data-own-steps><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.tail ? `<p>${esc(l.tail)}</p>` : ''}${l.note ? `<p class="muted">${esc(l.note)} <a href="https://www.worldcubeassociation.org/regulations/" target="_blank" rel="noreferrer">WCA regulations</a></p>` : ''}
     ${partsHtml(l)}
     <p class="row rfoot">${doneBox('fmc', l.id)}${l.practice ? `<button data-go="practice:${l.practice}">Practise this</button>` : '<button data-go="attempts">Try it on a scramble</button>'}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${LESSONS.indexOf(next) + 1}. ${esc(next.title)}</button>` : ''}</p></div>`;

@@ -10,7 +10,8 @@ import { TASKS, renderTask } from './roux-tasks.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { renderRouxPlan } from './roux-plan.js';
-import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
+import { doneBox, partsHtml } from './lesson-parts.js';
+import { introOf } from './lesson-depth.js';
 
 const go = (arg = '') => switchTab('roux', arg);
 const opened = () => (store.getItem('rouxOpened') || '').split(',').filter(Boolean);
@@ -34,9 +35,9 @@ const renderLessons = el => courseList(el, COURSE, id => opened().includes(id));
 function renderLesson(l) {
   const n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('rouxOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">All lessons</button>')}${introHtml(l)}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">All lessons</button>')}${introOf('roux', l)}
     ${l.link ? `<p><button class="sm" data-to="${l.link[0]}">${esc(l.link[1])}</button></p>` : ''}
-    ${l.cases.map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
+    ${l.cases.map((c, i) => `<section class="gstep" data-own-steps><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${partsHtml(l)}
     <p class="row rfoot">${doneBox('roux', l.id)}${l.practice ? `<button data-go="practice:${l.practice}">Practise: ${esc(TASKS[l.practice][0].toLowerCase())}</button>` : ''}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise</button>'}</p></div>`;
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case]; mountPlayer(el, { setup: c.setup, alg: c.alg, size: 190, left: !!c.left }); });

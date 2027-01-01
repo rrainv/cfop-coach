@@ -15,7 +15,8 @@ import { algDrill, nameDrill, pick } from './event-drill.js';
 import { examOf, renderExam } from './exam.js';
 import { threadDrill } from './event-thread.js';
 import { renderLevels } from './levels.js';
-import { doneBox, introHtml, isDone, partsHtml } from './lesson-parts.js';
+import { doneBox, isDone, partsHtml } from './lesson-parts.js';
+import { introOf } from './lesson-depth.js';
 import { mountLessonCases } from './lesson-cases.js';
 
 const go = (arg = '') => arg === 'timer' ? switchTab('timer', 'square1') : switchTab('sq', arg);
@@ -39,8 +40,8 @@ const renderLessons = el => courseList(el, COURSE, id => opened().includes(id));
 async function renderLesson(l) {
   const gen = S.gen, n = LESSONS.indexOf(l), next = LESSONS[n + 1];
   if (!opened().includes(l.id)) store.setItem('sqOpened', [...opened(), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">Square-1 lessons</button>')}${introHtml(l)}
-    ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, '<button data-go="lessons">Square-1 lessons</button>')}${introOf('sq', l)}
+    ${(l.cases || []).map((c, i) => `<section class="gstep" data-own-steps><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.list ? '<div id="llist"></div>' : ''}${l.tail ? `<p>${esc(l.tail)}</p>` : ''}
     ${partsHtml(l)}
     <p class="row rfoot">${doneBox('sq', l.id)}${l.link ? `<button data-go="${l.link[0]}">${esc(l.link[1])}</button>` : ''}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise the cases</button>'}</p></div>`;

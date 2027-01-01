@@ -68,7 +68,7 @@ export const COLOURS = tinted('sq', { U: '#f2c31a', D: '#eeeef0', F: '#d32f3c', 
 const BODY = '#111113';
 const DEFAULT = [...Array(24).keys()].map(u => ({ top: u < 12 ? 'U' : 'D', side: SIDE[u % 12] }));
 /** The state with its `look` as `paint` wants it. `paint` gets { t, b, m } and gives { t, b } of { top, side } by place. */
-function painted(state, paint) {
+export function painted(state, paint) {
   if (!paint) return state;
   const shown = paint(state), look = [...DEFAULT];
   for (const layer of ['t', 'b']) state[layer].forEach((u, i) => { look[u] = shown[layer][i] ?? DEFAULT[u]; });

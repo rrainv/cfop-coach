@@ -16,7 +16,8 @@ import { examOf, renderExam } from './exam.js';
 import { threadDrill } from './event-thread.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
-import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
+import { doneBox, partsHtml } from './lesson-parts.js';
+import { introOf } from './lesson-depth.js';
 import { mountLessonCases } from './lesson-cases.js';
 
 const opened = event => (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
@@ -38,8 +39,8 @@ const renderLessons = (el, event) => courseList(el, courseOf(event), id => opene
 async function renderLesson(event, l, go) {
   const gen = S.gen, b = BIG[event], list = LESSONS[event], n = list.indexOf(l), next = list[n + 1];
   if (!opened(event).includes(l.id)) store.setItem(`${event}Opened`, [...opened(event), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, `<button data-go="lessons">${b.name} lessons</button>`)}${introHtml(l)}
-    ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, `<button data-go="lessons">${b.name} lessons</button>`)}${introOf(event, l)}
+    ${(l.cases || []).map((c, i) => `<section class="gstep" data-own-steps><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${l.list ? '<div id="llist"></div>' : ''}${(l.tail || []).map(p => `<p>${esc(p)}</p>`).join('')}
     ${partsHtml(l)}
     <p class="row rfoot">${doneBox(event, l.id)}${l.link ? `<button data-to="${l.link[0]}">${esc(l.link[1])}</button>` : ''}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise</button>'}</p></div>`;

@@ -12,6 +12,11 @@ export const OPPOSITE = Object.fromEntries(SIDES.map(f => [f, SIDES.find(g => SI
 const SPOTS = [[7, 1, 1], [1, 7, 1], [1, 1, 7], [1, 4, 4], [4, 1, 4], [4, 4, 1], [5, 2, 2], [2, 5, 2], [2, 2, 5]];
 const AT = SIDES.flatMap(f => SPOTS.map(w => w.map((x, i) => x * SIGNS[f][i])));
 const IX = Object.fromEntries(AT.map((p, i) => [p.join(), i]));
+/** For the pictures of lessons: every sticker with its side, and the sides its piece touches. A corner touches four, an edge two. */
+export const STICKERS = AT.map((p, i) => {
+  const f = SIDES[Math.floor(i / 9)], k = i % 9, top = SPOTS[k], on = k < 3 ? SIDES.filter(g => SIGNS[g][top.indexOf(7)] === SIGNS[f][top.indexOf(7)]) : k < 6 ? SIDES.filter(g => SIGNS[g].every((x, j) => j === top.indexOf(1) || x === SIGNS[f][j])) : [f];
+  const place = [...on].sort().join('.'); return { id: k < 6 ? place : `${f}${k}`, side: f, place };
+});
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const sum = (...v) => v[0].map((_, i) => v.reduce((n, x) => n + x[i], 0)), by = (v, k) => v.map(x => x * k);
 const middle = pts => by(sum(...pts), 1 / pts.length), shrink = (pts, k) => { const m = middle(pts); return pts.map(p => sum(m, by(sum(p, by(m, -1)), k))); };

@@ -16,7 +16,7 @@ import { mountStuck } from './stuck.js';
 import { comesBack, loadTries, openedOf, settled, stateFor, triesOf } from './skills.js';
 import { slipsOf } from './course-rules.js';
 import { runRound } from './course-rounds.js';
-import { depthOf } from './lesson-depth.js';
+import { depthOf, learnLevel, showDepth } from './lesson-depth.js';
 import { drawFigs, thumbHtml } from './lesson-figs.js';
 
 const withBar = (C, l) => C.rounds[l.id] ? { ...l, bar: C.rounds[l.id].bar || {} } : l;
@@ -43,6 +43,7 @@ export async function courseList(el, C, opened) {
 /** Turns the lesson that is on the page into the steps Read and Do it. */
 export async function courseLesson(C, plain) {
   const page = $('#view .rlesson'), foot = page?.querySelector('.rfoot'), l = withBar(C, plain), key = C.keys[l.id], gen = S.gen; if (!foot) return;
+  if (depthOf(`${C.event}:${l.id}`)) { showDepth(page); learnLevel(C.event); }
   const top = page.firstElementChild, body = []; for (let x = top?.nextElementSibling; x && x !== foot; x = x.nextElementSibling) body.push(x);
   const mark = key ? `<div class="lkey"><span>The one thing to keep</span><p>${esc(key)}</p></div>` : '';
   if (!l.bar) { top?.insertAdjacentHTML('afterend', mark); return; }

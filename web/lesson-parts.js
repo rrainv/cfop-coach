@@ -14,11 +14,14 @@ const entry = p => Array.isArray(p) ? `<ol class="lsteps">${p.map((s, i) => s.ta
   : p.table ? tableHtml(p.table) : `<p>${esc(p)}</p>`;
 export const textHtml = text => text.map(entry).join('');
 const DOIT = 'Now do it', slipsHead = l => l.slipsName || (l.cases || l.list ? 'It does not look like the picture?' : 'What often goes wrong');
+const holds = l => [...(l.cases || []).map(c => c.t), ...(l.slips ? [slipsHead(l)] : []), ...(l.doit ? [DOIT] : [])];
+const jumps = parts => `<b>On this page</b>${parts.map(t => `<button class="ghost" data-jump="${esc(t)}">${esc(t)}</button>`).join('')}`;
+export const jumpsHtml = l => holds(l).length > 2 ? `<nav class="lnav across" aria-label="On this page">${jumps(holds(l))}</nav>` : '';
 /** The top of a lesson: its text, and next to it what the page holds, to jump to. */
 export function introHtml(l) {
-  const parts = [...(l.cases || []).map(c => c.t), ...(l.slips ? [slipsHead(l)] : []), ...(l.doit ? [DOIT] : [])];
+  const parts = holds(l);
   const brief = l.text.length < 2 && !Array.isArray(l.text[0]) && !l.text[0]?.table;            // one sentence beside a long list would leave a hole
-  return `<div class="ltop${parts.length > 1 ? '' : ' alone'}${brief ? ' brief' : ''}"><div class="ltext">${textHtml(l.text)}</div>${parts.length > 1 ? `<nav class="lnav" aria-label="On this page"><b>On this page</b>${parts.map(t => `<button class="ghost" data-jump="${esc(t)}">${esc(t)}</button>`).join('')}</nav>` : ''}</div>`;
+  return `<div class="ltop${parts.length > 1 ? '' : ' alone'}${brief ? ' brief' : ''}"><div class="ltext">${textHtml(l.text)}</div>${parts.length > 1 ? `<nav class="lnav" aria-label="On this page">${jumps(parts)}</nav>` : ''}</div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest?.('[data-jump]')?.dataset.jump; if (!t) return;

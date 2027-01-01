@@ -12,7 +12,8 @@ import { renderFinder } from './bigbld-find.js';
 import { LESSONS } from './bigbld-text.js';
 import { renderPractice } from './bigbld-solve.js';
 import { mountBig, PAINT } from './big3d.js';
-import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
+import { doneBox, partsHtml } from './lesson-parts.js';
+import { introOf } from './lesson-depth.js';
 
 const opened = event => (store.getItem(`${event}Opened`) || '').split(',').filter(Boolean);
 
@@ -41,8 +42,8 @@ function renderLessons(el, event, go, tab) {
 function renderLesson(event, l, go) {
   const list = LESSONS[event], n = list.indexOf(l), next = list[n + 1];
   if (!opened(event).includes(l.id)) store.setItem(`${event}Opened`, [...opened(event), l.id].join(','));
-  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, `<button data-go="lessons">${EVENT[event].name} lessons</button>`)}${introHtml(l)}
-    ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
+  $('#view').innerHTML = `<div class="page rlesson">${head(`${n + 1}. ${esc(l.title)}`, `<button data-go="lessons">${EVENT[event].name} lessons</button>`)}${introOf(event, l)}
+    ${(l.cases || []).map((c, i) => `<section class="gstep" data-own-steps><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
     ${(l.tail || []).map(p => `<p>${esc(p)}</p>`).join('')}
     ${partsHtml(l)}
     <p class="row rfoot">${doneBox(event, l.id)}${l.link ? `<button data-to="${l.link[0]}">${esc(l.link[1])}</button>` : ''}<span class="grow"></span>${next ? `<button class="primary" data-go="lesson:${next.id}">Next: ${n + 2}. ${esc(next.title)}</button>` : '<button class="primary" data-go="practice">Practise</button>'}</p></div>`;

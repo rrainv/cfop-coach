@@ -9,6 +9,7 @@
 //   { ring: 'GOBR', mid: 'W', note }                         the colours around one colour: front, right, back, left
 //   { cycle: 4, apart: 3, note }                           pieces that lead to each other, the buffer in yellow; apart: a group beside it
 //   { face: 'corner' | 'edge', note }                        one side with the order of its letters
+//   { z: 'pyra', s, p, w, cam }                             another puzzle; its paints are listed in fig-puzzles.js
 //   { g: 'name' }                                            a drawing from GLYPHS, for the lists
 import { esc } from './html.js';
 import { CUBE } from './cube3d.js';
@@ -84,7 +85,7 @@ export const GLYPHS = {
 };
 const glyph = name => `<svg class="lglyph" viewBox="0 0 64 64" aria-hidden="true">${GLYPHS[name]}</svg>`;
 
-const canvas = (f, size) => `<canvas data-fig="${esc(JSON.stringify({ s: f.s, p: f.p, below: f.below, left: f.left }))}" style="width:${size}px;height:${size}px" ${f.w ? `role="img" aria-label="${esc(f.w)}"` : 'aria-hidden="true"'}></canvas>`;
+const canvas = (f, size) => `<canvas data-fig="${esc(JSON.stringify({ z: f.z, s: f.s, p: f.p, below: f.below, left: f.left, cam: f.cam }))}" style="width:${size}px;height:${size}px" ${f.w ? `role="img" aria-label="${esc(f.w)}"` : 'aria-hidden="true"'}></canvas>`;
 function one(f, size) {
   if (f === '→') return '<span class="larrow" aria-hidden="true">→</span>';
   if (f.g) return glyph(f.g);
@@ -107,6 +108,7 @@ export function drawFigs(root) {
   root?.querySelectorAll('canvas[data-fig]').forEach(el => {
     if (!el.dataset.fig) return;                               // also in the made-up page of the tests, which has no canvases
     const f = JSON.parse(el.dataset.fig); el.removeAttribute('data-fig');
+    if (f.z) return void import('./fig-puzzles.js').then(m => m.drawPuzzle(el, f));
     CUBE.draw(el, stickersOf(f), { yaw: f.left ? -CUBE.cam.yaw : CUBE.cam.yaw, tilt: f.below ? -.6 : CUBE.cam.tilt }, null);
   });
 }
