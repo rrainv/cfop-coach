@@ -29,12 +29,15 @@ import { SUBS } from './subs.js';
 import { openReport, watchErrors } from './report.js';
 import { menuTab, LIBRARY, inLibrary } from './places.js';
 import './printsheet.js';
+import { startKeys } from './keys.js';
+import { keyTables } from './keys-page.js';
 
 // ---------- keyboard help ----------
 function showHelp() {
-  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header><table class="table">${[['/', 'search the cases'], ['Ctrl + K', 'search everything: cases, lessons, pages, settings and words'], ['Ctrl + 1 to 9, 0', 'jump to an open section of the menu'], ['← →', 'previous or next case in an open case'], ['Esc', 'close a panel, or leave practice'], ['Space', 'in a drill: you know the case, then you are done. On the timer: hold, release to start, press to stop. With Steps on, press after each step'], ['1 to 4, or A S D F', 'rate a drill, or answer a quiz'], ['Enter', 'open the selected case'], ['2, D', 'on the timer: +2 or DNF for the solve you just did, and again to take it off'], ['Delete', 'on the timer: delete the last solve, with Undo'], ['N, C', 'on the timer: next scramble, or a comment on the last solve'], ['L', 'large timer, and back with L or Esc'], ['?', 'this list']].map(([k, d]) => `<tr><td><code>${k}</code></td><td>${d}</td></tr>`).join('')}</table>
-    <p class="row"><button id="helptour">Show me around</button><button id="helpreport">Report a problem or suggest something</button></p><p class="muted">Click a case to open it. Its status, flag, copy and drill buttons work without opening it. Rest the pointer on a case or trigger name for a preview.</p>`;
+  box.innerHTML = `<header class="phead"><div class="ptitle"><h2>Keyboard and tips</h2></div><div class="grow"></div>${CLOSE}</header>${keyTables()}
+    <p class="row"><button id="helpkeys">Change the keys</button><button id="helptour">Show me around</button><button id="helpreport">Report a problem or suggest something</button></p><p class="muted">Click a case to open it. Its status, flag, copy and drill buttons work without opening it. Rest the pointer on a case or trigger name for a preview.</p>`;
   showModal();
+  $('#helpkeys').onclick = () => { closeModal(false); switchTab('settings', 'keys'); };
   $('#helptour').onclick = () => { closeModal(false); startTour(); };
   $('#helpreport').onclick = () => { closeModal(false); openReport(); };
 }
@@ -193,7 +196,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.t
   try { S.timerSession = JSON.parse(store.getItem('timerSession') || '{}') || {}; } catch { }
   const [data, user, settings, trig, plan] = await Promise.all([api('/api/dataset'), api('/api/state'), api('/api/settings'), api('/api/triggers'), api('/api/plan')]);
   Object.assign(S, { data, user, settings, plan }); setTriggers(trig);
-  window.__S = S; foldEvents(); applySimple(); startGloss(S);
+  window.__S = S; startKeys(); foldEvents(); applySimple(); startGloss(S);
   const hello = await api('/api/welcome');
   if (hello.damaged && !sessionStorage.getItem('damaged')) { sessionStorage.setItem('damaged', '1'); switchTab('settings', 'data'); tellDamaged(hello.damaged); }
   else if (hello.needed) { startDots(); renderWelcome(); } else switchTab(...startTarget(location.hash, Object.values(S.user).some(s => s.reps), t => Object.hasOwn(PAGES, t) || ['oll', 'pll', 'f2l'].includes(t)));

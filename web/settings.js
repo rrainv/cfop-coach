@@ -24,6 +24,7 @@ import { startTour } from './tour.js';
 import { SIZES, sizeNow, setTextSize } from './textsize.js';
 import { openReport } from './report.js';
 import { dataHtml, wireData } from './backups.js';
+import { keysHtml, wireKeys } from './keys-page.js';
 import { SETTINGS, prepare, search } from './search-index.js';
 
 // ---------- the tabs ----------
@@ -66,6 +67,7 @@ const TABS = {
   events: ['My events', 'Which events the menu shows, and in what order. The others wait under More events and stay in Search.', () => '<div id="myevents"></div>', () => mountMyEvents($('#myevents'))],
   practice: ['Practice', 'What the daily queue asks of you.', () => `${fieldsHtml(PRACTICE)}<h3>Times</h3><p class="muted">In seconds. Used to rank which case saves you the most time.</p>${fieldsHtml(TIMES)}`],
   timer: ['Timer', 'How the timer starts, stops and counts.', () => fieldsHtml(TIMER)],
+  keys: ['Keys', 'Choose your own keys. Click a key, then press the one you want.', keysHtml, () => wireKeys($('#setpanel'))],
   triggers: ['Triggers', 'Move groups that are highlighted in every alg, including your own. The longest match wins.', () => `<div id="trows">${triggers().map(triggerRow).join('')}</div>
       <div class="row" style="margin-top:10px"><button id="tadd">Add trigger</button><button class="primary" id="tsave">Save triggers</button><div class="grow"></div><button class="ghost" id="treset">Restore built-in triggers</button></div><p class="bad" id="terr"></p><div id="ideas"></div><div id="trigmore"></div>
       <h3>Or paint one from an alg</h3><input id="pfrom" class="mv" style="width:100%" placeholder="Paste or type an alg, for example R U R' U R U2 R'"><div id="spainter"></div>`, wireTriggers],
@@ -86,7 +88,7 @@ const TABS = {
       <p class="muted">The event icons are from <a href="https://github.com/cubing/icons" target="_blank" rel="noopener">cubing/icons</a>, the set used at competitions (MIT licence).</p>
       <p class="muted">This app is not affiliated with SpeedCubeDB. Every alg is checked again by the app's own cube simulator, so mistakes in what is shown here are ours. Scrambles use Herbert Kociemba's two-phase method. The app is free software under GPL-3.0.</p>${supportHtml()}`],
 };
-const GROUPS = [['The app', ['look', 'events', 'atlas']], ['Practice', ['practice', 'timer', 'triggers']], ['System', ['profiles', 'data', 'updates', 'help', 'about']]];
+const GROUPS = [['The app', ['look', 'events', 'atlas']], ['Practice', ['practice', 'timer', 'keys', 'triggers']], ['System', ['profiles', 'data', 'updates', 'help', 'about']]];
 let at = 'look';                                               // the tab you had open, until the app closes
 // made on first use: when this file loads, the words of another language are not here yet
 let made = null;

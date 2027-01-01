@@ -923,3 +923,5 @@ button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,trans
 .cnotes{display:grid;gap:8px;margin:8px 0}.cnote{border-left:3px solid var(--line);padding:2px 0 2px 12px;max-width:68ch}.cnote p{margin:2px 0;white-space:pre-line;overflow-wrap:anywhere}.cnote textarea{width:100%;min-height:72px;font:14px/1.5 var(--sans);padding:8px 10px;resize:vertical}.nadd{margin:6px 0}
 .cnotes label{display:grid;gap:4px}.cnotes textarea{width:100%;min-height:72px;font:14px/1.5 var(--sans);padding:8px 10px;resize:vertical}
 .cnote [data-note]{margin:6px 0 2px}
+/* your own keys (keys-page.js) */
+.keyrow>span:first-child{flex:1 1 0;min-width:0}.keyrow .row{flex-wrap:nowrap}.keyrow [data-takekey]{width:150px;white-space:nowrap;font-family:var(--mono)}.keynote{min-height:1.5em;margin:8px 0}.keylist td:first-child{width:150px;white-space:nowrap}
