@@ -16,7 +16,9 @@ import { fmcPlan } from './fmc-plan.js';
 import { renderFmcPractice } from './fmc-practice.js';
 import { renderFinder } from './fmc-finder.js';
 import { doneBox, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { FEWEST } from './depth-fmc-text.js';
+addDepth(FEWEST);
 
 const HOUR = 3600e3, WARN = 3300e3;
 const go = (arg = '') => switchTab('fmc', arg);

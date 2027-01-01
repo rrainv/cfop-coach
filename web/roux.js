@@ -11,7 +11,9 @@ import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { renderRouxPlan } from './roux-plan.js';
 import { doneBox, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { ROUX } from './depth-roux-text.js';
+addDepth(ROUX);
 
 const go = (arg = '') => switchTab('roux', arg);
 const opened = () => (store.getItem('rouxOpened') || '').split(',').filter(Boolean);

@@ -17,8 +17,10 @@ import { examOf, renderExam } from './exam.js';
 import { movesWord } from './event-data.js';
 import { renderLevels } from './levels.js';
 import { doneBox, isDone, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { ONEHAND } from './depth-oh-text.js';
 import { mountLessonCases } from './lesson-cases.js';
+addDepth(ONEHAND);
 
 const go = (arg = '') => arg === 'timer' ? switchTab('timer', '3x3-oh') : switchTab('oh', arg);
 let LESSONS = ALL;                                         // in the words of the hand you use

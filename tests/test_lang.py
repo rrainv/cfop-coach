@@ -147,9 +147,9 @@ def test_a_name_may_stand_in_one_sentence_of_a_longer_text():
 def test_every_lesson_is_translated():
     """All texts of the lessons and their rounds, looked up as the page does it. Names of cases and triggers stay as they are."""
     left = node((Path(__file__).parent / "lesson_words.mjs").read_text("utf-8"), None)
-    names = re.compile(r"^(?:A Sune|Anti-Sune|Barrel|Kite|Megaminx|Peanut|Pyraminx|Sexy|Skewb|Muffin|Ortega|Roux|Scallop|Shield|Star|(?:Left Sexy|Super Sledge|Sledge|Good Niky|Hedge)\.?|(?:Corner move|Corners|Edges) \d+)$")
+    names = re.compile(r"^(?:A Sune|Anti-Sune|Barrel|Kite|Megaminx|Peanut|Pyraminx|Sexy|Skewb|CFOP|Sune|Yau|Muffin|Ortega|Roux|Scallop|Shield|Star|(?:Left Sexy|Super Sledge|Sledge|Good Niky|Hedge)\.?|(?:Corner move|Corners|Edges) \d+)$")
     # the pictures {e:U}, {parity} and {eb} are filled in by the page
-    missing = [(f, x) for f, list_ in left.items() for x in list_ if not names.match(x) and "{" not in x and "3034 of the 3397" not in x]
+    missing = [(f, x) for f, list_ in left.items() for x in list_ if not names.match(x) and not re.match(r"[\w:.]+(?:\+[\w:.]+)+$", x) and "{" not in x and "3034 of the 3397" not in x]
     assert not missing, missing[:15]
 
 
