@@ -52,7 +52,7 @@ def test_what_stays_and_what_changes_in_a_slice():
 
 def test_the_question_about_the_last_slice():
     got = node("""const t = await import(web + '/sq-parity-count.js'); const out = [];
-      for (let i = 0; i < 300; i++) { const q = t.lastSlice(); out.push([q.wrong, q.before]); } console.log(JSON.stringify(out))""", None)
+      for (let i = 0; i < 3000; i++) { const q = t.lastSlice(); out.push([q.wrong, q.before]); } console.log(JSON.stringify(out))""", None)
     assert {r for r, _ in got} == {0, 1, 2, 3, 4}
     for right, before in got:
         s = (tuple(before["t"]), tuple(before["b"]), 0)
