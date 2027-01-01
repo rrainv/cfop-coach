@@ -16,7 +16,11 @@ import { mountAttempt, clockText, scoreText } from './mbld-attempt.js';
 import { nextCount, perCube, weakPart } from './mbld-rules.js';
 import { mountPlaces } from './mbld-places.js';
 import { judged } from './judged.js';
-import { doneBox, introHtml, partsHtml } from './lesson-parts.js';
+import { doneBox, partsHtml } from './lesson-parts.js';
+import { addDepth, depthHtml, depthOf, learnLevel, rowsHtml, showDepth } from './lesson-depth.js';
+import { BLIND } from './depth-bld-text.js';
+
+addDepth(BLIND);
 
 const TITLES = { attempt: 'attempt', lessons: 'lessons', plan: 'study plan', practice: 'practice', results: 'results' };
 
@@ -36,7 +40,7 @@ export async function renderMbld(arg = S.mbldSub || 'attempt') {
 // ---- lessons
 const opened = () => { try { return JSON.parse(store.getItem('mbldCourse') || '{}'); } catch { return {}; } };
 function lessons(body) {
-  const done = opened();
+  const done = opened(); learnLevel('mbld');
   body.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) switchTab('mbld', b.dataset.go); };
   return courseList(body, COURSE, id => !!done[id]);
 }
@@ -44,12 +48,13 @@ function lesson(body, id) {
   const i = Math.max(0, LESSONS.findIndex(l => l.id === id)), l = LESSONS[i], next = LESSONS[i + 1];
   store.setItem('mbldCourse', JSON.stringify({ ...opened(), [l.id]: true }));
   $('#main').scrollTop = 0;
-  body.innerHTML = `<div class="rlesson"><h2>${i + 1}. ${esc(l.title)}</h2>${introHtml(l)}
+  body.innerHTML = `<div class="rlesson"><h2>${i + 1}. ${esc(l.title)}</h2>${depthHtml(`mbld:${l.id}`, rowsHtml(l.text, depthOf(`mbld:${l.id}`).figs))}
     ${partsHtml(l)}
     <p class="row rfoot">${doneBox('mbld', l.id)}<button data-all>All lessons</button><span class="grow"></span><button class="primary" data-next>${next ? `Next: ${esc(next.title)}` : 'Try an attempt'}</button></p></div>`;
   body.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) switchTab('mbld', b.dataset.go); };   // an exercise button has an empty data-go
   body.querySelector('[data-all]').onclick = () => switchTab('mbld', 'lessons');
   body.querySelector('[data-next]').onclick = () => switchTab('mbld', next ? `lesson:${next.id}` : 'attempt');
+  showDepth(body); learnLevel('mbld');
   return courseLesson(COURSE, l);
 }
 

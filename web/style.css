@@ -996,3 +996,4 @@ body:has(.timer.big) #app, body:has(.timer.big) #tabs * { visibility: hidden !im
 .rtop .lrow{grid-template-columns:minmax(0,1fr)}.onpaper .lfig img{width:96px;height:96px}.onpaper .lrow{display:block;break-inside:avoid;border:0;padding:4px 0}.onpaper .ldbar{display:none}
 @media(max-width:1080px){.lrow{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.lesson-row.pic,.lesson-row.plain.pic{grid-template-columns:20px 52px minmax(0,1fr)}.lesson-row.pic .p{grid-column:3}.thumb canvas{width:52px !important;height:52px !important}.thumb{width:52px;height:52px}}
+.lfig.two{width:224px}.lflow span small{display:block;color:var(--muted);font-size:12px}.ltrack .none{background:none}.flesson.pic .p{text-align:right}@media(max-width:760px){.lesson-row.flesson.pic{grid-template-columns:20px 52px minmax(0,1fr)}.flesson.pic .p{grid-column:3;text-align:left}}@media(max-width:560px){.flesson.pic .p{text-align:left}}

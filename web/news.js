@@ -13,7 +13,7 @@ export const NEWS = [['0.15.0', [
     ['Atlas explains over twenty more pages, from the set exam to the competition week.', to('lessons', 'atlas')],
   ]],
   ['Lessons', [
-    ['Every 3x3 lesson now has pictures beside the words, and three depths: in short, step by step, and why it works. Your level picks the first one, and you can switch at any time.', to('lessons', 'route:cube')],
+    ['Every lesson of the 3x3, blindfolded and multi-blind now has pictures beside the words, and three depths: in short, step by step, and why it works. Your level picks the first one, and you can switch at any time.', to('lessons', 'route:cube')],
     ['You can choose one depth for all lessons in Settings.', () => openSetting('#lessondepth', 'Practice')],
   ]],
   ['Practice', [

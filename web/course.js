@@ -16,6 +16,8 @@ import { mountStuck } from './stuck.js';
 import { comesBack, loadTries, openedOf, settled, stateFor, triesOf } from './skills.js';
 import { slipsOf } from './course-rules.js';
 import { runRound } from './course-rounds.js';
+import { depthOf } from './lesson-depth.js';
+import { drawFigs, thumbHtml } from './lesson-figs.js';
 
 const withBar = (C, l) => C.rounds[l.id] ? { ...l, bar: C.rounds[l.id].bar || {} } : l;
 const all = C => C.lessons.map(l => withBar(C, l));
@@ -24,6 +26,7 @@ const all = C => C.lessons.map(l => withBar(C, l));
 export async function courseList(el, C, opened) {
   const gen = S.gen; await Promise.all([loadTries(C.event).catch(() => {}), beginFromTimer(C.event, C.lessons.filter(l => opened(l.id)))]); if (gen !== S.gen) return;
   const list = all(C), first = nextLesson(C.event, list, id => settled(C.event, list.find(l => l.id === id), opened)), due = list.filter(l => comesBack(C.event, l)), main = due[0] || first; let level = '';
+  const pics = list.some(l => depthOf(`${C.event}:${l.id}`));
   const state = l => {
     const s = l.bar && stateFor(C.event, l);
     if (s && s.rounds) return `${s.passed && !s.isDue ? '' : dots(s)}<span>${inShort(s)}</span>`;
@@ -31,7 +34,8 @@ export async function courseList(el, C, opened) {
   };
   el.innerHTML = `${main ? `<section class="gstep upnext"><div><h2>${due.length ? 'Time to check' : 'Next'}: ${esc(main.title)}</h2><p>${esc(due.length && C.keys[main.id] || main.about)}</p>${due.length > 1 ? `<p class="muted">After that: ${due.slice(1).map(l => esc(l.title)).join(', ')}.</p>` : ''}</div><button class="primary" data-go="lesson:${main.id}">${due.length ? 'Check it' : main.bar && stateFor(C.event, main).rounds ? 'Go on' : 'Open lesson'}</button></section>` : ''}
     <div class="lhelp"><button data-go="checkup"><b>Check-up</b><span class="muted">Five minutes, and you know what to practise.</span></button><button data-go="stuck"><b>Stuck?</b><span class="muted">What to do when it does not get better.</span></button></div><div id="tstart"></div>
-    ${list.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${l === first ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}<div data-examples></div>`;
+    ${list.map((l, i) => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}<button class="lesson-row flesson${pics ? ' pic' : ''}${l === first ? ' next' : ''}" data-go="lesson:${l.id}"><span class="n">${i + 1}</span>${pics ? thumbHtml(depthOf(`${C.event}:${l.id}`)?.thumb) : ''}<span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${state(l)}</span></button>`).join('')}<div data-examples></div>`;
+  drawFigs(el);
   if (hasExamples(C.event)) listExamples(el.querySelector('[data-examples]'), C.event).catch(() => {});
   mountStart($('#tstart'), C.event, () => courseList(el, C, opened));
 }

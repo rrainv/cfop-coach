@@ -23,8 +23,13 @@ import { listExamples } from './event-examples.js';
 import { mountColpi } from './bld-words.js';
 import { forgetWords } from './bld-suggest.js';
 import { piecesHtml, waitingAt, story } from './bld-pieces.js';
-import { SB, bldData, activeFor, written, where, fullName, invert, only, movesWord } from './bld-data.js';
+import { SB, bldData, activeFor, written, where, fullName, invert, only, movesWord, spot } from './bld-data.js';
 import { openBld, partsHtml } from './bld-lib.js';
+import { addDepth, depthHtml, depthOf, learnLevel, row as partRow, showDepth } from './lesson-depth.js';
+import { drawFigs, thumbHtml } from './lesson-figs.js';
+import { BLIND } from './depth-bld-text.js';
+
+addDepth(BLIND);
 
 const saved = () => { try { return JSON.parse(store.getItem('bldCourse') || '{}'); } catch { return {}; } };
 const keep = (id, patch) => { const all = saved(); all[id] = { ...all[id], ...patch }; store.setItem('bldCourse', JSON.stringify(all)); };
@@ -66,11 +71,12 @@ function list(ctx) {
     if (s && s.rounds) return `${s.passed && !s.isDue ? '' : dots(s)}<span>${inShort(s)}</span>`;
     return isDone('bld', l.id) ? 'I can do this' : l === next ? 'Up next' : !opened(l.id) ? '' : l.bar ? 'Opened' : 'Read';
   };
-  const row = l => `<button class="lesson-row flesson${l === next ? ' next' : ''}" data-l="${l.id}"><span class="n">${number(l)}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.goal)}</span></span><span class="p muted">${state(l)}</span></button>`;
+  const row = l => `<button class="lesson-row flesson pic${l === next ? ' next' : ''}" data-l="${l.id}"><span class="n">${number(l)}</span>${thumbHtml(depthOf(`bld:${l.id}`).thumb)}<span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.goal)}</span></span><span class="p muted">${state(l)}</span></button>`;
   const main = due[0] || next;
   $('#bldbody').innerHTML = `${main ? `<section class="gstep upnext"><div><h2>${due.length ? 'Time to check' : 'Next'}: ${esc(main.title)}</h2><p>${esc(due.length ? main.key : main.goal)}</p>${due.length > 1 ? `<p class="muted">After that: ${due.slice(1).map(l => esc(l.title)).join(', ')}.</p>` : ''}</div><button class="primary" data-l="${main.id}">${due.length ? 'Check it' : stateFor('bld', main).rounds ? 'Go on' : 'Open lesson'}</button></section>` : ''}
     <div class="lhelp"><button data-go="checkup"><b>Check-up</b><span class="muted">Five minutes, and you know what to practise.</span></button><button data-go="stuck"><b>Stuck?</b><span class="muted">What to do when it does not get better.</span></button></div><div id="bstart"></div>
     ${LESSONS.map(l => `${l.level !== level ? `<h2>${esc(level = l.level)}</h2>` : ''}${row(l)}`).join('')}<div data-examples></div>`;
+  drawFigs($('#bldbody')); learnLevel('bld');
   listExamples($('#bldbody [data-examples]'), 'bld').catch(() => {});
   mountStart($('#bstart'), 'bld', () => list(ctx));
   $('#bldbody').onclick = e => { const b = e.target.closest('[data-l]'), go = e.target.closest('[data-go]'); if (b) switchTab('bld', `lesson:${b.dataset.l}`); else if (go) switchTab('bld', go.dataset.go); };
@@ -96,10 +102,17 @@ async function lesson(ctx, l) {
   const m2 = l.show?.startsWith('m2'), table = m2 ? await api('/api/bld/table?method=m2') : ctx.method && (l.show === 'swap' || ['whole', 'full'].includes(l.id)) ? await api('/api/bld/table?method=' + ctx.method) : null;
   if (gen !== S.gen) return;
   if (!saved()[l.id]) keep(l.id, {});
+  learnLevel('bld');
   const fill = t => esc(t).replace('{eb}', `<b>${ctx.buffer.edge}</b>`).replace('{cb}', `<b>${ctx.buffer.corner}</b>`).replace('{ebp}', ctx.place('edge', ctx.buffer.edge)).replace('{cbp}', ctx.place('corner', ctx.buffer.corner))
     .replace(/\{e:([A-X])\}/g, (_, x) => `<b>${ctx.scheme.edge['ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(x)]}</b>`)          // a sticker that is the same for everyone, in your letter
     .replace('{parity}', `<span class="alg">${esc(table?.parity || '')}</span>`);
-  const text = [...l.text.all, ...(l.text[method] || []), ...(ctx.speffz ? l.text.speffz || [] : [])];
+  // the buffers of the learner in the pictures, seen from a side where they can be seen
+  const mine = { O: method === 'm2' ? 'UR' : spot(ctx.names('edge', ctx.buffer.edge)), E: spot(ctx.names('edge', ctx.buffer.edge)), C: spot(ctx.names('corner', ctx.buffer.corner)) };
+  const figs = JSON.parse(JSON.stringify(depthOf(`bld:${l.id}`).figs), (k, v) => {
+    const b = typeof v?.p === 'string' && mine[v.p.match(/\{([ECO])\}/)?.[1]];
+    return b ? { ...v, p: v.p.replace(/\{[ECO]\}/, b), left: b.includes('L'), below: b.includes('D') && !b.includes('U') } : v;
+  });
+  const text = [['all', l.text.all], [method, l.text[method]], ['speffz', ctx.speffz && l.text.speffz]].flatMap(([part, list]) => (list || []).map((t, i) => [t, (figs[`${part}:${method}`]?.[i] || figs[part]?.[i])]));
   const open = id => switchTab('bld', id ? `lesson:${id}` : 'course'), onward = next ? [`Next: ${LESSONS.indexOf(next) + 1}. ${next.title}`, () => open(next.id)] : ['All lessons', () => open()];
   body.onclick = e => { const b = e.target.closest('[data-go]'); if (b?.dataset.go) switchTab('bld', b.dataset.go); };          // an exercise inside the lesson has its own buttons, without a page
   body.innerHTML = `<div class="rlesson bcourse">${head(`${LESSONS.indexOf(l) + 1}. ${esc(l.title)}`, '<button id="cback">All lessons</button>')}<p class="lgoal">${esc(l.goal)}</p><div id="csteps"></div>
@@ -107,7 +120,7 @@ async function lesson(ctx, l) {
   $('#cback').onclick = () => open(); $('#cnext').onclick = onward[1];
 
   let steps;
-  const read = host => { host.innerHTML = `<div class="lkey"><span>The one thing to keep</span><p>${esc(l.key)}</p></div><div class="ltext">${text.map(t => Array.isArray(t) ? `<ol class="lsteps">${t.map(x => `<li>${fill(x)}</li>`).join('')}</ol>` : `<p>${fill(t)}</p>`).join('')}</div>${lessonParts(l)}`;
+  const read = host => { host.innerHTML = `<div class="lkey"><span>The one thing to keep</span><p>${esc(l.key)}</p></div>${depthHtml(`bld:${l.id}`, text.map(([t, f]) => partRow(Array.isArray(t) ? `<ol class="lsteps">${t.map(x => `<li>${fill(x)}</li>`).join('')}</ol>` : `<p>${fill(t)}</p>`, f)).join(''))}${lessonParts(l)}`; showDepth(host);
     if (l.id === 'words') { host.insertAdjacentHTML('beforeend', '<div data-colpi></div>'); mountColpi(host.querySelector('[data-colpi]'), forgetWords, true).catch(() => {}); } };
   const show = { swap: table && (host => swap(ctx, host, table)), letters: host => naming(ctx, host), m2: host => faster(ctx, host, l, table), m2middle: host => faster(ctx, host, l, table), m2switch: host => faster(ctx, host, l, table),
     turned: host => shows(ctx, host, l), comm: host => shows(ctx, host, l), mix: host => mix(ctx, host), commented: host => commented(ctx, host), recall: l.text.example && (host => scenes(host, l)) }[l.show]

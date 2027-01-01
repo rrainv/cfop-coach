@@ -37,7 +37,7 @@ export const LESSONS = [
     m2: ['After one edge letter the middle layer is off. That is normal, and the second letter puts it right. So the number of letters here is always even.'] } },
   { id: 'edges', level: 'Tracing', title: 'Tracing the edges', about: 'Read the letters off the cube, one after another.',
     goal: 'Read the letters of the edges off the cube, from the buffer until the cycle ends.', key: 'Look at the sticker on the letter you just wrote. Where it belongs is your next letter.', bar: {}, tasks: ['edge-first'], text: {
-    all: ['Look at the sticker on your buffer, {eb}. It belongs on the side of its own colour, next to the colour on the other side of the piece. The letter of that place is your first letter. If you see blue and the other side of the piece is red, it is the place on the blue side, next to red.',
+    all: ['Look at the sticker on your buffer, {eb}. It belongs on the side of its own colour, next to the colour on the other side of the piece. The letter of that place is your first letter. If you see green and the other side of the piece is red, it is the place on the green side, next to red.',
       'Now look at the sticker on the place you just wrote down and ask the same question. You read everything off the cube as it lies in front of you. Nothing moves yet.',
       'Carry on until you meet the piece that belongs in the buffer. It gets no letter. You have come full circle, and that is why this is called a cycle.'] } },
   { id: 'corners', level: 'Tracing', title: 'Tracing the corners', about: 'The same question, with one more colour.',

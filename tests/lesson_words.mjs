@@ -7,7 +7,7 @@ const CODE = /^(?:id|setup|alg|ends|shape|stage|to|event|from|mark|pic|group|set
 for (const f of fs.readdirSync(folder).filter(f => /-(?:text|course)\.js$|^example-(?:two|pyra|oh|bld)\.js$/.test(f))) {
   const m = await import(`${web}/${f}`), out = new Set();
   const add = text => {
-    const s = text.replace(/<[^>]+>/g, ''); if (!/[a-z]{3}/.test(s) || /^[a-z0-9][\w:.\/+-]*$/.test(s) || MOVES.test(s) || known(s)) return;
+    const s = text.replace(/<[^>]+>/g, ''); if (!/[a-z]{3}/.test(s) || /^[a-z0-9][\w:.\/+{}-]*$/.test(s) || MOVES.test(s) || known(s)) return;
     for (const x of s.split(/(?<=[.?]) (?=[A-Z])/)) if (/[a-z]{3}/.test(x) && !/^[a-z]+:[A-Z]/.test(x) && !known(x)) out.add(x);
   };
   const walk = (v, key = '') => {
