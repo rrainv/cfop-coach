@@ -128,6 +128,11 @@ home.noteVisit('two', 'lesson:cube'); S.gen++; await wait(100);      // as when 
 out.left = [home.lastOf('Lesson')?.arg, /Only &lt;corners&gt;/.test(home.homeHtml([], ''))];
 my.setMine(['bld']); out.leftHidden = home.lastOf('Lesson') ?? null; my.setMine(null);
 await app.switchTab('session'); await wait(800); out.today = view.innerHTML.includes('Due in your events');
+{ // the mixed session asks for no new cases in the week before a competition
+  const { store } = await import(web + 'store.js'), day = new Date(), train = async () => { const at = log.length; await document.querySelector('#train').ls.click.at(-1)(); await wait(300); const u = log.slice(at).find(x => x.includes('/api/coach/plan')); await app.switchTab('session'); await wait(500); return u; };
+  day.setDate(day.getDate() + 4); const plain = await train(); store.setItem('compWeek', JSON.stringify({ date: day.toLocaleDateString('en-CA'), events: ['3x3'] })); await app.switchTab('session'); await wait(500);
+  out.compTrain = [plain, await train()]; store.removeItem('compWeek');
+}
 await app.switchTab('two', 'library'); await wait(800); out.printButton = view.innerHTML.includes('data-printsheet');
 out.settings = (await settab('events')).includes('id="myevents"') && (await settab('look')).includes('data-seg="textsize"') && (await settab('data')).includes('id="factory"')
   && !(await settab('nonsense')).includes('undefined');

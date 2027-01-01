@@ -237,3 +237,14 @@ def test_five_4x4_scrambles_are_kept_and_none_are_made_until_one_is_asked_for():
       await wait();
       console.log(JSON.stringify([before, first, made, kept()])); process.exit(0);""")
     assert got == [0, "S1", 6, ["S2", "S3", "S4", "S5", "S6"]]
+
+
+@needs_node
+def test_a_blindfolded_scramble_made_here_never_ends_in_two_turns_of_one_axis():
+    """The server has no tables yet: the position comes from the worker, and the turns that hide the centres from the server."""
+    got = node("""await import(web + '/../tests/page_stub.mjs'); const made = ["U F R'", 'D B L2', 'R U F2', 'L2 R U'], sent = [];
+      globalThis.Worker = class { postMessage(j) { const s = made[sent.length % made.length]; sent.push(s); setTimeout(() => this.onmessage({ data: { id: j.id, scramble: s } }), 1); } terminate() {} };
+      globalThis.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ scramble: 'F2 D Rw Uw2', random_state: false }) });
+      const { officialScramble } = await import(web + '/timer-events.js'), out = []; for (let i = 0; i < 6; i++) out.push((await officialScramble('3bld')).scramble);
+      console.log(JSON.stringify(out)); process.exit(0)""", None)
+    assert all(x.endswith((" F2 Rw Uw2", " U Rw Uw2")) for x in got) and len(got) == 6, got

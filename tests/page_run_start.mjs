@@ -24,6 +24,14 @@ fakeMenu();
   document.documentElement.classList.remove('welcoming');
 }
 
+// Reviews with nothing started lead to the study plan of your first event
+{
+  const real = globalThis.fetch, { S } = await import(web + 'core.js');
+  globalThis.fetch = async (u, o) => { const r = await real(u, o); if (String(u) !== '/api/due') return r; const body = await r.json(); body.events = body.events.map(e => ({ ...e, due: [], learning: [], known: 0, unasked: [], touched: false, next_due: null })); return { ok: true, status: 200, headers: { get: () => null }, json: async () => body }; };
+  await app.switchTab('due'); await wait(500); const offered = view.innerHTML.includes('data-firstplan');
+  if (offered) view.onclick({ target: btn({ firstplan: '' }) }); await wait(300); out.firstPlan = [offered, S.tab]; globalThis.fetch = real;
+}
+
 // a button of an exercise inside a blindfolded lesson has no page to go to, so it stays in the lesson
 {
   const inside = async word => { for (let t = 0; t < 120 && !document.querySelector('#bldbody')?.innerHTML.includes(word); t++) await wait(25); };

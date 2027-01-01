@@ -485,3 +485,11 @@ def test_a_case_you_missed_comes_back_after_three_others(ran):
     for quiz, rounds in ran["comeback"].items():
         assert len(rounds) == 4 and all(len(r) == 6 and all(r) for r in rounds), quiz
         assert all(r[4] == r[0] and r[0] not in r[1:4] for r in rounds), (quiz, rounds)
+
+
+def test_reviews_without_any_case_lead_to_the_study_plan(ran):
+    assert ran["firstPlan"] == [True, "plan"]
+
+
+def test_the_mixed_session_has_no_new_cases_before_a_competition(ran):
+    assert ran["compTrain"] == ["GET /api/coach/plan", "GET /api/coach/plan?new=false"]
