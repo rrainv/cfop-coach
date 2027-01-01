@@ -27,6 +27,7 @@ const THINGS = [
   ['printlesson', 'Print a lesson', 'Lessons, at the end of each', () => switchTab('lessons'), ['Print lessons', 'Lesson on paper', 'Handout'], ['paper', 'pdf', 'teacher', 'class', 'club', 'export']],
   ['people', 'Profiles', 'Settings, Profiles', () => openSetting('#plist', 'Profiles'), ['Account', 'Accounts', 'Profile', 'User', 'People on this computer'], ['brother', 'sister', 'family', 'login', 'several', 'switch']],
   ['news', 'What is new', 'Updates', () => switchTab('news'), ['News', 'Changes', 'Changelog', 'Release notes', 'New features'], ['version', 'update', 'changed', 'latest']],
+  ['features', 'What can it do?', 'The whole app on one page', () => switchTab('features'), ['Features', 'Overview', 'Everything in the app', 'All tools', 'Что умеет приложение'], ['feature', 'list', 'tools', 'help', 'where', 'find', 'menu']],
   ['support', 'Support the app', 'Settings, About', () => openSetting('#about', 'About'), ['Donate', 'Ko-fi', 'Tip'], ['money', 'pay', 'coffee', 'free']],
   ['op', 'Old Pochmann', 'Blindfolded lesson', () => switchTab('bld', 'lesson:swap'), ['OP', 'How to solve blindfolded'], ['blind', 'bld', 'buffer', 'first', 'begin', 'start', 'method']],
   ['fingers', 'Changes of grip and pauses', '3x3 lesson', () => switchTab('lessons', 'time'), ['Finger tricks', 'Fingertricks', 'How to get faster', 'How to be faster'], ['turn faster', 'speed', 'tps', 'slow', 'plateau', 'improve']],

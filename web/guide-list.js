@@ -16,7 +16,7 @@ import { startReadSkewb } from './read-skewb.js';
 import { startReadMega } from './read-mega.js';
 import { startReadFto } from './read-fto.js';
 import { EVENT_NAMES, startEvent } from './event-names.js';
-import { PAGE_GUIDES, seenGuide, startPageGuide } from './page-guides.js';
+import { PAGE_GROUPS, PAGE_GUIDES, seenGuide, startPageGuide } from './page-guides.js';
 
 const row = (id, name, about, state) => `<button class="lesson-row plain bare" data-gid="${id}"><span class="t"><b>${esc(name)}</b><span class="muted">${esc(about)}</span></span><span class="p muted">${state}</span></button>`;
 /** The guides that teach: id, name, about, how it starts, and other words people search with. */
@@ -46,7 +46,7 @@ export function renderGuideList() {
     <p class="muted">He shows, you do it, and he waits. You can leave at any time.</p>
     <h2>Learning</h2>${LEARNING.map(([id, name, about]) => row(id, name, about, stateOf(id))).join('')}
     <h2>Other events</h2>${EVENTS.map(([id, name, about]) => row(id, name, about, stateOf(id))).join('')}
-    <h2>The pages of the app</h2>${Object.entries(PAGE_GUIDES).map(([id, p]) => row(id, p.name, p.about, seenGuide(id) ? 'done' : '')).join('')}
+    ${PAGE_GROUPS.map(([title, ids]) => `<h2>${title}</h2>${ids.map(id => row(id, PAGE_GUIDES[id].name, PAGE_GUIDES[id].about, seenGuide(id) ? 'done' : '')).join('')}`).join('')}
     <p class="muted">Under Settings, Atlas, you choose how he appears and whether he offers his help.</p></div>`;
   $('#gback').onclick = () => switchTab('lessons');
   $('#view').onclick = e => { const id = e.target.closest('[data-gid]')?.dataset.gid; if (!id) return; [...LEARNING, ...EVENTS].some(l => l[0] === id) ? startLearning(id) : startPageGuide(id); };

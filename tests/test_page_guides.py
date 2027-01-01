@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-SOURCE = (WEB / "page-guides.js").read_text(encoding="utf-8")
-ALL = {p.name: p.read_text(encoding="utf-8") for p in WEB.glob("*.js") if p.name != "page-guides.js"}
+SOURCE = (WEB / "page-steps.js").read_text(encoding="utf-8")
+ALL = {p.name: p.read_text(encoding="utf-8") for p in WEB.glob("*.js") if p.name not in ("page-guides.js", "page-steps.js")}
 ALL["index.html"] = (WEB / "index.html").read_text(encoding="utf-8")
 PAGES = "\n".join(ALL.values())
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
@@ -18,7 +18,7 @@ def targets():
 
 def test_everything_a_guide_points_at_is_somewhere_in_the_app():
     found = targets()
-    assert len(found) >= 20, found
+    assert len(found) >= 70, found
     for t in found:
         for part in re.findall(r"#([\w-]+)|\.([\w-]+)|\[([\w-]+)", t):
             i, c, a = part
@@ -31,20 +31,23 @@ def test_everything_a_guide_points_at_is_somewhere_in_the_app():
 
 
 def test_each_guide_belongs_to_a_page_with_that_heading():
-    menu = set(re.findall(r'data-tab="(\w+)"', ALL["index.html"])) | {"pll", "f2l"}
-    blocks = re.findall(r"^  (\w+): \{ tab: '(\w+)'(?:, tabs: \[([^\]]*)\])?, titles: \[([^\]]*)\], name: '([^']+)', about: '([^']+)'", SOURCE, re.M)
-    assert [b[0] for b in blocks] == ["today", "library", "case", "plan", "due", "timer", "cross", "stats", "lessons"]
+    menu = set(re.findall(r"(?:^|[{,]) *(\w+): (?:\(\) =>|plain|event|big|from|bigBlind)", ALL["app.js"].split("const PAGES = {")[1].split("};")[0], re.M)) | {"pll", "f2l"}
+    blocks = re.findall(r"^  (\w+): \{ tab: '(\w+)'(?:, tabs: \[([^\]]*)\])?, titles: \[([^\]]*)\],(?: when: crossOn\('\w*'\),)?(?: open: .*?,)? name: '([^']+)', about: '([^']+)'", SOURCE, re.M)
+    ids = [b[0] for b in blocks]
+    assert len(ids) == len(re.findall(r"^  \w+: \{ tab: ", SOURCE, re.M)) >= 31
+    grouped = re.findall(r"'(\w+)'", "".join(re.findall(r"^  \['[^']+', \[(.*?)\]\],$", SOURCE.split("PAGE_GROUPS = [")[1], re.M)))
+    assert sorted(grouped) == sorted(ids), "every guide stands in the list once"
     for _, tab, tabs, titles, _, _ in blocks:
         assert {tab, *re.findall(r"\w+", tabs)} <= menu | {"oll"}, tab
         for title in re.findall(r"'([^']+)'", titles):
-            assert title in ("OLL", "PLL", "F2L") or re.search(rf"head\('{title}'", PAGES), title
+            assert title in ("OLL", "PLL", "F2L", "OLL lookalikes", "PLL lookalikes", "Blindfolded: letter pairs", "3x3 levels") or re.search(rf"head\('{title}'", PAGES), title
 
 
 def test_the_words_are_plain():
-    for name in ("page-guides.js", "guide-list.js", "atlas-prefs.js"):
+    for name in ("page-guides.js", "page-steps.js", "features.js", "guide-list.js", "atlas-prefs.js"):
         assert not re.search(r"[\u2013\u2014]", (WEB / name).read_text(encoding="utf-8")), name
     said = re.findall(r"'([A-Z][^']+[.?])'", SOURCE)
-    assert len(said) > 25 and not any("!" in s for s in said)
+    assert len(said) > 90 and not any("!" in s for s in said)
 
 
 @needs_node

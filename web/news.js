@@ -1,16 +1,17 @@
 // "What is new": the app updates itself, so this page says what an update brought, and each point opens the thing it is about.
 import { $, api, esc, head, cancelTimers } from './core.js';
 import { store } from './store.js';
+import { cross, part, timer, to } from './openers.js';
 import { switchTab } from './app.js';
 import { openSetting } from './settings.js';
 import { unseen } from './news-rules.js';
 
-const to = (...a) => () => switchTab(...a), cross = mode => () => { store.setItem('crossPage', mode); return switchTab('cross'); };
-const timer = (sel, event) => async () => { await switchTab('timer', event); setTimeout(() => { const el = $(sel); el?.scrollIntoView({ block: 'center' }); el?.focus(); }, 300); };
-const part = (tab, sel, arg) => async () => { await switchTab(tab, arg); setTimeout(() => $(sel)?.scrollIntoView({ block: 'start' }), 500); };
-
 /** The newest first: [version, [[heading, [[what it is, how it opens], ...]], ...]]. Only what you can use; what was corrected comes without a button. */
 export const NEWS = [['0.15.0', [
+  ['Finding your way', [
+    ['"What can it do?" shows everything in the app on one page, each with a button that opens it.', to('features')],
+    ['Atlas explains over twenty more pages, from the set exam to the competition week.', to('lessons', 'atlas')],
+  ]],
   ['Practice', [
     ['Back after a break: "I took a break" on the Stuck page compares you with your times before it.', to('lessons', 'stuck')],
     ['With the keyboard, Space presses the button you went to, and Ctrl+Z takes back a deleted solve.'],
@@ -24,7 +25,7 @@ export const NEWS = [['0.15.0', [
     ['Your own keys for the timer and the drills.', () => openSetting('#ownkeys', 'Keys')],
   ]],
   ['Timer and statistics', [
-    ['Film your solves with the clock in the picture. The film stays on your computer.', timer('.tfilm [data-on]')],
+    ['Film your solves, with the clock under the picture. The film stays on your computer.', timer('.tfilm [data-on]')],
     ['Timed solves on the cube on the screen.', timer('#tscreen', '3x3')],
     ['How a sitting goes: do you start slow, do you get slower late?', part('stats', '#sits')],
     ['A summary of your practice in plain sentences, to copy for a coach or a friend.', part('stats', '#summary')],
@@ -65,11 +66,12 @@ export async function newsLine(host, starting) {
 
 export function renderNews() {
   cancelTimers();
-  $('#view').innerHTML = `<div class="page">${head('What is new', '<button class="ghost" data-updates>Updates</button>')}${NEWS.map(([v, parts], n) => `<h2>Version ${v}</h2>${parts.map(([title, rows], p) => `<h3>${title}</h3><div class="newslist">${rows.map(([what, open], i) =>
+  $('#view').innerHTML = `<div class="page">${head('What is new', '<button class="ghost" data-all>What can it do?</button><button class="ghost" data-updates>Updates</button>')}${NEWS.map(([v, parts], n) => `<h2>Version ${v}</h2>${parts.map(([title, rows], p) => `<h3>${title}</h3><div class="newslist">${rows.map(([what, open], i) =>
     `<div class="session-item"><span>${esc(what)}</span><div class="grow"></div>${open ? `<button class="sm" data-open="${n},${p},${i}" aria-label="Open: ${esc(what)}">Open</button>` : ''}</div>`).join('')}</div>`).join('')}`).join('')}</div>`;
   $('#view').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if ('updates' in b.dataset) openSetting('#upcheck', 'Updates');
+    if ('all' in b.dataset) switchTab('features');
+    else if ('updates' in b.dataset) openSetting('#upcheck', 'Updates');
     else if (b.dataset.open) { const [n, p, i] = b.dataset.open.split(','); NEWS[n][1][p][1][i][1](); }
   };
   newsRead();

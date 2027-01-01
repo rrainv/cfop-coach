@@ -74,7 +74,7 @@ export async function renderEventToday(sessions, left) {
   const timer = TIMER_OF[event], along = more.filter(m => !near || startOf(m.event) === 'new');
   $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<p class="muted" id="newsline" hidden></p><div data-tour="today"><h2>${esc(eventName(event))}</h2>${round}${near && !fresh ? '' : lesson}${cases}</div>
     ${othersHtml(along)}
-    ${homeHtml(events, sessions, skills, weeks)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
+    ${homeHtml(events, sessions, skills, weeks)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today. <button class="ghost sm" data-features>What can it do?</button></p></div>`;
   import('./news.js').then(m => m.newsLine($('#newsline'), false)).catch(() => {});
   const view = $('#view');
   wireOthers(view, more);
@@ -84,5 +84,6 @@ export async function renderEventToday(sessions, left) {
   const toRound = view.querySelector('[data-round]');
   if (toRound) toRound.onclick = () => { if (!EVENTS[entered]) return switchTab(entered, entered === 'mbld' ? 'attempt' : 'attempts'); let cfg = {}; try { cfg = JSON.parse(store.getItem('roundCfg')) || {}; } catch { /* as if none was kept */ } store.setItem('roundCfg', JSON.stringify({ ...cfg, event: entered })); switchTab('round'); };
   if (timer) $('#totimer').onclick = () => switchTab('timer', timer);
+  view.querySelector('[data-features]').onclick = () => switchTab('features');
   wireHome(view, events); left();
 }

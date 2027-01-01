@@ -99,10 +99,10 @@ export async function renderToday() {
     wire(r);
   };
   $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<p class="muted" id="newsline" hidden></p><div id="tchoices" data-tour="today"></div><div id="tothers"></div>${early && !sug.left.length && !weeks.length ? '' : homeHtml(events.events, leftHtml(sug.left), skills, weeks)}
-    ${early ? `<h3>The first solve, step by step</h3><p class="muted">The same steps as lessons, to read again or to do with your own cube.</p>${routeRows(FIRST.map(l => l.id))}</div>` : `<h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The timed check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
+    ${early ? `<h3>The first solve, step by step</h3><p class="muted">The same steps as lessons, to read again or to do with your own cube.</p>${routeRows(FIRST.map(l => l.id))}<p class="muted tend"><button class="ghost sm" data-features>What can it do?</button></p></div>` : `<h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The timed check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
     <p class="row"><button id="check">${checked ? 'Run the timed check-up again' : 'Start the timed check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
-    <p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today. <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label>
+    <p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today. <button class="ghost sm" data-features>What can it do?</button> <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label>
       <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`}`;
   newEvents($('#tothers')).catch(() => {});
   const checkup = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
@@ -137,6 +137,7 @@ export async function renderToday() {
   draw(sug); wireHome($('#view'), events.events);
   if (!early) import('./news.js').then(m => m.newsLine($('#newsline'), starting)).catch(() => {});
   $('#totimer').onclick = () => switchTab('timer', '3x3'); goOn(sug.left);
+  const all = $('#view [data-features]'); if (all) all.onclick = () => switchTab('features');
   if (early) return $('#view').querySelectorAll('[data-route]').forEach(b => { b.onclick = () => switchTab('lessons', `route:${b.dataset.route}`); });
   if (!measured) mountCoachNotes($('[data-coachnotes]')).catch(() => {});
   $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;

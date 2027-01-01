@@ -14,7 +14,7 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `tests/`: pytest. Some tests run the JavaScript modules too and need Node.
 - `web/icons.css`: the line icons, given to buttons by selector, so pages write only the words. `web/logo.js`, `web/icon.svg` and
   `web/icon.ico` are built by `python -m pipeline.logo --ico`; do not edit them. `web/atlas.js` (Atlas, the teacher) comes from `python -m pipeline.atlas`.
-- `web/atlas-guide.js`: the guides Atlas gives. The steps of a guide are in a file of its own, such as `web/first-case.js`; `web/turner.js` is the cube you turn yourself. `web/page-guides.js` holds "Show me this page" for each page (a changed page may need its steps changed), `web/atlas-prefs.js` what you chose about Atlas.
+- `web/atlas-guide.js`: the guides Atlas gives. The steps of a guide are in a file of its own, such as `web/first-case.js`; `web/turner.js` is the cube you turn yourself. `web/page-steps.js` holds the words of "Show me this page" for each page (a changed page may need its steps changed), `web/page-guides.js` shows them, `web/atlas-prefs.js` what you chose about Atlas.
 - `web/read-pll.js`, `read-oll.js`, `read-pyra.js`, `read-two.js`, `read-skewb.js`, `read-mega.js`, `read-fto.js`: guides that teach how to tell cases apart.
 - `web/event-guides.js` and `event-guide-text.js`: a first guide for every event. `web/first-pair.js`, `web/plan-cross.js`: guides; `web/guide-ask.js` asks a question in one.
 - `web/lesson-parts.js`, `lesson-cases.js`, `words-page.js`: how lessons and the glossary are laid out. `web/alg-story.js`: what an alg does on the way. `web/thread.js`: "Pick up the thread".
@@ -28,6 +28,7 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `app/cards_api.py`, `web/bld-cards.js`, `card-rules.js`: letter pair flashcards (stages `bld` and `bldword`). `app/calendar_api.py`, `web/practice-calendar.js`; `web/forecast-rules.js`: goal forecast and comparing two sessions. `web/comp-week-rules.js`: the week before a competition. `web/relay.js`: relays. Solves in the session `warm-up` count nowhere else.
 - `app/notes_api.py`, `web/case-notes.js`: your notes on cases and on single algs. `web/calls.js`: the beep or voice at 8 and 12 seconds. `web/example-text.js`, `example-page.js`: two example solves for each 3x3 level, each with a habit to avoid. `web/event-examples.js` shows those of other events (`example-two.js`, `example-pyra.js`, `example-oh.js`) and mirrors the one-handed ones for the right hand.
 - `web/due-sort.js` (`/api/due/sort`): looking through many waiting cases after a break; it changes dates and status, never the record of reviews.
+- `web/features.js`: "What can it do?", every feature on one page with a button; a new feature needs a line there. `web/openers.js`: how such buttons open things.
 - `web/news.js`, `news-rules.js`: "What is new". Every release needs its list at the top of `NEWS`, under the number in `version.py`.
 - `web/neutral-*.js`, `app/neutral_api.py`, `pipeline/neutral.py`: the colour neutrality course.
 - `web/keys.js`, `keys-page.js`: your own keys. `web/own-sets.js`, `app/own_sets_api.py`: your own sets of cases. `web/alg-trial.js`, `trial-rules.js`: which of two algs is faster for you. `web/last-turn.js`, `last-turn-rules.js`: the turn after a PLL.

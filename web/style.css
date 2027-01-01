@@ -980,3 +980,7 @@ body:has(.timer.big) #app, body:has(.timer.big) #tabs * { visibility: hidden !im
 .kinds:has(.ftonet){grid-template-columns:repeat(auto-fit,minmax(186px,1fr))}.case-card:has(.ftonet){grid-template-columns:minmax(0,1fr)}.case-card:has(.ftonet) .fig{grid-row:auto;justify-self:center}.case-card .ftonet{width:230px;max-width:100%;height:auto}
 .inlib{min-height:66px;align-items:center;margin:10px 0 0}
 #hellolang{margin-left:auto;font-size:13px;font-weight:400}#hellolang button{font-size:13px}
+/* What can it do? */
+.featnav{margin:14px 0 4px}.featgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:8px}.feat{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:8px;background:var(--surface)}.feat>div:first-child{display:grid;gap:3px}.feat .row{flex:none;flex-wrap:nowrap;gap:6px}.features h2:focus{outline:none}.features h2{scroll-margin-top:16px}
+/* the guide of a page waits until its exam or round is over; the place of the button stays */
+.page:has(#tq):not(:has([data-start])) .pguide,.page:has(#osets.drill) .pguide,#view:has(#rmount):not(:has(#rStart)) .pguide{visibility:hidden}

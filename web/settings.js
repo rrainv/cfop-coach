@@ -77,11 +77,12 @@ const TABS = {
   updates: ['Updates', 'New versions come from the project page on GitHub.', () => `<div class="field"><span id="upstate">Version <b id="upver"></b><small id="upmsg"></small></span>
       <span class="row"><button class="ghost" id="upnews">What is new</button><button id="upcheck">Check for updates</button><button class="primary" id="upgo" hidden></button></span></div>${fieldHtml(S.settings, UPDATE_FIELD)}`, wireUpdates],
   help: ['Help', 'Find your way, start again, or write to the maker of the app.', () => `<div class="field"><span>Show me around<small>A short walk through the places of the app</small></span><button id="tourgo">Show me around</button></div>
+      <div class="field"><span>What can it do?<small>Everything in the app on one page</small></span><button id="seeall">Show the list</button></div>
       <div class="field"><span>Set up again<small>Answer the first questions once more and get a new plan. Times and reviews stay.</small></span><button id="setupagain">Set up again</button></div>
       <div class="field"><span>Keyboard shortcuts<small>Every key the app listens to</small></span><button id="showkeys">Show them</button></div>
       <div class="field"><span>Report a problem<small>With the latest errors, which you see before you send them</small></span><button id="reportbug">Report a problem</button></div>
       <div class="field"><span>Suggest something<small>An idea, a wish or a missing alg</small></span><button id="reportidea">Write a suggestion</button></div>`, () => {
-    $('#setupagain').onclick = () => renderWelcome(true); $('#tourgo').onclick = () => startTour(); $('#showkeys').onclick = () => $('#help').click();
+    $('#setupagain').onclick = () => renderWelcome(true); $('#tourgo').onclick = () => startTour(); $('#showkeys').onclick = () => $('#help').click(); $('#seeall').onclick = () => switchTab('features');
     $('#reportbug').onclick = () => openReport('bug'); $('#reportidea').onclick = () => openReport('idea');
   }],
   about: ['About', 'Where things come from.', () => `<div class="plate">${PLATE}<div><h3>Cubing Atlas</h3><p class="muted">Atlas was the Titan who held up the sky. An atlas is also a book of maps, to look things up in and to find your way. This app was called CFOP Coach before.</p></div></div>
