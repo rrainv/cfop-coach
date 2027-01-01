@@ -3,14 +3,16 @@ import { esc, S } from './core.js';
 import { store } from './store.js';
 import { dressed } from './schemes.js';
 import { COLOURS, solved, sqLayers } from './sq3d.js';
-import { AROUND, edgeFits } from './sq-rules.js';
+import { AROUND, edgeFits, wayWith } from './sq-rules.js';
+import { startOf } from './events.js';
 import { SQ, SETS, algHtml, layerPic, picOf } from './sq-data.js';
 import { openSq } from './sq-lib.js';
 
 const STEPS = SETS.filter(s => !['par', 'ori', 'layer'].includes(s[0])), drafts = {}, NAMES = { F: 'red', R: 'green', B: 'orange', L: 'blue' };          // drafts are kept while the app is open
 const ASK = dressed('sq', { cs: 'Choose the shape of each layer. Turned another way it is still the same shape, but a mirror image is another one.', co: 'How do the corners lie that belong in the other layer? In the picture of the top they are white, in the picture of the bottom yellow.',
   eo: 'The corners are done. How do the edges lie that belong in the other layer?', cp: 'Look at the sides of each layer. Do the two corners at the ends of a side match? With Adj this is so on one side, with Opp on none.' });
-export async function renderFinder(el) {
+export async function renderFinder(el, open) {
+  if (STEPS.some(s => s[0] === open)) store.setItem('sqFind', open);
   const gen = S.gen, want = store.getItem('sqFind'), set = STEPS.some(s => s[0] === want) ? want : 'cs';
   await SQ.load(); if (gen !== S.gen) return;
   el.innerHTML = `<div class="seg wrapseg twomodes">${STEPS.map(([s, l]) => `<button data-mode="${s}" class="${s === set ? 'on' : ''}">${l}</button>`).join('')}</div><div data-body></div>`;
@@ -43,11 +45,19 @@ function kinds(el, set) {
   draw();
 }
 
+const TWO = ['ep-9', 'ep-10'], onlyTwo = () => (store.getItem('sqTwo') ?? (startOf('sq') === 'new' ? '1' : '0')) === '1';
+const held = x => `Turn the top until its ${NAMES[x.top]} corners are in front, and the bottom until its ${NAMES[x.bottom]} corners are.`;
+/** The whole way with the two algs somebody knows from the lessons. */
+const showWay = (out, way) => {
+  out.innerHTML = `<p>${way.length === 1 ? 'One alg does it.' : `Do these ${way.length} algs one after the other. If you get lost, give the edges again.`}</p>${way.map((x, i) => `<div class="panel along named">${picOf(x.case, 96)}<div><b>${i + 1}. ${esc(x.case.name)}</b><p class="muted">${held(x)}</p><p>${algHtml(SQ.active(x.case))}</p></div></div>`).join('')}`;
+};
+
 /** The colours of the edges, side by side. The last one of a layer fills itself in. */
 function edges(el) {
   const d = drafts.ep ||= { t: [null, null, null, null], b: [null, null, null, null], at: ['t', 0] }, words = { t: 'top', b: 'bottom' };
   el.innerHTML = `<p>All corners are home. Turn each layer until its red corners are in front. Then tap an edge and its colour.</p><div class="bigfind"><div data-in><div data-board></div><p class="muted">On the left is the top from above. On the right is the bottom from below, with the front up.</p>
-    <div class="row">${AROUND.map((f, i) => `<button class="tcell" data-c="${i}" aria-label="${NAMES[f]}" title="${NAMES[f]}" style="background:${COLOURS[f]}"></button>`).join('')}<button class="sm" data-clear>Start again</button></div></div><div data-out aria-live="polite"></div></div>`;
+    <div class="row">${AROUND.map((f, i) => `<button class="tcell" data-c="${i}" aria-label="${NAMES[f]}" title="${NAMES[f]}" style="background:${COLOURS[f]}"></button>`).join('')}<button class="sm" data-clear>Start again</button></div>
+    <label><input type="checkbox" data-two ${onlyTwo() ? 'checked' : ''}> Use only the two short algs of the first solve</label></div><div data-out aria-live="polite"></div></div>`;
   const out = el.querySelector('[data-out]'), board = el.querySelector('[data-board]');
   const paint = s => ({ t: s.t.map((u, i) => u % 3 ? null : { top: d.t[i / 3] === null ? 'X' : 'U', side: d.t[i / 3] === null ? 'X' : AROUND[d.t[i / 3]] }), b: s.b.map((u, i) => u % 3 ? null : { top: d.b[i / 3] === null ? 'X' : 'D', side: d.b[i / 3] === null ? 'X' : AROUND[d.b[i / 3]] }) });
   const choose = (l, i, focus) => { d.at = [l, i]; draw(); if (focus) board.querySelector(`[data-layer="${l}"][data-at="${3 * i}"]`)?.focus({ preventScroll: true }); };
@@ -63,8 +73,9 @@ function edges(el) {
     if ([...d.t, ...d.b].includes(null)) { out.innerHTML = '<p class="muted">Three edges of a layer are enough. The fourth follows from them.</p>'; return; }
     const got = edgeFits(SQ.cases, d.t, d.b);
     if (got.done) out.innerHTML = '<p>All edges are home. If only the middle is turned over, see the lesson about it.</p>';
-    else if (got.case) show(out, got.case, `${got.parity ? 'This is parity. ' : ''}Turn the top until its ${NAMES[got.top]} corners are in front, and the bottom until its ${NAMES[got.bottom]} corners are.`);
-    else show(out, SQ.by['par-3'], 'This is parity, and no single alg of the library solves it. Do this one with the layers any way you like, then give the edges again.');
+    else if (onlyTwo() && !got.parity) showWay(out, wayWith(TWO.map(id => SQ.by[id]), d.t, d.b));
+    else if (got.case && !(onlyTwo() && got.case.id !== 'par-3')) show(out, got.case, `${got.parity ? 'This is parity. ' : ''}${held(got)}`);
+    else show(out, SQ.by['par-3'], onlyTwo() ? 'This is parity. Do this one with the layers any way you like, then give the edges again.' : 'This is parity, and no single alg of the library solves it. Do this one with the layers any way you like, then give the edges again.');
   };
   el.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => {
     const [l, i] = d.at, v = +b.dataset.c, was = d[l].indexOf(v); if (was >= 0) d[l][was] = null;
@@ -74,5 +85,6 @@ function edges(el) {
     const next = [l, l === 't' ? 'b' : 't'].flatMap(k => [0, 1, 2, 3].map(j => [k, j])).find(([k, j]) => d[k][j] === null);
     if (next) d.at = next; draw();
   }; });
+  el.querySelector('[data-two]').onchange = e => { store.setItem('sqTwo', e.target.checked ? '1' : '0'); draw(); };
   el.querySelector('[data-clear]').onclick = () => { d.t.fill(null); d.b.fill(null); d.at = ['t', 0]; draw(); }; draw();
 }

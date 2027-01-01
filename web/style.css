@@ -126,6 +126,7 @@ h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 .pill{display:inline-block;font-size:12px;padding:1px 9px;border-radius:10px;background:var(--raised);color:var(--muted)}
 
 /* ---------- algs and triggers ---------- */
+.turnword{font-family:var(--mono);font-size:13px;line-height:1.9}
 .alg{font-family:var(--mono);font-size:13px;line-height:1.9;word-spacing:1px}
 .chunk{transition:opacity var(--t-fast);white-space:nowrap}
 .chunk:not(.hit){white-space:normal}
@@ -978,3 +979,4 @@ body:has(.timer.big) #app, body:has(.timer.big) #tabs * { visibility: hidden !im
 /* the unfolded FTO is two squares side by side: it gets the width of two pictures */
 .kinds:has(.ftonet){grid-template-columns:repeat(auto-fit,minmax(186px,1fr))}.case-card:has(.ftonet){grid-template-columns:minmax(0,1fr)}.case-card:has(.ftonet) .fig{grid-row:auto;justify-self:center}.case-card .ftonet{width:230px;max-width:100%;height:auto}
 .inlib{min-height:66px;align-items:center;margin:10px 0 0}
+#hellolang{margin-left:auto;font-size:13px;font-weight:400}#hellolang button{font-size:13px}

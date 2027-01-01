@@ -111,10 +111,10 @@ function shapeQuiz() {
   const next = () => {
     const kind = names[Math.floor(Math.random() * 4)][0], pool = S.data.stages.oll.filter(c => shapeOf(c.canonical_mask) === kind);
     const mask = rotateMask(pool[Math.floor(Math.random() * pool.length)].canonical_mask, Math.floor(Math.random() * 4)); let answered = false;
-    $('#gquiz').innerHTML = `<div class="panel center">${ollSvg(mask, 130, '2d')}<div class="rate">${names.map(([k, l], i) => `<button data-shape="${k}">${i + 1} ${l}</button>`).join('')}</div><p class="muted" id="gsay">${asked ? `${right} of ${asked} right` : 'What do the yellow edges make? Keys 1 to 4.'}</p></div>`;
+    $('#gquiz').innerHTML = `<div class="panel center">${ollSvg(mask, 130, '2d')}<div class="rate">${names.map(([k, l], i) => `<button data-shape="${k}">${i + 1} <span>${l}</span></button>`).join('')}</div><p class="muted" id="gsay">${asked ? `${right} of ${asked} right` : 'What do the yellow edges make? Keys 1 to 4.'}</p></div>`;
     const say = k => {
       if (answered) return; answered = true; asked++; if (k === kind) right++;
-      $('#gsay').textContent = k === kind ? 'Right' : `It is ${{ dot: 'a dot', ell: 'an L', line: 'a line', cross: 'a cross' }[kind]}`;
+      $('#gsay').textContent = k === kind ? 'Right.' : `It is ${{ dot: 'a dot', ell: 'an L', line: 'a line', cross: 'a cross' }[kind]}.`;
       $(`#gquiz [data-shape="${kind}"]`).style.borderColor = 'var(--ok)';
       const gen = S.gen; setTimeout(() => gen === S.gen && $('#gquiz') && next(), k === kind ? 500 : 1600);
     };

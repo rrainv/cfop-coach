@@ -12,7 +12,7 @@ export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? 
 const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
 const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
 const LINES = /^(?:(?:To repeat|Learning|New): [^.]+\.(?: |$))+$/;       // the names a plan puts in one line: "Learning: Pi, Peanut. New: T perm."
-const NAME = /^(?:[A-Z\d](?!.*[.!?] )[^]{0,29}|[rludfbmesxyz][2']{0,2}|[A-Z]:\\[^]{0,240})$/;  // what {} may be: a name such as T perm or OLL 45, a move or a folder, never half a sentence
+const NAME = /^(?:[A-Z\d](?!.*[.!?] )[^]{0,39}|[−+]\d[\d:.,]*|(?:ao|mo)\d+|main|[rludfbmesxyz][2']{0,2}|[A-Z]:\\[^]{0,240})$/;  // what {} may be: a name such as T perm or OLL 45, a move or a folder, never half a sentence
 const was = new WeakMap();                 // text node: { en, now }
 /** Texts that were met and are not in the list, for whoever writes one. */
 export const missing = new Set();

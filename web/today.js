@@ -17,7 +17,7 @@ import { appear } from './motion.js';
 import { fmt } from './timer.js';
 import { compNow, compQuery, homeHtml, wireHome, mineLeft } from './home.js';
 import { dueSkills, runningWeeks } from './skills.js';
-import { renderEventToday } from './today-event.js';
+import { newEvents, renderEventToday } from './today-event.js';
 import { isMine } from './myevents.js';
 import { startFirstSolve } from './first-solve.js';
 import { fitsFirst, startFirstCase } from './first-case.js';
@@ -98,12 +98,13 @@ export async function renderToday() {
     box.innerHTML = starting ? start : !r.on ? '' : `${r.choices.length ? `<p class="muted trule">${esc(r.rule)} Pick one, or do something else.</p><div class="tgrid">${r.choices.map(card).join('')}</div>` : `<p>${none}</p>`}${asideHtml(r.aside)}`;
     wire(r);
   };
-  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<p class="muted" id="newsline" hidden></p><div id="tchoices" data-tour="today"></div>${early && !sug.left.length && !weeks.length ? '' : homeHtml(events.events, leftHtml(sug.left), skills, weeks)}
+  $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<p class="muted" id="newsline" hidden></p><div id="tchoices" data-tour="today"></div><div id="tothers"></div>${early && !sug.left.length && !weeks.length ? '' : homeHtml(events.events, leftHtml(sug.left), skills, weeks)}
     ${early ? `<h3>The first solve, step by step</h3><p class="muted">The same steps as lessons, to read again or to do with your own cube.</p>${routeRows(FIRST.map(l => l.id))}</div>` : `<h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The timed check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
     <p class="row"><button id="check">${checked ? 'Run the timed check-up again' : 'Start the timed check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
     <p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today. <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label>
       <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`}`;
+  newEvents($('#tothers')).catch(() => {});
   const checkup = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
   const begin = {
     drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), speed: a => startSpeedRound(a.stage, a.case_id, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), stuck: () => switchTab('lessons', 'stuck'), known: () => switchTab('known', 'session'), checkup,

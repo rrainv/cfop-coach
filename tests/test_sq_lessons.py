@@ -336,3 +336,18 @@ def test_the_solve_without_parity_is_what_it_says():
     assert (n["corners"], n["edges"], n["total"]) == ((1, 2, 3), (2, 3, 3), 14)
     assert sq1_parity.odd(sq1.play(shape["first"], start)) == 1 and sq1_parity.odd(sq1.play(shape["other"], start)) == 0
     assert sum(sq1.slices(c["alg"]) for c in solve["cases"]) == 16
+
+
+def test_the_two_short_algs_bring_every_edge_home():
+    """The finder's way with only Opp and Adj on both layers, turned on the puzzle from every edge case without parity."""
+    got = node(STUB + """const r = await import(web + '/sq-rules.js'), g = await import(web + '/sq3d.js');
+      const home = u => Math.floor(u % 12 / 3), see = l => [0, 1, 2, 3].map(s => home(l[3 * ((s - home(l[1]) + 4) % 4)])), own = ['ep-9', 'ep-10'].map(id => data.find(c => c.id === id)), wrong = [], uses = {};
+      const hold = (s, top, bottom) => { for (const x of [0, 3, 6, -3]) for (const y of [0, 3, 6, -3]) { const t = g.apply(s, `${x},${y}`); if (r.AROUND[home(t.t[1])] === top && r.AROUND[home(t.b[1])] === bottom) return t; } };
+      for (const c of data) {
+        let s = g.apply(g.solved(), c.setup); const way = r.wayWith(own, see(s.t), see(s.b)); if (c.set === 'par') { if (way) wrong.push(c.id); continue; }
+        uses[way.length] = (uses[way.length] || 0) + 1;
+        for (const w of way) s = g.apply(hold(s, w.top, w.bottom), w.case.algs[0].alg);
+        if (!r.edgeFits(data, see(s.t), see(s.b)).done) wrong.push(c.id);
+      }
+      console.log(JSON.stringify([wrong, uses]))""", n("ep") + n("par"))
+    assert got == [[], {"1": 2, "2": 18, "3": 23, "4": 6}]

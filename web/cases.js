@@ -140,7 +140,7 @@ export function landings(stage, c, alg, rec = recognition(stage, c, alg)) {
   const cap = t => t[0].toUpperCase() + t.slice(1);
   return `<details class="lands"${rec.early ? '' : ' open'}><summary>Every way it can land</summary>
     <p class="muted">You see the top, the front (F) and the right (R). The turn under each picture brings it to your alg.${stage === 'pll' ? ' Green and blue are opposite colours, and so are red and orange. Any other two are neighbours.' : ''}</p>
-    <div class="landrow">${rec.land.map(p => `<figure>${landed(stage, c, alg, p.r[0])}<b class="alg">${turnsTo(p.r, stage === 'pll' ? alg.pre_auf || '' : '').map(turnWord).join(' or ')}</b>
+    <div class="landrow">${rec.land.map(p => `<figure>${landed(stage, c, alg, p.r[0])}<b class="turnword">${turnsTo(p.r, stage === 'pll' ? alg.pre_auf || '' : '').map(turnWord).join(' or ')}</b>
       <figcaption><span>F: ${esc(p.front)}</span><span>R: ${esc(p.right)}</span>${p.also ? `<span class="muted">${esc(cap(p.also))}</span>` : ''}</figcaption></figure>`).join('')}</div></details>`;
 }
 

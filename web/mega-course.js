@@ -122,7 +122,7 @@ const ROUNDS = {
   'edges-up': { do: [['read', 'eo'], ['next', 'eo'], ['do', 'Turn the top as the case needs, then do its alg.', { scramble: 'eo' }]], bar: BAR3 },
   'corners-up': { do: [['read', THREE], ['next', THREE], ['do', 'Count the twisted corners, name the case, then make the corners grey side up.', { scramble: THREE }]], bar: BAR3 },
   'edges-home': { do: [['read', 'ep'], ['next', 'ep'], ['do', 'Fit as many edges as you can, name the case and solve the edges.', { scramble: 'ep' }]], bar: BAR3 },
-  'corners-home': { do: [['read', FOUR], ['next', FOUR], ['do', 'Find the home corner and do the alg of your case.', { scramble: FOUR }]], bar: BAR3 },
+  'corners-home': { do: [['read', FOUR], ['next', FOUR], ['do', 'Find the two home corners and do the alg of your case.', { scramble: FOUR }]], bar: BAR3 },
   whole: { do: ['do', 'Solve the whole puzzle step by step and check each step before the next.', { scramble: true, clock: true }], bar: { need: 2, of: 3, check: 1 } },
   order: { do: ['ask', ASK.order] },
   'star-plan': { do: ['task', 'star', host => renderStar(host, { size: '5' })] },

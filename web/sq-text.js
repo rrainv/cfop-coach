@@ -101,10 +101,10 @@ export const LESSONS = dressed('sq', [
   { id: 'edge-places', level: 'Your first solve', title: 'Edge places', about: 'Two short algs that together solve every case without parity.', text: [
     'Only the edges are left. Turn each layer until its corners fit the side they belong to, and see which edges are home.',
     'Opp means that two edges across from each other trade places, and Adj that two neighbours do. O is a circle of all four, W a circle that jumps across. The other names are those of a 3x3: Ua, Ub, H and Z.',
-    'Learn Opp on both layers, with three slices, and Adj on both layers, with four. One after the other, with the layers turned in between, they solve every case without parity in four algs or fewer. To know which one and how to hold it, give your edges to the case finder. It names one alg for your case.',
+    'Learn Opp on both layers, with three slices, and Adj on both layers, with four. One after the other, with the layers turned in between, they solve every case without parity in four algs or fewer. To know which one and how to hold it, give your edges to the case finder and tick "Use only the two short algs of the first solve". It shows you the whole way with these two.',
     'The library has all 49 cases. When you know these two, learn the cases with only one layer to solve.'], list: ['ep-9', 'ep-10'],
     slips: ['The finder says it does not fit: check that the corners of both layers are home first.'],
-    doit: [['solver', 'Open the case finder', 'Give it the edges and it names one alg.'], ['library:ep', 'See the edge places', 'All cases.']] },
+    doit: [['solver:ep', 'Open the case finder', 'Give it the edges, and it shows the way with your two algs.'], ['library:ep', 'See the edge places', 'All cases.']] },
   { id: 'parity', level: 'Your first solve', title: 'Parity', about: 'It comes in half of all solves, and one alg is enough.', text: [
     'Count what has to change places. When one layer needs an odd number of trades and the other an even one, no alg of the last lesson can finish. The simplest sign: two edges of one layer trade places, and everything else is home.',
     'The scramble and the way you take to the square decide it together. From the same scramble one way can end with parity and another without. Once both layers are square, none of the algs before this lesson changes it. You only see it at the end.',

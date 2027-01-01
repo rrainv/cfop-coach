@@ -37,8 +37,8 @@ export async function planFor(event) {
 }
 
 /** The next lesson of each of your other events, so that the page is not about the first one alone. */
-async function others() {
-  const list = await Promise.all(mine().slice(1, 7).map(async event => {
+async function others(events = mine().slice(1, 7)) {
+  const list = await Promise.all(events.map(async event => {
     try {
       const [lessons, barred] = await Promise.all([lessonsOf(event), hasSkills(event) ? skillLessons(event) : [], beginFromTimer(event, openedOf(event))]), opened = openedOf(event);
       const seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
@@ -47,6 +47,14 @@ async function others() {
     } catch { return null; }
   }));
   return list.filter(Boolean);
+}
+
+const othersHtml = list => list.length ? `<h3>Your other events</h3>${list.map(m => `<div class="session-item"><b>${esc(eventName(m.event))}</b><span class="muted">Next lesson: ${m.at}. ${esc(m.next.title)}</span><div class="grow"></div><button class="sm" data-other="${m.event}">Open lesson</button></div>`).join('')}` : '';
+const wireOthers = (view, list) => view.querySelectorAll('[data-other]').forEach(b => { b.onclick = () => switchTab(b.dataset.other, `lesson:${list.find(m => m.event === b.dataset.other).next.id}`); });
+/** On the page of the 3x3: the events you are new to, with their next lesson. */
+export async function newEvents(host) {
+  const list = await others(mine().filter(e => e !== '333' && startOf(e) === 'new').slice(0, 6)); if (!host.isConnected) return;
+  host.innerHTML = othersHtml(list); wireOthers(host, list);
 }
 
 export async function renderEventToday(sessions, left) {
@@ -65,11 +73,11 @@ export async function renderEventToday(sessions, left) {
     ${ids.length ? `<button class="${fresh && next || round ? '' : 'primary'}" data-cases>Practise these</button>` : ''}<button class="ghost" data-plan>Study plan</button></div>`;
   const timer = TIMER_OF[event], along = more.filter(m => !near || startOf(m.event) === 'new');
   $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<p class="muted" id="newsline" hidden></p><div data-tour="today"><h2>${esc(eventName(event))}</h2>${round}${near && !fresh ? '' : lesson}${cases}</div>
-    ${along.length ? `<h3>Your other events</h3>${along.map(m => `<div class="session-item"><b>${esc(eventName(m.event))}</b><span class="muted">Next lesson: ${m.at}. ${esc(m.next.title)}</span><div class="grow"></div><button class="sm" data-other="${m.event}">Open lesson</button></div>`).join('')}` : ''}
+    ${othersHtml(along)}
     ${homeHtml(events, sessions, skills, weeks)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
   import('./news.js').then(m => m.newsLine($('#newsline'), false)).catch(() => {});
   const view = $('#view');
-  view.querySelectorAll('[data-other]').forEach(b => { b.onclick = () => switchTab(b.dataset.other, `lesson:${more.find(m => m.event === b.dataset.other).next.id}`); });
+  wireOthers(view, more);
   const toLesson = view.querySelector('[data-lesson]'); if (toLesson) toLesson.onclick = () => switchTab(event, next ? `lesson:${next.id}` : event === 'bld' ? 'course' : 'lessons');
   const planButton = view.querySelector('[data-plan]'); if (planButton) planButton.onclick = () => switchTab(event, 'plan');
   const go = view.querySelector('[data-cases]'); if (go) go.onclick = () => plan.practise(ids);

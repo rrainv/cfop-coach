@@ -7,6 +7,7 @@ import { ask } from './dialog.js';
 import { switchTab } from './app.js';
 import { store } from './store.js';
 import { STARTS, setStart, startOf, averageOf } from './events.js';
+import { LANGS, langNow, setLang } from './lang.js';
 import { LADDER, LEVELS as STEPS, levelFor } from './level-text.js';
 import { readAverage, showAverage } from './levels.js';
 import { FIGURE } from './logo.js';
@@ -51,11 +52,12 @@ export async function renderWelcome(again = false) {
   const path = () => answer.level === 'new' ? [0] : ['all', 'other'].includes(answer.level) ? [0, 4] : answer.level === 'beginner' ? [0, 2, 3, 4] : [0, 1, 2, 3, 4];
   const frame = (title, note, body, next, back = true) => {
     const steps = path(), n = steps.indexOf(step);
-    $('#view').innerHTML = `<div class="welcome">${step === 0 && !again ? `<div class="hello">${FIGURE}<b>Cubing Atlas</b></div>` : ''}<h1 tabindex="-1">${title}</h1><p class="muted">${note}</p>${body}
+    $('#view').innerHTML = `<div class="welcome">${step === 0 && !again ? `<div class="hello">${FIGURE}<b>Cubing Atlas</b><div class="seg" id="hellolang" role="group" aria-label="Language">${LANGS.map(([k, l]) => `<button data-lang="${k}" data-raw lang="${k}" class="${k === langNow() ? 'on' : ''}" aria-pressed="${k === langNow()}">${l}</button>`).join('')}</div></div>` : ''}<h1 tabindex="-1">${title}</h1><p class="muted">${note}</p>${body}
       <div class="row wfoot">${back ? '<button data-w="back">Back</button>' : ''}${next ? `<button class="primary" data-w="next">${next}</button>` : ''}<div class="grow"></div>
       ${answer.level && steps.length > 1 ? `<span class="muted">Step ${n + 1} of ${steps.length}</span>` : ''}<button class="ghost" data-w="skip">${again ? 'Cancel' : 'Skip setup'}</button></div></div>`;
     $('#main').scrollTop = 0; $('.welcome h1').focus({ preventScroll: true });
     $('#view').onclick = async e => {
+      const lang = e.target.closest('[data-lang]')?.dataset.lang; if (lang) { if (lang !== langNow()) setLang(lang); return; }
       const w = e.target.closest('[data-w]')?.dataset.w; if (!w || e.detail > 1 || loading && w !== 'skip') return;      // a double click must not run past a step
       if (w === 'skip') return leave(again ? 'settings' : 'session', undefined, true);      // Cancel goes back to where you came from
       const all = path(), i = all.indexOf(step);
