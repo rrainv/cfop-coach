@@ -129,3 +129,16 @@ def test_left_hand_algs_of_another_computer_can_be_taken_back():
     record = lambda out: [json.loads(r["value"]) for r in out["settings"] if r["key"] == "left_switch"]
     assert record(joining.joined(d(row([], 0), []), there)[0]) == [{"oll:1": did["oll:1"]}]             # only the case that came along
     assert record(joining.joined(d(row(["M"], 2), []), there)[0]) == []                                   # your own choice stays, and with it no record
+
+
+def test_a_damaged_letter_stops_nothing(tmp_path):
+    from app import db
+    con = db.connect(tmp_path / "one.db")
+    with con:
+        con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,note,ts) VALUES('3x3','main','R U',12000,'',CAST(x'6f6bff21' AS TEXT),'2026-12-01T00:00:00+00:00')")
+        con.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('prefs',CAST(x'7b2261223a2278ff227d' AS TEXT))")
+    con.close()
+    con = db.connect(tmp_path / "one.db")
+    assert con.execute("SELECT note FROM solves").fetchone()["note"] == "ok\ufffd!"
+    assert json.loads(con.execute("SELECT value FROM settings WHERE key='prefs'").fetchone()["value"]) == {"a": "x\ufffd"}
+    con.close()

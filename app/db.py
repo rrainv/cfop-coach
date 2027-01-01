@@ -362,6 +362,7 @@ def _open(path: str | Path) -> sqlite3.Connection:
     raw = sqlite3.connect(str(path), check_same_thread=False)
     try:
         raw.row_factory = sqlite3.Row
+        raw.text_factory = lambda b: b.decode("utf-8", "replace")       # one damaged letter must not stop a page or the start
         raw.execute("PRAGMA journal_mode=WAL")
         raw.executescript(SCHEMA)
         if "angle" not in {r[1] for r in raw.execute("PRAGMA table_info(review_log)")}:
