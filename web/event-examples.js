@@ -48,7 +48,7 @@ export async function renderExample(event, id, go, tools = '') {
   const F = FROM[event], gen = S.gen, [list, player] = await Promise.all([examplesOf(event), F.player()]); if (gen !== S.gen) return;
   const g = list.find(x => x.id === id) || list[0], next = list[list.indexOf(g) + 1];
   if (!seen().includes(g.id)) store.setItem('guidesOpened', [...seen(), g.id].join(','));
-  $('#view').innerHTML = `<div class="page">${head(esc(g.title), `${tools}<button data-go="lessons">${F.name}</button>`)}${introHtml({ text: [g.about], cases: g.steps })}
+  $('#view').innerHTML = `<div class="page">${head(esc(g.title), `${tools}<button class="ghost" data-printlesson>Print</button><button data-go="lessons">${F.name}</button>`)}${introHtml({ text: [g.about], cases: g.steps })}
     <p class="keep"><span class="muted">Remember</span> <b>${esc(g.rule)}</b></p>
     <div class="panel gscr"><b>Follow along on your own puzzle</b><p>${F.hold}</p><div>${chunksHtml({ alg: g.scramble })}</div>${F.note ? `<p class="muted">${F.note}</p>` : ''}</div>
     ${g.steps.map((s, i) => `<section class="gstep"><h2>${esc(s.t)}</h2>${textHtml([s.p])}${event === 'oh' ? whereHtml(s) : ''}${memoHtml(s)}${shotsHtml(s)}${s.alg ? `<div data-step="${i}"></div>` : ''}${s.habit ? habitHtml(g, i) : ''}</section>`).join('')}

@@ -109,7 +109,7 @@ async function lesson(ctx, l) {
   let steps;
   const read = host => { host.innerHTML = `<div class="lkey"><span>The one thing to keep</span><p>${esc(l.key)}</p></div><div class="ltext">${text.map(t => Array.isArray(t) ? `<ol class="lsteps">${t.map(x => `<li>${fill(x)}</li>`).join('')}</ol>` : `<p>${fill(t)}</p>`).join('')}</div>${lessonParts(l)}`;
     if (l.id === 'words') { host.insertAdjacentHTML('beforeend', '<div data-colpi></div>'); mountColpi(host.querySelector('[data-colpi]'), forgetWords, true).catch(() => {}); } };
-  const show = { swap: host => swap(ctx, host, table), letters: host => naming(ctx, host), m2: host => faster(ctx, host, l, table), m2middle: host => faster(ctx, host, l, table), m2switch: host => faster(ctx, host, l, table),
+  const show = { swap: table && (host => swap(ctx, host, table)), letters: host => naming(ctx, host), m2: host => faster(ctx, host, l, table), m2middle: host => faster(ctx, host, l, table), m2switch: host => faster(ctx, host, l, table),
     turned: host => shows(ctx, host, l), comm: host => shows(ctx, host, l), mix: host => mix(ctx, host), commented: host => commented(ctx, host), recall: l.text.example && (host => scenes(host, l)) }[l.show]
     || (l.tasks && l.tasks[0] !== 'whole' ? host => example(ctx, host, l) : null);
   const r = ROUNDS[l.id];

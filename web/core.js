@@ -48,7 +48,7 @@ export const head = (title, right = '') => `<div class="head"><h1>${title}</h1>$
 
 /** A short message. What went wrong and why are two texts, so that each finds its translation. A long one stays longer. */
 export function toast(m) {
-  const t = $('#toast'), two = /^([A-Z][^:.]{5,40}:) ([A-Z][^]+)$/.exec(m), part = s => Object.assign(document.createElement('span'), { textContent: s });
+  const t = $('#toast'), two = /^((?:That did not work|That was not saved|This round was not saved|Nothing was brought in):) ([^]+)$/.exec(m), part = s => Object.assign(document.createElement('span'), { textContent: s });
   t.setAttribute('role', 'status'); if (two) t.replaceChildren(part(two[1]), ' ', part(two[2])); else t.textContent = m;
   t.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, Math.min(9000, Math.max(2200, String(m).length * 60)));

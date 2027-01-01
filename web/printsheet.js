@@ -47,14 +47,15 @@ export function openSheet() {
   present(title, sheetHtml(title, cards.map(read)), `Untick a case to leave it out.${more ? ' Only the cases the list shows are here; narrow it down for the rest.' : ''}`);
 }
 /** Shows a sheet over the page, black on white, with buttons to print it or to save it. */
+let shut = null;                                              // closes the sheet that is open, with its keys
 export function present(title, html, hint = '') {
-  document.getElementById('sheet')?.remove();
+  shut?.();
   const sheet = document.createElement('div'), before = document.activeElement; sheet.id = 'sheet';
   sheet.innerHTML = `<div class="shbar" role="toolbar" aria-label="Print"><button class="primary" data-sheet="print">Print</button><button data-sheet="save">Save as a page</button><span>${hint}</span><button data-sheet="close">Close</button></div>${html}`;
   // the page underneath must not hear any key, also when nothing on the sheet has the focus
   const keys = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } else if ((e.ctrlKey || e.metaKey) && /^[0-9k]$/i.test(e.key)) e.preventDefault(); };
   document.body.append(sheet); document.documentElement.classList.add('sheeting');
-  const close = () => { document.removeEventListener('keydown', keys, true); sheet.remove(); document.documentElement.classList.remove('sheeting'); before?.focus?.(); };
+  const close = shut = () => { shut = null; document.removeEventListener('keydown', keys, true); sheet.remove(); document.documentElement.classList.remove('sheeting'); before?.focus?.(); };
   sheet.onclick = e => {
     const what = e.target.closest('[data-sheet]')?.dataset.sheet;
     if (what === 'print') window.print(); else if (what === 'save') save(title, sheet).catch(err => toast(`That did not work: ${err.message}`)); else if (what === 'close') close();
