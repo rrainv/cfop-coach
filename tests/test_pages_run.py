@@ -473,3 +473,9 @@ def test_two_algs_of_a_case_against_each_other(ran):
     assert t["warm"] and t["tries"] == 1 + 2 + 5 * 2                              # the failed try is done again, the first round does not count
     assert t["more"] and t["left"] == 1 and not t["used"]
     assert not [u for u in t["calls"] if "prefs" not in u]                        # no review and no round is saved
+
+
+def test_the_last_turn_is_asked_and_explained(ran):
+    t = ran["lastturn"]
+    assert t["options"] == 4 and t["hidden"] and t["said"] and t["next"] and t["groups"] >= 2
+    assert t["calls"] == []                                                       # a question here is no review

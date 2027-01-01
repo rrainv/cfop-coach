@@ -169,6 +169,16 @@ out.inspect = await (await import('./inspect_run.mjs')).run(app, (await import(w
   out.trial = { first: (first.match(/data-pick/g) || []).length, now: (first.match(/The one you use/g) || []).length, warm, tries, take: (shown.match(/data-take/g) || []).length, rows: kept.rows.length, more, left, used, calls: [...calls] };
 }
 
+// The last turn: one question, its answer, the next one.
+{
+  const calls = [], $ = s => document.querySelector(s), click = d => view.onclick({ target: { closest: () => ({ dataset: d }) } }); hooks.push((u, o) => { if (o?.method === 'POST') calls.push(u); });
+  const shut = () => /id="ltres"[^>]*hidden/.test($('#ltbox').innerHTML);
+  await app.switchTab('lastturn'); await wait(100);
+  const options = ($('#ltbox').innerHTML.match(/data-t="/g) || []).length, hidden = shut(), groups = ($('#view').innerHTML.match(/ltgroup/g) || []).length;
+  click({ t: '0' });
+  const said = /sticker of the top layer/.test($('#ltres').innerHTML) && !$('#ltres').hidden; click({ lt: 'next' });
+  out.lastturn = { options, hidden, said, groups, next: shut(), calls: calls.filter(u => !u.includes('prefs')) };
+}
 // A speed round: 2 slow, 5 fast, then from memory among other cases. It saves one round and never reviews.
 {
   const until = async f => { for (let i = 0; i < 300 && !await f(); i++) await wait(25); };

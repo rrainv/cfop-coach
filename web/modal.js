@@ -22,6 +22,7 @@ import { mountForget } from './forget.js';
 import { notesHtml } from './case-notes.js';
 import { mountByHand } from './f2l.js';
 import { findCase } from './finder.js';
+import { anchor, factHtml } from './last-turn-rules.js';
 import { mistakes, mountWentWrong } from './went-wrong.js';
 
 // ---------- modal ----------
@@ -68,6 +69,7 @@ function renderModal() {
     </section>
     <div data-under="${use}"></div>
     ${caseTabs([['read', 'Recognise', `<dl class="recog precog">${rec.rows.slice(1).map(([k, v]) => `<div><dt>${k}</dt><dd>${tokenize(v)}</dd></div>`).join('')}
+      ${stage === 'pll' ? `<div><dt>The last turn</dt><dd>${factHtml(anchor(`${setupOf(stage, c)} ${turnOf(stage, c, act)}`, act.alg))} <span>The turn that brings it to its own colour is the last one.</span> <button class="ghost sm" id="mlast">Practise this</button></dd></div>` : ''}
       ${rec.note ? `<div><dt>Remember it as</dt><dd>${tokenize(rec.note)}</dd></div>` : ''}</dl>
       ${landings(stage, c, act, rec)}${stage === 'f2l' ? '' : '<div id="mangles"></div>'}`],
     ['algs', `Algs (${algs.length})`, `<div class="yalg"><h3>Your alg</h3><span class="muted">${meta(act)}</span>${same(act)}<div class="grow"></div><button class="ghost sm" data-paint="${use}" title="Select moves and save them as a trigger">Mark trigger</button>${act.custom ? `<button class="ghost sm" data-remove="${use}">Remove</button>` : ''}</div>
@@ -95,6 +97,7 @@ function renderModal() {
   if (!modal.hidden && !box.contains(document.activeElement)) box.focus({ preventScroll: true });   // redrawn under you
   wireTabs(box);
   $('#back')?.addEventListener('click', () => { S.modalKey = S.stack.pop(); renderModal(); box.scrollTop = 0; slide(body(), -1); });
+  $('#mlast')?.addEventListener('click', () => { closeModal(false); switchTab('lastturn'); });
   $('#mtype').onclick = () => { closeModal(false); switchTab('type', `333:${stage}:${id}`); };
   if (stage !== 'f2l') import('./met-cases.js').then(m => m.metLine(stage, id)).then(text => { const p = $('#mmet'); if (p && S.modalKey?.[1] === id) p.textContent = text; }).catch(() => {});
   if (stage !== 'f2l') { mountAngles($('#mangles'), stage, c); mountKin($('#mkin'), stage, c, act, { open: to => openCase(stage, to, true), changed: () => { renderModal(); refresh(); } }); }

@@ -60,6 +60,10 @@ export function viewSvg(view, size = 96, topOnly = false) {
   });
 }
 
+/** The same picture with F and R under the two sides. */
+const LETTER = (x, l) => `<text x="${x}" y="119" font-size="9" font-family="var(--mono)" fill="var(--muted)" font-weight="700">${l}</text>`;
+export const viewNamed = (view, size) => viewSvg(view, size).replace('</svg>', `${LETTER(25, 'F')}${LETTER(90, 'R')}</svg>`);
+
 // ---- PLL / F2L top-down: U face with its side strips. `view` = U,F,R (27), `bl` = Back(3) + Left(3) of the U layer.
 // `layers` = how many rows of the Front / Right faces to unfold (1 for PLL, 3 for F2L so slot pieces stay visible).
 export function topSvg(view, bl, size = 84, layers = 1, sides = '') {

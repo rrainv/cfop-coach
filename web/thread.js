@@ -5,7 +5,7 @@ import { switchTab } from './app.js';
 import { activeAlg, setupOf, turnOf } from './cases.js';
 import { openCase } from './modal.js';
 import { mountPlayer } from './cube3d.js';
-import { viewSvg } from './svg.js';
+import { viewNamed } from './svg.js';
 import { story } from './alg-story.js';
 import { ask, stops } from './thread-rules.js';
 import { OH, handNow } from './oh-data.js';
@@ -57,7 +57,7 @@ export async function renderThread() {
     const last = x, others = pool.filter(p => p !== last), from = others.length ? others : pool;
     x = from[Math.floor(Math.random() * from.length)]; done = false;
     alg = x.alg; setup = x.setup; q = ask(setup, alg);
-    $('#thbox').innerHTML = `<h2>${esc(x.name)}</h2><div class="thpic">${viewSvg(q.view, 210)}</div>
+    $('#thbox').innerHTML = `<h2>${esc(x.name)}</h2><div class="thpic">${viewNamed(q.view, 210)}</div>
       <p class="thmoves alg" id="thmoves" style="visibility:hidden">${q.moves.map(t => `<b>${esc(t)}</b>`).join(' ')}</p>
       <div class="rate quiz still" id="thopt">${q.options.map((m, i) => `<button data-m="${esc(m)}"><kbd>${i + 1}</kbd> <span class="alg">${esc(m)}</span></button>`).join('')}</div>
       <div class="dbar" id="thbar"></div><div id="thres" class="panel" aria-live="polite" hidden></div>`;

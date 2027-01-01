@@ -36,6 +36,7 @@ function pages() {
   out.push(entry('page', 'page:compweek', 'Competition week', 'Timer', () => switchTab('compweek'), { words: ['competition', 'plan', 'checklist', 'pack', 'wca', 'comp'] }));
   out.push(entry('page', 'page:stackmat', 'Stackmat', 'Timer', async () => { await switchTab('timer'); document.querySelector('#tBy [data-by="mat"]')?.click(); }, { words: ['timer', 'microphone', 'cable', 'speed stacks', 'external', 'hardware'] }));
   out.push(entry('page', 'page:mysolve', 'My solve', '3x3', () => { store.setItem('crossPage', 'solve'); switchTab('cross'); }, { names: ['solve step by step'], words: words('3x3', 'reconstruction', 'turns', 'cross') }));
+  out.push(entry('page', 'page:lastturn', 'The last turn', 'Practice', () => switchTab('lastturn'), { words: ['auf', 'adjust', 'top', 'after', 'pll', 'prediction', 'final'] }));
   out.push(entry('page', 'page:thread', 'Pick up the thread', 'Practice', () => switchTab('thread'), { words: ['next move', 'middle', 'lost', 'stuck', 'alg'] }));
   for (const ev of ['two', 'four', 'five', 'six', 'seven', 'pyra', 'skewb', 'mega', 'sq', 'fto']) out.push(entry('page', `page:thread:${ev}`, `${EVENT[ev]}: pick up the thread`, 'Practice', () => switchTab(ev, 'practice:thread'), { names: [`${EVENT[ev]} next move`], words: words(EVENT[ev], 'middle', 'lost', 'stuck', 'alg') }));
   out.push(entry('page', 'page:type', 'Type the alg', 'Practice', () => switchTab('type'), { words: ['recall', 'check', 'alg'] }));
@@ -48,7 +49,7 @@ function pages() {
   return out;
 }
 // a trainer that has an entry of its own among the pages is not listed twice
-const TWICE = new Set(['flash', 'type', 'thread', 'look-oll', 'look-pll', 'learn', 'solve', 'round', 'cross', 'inspect:pyra', 'inspect:two']);
+const TWICE = new Set(['flash', 'type', 'thread', 'lastturn', 'look-oll', 'look-pll', 'learn', 'solve', 'round', 'cross', 'inspect:pyra', 'inspect:two']);
 const trainerEntries = async () => (await (await import('./trainers.js')).trainers()).filter(x => !TWICE.has(x.event === '3x3' ? x.id : `${x.id}:${x.event}`)).map(x => {
   const event = EVENT[x.event] || (x.event === 'roux' ? 'Roux' : '3x3');
   return entry('page', `trainer:${x.event}:${x.id}`, x.name, `${event} practice`, x.open, { names: [`${event} ${x.name}`], words: words(event, 'practice', 'trainer', 'exercise', x.about) });

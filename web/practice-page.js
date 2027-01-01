@@ -17,6 +17,7 @@ export const TRAINERS = [
     ['thread', 'Pick up the thread', 'The cube stands in the middle of an alg you know. Say which move comes next.', () => switchTab('thread')],
     ['look-oll', 'OLL lookalikes', 'Cases that are easy to mix up, asked until you tell them apart.', () => switchTab('lookalikes', 'oll')],
     ['look-pll', 'PLL lookalikes', 'The same for PLL.', () => switchTab('lookalikes', 'pll')],
+    ['lastturn', 'The last turn', 'Know the turn of the top after a PLL before the alg begins, from one sticker.', () => switchTab('lastturn')],
     ['learn', 'Learn next', 'The OLL cases worth learning now, and the move groups they are built from.', () => switchTab('learn')],
   ]],
   ['Parts of a solve', [

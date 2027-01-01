@@ -164,6 +164,7 @@ p .ref:not(.trig),li .ref:not(.trig){display:inline;padding:0;background:none;fo
 .drill .big{font:600 42px var(--mono);margin:8px 0}
 .trialpick,.trialres{width:100%;display:grid;gap:8px;margin:12px 0;text-align:left}.trialpick label{display:flex;gap:12px;align-items:center;margin:0;cursor:pointer}.trialpick label>span>.muted,.trialres .panel>div:first-child>.muted{display:block;margin-top:4px}
 .trialres .panel{display:grid;grid-template-columns:minmax(0,1fr) 120px 110px;gap:14px;align-items:center;margin:0}.trialms{text-align:right}.trialms>*{display:block}.trialms b{font:600 20px var(--mono)}.drill .trialname{margin:6px 0}
+.ltall{margin-top:28px}.ltall svg{display:block}.ltgroup{display:flex;gap:24px;align-items:center;margin-top:12px}.ltgroup p{margin:0 0 10px}.ltgroup .row{flex-wrap:wrap}
 .drill .rate{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .drill #reveal,.drill #qres{margin-top:12px}
 /* The buttons of an exercise stand right under the question, and the answer opens below them: however long it is, it pushes no button.
@@ -386,7 +387,7 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 .lessonview{margin:14px 0 10px;width:max-content;max-width:100%}
 .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .look{display:grid;gap:6px;justify-items:start;align-content:start;text-align:left;background:var(--surface);padding:14px;border-radius:8px}
-#thres{margin-top:12px}.dtimes{width:auto;margin:14px auto;text-align:left}.thpic{display:grid;place-items:center;margin:6px 0}.thmoves{font-size:17px;line-height:1.8}.thmoves b{font-weight:600;padding:2px 3px}.thmoves b.was{color:var(--muted)}.thmoves b.now{background:var(--raised);border-radius:6px;box-shadow:inset 0 0 0 1px var(--line)}
+#thres,#ltres{margin-top:12px}.dtimes{width:auto;margin:14px auto;text-align:left}.thpic{display:grid;place-items:center;margin:6px 0}.thmoves{font-size:17px;line-height:1.8}.thmoves b{font-weight:600;padding:2px 3px}.thmoves b.was{color:var(--muted)}.thmoves b.now{background:var(--raised);border-radius:6px;box-shadow:inset 0 0 0 1px var(--line)}
 /* what an alg does: the moves, and a bar for each finished part that is away */
 .story{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;align-items:center;background:var(--bg);border-radius:10px;padding:12px 16px;overflow-x:auto}.story .sname{font-size:13px;white-space:nowrap}
 .smoves,.sbars{display:grid;grid-template-columns:repeat(var(--n),minmax(22px,34px))}.smoves b{font-weight:600;text-align:center;font-size:13px}.sbars{height:14px}.sbars i{background:var(--muted);border-radius:4px;margin:2px 3px}
