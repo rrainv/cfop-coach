@@ -1763,7 +1763,7 @@
 "Finish the reducing step before you start to solve.": "Закончи редукцию, прежде чем собирать дальше.",
 "Wing": "Крыло",
 "An edge piece of a big cube that is not the middle one. On a 4x4 every edge has two.": "Деталь ребра большого куба, но не средняя. На 4x4 их по две на каждом ребре.",
-"Two wings of one edge look alike but each has one right place.": "Два крыла одного ребра выглядят одинаково, но у каждого своё место.",
+"Two wings of one edge look alike but each has one right place.": "Два винга одного ребра выглядят одинаково, но у каждого своё место.",
 "Centre piece": "Деталь центра",
 "A piece with one colour. On cubes of odd size the middle one of each side never leaves its place and tells you the colour of that side.": "Деталь одного цвета. На кубах с нечётным размером средняя деталь каждой стороны не двигается и говорит цвет этой стороны.",
 "On a 4x4 nothing in the middle is fixed, so learn which colours lie next to each other.": "На 4x4 в середине нет ничего неподвижного, поэтому запомни, какие цвета стоят рядом.",
@@ -16394,7 +16394,7 @@
 "Any setup": "Любой сетап",
 "next ao5": "следующий ao5",
 "next ao12": "следующий ao12",
-"Hold them in two of the four upright edges, front left, front right, back left or back right, so that a slide brings them together: Uw moves the upper wings, Dw the lower ones.": "Держи их на двух из четырёх вертикальных рёбер, спереди слева, спереди справа, сзади слева или сзади справа, чтобы сдвиг свёл их вместе: Uw двигает верхние крылья, Dw нижние.",
+"Hold them in two of the four upright edges, front left, front right, back left or back right, so that a slide brings them together: Uw moves the upper wings, Dw the lower ones.": "Держи их на двух из четырёх вертикальных рёбер, спереди слева, спереди справа, сзади слева или сзади справа, чтобы сдвиг свёл их вместе: Uw двигает верхние винги, Dw нижние.",
 "The first three turns are the setup and the last three undo it.": "Первые три поворота это сетап, а последние три его отменяют.",
 "The six between them are the alg.": "Шесть поворотов между ними и есть алгоритм.",
 "Look at the sticker on your buffer, {eb}.": "Посмотри на наклейку на своём буфере, {eb}.",
@@ -26293,5 +26293,9 @@
 "Your alg for {}: 14 turns.": "Твой алгоритм для {}: 14 [ход|хода|ходов].",
 "That was not saved:": "Не сохранено:",
 "This round was not saved:": "Раунд не сохранён:",
-"Nothing was brought in:": "Ничего не перенесено:"
+"Nothing was brought in:": "Ничего не перенесено:",
+"Print a lesson: the button is at the end of each one.": "Распечатать урок: кнопка в конце каждого.",
+"Every cube becomes a picture with its moves.": "Каждый куб становится картинкой с ходами.",
+"Print a lesson": "Распечатать урок",
+"Lessons, at the end of each": "Уроки, в конце каждого"
 }

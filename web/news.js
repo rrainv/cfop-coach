@@ -24,6 +24,7 @@ export const NEWS = [['0.15.0', [
     ['Film your solves with the clock in the picture. The film stays on your computer.', timer('.tfilm [data-on]')],
     ['Timed solves on the cube on the screen.', timer('#tscreen', '3x3')],
     ['How a sitting goes: do you start slow, do you get slower late?', part('stats', '#sits')],
+    ['Print a lesson: the button is at the end of each one. Every cube becomes a picture with its moves.', part('lessons')],
     ['A summary of your practice in plain sentences, to copy for a coach or a friend.', part('stats', '#summary')],
     ['Bring your solves from csTimer, Twisty Timer, CubeDesk or Acubemy.', to('stats')],
   ]],

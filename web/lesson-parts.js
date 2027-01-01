@@ -38,5 +38,5 @@ export function setDone(event, id, on) {
   const rest = read(event).filter(x => x !== id), now = on ? [...rest, id] : rest;
   now.length ? store.setItem(keyOf(event), now.join(',')) : store.removeItem(keyOf(event));
 }
-export const doneBox = (event, id) => `<label><input type="checkbox" data-did="${esc(`${event}:${id}`)}" ${isDone(event, id) ? 'checked' : ''}> I can do this</label>`;
+export const doneBox = (event, id) => `<label><input type="checkbox" data-did="${esc(`${event}:${id}`)}" ${isDone(event, id) ? 'checked' : ''}> I can do this</label><button class="ghost" data-printlesson>Print</button>`;
 document.addEventListener('change', e => { const x = e.target.dataset?.did?.split(':'); if (x) setDone(x[0], x[1], e.target.checked); });

@@ -21,6 +21,7 @@ const THINGS = [
   ['film', 'Film my solves', 'Timer', () => timer('.tfilm [data-on]'), ['Camera', 'Record a video', 'Webcam'], ['video', 'record', 'replay', 'slow motion']],
   ['printscr', 'Print scrambles', 'Timer', () => timer('#tPrint'), ['Scramble sheet', 'Scrambles on paper'], ['paper', 'print', 'pdf', 'печать']],
   ['printcases', 'Print algs', '3x3 library', async () => { await switchTab('pll'); document.querySelector('[data-printsheet]')?.focus(); }, ['Alg sheet', 'Print a case sheet', 'Cheat sheet'], ['paper', 'print', 'pdf', 'export', 'list', 'algorithms', 'печать']],
+  ['printlesson', 'Print a lesson', 'Lessons, at the end of each', () => switchTab('lessons'), ['Print lessons', 'Lesson on paper', 'Handout'], ['paper', 'pdf', 'teacher', 'class', 'club', 'export']],
   ['people', 'Profiles', 'Settings, Profiles', () => openSetting('#plist', 'Profiles'), ['Account', 'Accounts', 'Profile', 'User', 'People on this computer'], ['brother', 'sister', 'family', 'login', 'several', 'switch']],
   ['news', 'What is new', 'Updates', () => switchTab('news'), ['News', 'Changes', 'Changelog', 'Release notes', 'New features'], ['version', 'update', 'changed', 'latest']],
   ['support', 'Support the app', 'Settings, About', () => openSetting('#about', 'About'), ['Donate', 'Ko-fi', 'Tip'], ['money', 'pay', 'coffee', 'free']],

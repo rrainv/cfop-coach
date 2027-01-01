@@ -63,4 +63,5 @@ export function present(title, html, hint = '') {
   document.addEventListener('keydown', keys, true);
   sheet.querySelector('[data-sheet=print]').focus();
 }
-document.addEventListener('click', e => { if (e.target.closest?.('[data-printsheet]')) openSheet(); });
+document.addEventListener('click', e => { if (e.target.closest?.('[data-printsheet]')) openSheet();
+  const lesson = e.target.closest?.('[data-printlesson]'); if (lesson) import('./lesson-sheet.js').then(m => m.openLesson(lesson)).catch(() => toast('That did not work.')); });
