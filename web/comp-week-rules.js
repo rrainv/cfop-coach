@@ -85,7 +85,7 @@ function tasksFor(left, events, rounds, tipped) {
     const looks = events.some(e => EVENTS[e] && !EVENTS[e].noInspection);
     add('warm', 'Before your group, warm up with 10 to 15 solves of that event. For long events, far fewer.', { tab: 'timer', label: 'Open the timer' });
     if (looks) add('insp', 'Inspection is up to 15 seconds. The judge calls at 8 seconds and at 12 seconds. Starting after 15 is +2, after 17 it is DNF.');
-    add('hands', 'Check that the timer is reset. Start and stop it with your hands flat on it, palms down.');
+    add('hands', 'Check that the timer is reset. Put your fingers on the large pads and your thumbs on the small ones, palms down, to start and to stop it.');
     add('turn', 'At the end, a cube layer more than 45 degrees off counts as a move still to do: one is +2, more is DNF. Other puzzles have their own angle.');
     add('after', 'After you stop, leave the puzzle until the judge has looked. Read the result on your scorecard before you sign it.');
     add('between', 'Between solves, stay where the organisers want you and let the last time go.');

@@ -33,6 +33,7 @@ function pages() {
   for (const ev of ['pyra', 'two']) out.push(entry('page', `page:inspect:${ev}`, `${EVENT[ev]} inspection`, 'Practice', () => switchTab(ev, 'practice:inspect'), { names: [`${EVENT[ev]} inspection trainer`], words: words(EVENT[ev], 'one look', 'start', 'case') }));
   out.push(entry('page', 'page:round', 'Competition round', 'Timer', () => switchTab('round'), { words: ['timer', 'average', 'cutoff', 'wca', 'simulation', 'friend', 'same scrambles', 'code', 'compare'] }));
   out.push(entry('page', 'page:ownsets', 'Your own sets', 'Practice', () => switchTab('ownsets'), { words: ['custom', 'list', 'cases', 'collection', 'share', 'friend', 'group'] }));
+  out.push(entry('page', 'page:judging', 'You are the judge', 'Timer', () => switchTab('judging'), { words: ['judge', 'judging', 'rules', 'penalty', '+2', 'dnf', 'wca', 'competition', 'regulations'] }));
   out.push(entry('page', 'page:compweek', 'Competition week', 'Timer', () => switchTab('compweek'), { words: ['competition', 'plan', 'checklist', 'pack', 'wca', 'comp'] }));
   out.push(entry('page', 'page:stackmat', 'Stackmat', 'Timer', async () => { await switchTab('timer'); document.querySelector('#tBy [data-by="mat"]')?.click(); }, { words: ['timer', 'microphone', 'cable', 'speed stacks', 'external', 'hardware'] }));
   out.push(entry('page', 'page:mysolve', 'My solve', '3x3', () => { store.setItem('crossPage', 'solve'); switchTab('cross'); }, { names: ['solve step by step'], words: words('3x3', 'reconstruction', 'turns', 'cross') }));

@@ -17,7 +17,7 @@ export const LESSONS = [
     'Try both for a few solves. Take the one that feels steady when you turn, not the one that is faster on the first day. The switch at the top of the library, the plan and the practice pages sets your hand for the whole event: every alg, picture and example is made for it.'],
     cases: [{ t: 'The two easy turns', p: 'Do these four moves over and over with one hand. After six rounds the cube is solved again.', setup: '', alg: Array(6).fill("R U R' U'").join(' '), ends: 'pll' }] },
   { id: 'rules', both: true, level: 'Getting started', title: 'The rules', about: 'One hand from the first turn to the last. The table is allowed.', text: [
-    'These are the rules of the WCA, as of April 2026. During the 15 seconds of inspection you may use both hands. Then the solve begins, and from the first touch on, only one hand may work on the cube. If the other hand helps, the solve does not count.',
+    'These are the rules of the WCA, as of 2 January 2027. During the 15 seconds of inspection you may use both hands. Then the solve begins, and from the first touch on, only one hand may work on the cube. If the other hand helps, the solve does not count.',
     'You may choose another hand for your next solve, but you cannot change during one. If a piece pops out, you repair the cube with the solving hand only.',
     'You may press the cube against the table while you turn. An accidental touch with another part of the body, without a turn, is left to the judge.',
     'The timer is started and stopped as in every other event. It is stopped with both hands flat on it, so put the cube down first. A round has five solves, and the average is that of the middle three.'],

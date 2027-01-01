@@ -19,7 +19,7 @@ export const LESSONS = [
     'Every turn of a side counts as one move: U, U\' and U2 are all one. Wide turns such as Rw also count as one. Turning the whole cube with x, y or z adds nothing to your result, only to the limit of 80. Middle layer turns M, E and S are not allowed, so you write them as two turns.',
     'The solution has to solve the scramble exactly as written. One wrong letter and the attempt does not count, so keep the last five minutes for writing it out and checking it on a cube you have just scrambled again.',
     'Your solution has to be your own. You can not take the scramble backwards, or any part of it, and you may be asked to explain your moves.'],
-    note: 'These are the WCA rules in short, as of April 2026. Read the regulations themselves before a competition.' },
+    note: 'These are the WCA rules in short, as of 2 January 2027. Read the regulations themselves before a competition.' },
   { id: 'first', level: 'Start here', title: 'Your first solution', about: 'Solve it the way you know, write down every move, and then look for what cancels.',
     slips: ['Your moves do not solve the cube: one letter or apostrophe is wrong. Scramble again and do the written lines one at a time, and stop at the first that looks odd.',
       'A line works on its own but not after the others: you turned the whole cube and did not write it. Write the x, y or z, or keep the cube still.'], text: [

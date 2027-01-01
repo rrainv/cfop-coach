@@ -32,6 +32,7 @@ export const TRAINERS = [
   ['Whole solves', [
     ['solve', 'My solve', 'Type a scramble and your moves, and see how many turns each step took.', cross('solve')],
     ['round', 'Competition round', 'Attempts in a row with a cutoff and a time limit, as at a competition.', () => switchTab('round')],
+    ['judging', 'You are the judge', 'Everyone who competes also judges. Say what a finished cube is worth, and what to do at the table.', () => switchTab('judging')],
   ]],
 ];
 

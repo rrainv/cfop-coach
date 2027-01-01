@@ -65,7 +65,7 @@ function draw(canvas, stickers, cam, moving) {
   for (const x of ALL) for (const y of ALL) for (const z of ALL) {
     if (small && !(x && y && z)) continue;
     const p = [x, y, z], mid0 = small ? p.map(q => q / 2) : p, turning = moving && moving.layers.includes(p[moving.axis]);
-    const place = v => turning ? spin(v, moving.axis, moving.angle) : v;
+    const angle = turning && (moving.angles ? moving.angles[p[moving.axis]] : moving.angle), place = v => turning ? spin(v, moving.axis, angle) : v;      // `angles`: each layer by its own
     for (const [n] of FACES) {
       const axis = n.findIndex(Boolean), c = painted.get(`${p}|${n}`), normal = place(n);
       if (!c && !moving) continue;                       // inner faces only show while a layer turns

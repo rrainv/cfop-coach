@@ -72,7 +72,7 @@ export const LESSONS = [
     'Also check the clock. Up to six cubes, each cube adds 10 minutes. From six on the limit stays at 60 minutes, so another cube only fits if you had time left.'],
     doit: [['results', 'Look at your results', 'After three attempts with the same number of cubes, the page says which number to try next.']] },
   { id: 'score', level: 'The result', title: 'Time and scoring', about: 'The limit, penalties, DNF and ties.', text: [
-    'The limit is 10 minutes for each cube below 6 cubes, and 60 minutes from 6 cubes on. So 2 cubes get 20 minutes and 5 cubes get 50. At the limit the attempt stops and the limit is your time.',
+    'The limit is 10 minutes for each cube below 6 cubes, and 60 minutes from 6 cubes on. So 2 cubes get 20 minutes and 5 cubes get 50. At the limit the attempt stops and the limit is your time. If you hold a solved cube in your hands at that moment, 2 seconds are added.',
     'A cube that is one turn away from solved gets +2: it counts as solved and 2 seconds are added. Penalties add up and may pass the limit. Time is cut to whole seconds.',
     'Points are solved minus unsolved. The attempt is a DNF when the points are below zero, or when only one cube is solved.',
     { table: [['Solved', 'Tried', 'Points', 'The attempt'], ...CHECKS.map(c => [`${c.solved}`, `${c.tried}`, `${c.points}`, c.dnf ? 'DNF' : 'counts'])] },
