@@ -36,7 +36,7 @@ export function mountTimer(root, opts) {
   const st = { state: 'idle', raf: 0, t0: 0, splits: [], cur: null, insp0: 0, armTimer: 0, holdAt: 0, dead: false, dropped: 0, lock: false, session: opts.session || 'main' };
   let by = timeBy();
   const size = opts.scrambleSize || 'normal';
-  root.innerHTML = `<div class="timer by-${by} scr-${size}${opts.event === 'relay' ? ' relay' : ''}">
+  root.innerHTML = `<div class="timer by-${by} scr-${size}${opts.event === 'relay' ? ' relay' : ''}${{ '5x5': ' tlong', '6x6': ' tlong tmore', '7x7': ' tlong tmore' }[opts.event] || ''}">
     <div class="tcol tmid">
     <div class="thow"><label class="tinsp"><input type="checkbox" id="tInsp" ${opts.inspection ? 'checked' : ''}> 15 s inspection</label><div class="seg" id="tBy" role="group" aria-label="How you time">${Object.entries(WAYS).map(([k, l]) => `<button data-by="${k}" class="${k === by ? 'on' : ''}" aria-pressed="${k === by}">${l}</button>`).join('')}</div>
       <span class="tsteps">${opts.how || ''}</span></div>

@@ -60,16 +60,16 @@ export async function renderEventToday(sessions, left) {
   const names = ids.slice(0, 8).map(plan?.name || String).join(', ') + (ids.length > 8 ? ` and ${ids.length - 8} more` : '');
   const lesson = `<div class="panel along"><div><b>${next ? `Next lesson: ${lessons.indexOf(next) + 1}. ${esc(next.title)}` : hasSkills(event) ? 'You have passed every lesson' : 'You have opened every lesson'}</b><p class="muted">${next ? esc(next.goal || next.about || '') : 'They are all there to read again.'}</p></div>
     <button class="${next && (fresh || !ids.length) ? 'primary' : ''}" data-lesson="${next ? esc(next.id) : ''}">${next ? 'Open lesson' : 'Lessons'}</button></div>`;
+  const round = near && comp.left > 1 && entered ? `<div class="panel along"><div><b>${EVENTS[entered] ? 'Do a round by competition rules' : 'Do an attempt by competition rules'}</b><p class="muted">Your competition is in ${comp.left} days. Until then there is no new alg here: make the ones you know solid.${fresh ? '' : ' The lessons wait in the menu.'}</p></div><button class="${fresh ? '' : 'primary'}" data-round>${EVENTS[entered] ? 'Open a round' : 'Start'}</button></div>` : '';
   const cases = !plan ? `<p><button class="ghost" data-plan>Open the study plan</button></p>` : `<div class="panel along"><div><b>${ids.length ? 'Next cases' : 'No case is waiting'}</b><p class="muted">${esc(ids.length ? names : 'Every case you know comes back when it is time to repeat it.')}</p></div>
-    ${ids.length ? `<button class="${fresh && next ? '' : 'primary'}" data-cases>Practise these</button>` : ''}<button class="ghost" data-plan>Study plan</button></div>`;
-  const timer = TIMER_OF[event];
-  const round = near && comp.left > 1 && entered ? `<div class="panel along"><div><b>${EVENTS[entered] ? 'Do a round by competition rules' : 'Do an attempt by competition rules'}</b><p class="muted">Your competition is in ${comp.left} days. Until then there is no new alg here: make the ones you know solid.</p></div><button data-round>${EVENTS[entered] ? 'Open a round' : 'Start'}</button></div>` : '';
-  $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<div data-tour="today"><h2>${esc(eventName(event))}</h2>${round}${lesson}${cases}</div>
-    ${more.length ? `<h3>Your other events</h3>${more.map(m => `<div class="session-item"><b>${esc(eventName(m.event))}</b><span class="muted">Next lesson: ${m.at}. ${esc(m.next.title)}</span><div class="grow"></div><button class="sm" data-other="${m.event}">Open lesson</button></div>`).join('')}` : ''}
+    ${ids.length ? `<button class="${fresh && next || round ? '' : 'primary'}" data-cases>Practise these</button>` : ''}<button class="ghost" data-plan>Study plan</button></div>`;
+  const timer = TIMER_OF[event], along = more.filter(m => !near || startOf(m.event) === 'new');
+  $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<div data-tour="today"><h2>${esc(eventName(event))}</h2>${round}${near && !fresh ? '' : lesson}${cases}</div>
+    ${along.length ? `<h3>Your other events</h3>${along.map(m => `<div class="session-item"><b>${esc(eventName(m.event))}</b><span class="muted">Next lesson: ${m.at}. ${esc(m.next.title)}</span><div class="grow"></div><button class="sm" data-other="${m.event}">Open lesson</button></div>`).join('')}` : ''}
     ${homeHtml(events, sessions, skills, weeks)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
   const view = $('#view');
   view.querySelectorAll('[data-other]').forEach(b => { b.onclick = () => switchTab(b.dataset.other, `lesson:${more.find(m => m.event === b.dataset.other).next.id}`); });
-  view.querySelector('[data-lesson]').onclick = () => switchTab(event, next ? `lesson:${next.id}` : event === 'bld' ? 'course' : 'lessons');
+  const toLesson = view.querySelector('[data-lesson]'); if (toLesson) toLesson.onclick = () => switchTab(event, next ? `lesson:${next.id}` : event === 'bld' ? 'course' : 'lessons');
   const planButton = view.querySelector('[data-plan]'); if (planButton) planButton.onclick = () => switchTab(event, 'plan');
   const go = view.querySelector('[data-cases]'); if (go) go.onclick = () => plan.practise(ids);
   const toRound = view.querySelector('[data-round]');

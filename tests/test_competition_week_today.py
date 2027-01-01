@@ -29,10 +29,12 @@ def test_today_without_the_3x3_offers_a_round_and_no_new_cases():
         cases = {"pyra": client.get("/api/pyra/cases").json(), "fmc": client.get("/api/fmc/library").json()}
     got = node(PAGE + """const { renderEventToday, planFor } = await import(web + '/today-event.js'), view = document.querySelector('#view'), out = {};
       const plan = await planFor('pyra'), now = plan.now(); out.fresh = now.work.length > 0 && !now.due.length && !now.learning.length;
-      const see = async (name, events) => { store.setItem('myEvents', events); document.querySelector('#view').innerHTML = ''; await renderEventToday([], () => {}); const h = view.innerHTML; out[name] = [h.includes('data-cases'), h.match(/Do an? (round|attempt) by competition rules/)?.[1] || '', h.match(/is in (\\d+) days/)?.[1] || '']; };
+      const see = async (name, events) => { store.setItem('myEvents', events); document.querySelector('#view').innerHTML = ''; await renderEventToday([], () => {}); const h = view.innerHTML; (out.lesson ||= {})[name] = h.includes('data-lesson'); out[name] = [h.includes('data-cases'), h.match(/Do an? (round|attempt) by competition rules/)?.[1] || '', h.match(/is in (\\d+) days/)?.[1] || '']; };
       await see('before', 'pyra'); enter(5, 'pyra'); await see('week', 'pyra'); enter(1, 'pyra'); await see('eve', 'pyra'); enter(-1, 'pyra'); await see('after', 'pyra');
+      enter(5, 'pyra'); store.setItem('start:pyra', 'new'); await see('beginner', 'pyra'); store.removeItem('start:pyra');
       enter(4, 'mbld'); await see('blind', 'mbld'); enter(4, 'fmc'); await see('moves', 'fmc');
       console.log(JSON.stringify(out)); process.exit(0)""", cases)
     assert got["fresh"] and got["before"] == [True, "", ""] and got["after"] == [True, "", ""]
     assert got["week"] == [False, "round", "5"] and got["eve"] == [False, "", ""]
+    assert got["lesson"] == {"before": True, "week": False, "eve": False, "after": True, "beginner": True, "blind": False, "moves": False}
     assert got["blind"][1:] == ["attempt", "4"] and got["moves"] == [False, "attempt", "4"]

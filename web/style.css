@@ -599,6 +599,8 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .tsides .trow3{margin-top:6px}.flipped{display:inline-block;transform:scaleX(-1);line-height:0}.flipped text{transform:scaleX(-1);transform-box:fill-box;transform-origin:center}.ohhand{flex:none}
 .ollgrid{display:grid;grid-template-columns:22px repeat(3,46px) 22px;grid-template-rows:22px repeat(3,46px) 22px;gap:4px;justify-content:start}.ollcell{padding:0;min-height:0;border:1px solid var(--tile-stroke);border-radius:5px;background:var(--tile-off)}.ollcell.side{border-radius:3px}.ollcell.on,.ollcell.on:hover{background:var(--c-Y)}.ollcell:disabled{opacity:1}
 .bigfind [data-in] select{margin-top:4px;width:100%}
+/* 5x5 to 7x7: a smaller scramble, so that the clock is still on the screen */
+.tlong>.tmid>.scr{font-size:calc(16px*var(--scr,1));line-height:1.65}.tlong.tmore>.tmid>.scr{font-size:calc(14.5px*var(--scr,1));line-height:1.6;word-spacing:1px}
 /* a scramble written in lines (Megaminx): the text shrinks with the space, so that no line breaks in two */
 .tmid:has(>.scr.scrlines),.scrbox{container-type:inline-size}
 .scr.scrlines,.alg.scrlines{white-space:pre;word-spacing:0;text-align:left;width:fit-content;max-width:100%;overflow-x:auto;margin-inline:auto}
