@@ -28,6 +28,7 @@ import { bldScrambleUrl, mountConditions, bldContext } from './bld.js';
 import { mountAcross } from './all-sessions.js';
 import { isNeutral, modeOptions, colourBoxes, wireBoxes, neutralScramble, mountTimes } from './neutral-trainer.js';
 import { mountForecast } from './forecast.js';
+import { mountSittings } from './sittings.js';
 import { mountCompare } from './compare-sessions.js';
 import { mountCalendar } from './practice-calendar.js';
 import { optionsHtml, relayMix, relayResult, casesLine, wireCases as wireChoice, isPart, heldTop, caseSolved, waitingHtml, timerScramble, officialScramble } from './timer-events.js';
@@ -50,7 +51,7 @@ export async function renderStats() {
   const gen = S.gen; $('#view').innerHTML = head('Statistics');
   const [s, { week }, events] = await Promise.all([api('/api/stats'), api('/api/progress'), api('/api/events/overview')]);
   if (gen !== S.gen) return;
-  $('#view').innerHTML = `${head('Statistics')}<p class="muted">Your solve times, what you practised and which cases you know.</p><h3>Solve history</h3><div id="hist"></div><div id="fore"></div><div id="across"></div><div id="cmp"></div><div id="met"></div><div id="calendar"></div>${casesHtml(events)}${weekHtml(week)}<h3>Your last layer, on average</h3><table class="table"><tr><th>OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
+  $('#view').innerHTML = `${head('Statistics')}<p class="muted">Your solve times, what you practised and which cases you know.</p><h3>Solve history</h3><div id="hist"></div><div id="fore"></div><div id="sits"></div><div id="across"></div><div id="cmp"></div><div id="met"></div><div id="calendar"></div>${casesHtml(events)}${weekHtml(week)}<h3>Your last layer, on average</h3><table class="table"><tr><th>OLL</th><td>${s.E_T_oll.toFixed(2)} s</td></tr><tr><th>PLL</th><td>${s.E_T_pll.toFixed(2)} s</td></tr></table>
     <p class="muted">An estimate: how often each case comes up, times how long it takes you. Cases you have no times for count with the targets and two-look times from Settings.</p>
     <h3>Cases you mix up</h3><div id="conf" class="muted">loading…</div>
     <h3>Where learning saves the most</h3><table class="table"><tr><th>Case</th><th>Saved per solve</th><th>Weight</th></tr>
@@ -168,6 +169,7 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
   if ($('#met')) import('./met-cases.js').then(m => gen === S.gen && m.mountMetList($('#met'), ev)).catch(() => {});
   if ($('#across')) mountAcross($('#across'), ev, name => { renderHistory(el, ev, name); el.scrollIntoView({ block: 'start' }); }).catch(() => {});
   if ($('#fore')) mountForecast($('#fore'), ev).catch(() => {});
+  if ($('#sits')) mountSittings($('#sits'), ev).catch(() => {});
   if ($('#cmp')) mountCompare($('#cmp'), ev).catch(() => {});
   el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Session <select id="hs">${sess.map(x => `<option value="${esc(x.name)}" ${x.name === session ? 'selected' : ''}>${esc(sessionLabel(x.name))} (${x.count})</option>`).join('')}</select></label>

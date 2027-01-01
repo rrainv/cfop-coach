@@ -24544,5 +24544,22 @@
 "Its own colour is on the right side, and from the left side that is U2.": "Её цвет справа, а сама она слева: это U2.",
 "Its own colour is on the right side, and from the back that is U.": "Её цвет справа, а сама она сзади: это U.",
 "No turn is needed first: the case already stands at the angle your alg starts at.": "Сначала поворот не нужен: случай уже стоит под углом, с которого начинается алгоритм.",
-"Watch it": "Посмотреть"
+"Watch it": "Посмотреть",
+"How a sitting goes": "Как идёт одна тренировка",
+"At the start": "В начале",
+"Later on": "Дальше",
+"Not enough to tell yet: it needs 8 sittings with 15 solves or more, you have 0.": "Пока слишком мало данных: нужно 8 тренировок по 15 сборок или больше, у тебя 0.",
+"Your first 5 solves are not clearly slower or faster than the ones after them.": "Первые 5 сборок заметно не отличаются по времени от следующих.",
+"Your first 5 solves are usually 7% slower than the ones after them, about 0.32 s.": "Первые 5 сборок обычно на 7% медленнее следующих, примерно на 0.32 с.",
+"Your first 5 solves are usually 7% slower than the ones after them, about 1.3 s.": "Первые 5 сборок обычно на 7% медленнее следующих, примерно на 1.3 с.",
+"Your first 5 solves are usually 7% faster than the ones after them, about 0.32 s.": "Первые 5 сборок обычно на 7% быстрее следующих, примерно на 0.32 с.",
+"5 warm-up solves keep them out of your averages.": "5 разминочных сборок, и они не попадут в твои средние.",
+"Warm up now": "Размяться сейчас",
+"After 50 solves you are not clearly slower or faster than before.": "После 50 сборок твоё время заметно не меняется.",
+"After 50 solves you are usually 5% slower than before, about 0.21 s.": "После 50 сборок ты обычно на 5% медленнее, чем раньше, примерно на 0.21 с.",
+"After 50 solves you are usually 5% faster than before, about 0.21 s.": "После 50 сборок ты обычно на 5% быстрее, чем раньше, примерно на 0.21 с.",
+"That is a good moment for a break, or for something other than solves.": "Это хороший момент для перерыва или для чего-то кроме сборок.",
+"How far each part of a sitting is from your usual time": "Насколько каждая часть тренировки отличается от твоего обычного времени",
+"Each bar is a stretch of solves. Up is slower than your usual time in that sitting, down is faster.": "Каждый столбик показывает несколько сборок подряд. Вверх значит медленнее твоего обычного времени в той тренировке, вниз значит быстрее.",
+"From your solves of the last year. Half an hour without a solve ends a sitting.": "По твоим сборкам за последний год. Полчаса без сборок заканчивают тренировку."
 }

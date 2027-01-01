@@ -600,3 +600,29 @@ def weeks(event: str):
         if v is not st.DNF and start <= monday <= now:
             found.setdefault(monday, []).append(v)
     return {"weeks": [{"week": k.isoformat(), "n": len(v), "median": median(v)} for k, v in sorted(found.items()) if len(v) >= WEEK_FEWEST]}
+
+
+# ---------------- sitting by sitting ----------------
+PAUSE, SITTING_FEWEST, SITTINGS_MOST, SITTING_LONGEST = 30 * 60, 15, 80, 300       # seconds without a solve that end a sitting; solves in one; the newest ones
+
+
+@router.get("/sittings")
+def sittings(event: str):
+    """The times (None for a DNF) of every sitting of the last year, the newest last. Warm-up solves are part of it: they come first and they warm you up."""
+    since = (datetime.now(timezone.utc) - timedelta(weeks=WEEKS)).isoformat()
+    rows = []
+    for r in _con().execute("SELECT session,time_ms,penalty,ts FROM solves WHERE event=? AND ts>=? AND session<>'on-screen cube' ORDER BY id", (event, since)).fetchall():
+        try:
+            rows.append((_instant(r["ts"]).timestamp(), r["session"], st.effective(r["time_ms"], r["penalty"]), r["time_ms"]))
+        except (AttributeError, TypeError, ValueError, OverflowError, OSError):
+            continue
+    rows.sort(key=lambda x: x[0])
+    found: list = []
+    for row in rows:
+        if not found or row[0] - found[-1][-1][0] > PAUSE:
+            found.append([])
+        found[-1].append(row)
+
+    def real(s):            # one kind of solve, and done one after the other: times typed in or imported without a date come all at once
+        return len(s) >= SITTING_FEWEST and len({x[1] for x in s} - {"warm-up"}) <= 1 and s[-1][0] - s[0][0] >= sum(x[3] for x in s[1:]) / 1000 * .9
+    return {"sittings": [[x[2] for x in s[:SITTING_LONGEST]] for s in found if real(s)][-SITTINGS_MOST:]}

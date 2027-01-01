@@ -884,6 +884,7 @@ button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,trans
 .pcalgrid button.s1{background:color-mix(in srgb,var(--fg) 9%,transparent)}.pcalgrid button.s2{background:color-mix(in srgb,var(--fg) 18%,transparent)}.pcalgrid button.s3{background:color-mix(in srgb,var(--fg) 28%,transparent)}.pcalgrid button.s4{background:color-mix(in srgb,var(--fg) 40%,transparent)}
 .pcalgrid button.s3 i,.pcalgrid button.s4 i{color:var(--fg)}.pcalgrid button[aria-pressed=true]{border-color:var(--fg)}
 .pcal [data-line]{min-height:3lh;margin:8px 0 0}.pcal [data-sum]{min-height:1.5em;margin:0}
+.sitbox{max-width:760px}.sitsays{display:grid;grid-template-columns:1fr 1fr;gap:28px}.sitsays h4{margin:0 0 6px}.sitsays p{margin:0 0 6px}.sitpic{display:block;width:100%;max-width:560px;margin:16px 0 4px}.sitpic text{font-size:12px;fill:var(--fg)}.sitpic .axis{fill:var(--muted)}@media(max-width:800px){.sitsays{grid-template-columns:1fr}}
 .forebox{max-width:560px;min-height:112px}.forebox p{margin:0 0 6px}.forebox [data-answer]{min-height:3lh}
 .cmppick{width:200px}.cmpbox{max-width:560px;min-height:150px}.cmpbox p{margin:0 0 6px;overflow-wrap:anywhere}
 
