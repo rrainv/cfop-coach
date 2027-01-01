@@ -10,7 +10,7 @@ import { cut } from './html.js';
 import { pulse, settle, fade } from './motion.js';
 import { ask, blocked } from './dialog.js';
 import { effective, possible, needed, newBests } from './solve-stats.js';
-import { fmt, single, solveStr, running, step } from './clock-text.js';
+import { fmt, single, solveStr, running, step, farOff } from './clock-text.js';
 import { timerKeys } from './timer-keys.js';
 import { chooseMat, hasMat, matFor, timeBy } from './mat-input.js';
 import { typedTime } from './typed-time.js';
@@ -192,7 +192,8 @@ export function mountTimer(root, opts) {
   /** Under the clock: how the solve you just did compares with the one before, and what it made better. */
   function lastLine(rows, s) {
     if (!st.last || rows[0]?.id !== st.last.id) return '';
-    const [now, was] = rows.map(effective), out = [];
+    const [now, was] = rows.map(effective), out = [], usual = opts.steps?.strip ? null : farOff(now, rows.slice(1).map(effective));      // relays differ in what is in them
+    if (usual) return `<span>Far from your usual ${fmt(usual)}.</span> <span>If it was no real solve, press Delete.</span>`;
     if (now != null && was != null) { const d = now - was; out.push(`<span>${d ? `${d < 0 ? '−' : '+'}${fmt(Math.abs(d))} to the solve before` : 'The same as the solve before'}</span>`); }
     if (!opts.warm && st.before && s.count === st.before.count + 1) for (const b of newBests(st.before, s, step())) out.push(`<span><b>New best ${b.name} ${(b.name === 'single' ? single : fmt)(b.now)}</b>, ${fmt(b.was - b.now)} faster</span>`);
     return out.join(' ');

@@ -205,3 +205,10 @@ def test_the_old_switches_become_the_new_choices():
     assert (r["hold_ms"], r["running_clock"]) == (0, "tenths")
     for bad in ({"hold_ms": 400}, {"running_clock": "minutes"}, {"time_digits": 4}, {"scramble_size": ""}):
         assert c.put("/api/settings", json=bad).status_code == 422
+
+
+def test_a_time_far_from_the_usual_is_named():
+    """A start by mistake would stand there as a new record. A fast or a bad solve is left alone, and so is a beginning session."""
+    got = node("""const T = await import(web + '/clock-text.js'), b = [14000, 13000, null, 15000, 13500, 12000, 16000, 14500, 13900];
+        console.log(JSON.stringify([T.farOff(1500, b), T.farOff(7000, b), T.farOff(40000, b), T.farOff(90000, b), T.farOff(null, b), T.farOff(1500, b.slice(0, 7)), T.farOff(100, [])]));""", None)
+    assert got == [14000, None, None, 14000, None, None, None]

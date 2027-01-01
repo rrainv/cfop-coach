@@ -14,6 +14,12 @@ export const single = (ms, digits = digitsNow()) => { if (ms == null) return 'â€
 /** A time you chose, such as a goal: a third decimal only when it has one. */
 export const plainTime = ms => fmt(ms, ms % 10 ? 3 : 2);
 export const solveStr = s => s.penalty === 'DNF' ? 'DNF' : single(s.time_ms + (s.penalty === '+2' ? 2000 : 0)) + (s.penalty === '+2' ? '+' : '');
+/** Your usual time when `now` is far from it: a start by mistake, or a clock nobody stopped. Else null. `before`: the times of the
+ *  solves before it, the newest first, null for a DNF. It takes eight of them to know what is usual. */
+export function farOff(now, before) {
+  const t = before.filter(x => x != null).slice(0, 12).sort((a, b) => a - b); if (now == null || t.length < 8) return null;
+  const usual = t[t.length >> 1]; return now < usual * .4 || now > usual * 5 ? usual : null;
+}
 /** The smallest step a written time can take, in ms. */
 export const step = () => digitsNow() === 3 ? 1 : 10;
 
