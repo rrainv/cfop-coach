@@ -29,7 +29,7 @@ import { FIRST } from './route-text.js';
 import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
-const GO = { drill: 'Start', look: 'Start', speed: 'Start', coach: 'Start', known: 'Mark what you know', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer', stuck: 'Open the page', round: 'Open a round', attempt: 'Start' };
+const GO = { drill: 'Start', look: 'Start', speed: 'Start', coach: 'Start', known: 'Mark what you know', checkup: 'Start the timed check-up', lesson: 'Open lesson', timer: 'Open timer', stuck: 'Open the page', round: 'Open a round', attempt: 'Start' };
 const NO = [['today', 'Not today', 'Back tomorrow'], ['weeks', 'I know this well enough', 'Back in two weeks'], ['kind', 'I do not want this', 'Stays away until you bring it back']];
 const LEVEL = { new: ['route', 'From your first solve to CFOP', 'One step at a time, on your own cube.'], beginner: ['guide:two-look', '2-look last layer', 'What to look for, and the 16 algs in one place.'] };
 const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -85,7 +85,7 @@ export async function renderToday() {
     <p>Atlas solves one cube with you on the screen, from the first piece to the last. You need nothing for it. It takes about ten minutes.</p>
     <p class="row"><button class="primary" id="solveatlas">${solving ? 'Go on with Atlas' : 'Start with Atlas'}</button></p>
     ${guide ? `<p><b>${guide[1]}</b><br><span class="muted">${guide[2]}</span></p><p class="row"><button id="firstguide">Open the lessons</button></p>` : ''}</div></div>`;
-  const start = level === 'new' && solving !== 'done' ? solveOffer : withAtlas ? offer : `<div class="panel tcard lead"><div class="tshow">${level === 'new' ? '' : picture({ cases: firsts.map(i => `${i.stage}:${i.case_id}`) }, true)}</div><div class="ttext"><h2>${level !== 'new' && firsts.length ? 'Your first cases' : 'Start here'}</h2>
+  const start = level === 'new' && solving !== 'done' ? solveOffer : withAtlas ? offer : `<div class="panel tcard lead"><div class="tshow">${level === 'new' ? '' : picture({ cases: firsts.map(i => `${i.stage}:${i.case_id}`) }, true)}</div><div class="ttext"><h2>${level !== 'new' && firsts.length ? (Object.values(S.user).some(s => s.status !== 'unseen') ? 'Your next cases' : 'Your first cases') : 'Start here'}</h2>
     ${level !== 'new' && firsts.length ? '<p>You see the alg first and try it on your cube as often as you like. Then you are timed.</p><p class="row"><button class="primary" id="firstcases">Learn them now</button></p>' : ''}
     ${guide ? `<p><b>${guide[1]}</b><br><span class="muted">${guide[2]}</span></p><p class="row"><button ${level === 'new' ? 'class="primary"' : ''} id="firstguide">Open the guide</button></p>` : ''}</div></div>`;
   // somebody who cannot solve it yet has no parts to time and no case waiting: the steps of the first solve stand there instead
@@ -97,8 +97,8 @@ export async function renderToday() {
     wire(r);
   };
   $('#view').innerHTML = `<div class="page today">${head('Today', '<button id="totimer">Timer</button>')}<p class="muted" id="newsline" hidden></p><div id="tchoices" data-tour="today"></div>${early && !sug.left.length && !weeks.length ? '' : homeHtml(events.events, leftHtml(sug.left), skills, weeks)}
-    ${early ? `<h3>The first solve, step by step</h3><p class="muted">The same steps as lessons, to read again or to do with your own cube.</p>${routeRows(FIRST.map(l => l.id))}</div>` : `<h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
-    <p class="row"><button id="check">${checked ? 'Run the check-up again' : 'Start check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
+    ${early ? `<h3>The first solve, step by step</h3><p class="muted">The same steps as lessons, to read again or to do with your own cube.</p>${routeRows(FIRST.map(l => l.id))}</div>` : `<h3>Your parts, one by one</h3>${measured ? skillRows(p) : '<p class="muted">Not measured yet. The timed check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.</p><div data-coachnotes></div>'}
+    <p class="row"><button id="check">${checked ? 'Run the timed check-up again' : 'Start the timed check-up'}</button>${measured ? '<button id="train">Mixed session</button><span class="muted">All parts in one go, about 15 minutes</span>' : ''}</p>
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
     <p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today. <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label>
       <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`}`;

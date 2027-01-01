@@ -9,6 +9,7 @@ import { repeat, nameOf, sortable } from './due.js';
 import { on5only, only4 } from './progress.js';
 import { eventName, isMine, mine } from './myevents.js';
 import { STARTS, startOf } from './events.js';
+import { dayOf } from './skill-rules.js';
 import { openedOf } from './skills.js';
 import { skillRows, weekRows, wireSkills } from './skills.js';
 import { IDS, weekPlan } from './comp-week-rules.js';
@@ -80,9 +81,11 @@ export const compNow = (today = new Date().toLocaleDateString('en-CA')) => {
   const plan = typeof cfg.date === 'string' && cfg.date ? weekPlan({ date: cfg.date, today, events: Array.isArray(cfg.events) ? cfg.events : [] }) : null, now = plan?.status === 'now' && plan.days.find(d => d.today);
   return now ? { ...now, events: Array.isArray(cfg.events) ? cfg.events : [] } : null;
 };
-/** For /api/suggest: in the week before a competition it has no new cases for you. */
+/** The first three of the two weeks after a break: their plan says that nothing new comes. */
+function calm() { try { const r = JSON.parse(store.getItem('stuck:333')); return r?.id === 'away' && dayOf(Date.now()) - r.day < 3; } catch { return false; } }
+/** For /api/suggest: in the week before a competition, and right after a break, it has no new cases for you. */
 export function compQuery(today = new Date().toLocaleDateString('en-CA')) {
-  const now = compNow(today); if (!now || now.left < 0) return '';
+  const now = compNow(today); if (!now || now.left < 0) return calm() ? '?calm=true' : '';
   const event = now.events.includes('3x3') ? '3x3' : IDS.find(e => now.events.includes(e) && EVENTS[e]) || IDS.find(e => now.events.includes(e));
   return event ? `?days=${now.left}&event=${event}` : '';
 }

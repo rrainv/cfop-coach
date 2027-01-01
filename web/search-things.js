@@ -1,21 +1,24 @@
 // The search: things people look for that are neither a page nor a case, by the words they use for them.
 // Each: [key, title, where it is, go, other names, words]. tests/test_search.py asks for them.
-import { chooseSession } from './core.js';
+import { chooseSession, S } from './core.js';
+import { firstTimed } from './stats-cases.js';
 import { switchTab } from './app.js';
 import { openSetting } from './settings.js';
 import { triggers } from './triggers.js';
 import { t } from './lang.js';
 import { store } from './store.js';
 
-const timer = async sel => { await switchTab('timer', '3x3'); const el = document.querySelector(sel); el?.scrollIntoView({ block: 'center' }); el?.focus(); };
+const timer = async sel => { await switchTab('timer'); const el = document.querySelector(sel); el?.scrollIntoView({ block: 'center' }); el?.focus(); };
+/** The event the timer stands on, or your first one. */
+const yours = () => S.timerEvent || firstTimed();
 const word = () => switchTab('lessons', 'guide:words');
 const THINGS = [
-  ['bring', 'Bring your solves', 'Statistics', async () => { await switchTab('stats'); const { bringSolves, goOnAt } = await import('./bring-solves.js'), got = await bringSolves('3x3'); if (got) { chooseSession(got.event, got.session); switchTab(...goOnAt(got)); } },
+  ['bring', 'Bring your solves', 'Statistics', async () => { await switchTab('stats'); const { bringSolves, goOnAt } = await import('./bring-solves.js'), got = await bringSolves(yours()); if (got) { chooseSession(got.event, got.session); switchTab(...goOnAt(got)); } },
     ['Import times', 'Import solves', 'csTimer', 'Twisty Timer', 'CubeDesk', 'Acubemy'], ['import', 'transfer', 'move', 'switch', 'other timer', 'file', 'csv', 'json']],
   ['first', 'Learn to solve a cube', '3x3 lessons', () => switchTab('lessons', 'route'), ['How to solve a cube', 'How to solve a Rubik cube', 'Solve a cube'], ['beginner', 'start', 'new', 'layer by layer', 'method', 'rubiks', 'first time']],
   ['moves', 'What the letters mean', '3x3 lesson', () => switchTab('lessons', 'guide:moves'), ['Notation', 'How to read moves', 'How to read an alg', 'What does R mean'], ['letters', 'prime', 'turn', 'moves', 'write']],
   ['records', 'Your records and averages', 'Statistics', () => switchTab('stats'), ['Records', 'PB', 'Personal best', 'PB history', 'Best times', 'ao5', 'ao12', 'ao100', 'mo3', 'Graph'], ['single', 'average', 'progress', 'chart', 'session', 'statistics']],
-  ['solves', 'All your solves', 'Timer', () => switchTab('solves', { event: '3x3', session: 'main' }), ['Delete a solve', 'Delete solve', 'Edit a solve', 'Undo', 'Trash'], ['list', 'remove', 'change', 'comment', 'penalty', 'deleted', 'get back', 'move']],
+  ['solves', 'All your solves', 'Timer', () => switchTab('solves', yours()), ['Delete a solve', 'Delete solve', 'Edit a solve', 'Undo', 'Trash'], ['list', 'remove', 'change', 'comment', 'penalty', 'deleted', 'get back', 'move']],
   ['goal', 'A goal time', 'Timer', () => timer('#tGoalSet'), ['Goal time', 'Sub 60', 'Sub 45', 'Sub 30', 'Sub 25', 'Sub 20', 'Sub 15', 'Sub 10'], ['target', 'sub']],
   ['warmup', 'Warm-up', 'Timer', () => timer('#twarmup'), ['Warm up', 'Warmup'], ['before', 'count', 'session']],
   ['film', 'Film my solves', 'Timer', () => timer('.tfilm [data-on]'), ['Camera', 'Record a video', 'Webcam'], ['video', 'record', 'replay', 'slow motion']],

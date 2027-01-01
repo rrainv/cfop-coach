@@ -2,6 +2,7 @@
 // The times, the mix-ups and the names are in flash-rules.js.
 import { $, esc, S, caseOf, stateOf, cancelTimers, onViewKey, head } from './core.js';
 import { store } from './store.js';
+import { mine } from './myevents.js';
 import { activeAlg, recognition } from './cases.js';
 import { openCase } from './modal.js';
 import { ollSvg, viewSvg, topSvg, rotateMask } from './svg.js';
@@ -143,7 +144,7 @@ const cue = (ev, x) => ev === '333' ? recognition(x.set, x.c, activeAlg(x.set, x
 export async function renderFlash(arg = '') {
   cancelTimers(); $('#view').onclick = $('#view').onchange = null;
   const [wantEvent, wantSet] = String(arg).split(':'), kept = chosen(), gen = S.gen;
-  const ev = EVENTS[wantEvent] ? wantEvent : EVENTS[kept.event] ? kept.event : '333', E = EVENTS[ev];
+  const ev = EVENTS[wantEvent] ? wantEvent : EVENTS[kept.event] ? kept.event : mine().find(e => EVENTS[e]) || '333', E = EVENTS[ev];
   await E.load(); if (gen !== S.gen) return;
   const sets = E.sets(), has = s => s === ALL && E.whole !== false || sets.some(x => x[0] === s);
   const set = has(wantSet) ? wantSet : has(kept.set) ? kept.set : sets[0][0], which = kept.which === 'learnt' ? 'learnt' : 'all';

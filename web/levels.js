@@ -3,6 +3,7 @@ import { $, esc, api, S, head, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { startOf, averageOf } from './events.js';
+import { effective } from './solve-stats.js';
 import { LEVELS, LADDER, levelFor, rangeOf } from './level-text.js';
 
 /** Seconds from "24.5" or "1:20.5"; for fewest moves a number of moves. Empty when it can not be read. */
@@ -14,9 +15,14 @@ export const showAverage = v => { const n = +v; return n >= 60 ? `${Math.floor(n
 const BIG_BLIND = { fourbld: '4bld', fivebld: '5bld' };        // no time limits: the level goes by how often a solve works
 /** The solves of a timer event, newest first, over all its sessions. `only` picks the sessions. */
 async function solvesOf(timer, only = () => true) {
-  const { sessions } = await api(`/api/sessions?event=${timer}`), all = [];
-  for (const s of sessions.filter(s => s.count && s.name !== 'warm-up' && s.name !== 'on-screen cube' && only(s.name))) all.push(...(await api(`/api/solves?event=${timer}&session=${encodeURIComponent(s.name)}&limit=80`)).solves);
-  return all.sort((a, b) => String(b.ts).localeCompare(String(a.ts)) || b.id - a.id);
+  const { sessions } = await api(`/api/sessions?event=${timer}`), wanted = sessions.filter(s => s.count && s.name !== 'warm-up' && s.name !== 'on-screen cube' && only(s.name));
+  const all = await Promise.all(wanted.map(s => api(`/api/solves?event=${timer}&session=${encodeURIComponent(s.name)}&limit=80`)));
+  return all.flatMap(x => x.solves).sort((a, b) => String(b.ts).localeCompare(String(a.ts)) || b.id - a.id);
+}
+/** The newest n without the fastest and the slowest; null with too few, or with two that failed. */
+export function averageOfLast(times, n) {
+  const x = times.slice(0, n).map(t => t ?? Infinity).sort((a, b) => a - b).slice(1, -1), sum = x.reduce((a, b) => a + b, 0);
+  return times.length >= n && Number.isFinite(sum) ? sum / x.length : null;
 }
 /** The level your full blindfolded solves show: two or three of the last five work, or one has worked at all. -1 when none has. */
 export function blindLevel(solves) {
@@ -35,8 +41,9 @@ export async function measured(event) {
   }
   if (!LADDER[event].limits.length || (event !== 'fmc' && !LADDER[event].timer)) return null;     // nothing the app measures tells this
   if (event === 'fmc') { const { mean } = await api('/api/fmc/attempts'); return mean ? { v: mean, text: `Your last three attempts: ${mean} moves` } : null; }
-  const { stats } = await api(`/api/solves?limit=1&event=${encodeURIComponent(LADDER[event].timer)}`), ms = event === 'bld' ? stats.mean : stats.ao12 || stats.ao5; if (!ms) return null;
-  const v = Math.round(ms / 10) / 100; return { v, text: `${event === 'bld' ? 'Your solves that worked, in the Timer' : `Your last ${stats.ao12 ? 12 : 5} in the Timer`}: ${showAverage(v)}` };
+  const all = (await solvesOf(LADDER[event].timer)).map(effective), worked = all.filter(x => x !== null);
+  const [ms, n] = event === 'bld' ? [worked.length ? worked.reduce((a, b) => a + b, 0) / worked.length : null] : [12, 5].map(n => [averageOfLast(all, n), n]).find(x => x[0]) || []; if (!ms) return null;
+  const v = Math.round(ms / 10) / 100; return { v, text: `${event === 'bld' ? 'Your solves that worked, in the Timer' : `Your last ${n} in the Timer`}: ${showAverage(v)}` };
 }
 /** `page`: for a ladder shown inside another page, its title, its row of tabs and what a tab does. */
 export function renderLevels(event, page = {}) {

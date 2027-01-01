@@ -513,7 +513,10 @@ def _solve_times() -> list[float]:
 
 
 def _read_solve_times() -> list[float]:
-    rows = con.execute("SELECT time_ms,penalty FROM solves WHERE event='3x3' AND penalty!='DNF' AND session NOT IN ('warm-up','on-screen cube') ORDER BY ts,id").fetchall()
+    rows = con.execute("SELECT time_ms,penalty,ts FROM solves WHERE event='3x3' AND penalty!='DNF' AND session NOT IN ('warm-up','on-screen cube') ORDER BY ts,id").fetchall()
+    since = skills_api.since_break(rows[::-1])
+    if len(since) > 4:                                   # after a break your old times are not yours any more
+        rows = since[::-1]
     return [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in rows]
 
 
@@ -1433,8 +1436,8 @@ def _left_off() -> list[dict]:
 
 
 @app.get("/api/suggest")
-def suggestions(days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3"):
-    """Up to three things to practise, each with its reasons, what you set aside, and where you left off. `days`: until a competition."""
+def suggestions(days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3", calm: bool = False):
+    """Up to three things to practise, each with its reasons, what you set aside, and where you left off. `days`: until a competition. `calm`: nothing new now."""
     cfg, noes = _settings(), _noes()
     if not cfg["suggest"]:
         return {"on": False, "choices": [], "aside": [], "left": _left_off(), "rule": suggest.RULE}
@@ -1444,27 +1447,27 @@ def suggestions(days: Annotated[int | None, Query(ge=0, le=7)] = None, event: An
                             sets=lookalikes.ordered(looks, confusions, states, _rounds("look"), _now().astimezone().date()), looks=looks, confusions=confusions,
                             speed=_rounds("speed"), steps=steps,
                             profile=coach.profile(_attempts(), states, CASES, _solve_times(), steps), lessons=_lessons(),
-                            at_once=cfg["new_per_day"], noes=noes, now=_now(), comp=None if days is None else {"days": days, "event": event})
+                            at_once=0 if calm else cfg["new_per_day"], noes=noes, now=_now(), comp=None if days is None else {"days": days, "event": event})
     if not _solve_times() and not _attempts() and con.execute("SELECT 1 FROM solves WHERE event!='3x3' LIMIT 1").fetchone():
         found = [f for f in found if f["group"] != "measure"]            # someone who only times other puzzles is not asked for 3x3 solves
     return {"on": True, "choices": found, "aside": noes, "left": _left_off(), "rule": suggest.RULE}
 
 
 @app.post("/api/suggest/no")
-def suggestion_no(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3"):
+def suggestion_no(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3", calm: bool = False):
     how = body.get("how")
     if not isinstance(how, str) or how not in suggest.HOW or not all(isinstance(body.get(k), str) and body[k] for k in ("id", "group", "title")):
         raise HTTPException(422, "need id, group, title, and how long")
     no = {**{k: body[k][:200] for k in ("id", "group", "title")}, "how": how, "words": str(body.get("words") or "")[:200],
           "until": suggest.until(how, _now().astimezone())}
     _keep_noes([n for n in _noes() if n["id"] != no["id"]] + [no])
-    return suggestions(days, event)
+    return suggestions(days, event, calm)
 
 
 @app.delete("/api/suggest/no")
-def suggestion_back(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3"):
+def suggestion_back(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3", calm: bool = False):
     _keep_noes([n for n in _noes() if n["id"] != body.get("id")])
-    return suggestions(days, event)
+    return suggestions(days, event, calm)
 
 
 @app.get("/api/today")

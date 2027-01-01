@@ -44,9 +44,9 @@ export async function mountStuck(el, { event, topics: own, watch: ownWatch, back
   const on = (t, s = stage, k = kind) => t.stages.includes(s) && (!k || t.kind === k);
   const now = () => {
     const r = running(event), t = r && find(r.id); if (!t) return '';
-    const day = today - r.day + 1, w = watch[t.watch], v = w.read(d), over = day > DAYS, line = t.plan[lineOf(t.plan, Math.min(day, DAYS))], moved = movedOn(w, r.from, v), next = find(t.not);
-    const number = r.from != null && v !== null ? `At the start: ${value(t, r.from)}. Now: ${value(t, v)}.` : v !== null ? `Now: ${value(t, v)}.` : 'There is too little to count yet.';
-    const end = moved === false && next ? `<p>The number has not moved, so this was probably not the reason, or not the only one. Look here next: <b>${esc(next.title)}</b></p>` : moved ? `<p>The number has moved, so this was a part of it. ${esc(t.stop)}</p>` : `<p>${esc(t.stop)}</p>`;
+    const day = today - r.day + 1, w = watch[t.watch], v = w.read(d), over = day > DAYS, line = t.plan[lineOf(t.plan, Math.min(day, DAYS))], past = t.id === 'away' ? r.past ?? d.past ?? null : null, back = past !== null && v !== null && v <= past * 1.1, moved = past !== null ? (back || null) : movedOn(w, r.from, v), next = find(t.not);
+    const number = past !== null ? `Before the break: ${value(t, past)}. ${v === null ? 'There is too little to count yet.' : `Now: ${value(t, v)}.`}` : r.from != null && v !== null ? `At the start: ${value(t, r.from)}. Now: ${value(t, v)}.` : v !== null ? `Now: ${value(t, v)}.` : 'There is too little to count yet.';
+    const end = past !== null ? `<p>${back ? esc(t.stop) : 'You are not within a tenth of your old times yet. That can take longer than two weeks. Go on with ordinary solves and what is due.'}</p>` : moved === false && next ? `<p>The number has not moved, so this was probably not the reason, or not the only one. Look here next: <b>${esc(next.title)}</b></p>` : moved ? `<p>The number has moved, so this was a part of it. ${esc(t.stop)}</p>` : `<p>${esc(t.stop)}</p>`;
     return `<section class="gstep"><h2>${esc(t.title)}</h2><p class="muted">${over ? 'The two weeks are over' : `Day ${day} of ${DAYS}`}</p>${over ? end : `<p>${esc(line[1])}</p>`}<div class="snum"><span class="muted">The number to watch</span><b>${esc(w.name)}</b><span>${number}</span></div>
       <p class="row">${over ? moved === false && next ? `<button data-look="${next.id}">Look at it</button>` : '' : button(line[2])}<button class="ghost" data-end>${over ? 'Close it' : 'Stop these two weeks'}</button></p></section>`;
   };
@@ -82,7 +82,7 @@ export async function mountStuck(el, { event, topics: own, watch: ownWatch, back
       open = null; store.setItem(`stuckAt:${event}`, `${stage} ${kind}`.trim()); const at = b.dataset.stage ? `[data-stage="${stage}"]` : `[data-kind="${kind}"]`; draw(); el.querySelector(at)?.focus({ preventScroll: true });
     } else if (b.dataset.answer) { const a = b.dataset.answer; answer = a; draw(); el.querySelector(`[data-answer="${a}"]`)?.focus({ preventScroll: true }); }
     else if (b.dataset.open) { open = open === b.dataset.open ? null : b.dataset.open; answer = null; draw(); el.querySelector(`[data-open="${b.dataset.open}"]`)?.focus({ preventScroll: true }); }
-    else if (b.dataset.start) { const t = find(b.dataset.start); keep(event, { id: t.id, day: today, from: watch[t.watch].read(d) }); open = null; draw(); el.scrollIntoView({ block: 'start' }); }
+    else if (b.dataset.start) { const t = find(b.dataset.start); keep(event, { id: t.id, day: today, from: watch[t.watch].read(d), ...t.id === 'away' && d.past ? { past: d.past } : {} }); open = null; draw(); el.scrollIntoView({ block: 'start' }); }
     else if ('end' in b.dataset) { keep(event, null); draw(); }
   };
   draw();

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import random
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from statistics import median, quantiles
 
 from fastapi import APIRouter, Body, HTTPException
@@ -20,6 +20,7 @@ router = APIRouter()
 NAME = re.compile(r"[a-z0-9][a-z0-9:-]{0,39}")
 SLIP = re.compile(r"[a-z][a-z0-9-]{0,31}")
 KEPT = 3000                                  # rounds of a skill that are sent: the rules replay them from the first one
+AWAY = 60                                    # days without a solve that count as a break
 LATELY = 20                                  # solves in "how often it works"
 TIMER = {"333": "3x3", "roux": "3x3", "oh": "3x3-oh", "two": "2x2", "four": "4x4", "five": "5x5", "six": "6x6", "seven": "7x7", "pyra": "pyra",
          "skewb": "skewb", "mega": "megaminx", "sq": "square1", "fto": "fto", "bld": "3bld", "fourbld": "4bld", "fivebld": "5bld",
@@ -93,7 +94,8 @@ def numbers(event: str):
         raise HTTPException(422, "no such event")
     from . import steps
     every = _main().con.execute("SELECT time_ms,penalty,splits,extra,ts FROM solves WHERE event=? AND session NOT IN ('warm-up','on-screen cube') ORDER BY ts DESC, id DESC LIMIT ?", (TIMER[event], steps.RECENT)).fetchall()
-    rows = every[:2 * LATELY]
+    fresh, old = _break(every)
+    rows = fresh[:2 * LATELY]
 
     def summed(part: list) -> dict | None:
         if not part:
@@ -104,7 +106,27 @@ def numbers(event: str):
         times = [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in worked]
         quick, _, slow = quantiles(times, n=4, method="inclusive") if len(times) > 9 else (None,) * 3
         return {"spread": round((slow - quick) / median(times), 3) if slow and median(times) else None, "solves": len(part), "worked": len(worked), "memo": mid([s[0] for s in split]), "exec": mid([s[1] for s in split]), "total": mid([r["time_ms"] for r in worked])}
-    return {"lately": summed(rows[:LATELY]), "before": summed(rows[LATELY:]), "cold": _cold(every), "steps": step_times(TIMER[event])}
+    return {"lately": summed(rows[:LATELY]), "before": summed(rows[LATELY:]), "cold": _cold(every), "steps": step_times(TIMER[event]),
+            "past": (summed(old[:LATELY]) or {}).get("total") if len(old) > 4 else None}
+
+
+def _break(rows: list) -> tuple[list, list]:
+    """Solves, newest first, cut where you did not solve for AWAY days or more: (since then, before). What you did before says nothing about you now."""
+    later = _main()._now()
+    for i, r in enumerate(rows):
+        try:
+            at = datetime.fromisoformat(r["ts"])
+            at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError):
+            continue
+        if later - at >= timedelta(days=AWAY):
+            return rows[:i], rows[i:]
+        later = at
+    return rows, []
+
+
+def since_break(rows: list) -> list:
+    return _break(rows)[0]
 
 
 def _cold(rows: list) -> float | None:

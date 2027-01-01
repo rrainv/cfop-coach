@@ -26,7 +26,7 @@ export const PAGE_GUIDES = {
     step('start', 'look', ['#tchoices .tcard:not([data-card])'], 'Where to start', 'This is a good place to begin. Once the app knows some of your times and reviews, it suggests here what to practise.'),
     step('event', 'look', ['[data-tour="today"]:not(#tchoices)'], 'What comes next', 'Your next lesson and your next cases. What is due for a repeat is below.'),
     step('choices', 'look', ['#tchoices [data-card]'], 'What to do now', 'The app looks at your reviews and times and suggests up to three things. You may turn one down and say why. It remembers.'),
-    step('check', 'speak', ['#check'], 'Your parts', 'The check-up times cross, pairs, OLL and PLL one by one. After that the suggestions go by your own numbers.'),
+    step('check', 'speak', ['#check'], 'Your parts', 'The timed check-up times cross, pairs, OLL and PLL one by one. After that the suggestions go by your own numbers.'),
     step('plan', 'speak', ['#toplan'], 'Your plan', 'This line says which case is next, or why no new one is added yet. Open the plan to see all of them, or to change the order.') ] },
   library: { tab: 'oll', tabs: ['oll', 'pll', 'f2l'], titles: ['OLL', 'PLL', 'F2L'], name: 'The library', about: 'Every case with its algs. Find one, open it, read it.', ...tidy, steps: [
     step('find', 'look', ['.bar .filters'], 'Finding a case', 'Type a number, a name or a few moves. Or choose a shape or a status, and the rest disappears.'),

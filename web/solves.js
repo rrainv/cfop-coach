@@ -88,6 +88,8 @@ export async function renderSolves(arg) {
     $('#srec').innerHTML = found.length ? `<table class="table precords"><tr><th>Personal records</th><th>Best</th><th>Date</th><th></th></tr>${found.map(([k, x]) => `<tr><td>${k === 'single' ? 'Single' : nameOf(k)}</td><td class="alg">${(k === 'single' ? single : fmt)(x.value)}</td><td class="muted">${esc(when(x.ts).slice(0, 10))}</td><td><button class="sm" data-record="${k}" aria-label="Show the solves of the best ${nameOf(k)}">Show ${k === 'single' ? 'the solve' : 'the solves'}</button></td></tr>`).join('')}</table>` : '';
   }
   const reload = () => Promise.all([load(), loadRecords()]);
+  // nobody asked for this session by name, and it is empty: the fullest one, such as the one you brought from another timer
+  const fullest = () => { if (arg?.session || S.timerSession?.[event] || data?.total) return null; return data?.sessions.filter(x => x.count).sort((a, b) => b.count - a.count)[0]?.name || null; };
 
   // ---- drawing ----
   function draw() {
@@ -295,4 +297,5 @@ export async function renderSolves(arg) {
     }, 250);
   }));
   await reload();
+  const to = gen === S.gen && fullest(); if (to) { view.session = to; fresh(); fill(); await reload(); }
 }

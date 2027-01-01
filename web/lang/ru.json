@@ -26374,5 +26374,20 @@
 "3 of them are in the trash. You can take them back in the list of all solves.": "Из них в корзине: 3. Их можно вернуть в списке всех сборок.",
 "1 of them is in the trash. You can take them back in the list of all solves.": "Из них в корзине: 1. Вернуть можно в списке всех сборок.",
 "With your solves": "С твоими сборками",
-"No solves yet": "Пока без сборок"
+"No solves yet": "Пока без сборок",
+"Your next cases": "Твои следующие случаи",
+"Run the timed check-up": "Пройти проверку на время",
+"Start the timed check-up": "Начать проверку на время",
+"Run the timed check-up again": "Пройти проверку на время ещё раз",
+"It times your cross, pairs, OLL and PLL apart.": "Она замеряет крест, пары, OLL и PLL по отдельности.",
+"It times your cross, pairs, OLL and PLL apart. You can stop at any point.": "Она замеряет крест, пары, OLL и PLL по отдельности. Остановиться можно в любой момент.",
+"The timed check-up times your cross, pairs, OLL and PLL apart.": "Проверка на время замеряет крест, пары, OLL и PLL по отдельности.",
+"Not measured yet. The timed check-up times your cross, pairs, OLL and PLL apart. It takes about 15 minutes with your cube, and you can stop at any point.": "Пока не измерено. Проверка на время замеряет крест, пары, OLL и PLL по отдельности. Она занимает около 15 минут с твоим кубом, и остановиться можно в любой момент.",
+"Also take the cases I am learning": "Брать и случаи, которые я сейчас учу",
+"Before the break: 18.1 s.": "До перерыва: 18.1 с.",
+"Before the break: 1:18.1.": "До перерыва: 1:18.1.",
+"You are not within a tenth of your old times yet.": "До прежнего времени пока больше десятой части.",
+"That can take longer than two weeks.": "На это может уйти больше двух недель.",
+"Go on with ordinary solves and what is due.": "Продолжай обычные сборки и повторяй то, что подошло.",
+"The timed check-up times cross, pairs, OLL and PLL one by one.": "Проверка на время замеряет крест, пары, OLL и PLL по отдельности."
 }

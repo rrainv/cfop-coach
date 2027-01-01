@@ -2,6 +2,7 @@
 // Any alg that does it counts, from any turn of the top and held any way round. The checking is in app/type_api.py.
 import { $, esc, api, post, S, cancelTimers, head } from './core.js';
 import { chunksHtml } from './cases.js';
+import { mine } from './myevents.js';
 import { mountPlayer } from './cube3d.js';
 import { player as ohPlayer } from './oh-data.js';
 import { comeback } from './case-choice.js';
@@ -50,7 +51,7 @@ export function resultHtml(r) {
 export async function renderType(arg = '') {
   cancelTimers(); const gen = S.gen; $('#view').onclick = $('#view').onchange = null;
   const [wantEvent, wantSet, wantId] = String(arg || '').split(':');
-  const ev = wantEvent === 'sets' || EVENTS[wantEvent] ? wantEvent : '333';
+  const ev = wantEvent === 'sets' || EVENTS[wantEvent] ? wantEvent : mine().find(e => EVENTS[e]) || '333';
   const sets = await setsOf(ev);
   const set = sets.some(s => s[0] === wantSet) ? wantSet : sets[0][0], setName = sets.find(s => s[0] === set)[1];
   const [all, states] = await Promise.all([casesOf(ev, set, setName), ev === 'sets' ? api('/api/sets/states') : {}]);

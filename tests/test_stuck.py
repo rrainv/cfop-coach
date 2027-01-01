@@ -35,7 +35,7 @@ def empty():
 
 def test_the_numbers_are_empty_without_solves(empty):
     d = empty.get("/api/skills/numbers?event=fto").json()
-    assert d == {"lately": None, "before": None, "cold": None, "steps": None}
+    assert d == {"lately": None, "before": None, "cold": None, "steps": None, "past": None}
 
 
 def test_spread_needs_ten_solves_and_counts_the_middle_half(empty):
@@ -131,3 +131,34 @@ def test_the_links_of_the_stuck_page_are_its_own():
     """A page such as 7x7 listens to every data-to inside it, and opened such a link a second time in its own way."""
     text = (Path(__file__).resolve().parent.parent / "web" / "stuck.js").read_text("utf-8")
     assert 'data-to="' not in text and "dataset.to" not in text and 'data-page="' in text
+
+
+def test_solves_from_before_a_break_do_not_count_as_now(empty):
+    from datetime import datetime, timedelta, timezone
+    from app import main
+    then = datetime.now(timezone.utc) - timedelta(days=1100)
+    with main.con:
+        for i in range(30):
+            main.con.execute("INSERT INTO solves(event,session,scramble,time_ms,penalty,splits,extra,ts) VALUES('3x3','cs:1','',18000,'','[]','{}',?)", ((then + timedelta(minutes=i)).isoformat(),))
+    d = empty.get("/api/skills/numbers?event=333").json()
+    assert d["lately"] is None and d["past"] == 18000
+    for _ in range(12):
+        solve(empty, 25000, event="3x3")
+    d = empty.get("/api/skills/numbers?event=333").json()
+    assert d["lately"]["total"] == 25000 and d["lately"]["solves"] == 12 and d["before"] is None and d["past"] == 18000
+    from app import main as app_main
+    assert app_main._solve_times() == [25000] * 12                     # and Today goes by the same
+    with main.con:                                             # no break: a pause of three weeks
+        main.con.execute("UPDATE solves SET ts=? WHERE session='cs:1'", ((datetime.now(timezone.utc) - timedelta(days=21)).isoformat(),))
+    d = empty.get("/api/skills/numbers?event=333").json()
+    assert d["past"] is None and d["before"]["total"] == 18000
+
+
+def test_right_after_a_break_nothing_new_is_suggested(empty):
+    kinds = lambda q: {x["group"].split(":")[0] for x in empty.get("/api/suggest" + q).json()["choices"]}
+    assert "new" in kinds("") and "new" not in kinds("?calm=true")
+
+
+def test_the_average_of_a_level_leaves_out_the_best_and_the_worst():
+    got = node("const { averageOfLast: a } = await import('" + WEB + "/levels.js'); console.log(JSON.stringify([a([1, 10, 11, 12, 99, 5], 5), a([null, 10, 11, 12, 9], 5), a([null, null, 10, 11, 12], 5), a([10, 11], 5)]))")
+    assert got == [11, 11, None, None]

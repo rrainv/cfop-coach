@@ -1,5 +1,6 @@
 // "Bring your solves": the solves of another timer app, from its export file. The reading is in app/cstimer.py and app/other_timers.py.
-import { esc, post, toast } from './core.js';
+import { esc, api, post, toast, S, chooseSession } from './core.js';
+import { store } from './store.js';
 import { ask } from './dialog.js';
 import { EVENTS } from './solve-list.js';
 import { LABEL } from './timer-events.js';
@@ -24,6 +25,15 @@ export const broughtHtml = r => {
   return `<p>${n} new ${n === 1 ? 'solve' : 'solves'}.${r.skipped ? ` ${r.skipped} were here already.` : ''}</p>${r.trash ? `<p>${r.trash} of them ${r.trash === 1 ? 'is' : 'are'} in the trash. You can take them back in the list of all solves.</p>` : ''}${rows.length ? `<table class="table">${rows.slice(0, 12).map(x => `<tr><td>${esc(EVENTS[x.event] || x.event)}</td><td data-raw>${esc(x.session)}</td><td>${x.count}</td></tr>`).join('')}</table>` : ''}
     ${rows.length > 12 ? `<p>And ${rows.length - 12} more ${rows.length === 13 ? 'session' : 'sessions'}.</p>` : ''}`;
 };
+/** In every event that came in, the timer stands on the session with your solves, unless the one it stands on has some already. */
+async function goThere(rows) {
+  for (const event of new Set(rows.map(x => x.event).filter(e => Object.hasOwn(LABEL, e)))) {
+    const now = S.timerSession?.[event] || 'main', { sessions } = await api(`/api/sessions?event=${encodeURIComponent(event)}`);
+    if (sessions.some(x => x.name === now && x.count)) continue;
+    chooseSession(event, rows.filter(x => x.event === event).sort((a, b) => b.count - a.count)[0].session);
+  }
+  store.setItem('timerSession', JSON.stringify(Object.fromEntries(Object.entries(S.timerSession || {}).filter(([, n]) => n && n !== 'main' && n !== 'warm-up'))));
+}
 /** Asks for a file and brings it in. `event` is for a plain list, which does not say its event. Gives the session with the most
  *  new solves, or null when nothing new came in. */
 export async function bringSolves(event) {
@@ -35,6 +45,7 @@ export async function bringSolves(event) {
     const text = await file.text(); let data = text; try { data = JSON.parse(text); } catch { /* a list or a table */ }
     const plain = !data || typeof data !== 'object';
     const r = await post('/api/import/cstimer', { data, event: plain ? event : undefined, session: plain ? file.name.replace(/\.\w+$/, '') : undefined });
+    await goThere(r.imported.filter(x => x.count)).catch(() => {});
     await ask({ title: 'Your solves are here', body: broughtHtml(r), actions: [{ label: 'OK', value: true, kind: 'primary' }] });
     return r.imported.filter(x => x.count).sort((a, b) => b.count - a.count)[0] || null;
   } catch (err) { toast(`Nothing was brought in: ${err.message}`); return null; }

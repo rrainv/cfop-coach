@@ -199,8 +199,8 @@ def measure(profile: dict, steps: dict | None = None) -> dict | None:
                 return _item(f"steps:{s['name']}", "measure", f"{s['name']}: find out what is behind it", [why, "This comes from the step times of your own solves."], 5, {"type": "stuck"})
         if any(s["confidence"] == "solves" for s in profile["skills"]):
             return None
-        return _item("measure:check", "measure", "Run the check-up", [f"Your solves are around {profile['current']} s, but the app does not know which part takes the time.",
-                     "The check-up times your cross, pairs, OLL and PLL apart. You can stop at any point."], 15, {"type": "checkup"})
+        return _item("measure:check", "measure", "Run the timed check-up", [f"Your solves are around {profile['current']} s, but the app does not know which part takes the time.",
+                     "It times your cross, pairs, OLL and PLL apart. You can stop at any point."], 15, {"type": "checkup"})
     return None
 
 

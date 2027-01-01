@@ -114,6 +114,7 @@ export async function renderWelcome(again = false) {
       frame('What do you know already?', 'Only what you can do without looking it up. Tap a set to tick all of it, then untick what is missing.', '<div id="wknown"></div>', 'Next');
       const buttons = $('#view').onclick; mountPicker($('#wknown'), presets, known); $('#view').onclick = buttons;
     } else if (step === 2) {
+      const pll = presets.filter(x => x.puzzle === 'pll').flatMap(x => x.cases); if (!answer.chose) answer.first = pll.length && pll.every(k => known.has(k)) ? 'oll' : 'pll';      // nothing left to finish there
       const first = answer.level !== 'beginner';
       frame('How do you like to turn?', 'Most cases have several algs. Untick what you would rather avoid, and you get one without it wherever it exists.',
         `<div class="panel">${handsHtml}</div>
@@ -121,7 +122,7 @@ export async function renderWelcome(again = false) {
          <h2>New cases learned at once</h2><div class="choices small" data-pace>${PACE.map(([n, l, t]) => `<button class="choice ${answer.pace === n ? 'on' : ''}" data-v="${n}"><b>${l}</b><span class="muted">${t}</span></button>`).join('')}</div>`, 'Show my plan');
       if (answer.prefs) $('.welcome').querySelectorAll('[data-pref]').forEach(x => { x.checked = answer.prefs[x.dataset.pref]; });
       const pick = (sel, set) => { const el = $(sel); if (el) el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; set(b.dataset.v); el.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); }; };
-      pick('[data-first]', v => { answer.first = v; }); pick('[data-pace]', v => { answer.pace = +v; });
+      pick('[data-first]', v => { answer.first = v; answer.chose = true; }); pick('[data-pace]', v => { answer.pace = +v; });
     } else if (step === 4) {
       frame(answer.level === 'other' ? 'Which events do you want to learn?' : 'Do you solve anything else?', 'Every event has its own group in the menu. Your answer decides where you start in each one. You can change it there at any time.',
         Object.entries(STARTS).map(([e, v]) => `<label class="evq"><b>${esc(v.name)}</b><select data-event-level="${e}"><option value="">Not now</option>${v.levels.map(([id, t]) => `<option value="${id}" ${answer.events[e] === id ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><span class="evavg">${LADDER[e] ? `<input data-avg="${e}" inputmode="decimal" autocomplete="off" aria-label="${esc(v.name)}: ${LADDER[e].ask}" placeholder="${e === 'fmc' ? 'Moves' : 'Average'}, if you know it" value="${esc(answer.averages[e] && showAverage(answer.averages[e]))}"> <span class="muted" data-lvl="${e}"></span>` : ''}</span></label>`).join(''), 'Finish'); averages();
