@@ -151,6 +151,11 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
         if key not in written:                                            # your own note here stays
             written[key], other = r, other + 1
     out["notes"] = list(written.values())
+    sets = _keyed(mine.get("own_sets") or [], "id")
+    for key, r in _keyed(theirs.get("own_sets") or [], "id").items():
+        if key not in sets:                                               # a set of the same origin stays as it is here
+            sets[key], other = r, other + 1
+    out["own_sets"] = list(sets.values())
     notes = [r for r in theirs.get("settings") or [] if str(r.get("key")).startswith("session:") and r["key"] not in here]
     out["settings"], other = [*(mine.get("settings") or []), *notes], other + len(notes)
     return out, {"solves": came["solves"], "reviews": came["review_log"], "cases": changed, "other": other}

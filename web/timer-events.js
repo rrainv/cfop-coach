@@ -28,10 +28,10 @@ const SAY = { easycross: 'White cross, on top while you scramble', lsll: 'Scramb
 export const heldTop = ev => YELLOW.includes(ev) ? 'Y' : 'W';
 
 // ---------- cases ----------
-const three = stage => ({ all: () => S.data.stages[stage].map(c => ({ id: String(c.id), name: `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ` ${c.name}` : ''}`, group: c.group, weight: c.weight, pic: () => diagram(stage, c, activeAlg(stage, c), 54, '2d') })), status: id => stateOf(stage, id).status });
+export const three = stage => ({ all: () => S.data.stages[stage].map(c => ({ id: String(c.id), name: `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ` ${c.name}` : ''}`, group: c.group, weight: c.weight, pic: () => diagram(stage, c, activeAlg(stage, c), 54, '2d') })), status: id => stateOf(stage, id).status });
 const kept = {};
 /** The cases of another event or an extra set, asked for once. */
-const fetched = (url, stage, pick, look) => {
+export const fetched = (url, stage, pick, look) => {
   const box = { list: null, states: {} };
   return { async load() { const [lib, states] = await Promise.all([box.list ? null : kept[url] ||= api(url).catch(e => { delete kept[url]; throw e; }), api(`/api/${stage}/states`)]); box.states = states; box.list ||= pick(lib.cases); if (look) box.draw = await look(); },
     all: () => box.list.map(c => ({ id: c.id, name: c.name, group: c.group, weight: (Array.isArray(c.odds) ? c.odds[0] : c.odds) || 1, pic: () => box.draw ? box.draw(c) : topSvg(c.pic.view, c.pic.bl, 54, 1) })), status: id => box.states[id]?.status || 'unseen' };
@@ -68,11 +68,18 @@ const easy = () => Math.min(6, Math.max(1, +store.getItem('easyCross') || 4));
 const LEARNING = ['learning', 'shaky'], KNOWN = ['comfortable', 'mastered'];
 /** Asks which cases take part. True when that changed. */
 export async function chooseCases([key, , from]) {
-  await from.load?.();
-  const all = from.all(), was = choiceOf(store, key), there = new Set(all.map(c => c.id)), known = (was.ids || []).filter(id => there.has(id)), on = new Set(known.length ? known : there), groups = [...new Set(all.map(c => c.group))];
-  const answer = ask({ title: 'Cases that take part', body: `<div class="row cpick"><button type="button" data-set="all">All</button><button type="button" data-set="none">None</button><button type="button" data-set="learning">What you are learning</button><button type="button" data-set="known">What you know</button><span class="muted" data-count></span></div>
+  const [, own] = await Promise.all([from.load?.(), import('./own-sets.js').then(m => m.setsFor(key)).catch(() => [])]);
+  const all = from.all(), was = choiceOf(store, key), ids = await pickCases({ all, on: was.ids, status: from.status, own });
+  if (!ids) return false;
+  keepChoice(store, key, { ...was, ids: ids.length === all.length ? null : ids, left: [] });
+  return true;
+}
+/** Asks for some of these cases: their ids in the order of the list, or null. `on`: the ones chosen now, null for all. `own`: your own sets, [{ name, ids }]. */
+export async function pickCases({ all, on: chosen, status, own = [], title = 'Cases that take part', yes = 'Use these', none = false }) {
+  const there = new Set(all.map(c => c.id)), known = (chosen || []).filter(id => there.has(id)), on = new Set(known.length || none ? known : there), groups = [...new Set(all.map(c => c.group))];
+  const answer = ask({ title, body: `<div class="row cpick"><button type="button" data-set="all">All</button><button type="button" data-set="none">None</button><button type="button" data-set="learning">What you are learning</button><button type="button" data-set="known">What you know</button>${own.length ? `<select data-own aria-label="Your own sets"><option value="">Your own sets</option>${own.map((s, i) => `<option value="${i}" data-raw>${esc(s.name)}</option>`).join('')}</select>` : ''}<span class="muted" data-count></span></div>
       <div class="cgroups">${groups.map((g, i) => `<details data-g="${i}" ${groups.length < 4 ? 'open' : ''}><summary><input type="checkbox" data-group="${i}" aria-label="${esc(g)}"> <b>${esc(g)}</b> <span class="muted" data-part="${i}"></span></summary><div class="ctiles"></div></details>`).join('')}</div>`,
-    actions: [{ label: 'Use these', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
+    actions: [{ label: yes, value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
   const box = [...document.querySelectorAll('dialog.ask')].at(-1), q = s => box.querySelector(s), of = i => all.filter(c => c.group === groups[i]);
   box.classList.add('wide');
   const draw = () => {
@@ -86,15 +93,14 @@ export async function chooseCases([key, , from]) {
   box.addEventListener('click', e => {
     const c = e.target.closest?.('[data-c]')?.dataset.c, set = e.target.dataset?.set, g = e.target.dataset?.group;
     if (c) flip(c, !on.has(c)); else if (g !== undefined) of(+g).forEach(x => flip(x.id, e.target.checked));
-    else if (set) all.forEach(x => flip(x.id, set === 'all' || set !== 'none' && (set === 'known' ? KNOWN : LEARNING).includes(from.status(x.id))));
+    else if (set) all.forEach(x => flip(x.id, set === 'all' || set !== 'none' && (set === 'known' ? KNOWN : LEARNING).includes(status(x.id))));
     else return;
     draw();
   });
+  const mine = q('[data-own]'); if (mine) mine.onchange = () => { const s = own[mine.value]; if (s) { on.clear(); s.ids.filter(id => there.has(id)).forEach(id => on.add(id)); draw(); } };
   draw();
-  if (!await answer || !on.size) return false;
-  const ids = all.filter(x => on.has(x.id)).map(x => x.id);
-  keepChoice(store, key, { ...was, ids: ids.length === all.length ? null : ids, left: [] });
-  return true;
+  if (!await answer || !on.size) return null;
+  return all.filter(x => on.has(x.id)).map(x => x.id);
 }
 /** Makes the line under the clock work. `again` draws the page once more. */
 export function wireCases(root, ev, again) {

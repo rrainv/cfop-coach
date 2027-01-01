@@ -50,6 +50,7 @@ from app import met_api
 from app import exam_api
 from app import calendar_api
 from app import notes_api
+from app import own_sets_api
 from app import inspect_api
 from app import backup_api
 from app import report_api
@@ -486,7 +487,7 @@ def session(new_n: int | None = None):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds", "tries", "bld_defaults", "trash", "notes")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds", "tries", "bld_defaults", "trash", "notes", "own_sets")
 ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written these; later ones may be missing
 
 
@@ -3368,6 +3369,7 @@ app.include_router(met_api.router)
 app.include_router(exam_api.router)
 app.include_router(calendar_api.router)
 app.include_router(notes_api.router)
+app.include_router(own_sets_api.router)
 app.include_router(inspect_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))
 keeper = profiles.install(app, con, lambda: (queue.configure(_settings()), _move_to_classic_corner_buffer(), keep_the_plan_you_had(),

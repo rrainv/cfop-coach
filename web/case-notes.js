@@ -18,11 +18,12 @@ export async function saveNote(stage, id, alg, text) {
 export const noteLines = (stage, id, alg) => ['', alg].map(a => noteOf(stage, id, a)).filter(Boolean).map(x => `<p class="cnote" data-raw>${esc(x)}</p>`).join('');
 
 const NAME = { case: ['Your note', 'Add a note', 'A note on this case'], alg: ['Your note on this alg', 'Note on this alg', 'A note on this alg'] };
+const KEEPS = ['oll', 'pll', 'f2l', 'sets', 'oh', 'two', 'four', 'five', 'six', 'seven', 'pyra', 'skewb', 'mega', 'sq', 'fto'];      // the cases that can be in a set of your own
 const inside = (stage, id, alg, which) => {
   const k = w => `data-note="${w}"`, text = w => noteOf(stage, id, w === 'alg' ? alg : '');
-  const have = which.filter(text), none = which.filter(w => !text(w));
+  const have = which.filter(text), none = which.filter(w => !text(w)), toSet = which.includes('case') && KEEPS.includes(stage);
   return `${have.map(w => `<div class="cnote"><span class="muted">${NAME[w][0]}</span><p data-raw>${esc(text(w))}</p><button class="ghost sm" ${k(w)} aria-label="Change: ${NAME[w][2]}">Change</button></div>`).join('')}
-    ${none.length ? `<div class="row nadd">${none.map(w => `<button class="ghost sm" ${k(w)}>${NAME[w][1]}</button>`).join('')}</div>` : ''}`;
+    ${none.length || toSet ? `<div class="row nadd">${none.map(w => `<button class="ghost sm" ${k(w)}>${NAME[w][1]}</button>`).join('')}${toSet ? '<button class="ghost sm" data-toset>Add to a set</button>' : ''}</div>` : ''}`;
 };
 /** `which`: 'case', 'alg' or both. */
 export const notesHtml = (stage, id, alg = '', which = ['case', 'alg']) => `<div class="cnotes" data-notes="${esc(JSON.stringify([stage, String(id), alg, which]))}">${inside(stage, id, alg, which)}</div>`;
@@ -49,4 +50,5 @@ function edit(box, w) {
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
   };
 }
-if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-note]'), box = b?.closest('[data-notes]'); if (box) edit(box, b.dataset.note); });
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-note]'), box = b?.closest('[data-notes]'); if (box) edit(box, b.dataset.note);
+  const s = e.target.closest?.('[data-toset]'); if (s) { const [stage, id] = JSON.parse(s.closest('[data-notes]').dataset.notes); import('./own-sets.js').then(m => m.addTo(stage, id)).catch(err => toast(err.message)); } });
