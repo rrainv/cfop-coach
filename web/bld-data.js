@@ -14,6 +14,8 @@ export const setName = id => SETS.find(s => s[0] === id)[1];
 export const SB = { cases: null, by: {}, states: {}, method: null, buffers: {}, others: {}, from: {} };
 /** The letter of the buffer a pair starts from: your own, or the one you float to. */
 export const bufferOf = c => c.buffer || SB.buffers[c.kind];
+/** What kind of case comes up, for the line above its letters. */
+export const kindLine = c => ending(c) ? setName(c.set) : c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : `${c.kind === 'edge' ? 'Edges' : 'Corners'}, ${c.buffer ? 'from the buffer' : 'from your buffer'} ${bufferOf(c)}`;
 /** Every case the library shows. `SB.from.edge` holds the pairs of another buffer while you look at one, and they stand in for your own. */
 export const shelf = () => SB.cases.flatMap(c => SB.from[c.set] ? [] : [c]).concat(...Object.values(SB.from));
 /** Looks at the pairs of one kind from another buffer. '' is your own again. */

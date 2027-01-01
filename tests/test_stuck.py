@@ -125,3 +125,9 @@ def test_today_names_a_step_only_when_it_varies_enough():
     assert suggest.measure(me, steps(8200))["id"] == "measure:check"
     assert suggest.measure(me, steps(9500))["id"] == "steps:F2L"
     assert suggest.measure(me, steps(9500, "roux"))["id"] == "measure:check"
+
+
+def test_the_links_of_the_stuck_page_are_its_own():
+    """A page such as 7x7 listens to every data-to inside it, and opened such a link a second time in its own way."""
+    text = (Path(__file__).resolve().parent.parent / "web" / "stuck.js").read_text("utf-8")
+    assert 'data-to="' not in text and "dataset.to" not in text and 'data-page="' in text

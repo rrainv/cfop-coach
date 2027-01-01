@@ -3,7 +3,7 @@
 import { $, esc, api, post, S, startTimer, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { SB, haveSets, bldState, activeFor, where, written, movesWord } from './bld-data.js';
+import { SB, haveSets, bldState, activeFor, where, written, movesWord, ending, kindLine } from './bld-data.js';
 import { openBld, drillBld } from './bld-lib.js';
 import { dealTimed, onceMore, slowOnes, timesOf } from './bld-timed-rules.js';
 
@@ -44,7 +44,7 @@ export async function mountTimed(host, ctx) {
       if (tries.length === queue.length) return finish(tries);
       const c = SB.by[queue[tries.length]], a = activeFor(c);
       const count = tries.length < first ? `${tries.length + 1} of ${first}` : 'Once more';
-      host.innerHTML = `<div class="panel drill"><p class="muted">${count}</p>${c.set === 'turned' ? '' : `<p class="muted">${{ letters: { edge: 'Edge', corner: 'Corner' }, edge: { edge: 'Edges' }, corner: { corner: 'Corners' } }[c.set][c.kind]}, from your buffer ${esc(SB.buffers[c.kind])}</p>`}<div class="${c.set === 'turned' ? 'bigname' : 'pairc'}">${esc(c.name)}</div>${c.set === 'turned' ? `<p>${esc(where(c))}</p>` : ''}<div class="big" id="clock">0.00</div>
+      host.innerHTML = `<div class="panel drill"><p class="muted">${count}</p><p class="muted">${esc(kindLine(c))}</p><div class="${c.set === 'turned' ? 'bigname' : 'pairc'}">${esc(c.name)}</div>${c.set === 'turned' || ending(c) ? `<p>${esc(where(c))}</p>` : ''}<div class="big" id="clock">0.00</div>
         <p class="row center" data-ask><button class="primary" data-stop>Done <kbd>Space</kbd></button><button class="ghost" data-quit>End the round</button></p><div data-out aria-live="polite"></div></div>`;
       const timer = startTimer($('#clock')); keys = {}; away = false;
       host.querySelector('[data-quit]').onclick = () => { timer.stop(); tries.length ? finish(tries) : start(); };

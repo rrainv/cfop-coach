@@ -39,7 +39,8 @@ export async function mountStuck(el, { event, topics: own, watch: ownWatch, back
   const said = stepsSay(event, d), points = topics.filter(t => t.points(d) || said.some(s => s.topic === t.id)), value = (t, v) => v === null || v === undefined ? null : watch[t.watch].show(v), today = dayOf(Date.now());
   const find = id => topics.find(t => t.id === id), kept = (store.getItem(`stuckAt:${event}`) || '').split(' ');
   let open = null, answer = null, stage = stages.some(s => s[0] === kept[0]) ? kept[0] : stageOf(event, d), kind = KINDS.some(k => k[0] === kept[1]) ? kept[1] : '';
-  const button = a => `<button class="sm" data-to="${esc(JSON.stringify(a.to))}">${esc(a.words)}</button>`;
+  // not data-to: the page around this one listens to that and would open the link once more, in its own way
+  const button = a => `<button class="sm" data-page="${esc(JSON.stringify(a.to))}">${esc(a.words)}</button>`;
   const on = (t, s = stage, k = kind) => t.stages.includes(s) && (!k || t.kind === k);
   const now = () => {
     const r = running(event), t = r && find(r.id); if (!t) return '';
@@ -74,7 +75,7 @@ export async function mountStuck(el, { event, topics: own, watch: ownWatch, back
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if ('back' in b.dataset) return back();
-    if (b.dataset.to) return switchTab(...JSON.parse(b.dataset.to));
+    if (b.dataset.page) return switchTab(...JSON.parse(b.dataset.page));
     if (b.dataset.look) return look(b.dataset.look);
     if (b.dataset.stage || 'kind' in b.dataset) {
       if (b.dataset.stage) { stage = b.dataset.stage; if (!topics.some(t => on(t))) kind = ''; } else kind = b.dataset.kind;

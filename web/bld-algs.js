@@ -7,7 +7,7 @@ import { inYourOrder } from './event-plan.js';
 import { switchTab } from './app.js';
 import { mountPlayer } from './cube3d.js';
 import { openBld, partsHtml } from './bld-lib.js';
-import { SB, haveSets, setName, ending, paintPieces, bldState, activeFor, isDue, where, written, invert, only, movesWord, bufferOf } from './bld-data.js';
+import { SB, haveSets, paintPieces, bldState, activeFor, isDue, where, written, invert, only, movesWord, bufferOf, kindLine } from './bld-data.js';
 
 /** Doing it again and again brings the cube back, so you can check it without a scramble. */
 /** An LTCT swaps and twists at once, so it takes six goes. */
@@ -23,7 +23,7 @@ export function mountAlgs(host, ctx) {
     // what is due comes first, then what you have begun, and now and then the next new one
     const c = last = queue ? SB.by[queue.shift()] : comesNext(SB.cases.filter(x => x.set === from), { due: isDue, status: id => bldState(id).status, last, passed, order: order ||= inYourOrder('bldPlan', stages()).flatMap(s => s.cases) }), a = activeFor(c), st = bldState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     host.innerHTML = `<div class="panel drill">${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg">${have.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
-      <p class="muted">${ending(c) ? setName(c.set) : c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : `${c.kind === 'edge' ? 'Edges' : 'Corners'}, ${c.buffer ? 'from the buffer' : 'from your buffer'} ${esc(bufferOf(c))}`}</p><div class="${c.set === 'turned' ? 'bigname' : 'pairc'}">${esc(c.name)}</div><p>${esc(where(c))}</p>
+      <p class="muted">${esc(kindLine(c))}</p><div class="${c.set === 'turned' ? 'bigname' : 'pairc'}">${esc(c.name)}</div><p>${esc(where(c))}</p>
       <p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>${check(c) ? `<p class="muted">${check(c)}</p>` : ''}</div>`;
     const show = () => {
       if (!host.querySelector('[data-show]')) return;

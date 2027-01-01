@@ -9,7 +9,9 @@ ROOT = Path(__file__).resolve().parent.parent
 FILE = {"333": "start", "four": "big", "five": "big", "six": "big", "seven": "big", "fourbld": "bigbld", "fivebld": "bigbld"}
 EVENTS = ["333", "two", "pyra", "skewb", "mega", "sq", "fto", "oh", "roux", "four", "five", "six", "seven", "fourbld", "fivebld", "mbld", "fmc"]
 WANT = [e for e in os.environ.get("COURSES", "").split(",") if e] or EVENTS          # COURSES=two,pyra tests only these
-PAGES = {"timer", "due", "stats", "lessons", "f2l", "oll", "pll", "bld", "ahead", "sets", "cross", "tools", "settings", "typing", "practice", "thread", "plan", "lookalikes", "round"} | set(EVENTS)
+# the pages app.js really opens, not a list of our own: a link to "ahead" led nowhere for weeks
+APP = (ROOT / "web" / "app.js").read_text("utf-8")
+PAGES = set(re.findall(r"(\w+): (?:\(|from|plain|event|big)", APP.split("const PAGES = {")[1].split("const remembered")[0])) | {"oll", "f2l", "pll"} | set(re.findall(r"tab === '(ahead)'\) \{ store", APP))
 
 
 @pytest.fixture(scope="module")

@@ -121,6 +121,7 @@ function drawSubtabs(tab) {
   updateCounts();
 }
 export function switchTab(tab, arg) {
+  if (tab === 'ahead') { store.setItem('f2lMode', 'ahead'); tab = 'f2l'; arg = undefined; }      // the look-ahead drills are a part of the F2L page
   if (String(arg || '').startsWith('atlas:')) return import('./guide-list.js').then(m => m.startLearning(arg.slice(6)));      // a link in a lesson, of any event
   if (tab === 'cases') tab = inLibrary(store.getItem('libraryAt')) ? store.getItem('libraryAt') : LIBRARY[0][0];       // the part you had open
   if (inLibrary(tab) && store.getItem('libraryAt') !== tab) store.setItem('libraryAt', tab);

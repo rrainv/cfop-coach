@@ -64,3 +64,10 @@ def test_a_timed_try_is_kept_and_changes_no_review():
     assert c.get("/api/rounds?kind=speed").json() == []
     assert c.post("/api/rounds", json={**body, "ids": [case, case]}).status_code == 422
     assert c.post("/api/rounds", json={**body, "ids": ["nothing"]}).status_code == 404
+
+
+def test_every_set_has_a_line_above_its_letters():
+    """Parity and LTCT had none, and a round against the clock stopped before it began."""
+    got = node("""const d = await import(web + '/bld-data.js'); d.SB.buffers = { edge: 'B', corner: 'E' };
+        console.log(JSON.stringify(d.SETS.map(([set]) => d.kindLine({ set, kind: set === 'edge' ? 'edge' : 'corner', turn: 'twist' }))))""", None)
+    assert got == ["Corners, from your buffer E", "Corners, from your buffer E", "Edges, from your buffer B", "Two twisted corners", "Parity", "LTCT"]
