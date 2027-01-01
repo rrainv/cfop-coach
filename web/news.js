@@ -33,11 +33,14 @@ export const NEWS = [['0.15.0', [
     ['Every F2L pair from any place, EOCross and the blocks of Roux, from a solver.', cross('first')],
     ['Megaminx: the last pair and the edges of the top in one alg, 60 cases.', to('mega', 'library:keep')],
     ['FTO: all 337 whole tops with their shortest algs.', to('fto', 'library:whole')],
+    ['Your cube: how tight, how smooth, and when a new one is worth it.', to('lessons', 'guide:puzzle')],
   ]],
   ['Corrected', [
     ['4x4 scrambles are fair random positions again, and every scramble comes sooner.'],
     ['Some FTO algs were called the shortest and were not.'],
     ['"It came out wrong" answers again when you press a picture.'],
+    ['Watching an alg starts from the picture of the case, and a first turn is shown.'],
+    ['Delete session is now under All solves.'],
     ['"Which top comes" of the 2x2 turns the whole cube where it has to.'],
   ]],
 ]]];
