@@ -28,6 +28,11 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `app/cards_api.py`, `web/bld-cards.js`, `card-rules.js`: letter pair flashcards (stages `bld` and `bldword`). `app/calendar_api.py`, `web/practice-calendar.js`; `web/forecast-rules.js`: goal forecast and comparing two sessions. `web/comp-week-rules.js`: the week before a competition. `web/relay.js`: relays. Solves in the session `warm-up` count nowhere else.
 - `app/notes_api.py`, `web/case-notes.js`: your notes on cases and on single algs. `web/calls.js`: the beep or voice at 8 and 12 seconds. `web/example-text.js`, `example-page.js`: two example solves for each 3x3 level, each with a habit to avoid. `web/event-examples.js` shows those of other events (`example-two.js`, `example-pyra.js`, `example-oh.js`) and mirrors the one-handed ones for the right hand.
 - `web/neutral-*.js`, `app/neutral_api.py`, `pipeline/neutral.py`: the colour neutrality course.
+- `web/keys.js`, `keys-page.js`: your own keys. `web/own-sets.js`, `app/own_sets_api.py`: your own sets of cases. `web/alg-trial.js`, `trial-rules.js`: which of two algs is faster for you. `web/last-turn.js`, `last-turn-rules.js`: the turn after a PLL.
+- `web/first-steps.js`, `app/first_steps_api.py`, `pipeline/first_steps.py`: the solver for cross, pairs, EOCross and Roux blocks. `web/inspect-own.js`, `pipeline/inspect_own.py`: the inspection trainer. `pipeline/mega_insert.py`: a Megaminx set.
+- `web/film.js`, `film-record.js`: filming a solve. `web/screen-timer.js`, `screen-rules.js`: timed solves on the screen. `web/sittings.js`, `sitting-rules.js`: how a sitting goes.
+- `web/judging.js`, `judge-rules.js`: judging at a competition. Every sentence about the WCA rules names their date; when new regulations come, compare each and change the date (grep "January 2027").
+- `app/cstimer.py`, `other_timers.py`, `web/bring-solves.js`: solves from other timers. `web/search-things.js`: everyday words the search should know.
 - `web/support.js`: the donation link, hidden while `SUPPORT` is empty.
 - `app/front.py`: the outermost layer. It refuses strangers and serves `web/` from memory. `app/fast.py` with `con.version()` keeps an answer until the data changes. `app/joining.py` adds the data of another computer.
 - `desktop.py`: the native window. It runs the backend on a free local port inside pywebview.

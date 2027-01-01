@@ -34,14 +34,16 @@ the big sources are asked for permission before a wide release.
 - **4x4 to 7x7:** library, study plan, lessons, practice and a case finder. Most depth on the 4x4, then the 5x5. On the 4x4 also the best side for the parity alg, and on the 5x5 to 7x7 an exercise for the last four edges.
 - **One-handed:** library with algs for either hand, study plan, lessons, practice, case finder and times.
 - **Fewest moves, 2x2, Pyraminx, Skewb, Megaminx, Square-1 and FTO:** library, study plan, lessons, practice and a solver or finder. The Pyraminx has one alg for every ending with one good bottom edge, the Megaminx a last layer in two algs and a star trainer, and fewest moves looks back at every step of an attempt.
-- **Timer:** inspection, sessions, a list of all solves with export, trend graph, histogram, PB history, csTimer import, times typed by hand, step times, scramble picture, metronome.
+- **Timer:** inspection, sessions, a list of all solves with export, trend graph, histogram, PB history, import from csTimer, Twisty Timer, CubeDesk and Acubemy, times typed by hand, step times, scramble picture, metronome.
 - **Scrambles:** random-state for 3x3 and 4x4, for the cases you choose, and for one part of a solve. Scrambles on paper, with pictures. After a solve you can name its OLL and PLL, and the hard ones come back in your reviews.
 - **Relays, warm-ups and a calendar:** several puzzles on one clock with the time of each, warm-up solves that count in no average, a practice calendar, a goal time with an honest forecast, and two sessions compared.
-- **Competitions:** a plan for the week before, and the same scrambles of the day for everybody without the internet.
+- **Competitions:** a plan for the week before, a trainer for judging by the rules of January 2027, and the same scrambles of the day for everybody without the internet.
 - **Letter pair flashcards:** both ways round, limits for a day, the next date on every button, undo, cards set aside, and pairs that will not stick pointed out.
 - **Example solves:** two for each 3x3 level, and two each for the 2x2, the Pyraminx, one-handed and blindfolded (with the memo), each with one good principle and the habit it replaces.
 - **Notes:** in your own words, on a case or on one alg of it, in every library and drill.
 - **Colour neutrality:** a short course, and a cross trainer for any colour with your times by colour.
 - **Left hand and back slots:** a drill that shows which side is behind. A case panel names an alg that saves the turn at your slowest angle.
 - **Set exam:** every case of a set once, on the clock, for the 3x3 and every other event with case drills. Slow and wrong cases go into today's reviews.
+- **About yourself:** which of two algs is faster for you, and whether your first or your late solves of a sitting are slower, both told apart from chance.
+- **The last turn:** the turn after a PLL, known before the alg begins.
 - **App:** Windows desktop app that updates itself, daily backups with a second copy in a folder of your choice, adding the data of another computer, profiles, ten themes, the app in Russian, levels for every event.
