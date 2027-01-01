@@ -9,7 +9,7 @@ import { t } from './lang.js';
 const timer = async sel => { await switchTab('timer', '3x3'); const el = document.querySelector(sel); el?.scrollIntoView({ block: 'center' }); el?.focus(); };
 const word = () => switchTab('lessons', 'guide:words');
 const THINGS = [
-  ['bring', 'Bring your solves', 'Statistics', async () => { await switchTab('stats'); const got = await (await import('./bring-solves.js')).bringSolves('3x3'); if (got) { chooseSession(got.event, got.session); switchTab('timer', got.event); } },
+  ['bring', 'Bring your solves', 'Statistics', async () => { await switchTab('stats'); const { bringSolves, goOnAt } = await import('./bring-solves.js'), got = await bringSolves('3x3'); if (got) { chooseSession(got.event, got.session); switchTab(...goOnAt(got)); } },
     ['Import times', 'Import solves', 'csTimer', 'Twisty Timer', 'CubeDesk', 'Acubemy'], ['import', 'transfer', 'move', 'switch', 'other timer', 'file', 'csv', 'json']],
   ['first', 'Learn to solve a cube', '3x3 lessons', () => switchTab('lessons', 'route'), ['How to solve a cube', 'How to solve a Rubik cube', 'Solve a cube'], ['beginner', 'start', 'new', 'layer by layer', 'method', 'rubiks', 'first time']],
   ['moves', 'What the letters mean', '3x3 lesson', () => switchTab('lessons', 'guide:moves'), ['Notation', 'How to read moves', 'How to read an alg', 'What does R mean'], ['letters', 'prime', 'turn', 'moves', 'write']],

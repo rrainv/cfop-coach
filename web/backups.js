@@ -112,6 +112,9 @@ export const tellDamaged = file => ask({ title: 'Your saved data could not be re
 export const tellRepaired = file => ask({ title: 'Your saved data was damaged and has been repaired',
   body: `<p>Everything that could still be read is here. Some of your solves or reviews may be missing all the same.</p><p>Look whether your latest times and cases are there. If not, your backups are on this page: restore the newest one from before.</p><p>The old file is kept next to the new one:</p><p><code>${esc(file)}</code></p>`,
   actions: [{ label: 'Show the backups', value: true, kind: 'primary' }] });
+export const tellUnmended = () => ask({ title: 'Your saved data is damaged and could not be repaired',
+  body: '<p>The app goes on with what it can read, and some of your solves or reviews may be missing.</p><p>Close every other program that uses this file, make sure that the disk has room, and start the app again: then the repair is tried once more. Your backups are on this page.</p>',
+  actions: [{ label: 'Show the backups', value: true, kind: 'primary' }] });
 export function wireData() {
   mountBackups($('#backups'));
   $('#export').onclick = () => exportBackup().catch(e => toast(e.message));

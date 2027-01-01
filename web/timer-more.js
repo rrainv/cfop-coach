@@ -62,7 +62,7 @@ export function timerMore(event, session) {
   function offerSolves(on) {
     if (on && !$('#tBring')) {
       $('#tNext').insertAdjacentHTML('afterend', '<div class="row center tset"><button class="ghost sm" id="tBring" title="From csTimer, Twisty Timer and others">Bring your solves</button></div>');
-      $('#tBring').onclick = async () => { if (timer.state() !== 'idle') return; const { bringSolves } = await import('./bring-solves.js'); const got = await bringSolves(event); if (!got || dead) return; chooseSession(got.event, got.session); switchTab('timer', got.event); };      // you go on where you left off there
+      $('#tBring').onclick = async () => { if (timer.state() !== 'idle') return; const { bringSolves, goOnAt } = await import('./bring-solves.js'); const got = await bringSolves(event); if (!got || dead) return; chooseSession(got.event, got.session); switchTab(...goOnAt(got)); };      // you go on where you left off there
     }
     if ($('#tBring')) $('#tBring').hidden = !on;
   }

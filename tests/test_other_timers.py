@@ -66,3 +66,19 @@ def test_the_files_arrive_once_in_their_own_events():
     assert again["skipped"] == 5 and not sum(x["count"] for x in again["imported"])
     assert sum(x["count"] for x in send(DESK).json()["imported"]) == 3 and send(json.loads(json.dumps(DESK))).json()["skipped"] >= 2
     assert send({"solves": [], "sessions": []}).status_code == 422 and send(HEAD).status_code == 422
+
+
+def test_a_comment_of_many_lines_is_read_at_once():
+    import time
+    from app import other_timers
+    begin = time.perf_counter()
+    text = other_timers.TWISTY + '\n"333";"Normal";"12340";"1700000000000";"R U";"0";"first\n' + "x\n" * 400_000
+    groups = other_timers.twisty(text)
+    assert groups[0]["solves"] and time.perf_counter() - begin < 5
+
+
+def test_half_a_letter_in_the_name_of_a_puzzle_is_no_bare_error():
+    from fastapi.testclient import TestClient
+    from app import main
+    data = '{"solves":[{"time":5,"event_type":"\\ud83d"}],"sessions":[]}'
+    assert TestClient(main.app).post("/api/import/cstimer", json={"data": data}).status_code in (200, 422)

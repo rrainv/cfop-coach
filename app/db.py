@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS bld_defaults(pair TEXT PRIMARY KEY, word TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS bld_ideas(pair TEXT PRIMARY KEY, words TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS milestones(stage TEXT NOT NULL, case_id TEXT NOT NULL, ts TEXT NOT NULL, PRIMARY KEY(stage, case_id));
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS repaired(old TEXT);
 """
 
 
@@ -84,7 +85,8 @@ class LockedConnection:
     def __init__(self, con: sqlite3.Connection):
         self._con, self._lock, self._depth = con, threading.RLock(), 0
         self.path, self._swaps, self._quiet, self._one = None, 0, 0, False
-        self.doubt: Path | None = None           # the file before a repair after which rows may be missing
+        self.doubt: Path | None = None           # the file before a repair after which rows may be missing, until you have been told
+        self.unmended = False                    # rows are missing or damaged, and the file could not be repaired
 
     def locked(self):
         """Holds the lock without beginning or ending a transaction."""
@@ -95,8 +97,13 @@ class LockedConnection:
         with self._lock:
             self._con.commit()
             old, self._con, self.path, self._swaps, self._quiet = self._con, other._con, other.path, self._swaps + 1, 0
-            self.doubt = other.doubt
+            self.doubt, self.unmended = other.doubt, other.unmended
             old.close()
+
+    def doubt_seen(self) -> None:
+        with self:
+            self.execute("DELETE FROM repaired")
+        self.doubt = None
 
     def version(self) -> tuple:
         """Differs after every write, from here or from another program, and after a switch of the database. While it stays
@@ -198,6 +205,7 @@ def connect_or_begin(path: str | Path) -> tuple[LockedConnection, Path | None]:
 
 SOUND, INDEX, ROWS = "sound", "index", "rows"          # what is wrong with a file: nothing, only an index, or perhaps rows
 MOST_LINES = 200
+MAIN_TABLES = ("solves", "review_log", "case_state")       # without one of these whole, a backup is the better choice
 
 
 def _state(raw: sqlite3.Connection) -> str:
@@ -212,18 +220,35 @@ def _state(raw: sqlite3.Connection) -> str:
     lines = [line for r in said for line in r[0].splitlines() if line != "ok" and not line.startswith("***")]
     if not lines:
         return SOUND
-    indexes = {str(r[0]) for r in raw.execute("SELECT rootpage FROM sqlite_master WHERE type='index'")}
+    indexes = {str(r[0]): r[1] for r in raw.execute("SELECT rootpage,name FROM sqlite_master WHERE type='index'")}
     unused, other = [], []
     for line in lines:
         page = re.fullmatch(r"Page (\d+): never used", line)
         unused.append(int(page[1])) if page else other.append(line)
 
-    def of_index(line):
-        tree = re.match(r"Tree (\d+) ", line)
-        return tree[1] in indexes if tree else bool(re.search(r"(missing from|entries in|entry in) index ", line))
-    if len(lines) >= MOST_LINES or not all(map(of_index, other)) or _hold_rows(raw, unused):
+    broken, suspects = set(), set()
+    for line in other:
+        tree, name = re.match(r"Tree (\d+) ", line), re.search(r"(?:missing from|entries in|entry in) index (.+)$", line)
+        if tree and tree[1] in indexes:
+            broken.add(indexes[tree[1]])
+        elif name and not tree:
+            suspects.add(name[1])
+        else:
+            return ROWS
+    if len(lines) >= MOST_LINES or not all(_index_forgot(raw, x) for x in suspects - broken) or _hold_rows(raw, unused):
         return ROWS
     return INDEX if other else SOUND                      # an empty page that belongs to nothing is only wasted room
+
+
+def _index_forgot(raw: sqlite3.Connection, name: str) -> bool:
+    """When an index and its table do not agree, either can be the one that lost something. Only an index with fewer entries than
+    its table has rows is surely the one."""
+    try:
+        table = raw.execute("SELECT tbl_name FROM sqlite_master WHERE type='index' AND name=?", (name,)).fetchone()[0]
+        entries, rows = (raw.execute(f'SELECT COUNT(*) FROM "{table}" {how}').fetchone()[0] for how in (f'INDEXED BY "{name}"', "NOT INDEXED"))
+    except (sqlite3.DatabaseError, TypeError):
+        return False
+    return entries < rows
 
 
 def _hold_rows(raw: sqlite3.Connection, pages: list[int]) -> bool:
@@ -241,12 +266,21 @@ def _hold_rows(raw: sqlite3.Connection, pages: list[int]) -> bool:
     return False
 
 
-def _written_anew(raw: sqlite3.Connection, path: Path) -> tuple[Path, int]:
-    """Every row of every table in a new file next to the old one, and how many rows did not fit. What is wrong with an index stays
-    behind, for the indexes are built again. Raises sqlite3.DatabaseError when a row cannot be read."""
-    new, lost = path.with_name(path.name + ".new"), 0
+def _written_anew(raw: sqlite3.Connection, path: Path, state: str, old: Path) -> tuple[Path, int]:
+    """Every row of every table in a new file next to the old one, and how many rows did not fit or are not whole. What is wrong with
+    an index stays behind, for the indexes are built again. When rows may be missing the new file says so itself, so the message waits
+    until somebody has read it. Raises sqlite3.DatabaseError when a row of MAIN_TABLES cannot be read."""
+    new, lost, unread = path.with_name(path.name + ".new"), 0, []
     new.unlink(missing_ok=True)
     fresh = sqlite3.connect(str(new))
+
+    def text(data: bytes) -> str:
+        try:
+            return data.decode()
+        except UnicodeDecodeError:
+            unread.append(1)
+            return data.decode(errors="replace")
+    raw.text_factory = text
     try:
         parts = raw.execute("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'").fetchall()
         for _, name, sql in [x for x in parts if x[0] == "table"]:
@@ -261,6 +295,10 @@ def _written_anew(raw: sqlite3.Connection, path: Path) -> tuple[Path, int]:
         for name, seq in counters:
             fresh.execute("UPDATE sqlite_sequence SET seq=max(seq,?) WHERE name=?", (seq, name))
             fresh.execute("INSERT INTO sqlite_sequence(name,seq) SELECT ?,? WHERE NOT EXISTS(SELECT 1 FROM sqlite_sequence WHERE name=?)", (name, seq, name))
+        lost += len(unread)
+        if state == ROWS or lost:
+            fresh.execute("DELETE FROM repaired")
+            fresh.execute("INSERT INTO repaired(old) VALUES(?)", (old.name,))
         fresh.commit()
         if _state(fresh) != SOUND:
             raise sqlite3.DatabaseError("the database could not be repaired")
@@ -268,33 +306,45 @@ def _written_anew(raw: sqlite3.Connection, path: Path) -> tuple[Path, int]:
         fresh.close()
         new.unlink(missing_ok=True)
         raise
+    finally:
+        raw.text_factory = str
     fresh.close()
     return new, lost
 
 
 def _copy(raw: sqlite3.Connection, fresh: sqlite3.Connection, name: str) -> int:
-    """Copies a table. A broken index can have let in two rows with one key: then the newer one stays. Gives the rows left out."""
+    """Copies a table. A broken index can have let in two rows with one key: then the newer one stays. Gives the rows left out.
+    A smaller table that cannot be read to its end keeps what came before, for the solves and reviews matter more."""
+    stopped = []
+
     def rows():
-        return raw.execute(f'SELECT * FROM "{name}" NOT INDEXED')
-    into = f'INTO "{name}" VALUES({",".join("?" * len(rows().description))})'
+        try:
+            yield from raw.execute(f'SELECT * FROM "{name}" NOT INDEXED')
+        except sqlite3.OperationalError:
+            raise
+        except sqlite3.DatabaseError:
+            if name in MAIN_TABLES:
+                raise
+            stopped.append(1)
+    columns = len(fresh.execute(f'SELECT * FROM "{name}" LIMIT 0').description)
+    into = f'INTO "{name}" VALUES({",".join("?" * columns)})'
     try:
         fresh.executemany(f"INSERT {into}", (tuple(r) for r in rows()))
-        return 0
+        return len(stopped)
     except sqlite3.IntegrityError:
         fresh.execute(f'DELETE FROM "{name}"')
-    read = 0
+    read, stopped[:] = 0, []
     for r in rows():
         read += 1
         try:
             fresh.execute(f"INSERT OR REPLACE {into}", tuple(r))
         except sqlite3.IntegrityError:
             pass
-    return read - fresh.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
+    return read - fresh.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0] + len(stopped)
 
 
-def _swap(new: Path, path: Path) -> Path:
-    """Puts the new file in the place of the old one, which stays as `.before-repair-…`. There is a file at `path` at every moment."""
-    old = path.with_name(f"{path.name}.before-repair-{time.strftime('%Y%m%d-%H%M%S')}")
+def _swap(new: Path, path: Path, old: Path) -> None:
+    """Puts the new file in the place of the old one, which stays as `old`. There is a file at `path` at every moment."""
     if path.with_name(path.name + "-wal").exists():
         raise OSError("something else has the database open")
     try:
@@ -306,7 +356,6 @@ def _swap(new: Path, path: Path) -> Path:
     except OSError:
         old.unlink(missing_ok=True)
         raise
-    return old
 
 
 def _open(path: str | Path) -> sqlite3.Connection:
@@ -325,15 +374,16 @@ def _open(path: str | Path) -> sqlite3.Connection:
 
 def connect(path: str | Path) -> LockedConnection:
     """Opens the database. When something in it is wrong but every row can be read, it is written anew and the old file is kept as
-    `.before-repair-…`. When rows may be missing all the same, `doubt` is the old file and the app says so. Raises
+    `.before-repair-…`. When rows may be missing all the same, `doubt` is the old file and the app says so; `unmended` is set when that repair failed. Raises
     sqlite3.DatabaseError when a part cannot be read."""
     raw, path = _open(path), Path(path)
-    state, new, lost, doubt = SOUND, None, 0, None
+    state, new, lost, mended = SOUND, None, 0, False
+    old = path.with_name(f"{path.name}.before-repair-{time.strftime('%Y%m%d-%H%M%S')}")
     try:
         # a bad page inside a table shows only once it is read: then the app would open without its data, or not at all
         state = _state(raw)
         if state != SOUND:
-            new, lost = _written_anew(raw, path)
+            new, lost = _written_anew(raw, path, state, old)
     except (sqlite3.OperationalError, OSError) as e:
         logging.error("the database is damaged and could not be repaired: %s", e)        # no room for a second file: most may still be readable
     except sqlite3.Error:
@@ -342,15 +392,17 @@ def connect(path: str | Path) -> LockedConnection:
     if new:
         raw.close()
         try:
-            old = _swap(new, path)
+            _swap(new, path, old)
+            mended = True
             logging.error("the database was repaired (%s, %s rows left out), the old file is %s", state, lost, old.name)
-            doubt = old if state == ROWS or lost else None
         except OSError as e:
             new.unlink(missing_ok=True)                  # something else holds the file: go on with it as it is
             logging.error("the repaired database could not be put in its place: %s", e)
         raw = _open(path)
     con = LockedConnection(raw)
-    con.path, con.doubt = path, doubt
+    con.path, con.unmended = path, not mended and (state == ROWS or lost > 0)
+    told = con.execute("SELECT old FROM repaired").fetchone()
+    con.doubt = path.with_name(told["old"]) if told else None
     return con
 
 

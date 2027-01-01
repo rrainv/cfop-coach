@@ -132,6 +132,89 @@ def test_a_leaf_that_says_it_holds_fewer_rows_is_told(tmp_path):
     con.close()
 
 
+def _with_an_old_leaf(path):
+    """412 solves, and the page with the newest ones as it was 12 solves earlier: a write that never reached the disk."""
+    con, kept = db.connect(path), []
+    for a, b in ((0, 400), (400, 412)):
+        with con:
+            for i in range(a, b):
+                con.execute("INSERT INTO solves(event,scramble,time_ms,ts) VALUES('3x3',?,1000,?)", ("R U " * 20, f"2026-12-01T10:00:{i}"))
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        kept.append(path.read_bytes())
+    con.close()
+    old, new = kept
+    size = int.from_bytes(new[16:18], "big")
+    leaf = [i for i in range(len(old) // size) if old[i * size:(i + 1) * size] != new[i * size:(i + 1) * size] and new[i * size] == 13 and b"R U R U" in new[i * size:(i + 1) * size]][-1]
+    path.write_bytes(new[:leaf * size] + old[leaf * size:(leaf + 1) * size] + new[(leaf + 1) * size:])
+
+
+def test_solves_that_only_an_index_still_knows_are_told_until_you_have_seen_it(tmp_path):
+    path = tmp_path / "user.db"
+    _with_an_old_leaf(path)
+    con, aside = db.connect_or_begin(path)
+    assert aside is None and _solves(con) < 412 and _kept(path) == [con.doubt]
+    con.close()
+    con = db.connect(path)                                   # closed before anybody read it
+    assert _kept(path) == [con.doubt] and not con.unmended
+    con.doubt_seen()
+    assert con.doubt is None
+    con.close()
+    con = db.connect(path)
+    assert con.doubt is None
+    con.close()
+
+
+def test_the_message_stays_with_its_profile(tmp_path):
+    path = tmp_path / "user.db"
+    _with_an_old_leaf(path)
+    con = db.connect(path)
+    con.replace_with(db.connect(tmp_path / "second.db"))
+    assert con.doubt is None
+    con.replace_with(db.connect(path))
+    assert _kept(path) == [con.doubt]
+    con.close()
+
+
+def test_a_repair_that_could_not_be_made_is_told(tmp_path, monkeypatch):
+    path = tmp_path / "user.db"
+    _with_an_old_leaf(path)
+
+    def held(a, b):
+        raise OSError("held by something else")
+    monkeypatch.setattr(db.os, "replace", held)
+    con = db.connect(path)
+    assert con.unmended and con.doubt is None
+    con.close()
+    monkeypatch.undo()
+    con = db.connect(path)
+    assert not con.unmended and con.doubt
+    con.close()
+
+
+def test_letters_that_cannot_be_read_do_not_stop_the_repair(tmp_path):
+    path = tmp_path / "user.db"
+    data, size, roots = _filled(path)
+    at = (roots["solves_ts"] - 1) * size
+    data[at:at + size] = b"\xaa" * size
+    spot = next(p for p in range(1, len(data) // size) if data[p * size] == 13 and b"R U R U" in data[p * size:(p + 1) * size]) * size
+    data[data.index(b"R U R U", spot)] = 0xFF
+    path.write_bytes(data)
+    con, aside = db.connect_or_begin(path)
+    assert aside is None and con.doubt and len(con.execute("SELECT * FROM solves").fetchall()) == 400
+    con.close()
+
+
+def test_a_bad_page_in_a_small_table_does_not_cost_the_solves(tmp_path):
+    path = tmp_path / "user.db"
+    data, size, roots = _filled(path)
+    at = (roots["looks"] - 1) * size
+    data[at:at + size] = b"\xaa" * size
+    path.write_bytes(data)
+    con, aside = db.connect_or_begin(path)
+    assert aside is None and con.doubt and _solves(con) == 400
+    con.close()
+
+
 def test_two_rows_with_one_key_do_not_cost_the_rest(tmp_path):
     path = tmp_path / "user.db"
     data, size, roots = _filled(path)

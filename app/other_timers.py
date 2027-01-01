@@ -47,17 +47,17 @@ class _Groups:
 def _twisty_rows(text: str):
     """The quoted rows of Twisty Timer. It writes a quote inside a comment as it is, and a comment can have several lines, so
     a row goes on until the next line that begins like one."""
-    row = None
+    row, more = None, []
     for line in text.splitlines():
         cells = line.split('";"', 6)
         if line.startswith('"') and len(cells) == 7 and re.fullmatch(r"\d{1,15}", cells[2], re.A) and re.fullmatch(r"-?\d{1,15}", cells[3], re.A):
             if row:
-                yield row
-            row = cells
+                yield [*row[:6], "\n".join([row[6], *more])]
+            row, more = cells, []
         elif row:
-            row[6] += "\n" + line
+            more.append(line)
     if row:
-        yield row
+        yield [*row[:6], "\n".join([row[6], *more])]
 
 
 def twisty(text: str) -> list[dict] | None:
@@ -166,7 +166,7 @@ def cubedesk(data) -> list[dict] | None:
         raw = raw * 1000 if isinstance(raw, (int, float)) and not isinstance(raw, bool) else None
         if dnf and (raw is None or raw < 0):
             raw = 0
-        puzzle = str(r.get("event_type") or r.get("cube_type") or "333")
+        puzzle = _whole(str(r.get("event_type") or r.get("cube_type") or "333"))
         event, name = EVENT.get(puzzle, "free"), r.get("session")
         name = _whole(name).strip() or "main" if isinstance(name, str) else "main"
         ended = r.get("ended_at") or r.get("started_at")

@@ -35,7 +35,7 @@ export const CASES = [
   ['The solve begins after 14.90 seconds of inspection.', ['No penalty', '+2 seconds', 'DNF'], 'Under 15 seconds all is well, however close it was.', 'A3a1'],
   ['The solve begins after 17.20 seconds of inspection.', ['DNF', '+2 seconds', '+4 seconds'], 'From 17.00 on the attempt does not count.', 'A4d2'],
   ['When do you call out during inspection?', ['At 8 and at 12 seconds', 'At 10 and at 15 seconds', 'Only at 15 seconds'], 'You say "8 seconds" and "12 seconds". These two calls are part of your job.', 'A3b3, A3b4'],
-  ['The competitor starts the timer with the fingers of both hands. The thumbs are in the air.', ['+2 seconds', 'No penalty', 'DNF'], 'Since 2 January 2027 the fingers lie on the large pads and the thumbs on the small ones.', 'A4b'],
+  ['The competitor starts the timer with one hand on three of its four pads.', ['+2 seconds', 'No penalty', 'DNF'], 'One hand may press two pads at most: the fingers a large one, the thumb a small one.', 'A4b'],
   ['One arm touches the cube while the competitor starts the timer.', ['+2 seconds', 'No penalty', 'DNF'], 'There may be no contact with the puzzle when the solve starts.', 'A4b1'],
   ['At the end of inspection the cube is put down with one edge on the timer.', ['+2 seconds', 'No penalty', 'DNF'], 'The puzzle has to lie on the mat and may not rest on the timer.', 'A3d'],
   ['During inspection the competitor turns the top by a quarter and turns it back.', ['DNF', '+2 seconds', 'No penalty'], 'No moves during inspection, not even ones that are undone.', 'A3c1'],

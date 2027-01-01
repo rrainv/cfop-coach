@@ -2,6 +2,7 @@
 import { esc, post, toast } from './core.js';
 import { ask } from './dialog.js';
 import { EVENTS } from './solve-list.js';
+import { LABEL } from './timer-events.js';
 
 /** [app, how to get its file] */
 const FROM = [
@@ -15,6 +16,8 @@ const chooseFile = () => new Promise(resolve => {
   const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.txt,.csv';
   i.onchange = () => resolve(i.files[0] || null); i.oncancel = () => resolve(null); i.click();
 });
+/** Where you go on with them: [page, what it opens]. The timer has no scrambles for a puzzle the app does not know, such as Clock. */
+export const goOnAt = ({ event, session }) => Object.hasOwn(LABEL, event) ? ['timer', event] : ['solves', { event, session }];
 /** What came in, most first: one line for each session. */
 export const broughtHtml = r => {
   const rows = r.imported.filter(x => x.count).sort((a, b) => b.count - a.count), n = rows.reduce((s, x) => s + x.count, 0);
@@ -22,7 +25,7 @@ export const broughtHtml = r => {
     ${rows.length > 12 ? `<p>And ${rows.length - 12} more ${rows.length === 13 ? 'session' : 'sessions'}.</p>` : ''}`;
 };
 /** Asks for a file and brings it in. `event` is for a plain list, which does not say its event. Gives the session with the most
- *  new solves, or null when nothing was chosen or nothing could be read. */
+ *  new solves, or null when nothing new came in. */
 export async function bringSolves(event) {
   const go = await ask({ title: 'Bring your solves', body: `<p>From another timer, with their dates and scrambles. Nothing you have here changes, and the same file twice adds nothing.</p>
     <dl class="bring">${FROM.map(([a, how]) => `<dt>${a}</dt><dd>${how}</dd>`).join('')}</dl><p>A plain list goes to this event: <b>${esc(EVENTS[event] || event)}</b></p>`,
@@ -33,6 +36,6 @@ export async function bringSolves(event) {
     const plain = !data || typeof data !== 'object';
     const r = await post('/api/import/cstimer', { data, event: plain ? event : undefined, session: plain ? file.name.replace(/\.\w+$/, '') : undefined });
     await ask({ title: 'Your solves are here', body: broughtHtml(r), actions: [{ label: 'OK', value: true, kind: 'primary' }] });
-    return [...r.imported].sort((a, b) => b.count - a.count)[0];
+    return r.imported.filter(x => x.count).sort((a, b) => b.count - a.count)[0] || null;
   } catch (err) { toast(`Nothing was brought in: ${err.message}`); return null; }
 }
