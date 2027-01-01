@@ -21,8 +21,9 @@ export function nextCase(list, { how = 'real', left = [], last = null } = {}, rn
  *  `list`: [{ id, status }] without the one just done, `order`: ids of the study plan, `passed`: new ones you skipped. null when nothing is left. */
 export function onward(list, { order = [], passed = new Set() } = {}, rnd = Math.random) {
   const open = list.filter(x => x.status !== 'suspended'), begun = open.filter(x => x.status !== 'unseen'), learning = begun.filter(x => ['learning', 'shaky'].includes(x.status));
+  if (open.some(x => x.status === 'unseen') && !open.some(x => x.status === 'unseen' && !passed.has(x.id))) passed.clear();          // every new one skipped: the round starts again
   const at = new Map(order.map((id, i) => [String(id), i])), place = x => at.get(String(x.id)) ?? order.length;
-  const unseen = open.filter(x => x.status === 'unseen'), still = unseen.filter(x => !passed.has(x.id)), fresh = (still.length ? still : unseen).sort((a, b) => place(a) - place(b))[0];
+  const unseen = open.filter(x => x.status === 'unseen'), fresh = unseen.filter(x => !passed.has(x.id)).sort((a, b) => place(a) - place(b))[0];
   if (fresh && (!begun.length || rnd() < (learning.length < 3 ? 1 / 3 : 1 / 8))) return fresh.id;
   const many = begun.flatMap(x => learning.includes(x) ? [x, x, x] : [x]);
   return many.length ? many[Math.floor(rnd() * many.length)].id : null;

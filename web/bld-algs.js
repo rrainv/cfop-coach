@@ -3,6 +3,7 @@ import { $, esc, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { comesNext } from './case-choice.js';
 import { stages } from './bld-plan.js';
+import { inYourOrder } from './event-plan.js';
 import { switchTab } from './app.js';
 import { mountPlayer } from './cube3d.js';
 import { openBld, partsHtml } from './bld-lib.js';
@@ -20,7 +21,7 @@ export function mountAlgs(host, ctx) {
     off?.(); if (gen !== S.gen) return;
     if (queue && !queue.length) { host.innerHTML = `<div class="panel drill"><h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.</p><p class="row center"><button data-to="library">Library</button><button class="primary" data-to="plan">Study plan</button></p></div>`; host.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => switchTab('bld', b.dataset.to); }); return; }
     // what is due comes first, then what you have begun, and now and then the next new one
-    const c = last = queue ? SB.by[queue.shift()] : comesNext(SB.cases.filter(x => x.set === from), { due: isDue, status: id => bldState(id).status, last, passed, order: order ||= stages().flatMap(s => s.cases) }), a = activeFor(c), st = bldState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
+    const c = last = queue ? SB.by[queue.shift()] : comesNext(SB.cases.filter(x => x.set === from), { due: isDue, status: id => bldState(id).status, last, passed, order: order ||= inYourOrder('bldPlan', stages()).flatMap(s => s.cases) }), a = activeFor(c), st = bldState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     host.innerHTML = `<div class="panel drill">${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg">${have.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${ending(c) ? setName(c.set) : c.set === 'turned' ? c.turn === 'flip' ? 'Two flipped edges' : 'Two twisted corners' : `${c.kind === 'edge' ? 'Edges' : 'Corners'}, ${c.buffer ? 'from the buffer' : 'from your buffer'} ${esc(bufferOf(c))}`}</p><div class="${c.set === 'turned' ? 'bigname' : 'pairc'}">${esc(c.name)}</div><p>${esc(where(c))}</p>
       <p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>${check(c) ? `<p class="muted">${check(c)}</p>` : ''}</div>`;

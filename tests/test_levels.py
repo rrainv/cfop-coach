@@ -107,12 +107,30 @@ def test_the_words_keep_to_the_apps_style():
 def test_the_level_comes_from_the_timer_until_you_type_an_average():
     from tests.test_player import node
     shown = node("""const { El, wait } = await import(web + '/../tests/page_stub.mjs'); let slow = 0; process.removeAllListeners('unhandledRejection'); process.on('unhandledRejection', () => {});          // the rest of the app gets no usable answers here
-      document.querySelector('.tstage[open]').dataset.level = '1'; Object.assign(document.documentElement.style, { setProperty() {}, removeProperty() {} });
+      document.querySelector('.tstage[open]').dataset.level = '0'; Object.assign(document.documentElement.style, { setProperty() {}, removeProperty() {} });
       globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = String(v); }, removeItem(k) { delete this.d[k]; } };
       const solve = i => ({ id: i, ts: `2027-01-0${i}`, penalty: i > 2 ? 'DNF' : '', time_ms: 9e5 });
       globalThis.fetch = async u => { await wait(slow); return { ok: true, status: 200, headers: { get: () => null }, json: async () => u.includes('/sessions') ? { sessions: [{ name: 'main', count: 5 }] } : { solves: [1, 2, 3, 4, 5].map(solve), stats: { ao12: 23420 } } }; };
       const { renderLevels } = await import(web + '/levels.js'), { store } = await import(web + '/store.js'), view = document.querySelector('#view'), out = [];
       const look = async (event, ms, rest) => { slow = ms; let n = 0; view.onset = () => { n++; }; renderLevels(event); await wait(rest); const h = view.innerHTML; out.push([+h.match(/<details class="tstage" open data-level="(\\d)"/)?.[1], h.includes(', you are here'), h.includes('Nothing typed yet'), n]); };
-      await look('333', 0, 60); await look('333', 450, 900); await look('fourbld', 0, 60); store.setItem('avg:333', '45'); await look('333', 0, 60);
+      await look('333', 0, 60); await look('333', 450, 900); await look('fourbld', 0, 60); store.setItem('avg:333', '45'); document.querySelector('.tstage[open]').dataset.level = '1'; await look('333', 0, 60);
+      store.removeItem('avg:333'); document.querySelector('.tstage[open]').dataset.level = '0'; slow = 450; renderLevels('333'); await wait(420); document.querySelector('.tstage[open]').dataset.level = '4'; await wait(400);          // you opened another level before the timer answered
+      out.push(+view.innerHTML.match(/open data-level="(\\d)"/)[1]);
       console.log(JSON.stringify(out)); process.exit(0)""", None)
-    assert shown == [[2, True, False, 1], [2, True, False, 2], [3, True, False, 1], [1, True, False, 2]], shown
+    assert shown == [[2, True, False, 1], [2, True, False, 2], [3, True, False, 1], [1, True, False, 2], 4], shown
+
+
+def test_the_first_lesson_follows_the_timer_once_and_then_stays():
+    from tests.test_player import node
+    got = node("""await import(web + '/../tests/page_stub.mjs'); let ms = 23420, asked = 0;
+      process.removeAllListeners('unhandledRejection'); process.on('unhandledRejection', () => {});
+      globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = String(v); }, removeItem(k) { delete this.d[k]; } };
+      globalThis.fetch = async u => { if (String(u).includes('event=2x2')) asked++; return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ sessions: [], solves: [], stats: { ao12: ms } }) }; };
+      const e = await import(web + '/events.js'), { store } = await import(web + '/store.js'), { LESSONS } = await import(web + '/two-text.js'), out = [];
+      const next = opened => e.nextLesson('two', LESSONS, id => opened.includes(id))?.id, go = async opened => { await e.beginFromTimer('two', opened); out.push(next(opened)); };
+      ms = null; await go([]);                                  // no solves: the first lesson
+      ms = 4200; await go([]);                                  // level 4
+      ms = 2500; await go(['cll']); out.push(asked);            // faster later on: nothing jumps, and the timer is not asked again
+      store.setItem('start:two', 'new'); await go(['cll']);     // what you say yourself comes first
+      console.log(JSON.stringify(out)); process.exit(0)""", None)
+    assert got == ["cube", "cll", "angles", 2, "cube"]

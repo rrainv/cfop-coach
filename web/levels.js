@@ -25,7 +25,7 @@ export function blindLevel(solves) {
   if (last.length === 5 && worked === 2) return { at: 3, text: 'Two of your last five full solves in the Timer worked' };
   return solves.some(s => s.penalty !== 'DNF') ? { at: 2, text: 'You have a full solve that worked in the Timer' } : { at: -1, text: '' };
 }
-async function measured(event) {
+export async function measured(event) {
   if (BIG_BLIND[event]) return blindLevel(await solvesOf(BIG_BLIND[event]));
   if (event === 'roux') {                              // a 3x3 solve does not say its method, so only a session named for Roux counts
     const t = (await solvesOf('3x3', name => /roux/i.test(name))).filter(s => s.penalty !== 'DNF').slice(0, 12).map(s => s.time_ms + (s.penalty === '+2' ? 2000 : 0)).sort((a, b) => a - b);
@@ -40,10 +40,10 @@ async function measured(event) {
 }
 /** `page`: for a ladder shown inside another page, its title, its row of tabs and what a tab does. */
 export function renderLevels(event, page = {}) {
-  const l = LADDER[event], gen = S.gen, timed = l.limits.length > 0, names = l.names || LEVELS; let open = null;
+  const l = LADDER[event], gen = S.gen, timed = l.limits.length > 0, names = l.names || LEVELS; let open = null, first = null;
   $('#view').onkeydown = null;
   const draw = found => {
-    const avg = timed ? averageOf(event) : '', at = !timed && found?.at >= 0 ? found.at : avg ? levelFor(event, avg) : found?.v ? levelFor(event, String(found.v)) : startOf(event) === 'new' ? 0 : -1; open ??= Math.max(at, 0);
+    const avg = timed ? averageOf(event) : '', at = !timed && found?.at >= 0 ? found.at : avg ? levelFor(event, avg) : found?.v ? levelFor(event, String(found.v)) : startOf(event) === 'new' ? 0 : -1; open ??= first = Math.max(at, 0);
     $('#view').innerHTML = `<div class="page">${head(page.title || `${l.name} levels`, page.tabs || '')}${timed ? `<p>The same five levels for every event. Your average shows roughly where you are. What you know can be ahead of it or behind it, so look at the level before yours as well.</p>
       <div class="panel along"><label><b>${l.ask}</b><br><input id="lavg" inputmode="decimal" autocomplete="off" value="${avg ? esc(showAverage(avg)) : ''}" placeholder="${event === 'fmc' ? 'such as 38' : l.limits[0] > 60 ? 'such as 2:30' : 'such as 24.5'}"> <span class="muted">${l.shown || l.unit}</span></label>
         <div class="grow"><p id="lsay" role="status">${at < 0 ? 'Nothing typed yet.'  : avg || found ? `That is level ${at + 1}, ${esc(names[at])}.` : 'You said you are new to this, so you begin at level 1.'}</p>${found ? `<p class="muted">${esc(found.text)} ${String(found.v) === avg ? '' : '<button class="ghost sm" id="luse">Use it</button>'}</p>` : ''}</div><button id="lset">Set</button></div>` : `<p>The same five levels for every event, here by what you can do. ${l.note}</p><p role="status">${at < 0 ? `Time a full solve as ${l.name} in the Timer, and this page shows where you are once one works.` : `${esc(found.text)}, so you are at level ${at + 1}, ${esc(names[at])}.`}</p>`}
@@ -61,5 +61,6 @@ export function renderLevels(event, page = {}) {
   // without a typed average the level comes from the timer, so the page waits a moment for it and then opens in the right place at once
   const got = measured(event), typed = timed && averageOf(event), wait = !typed ? Promise.race([got.catch(() => null), new Promise(r => setTimeout(r, 400))]) : null;
   let late = true; if (wait) wait.then(f => { if (gen !== S.gen) return; late = !f; draw(f || undefined); }); else draw();
-  got.then(async f => { await wait; if (f && late && gen === S.gen && !(timed && document.activeElement === $('#lavg'))) { open = typed ? +document.querySelector('.tstage[open]')?.dataset.level || 0 : null; draw(f); } }).catch(e => toast(e.message));
+  got.then(async f => { await wait; if (f && late && gen === S.gen && !(timed && document.activeElement === $('#lavg'))) { const now = +document.querySelector('.tstage[open]')?.dataset.level || 0; open = typed || now !== first ? now : null; draw(f); } }).catch(e => toast(e.message));
+  return wait;
 }

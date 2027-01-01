@@ -74,7 +74,7 @@ let followUntil = 0;                                  // until when the menu scr
 /** Scrolls the menu, and only the menu, so that `on` is between the name at the top and the buttons at the foot. */
 export function keepInView(on) {
   const nav = $('#tabs'), top = nav.querySelector('.brand')?.offsetHeight || 0, foot = nav.querySelector('.navfoot');
-  const under = foot && !/^large/.test(document.documentElement.dataset.size || '') ? foot.offsetHeight : 0;          // with large text the foot scrolls along
+  const under = foot && getComputedStyle(foot).position === 'sticky' ? foot.offsetHeight : 0;          // in a low window the foot scrolls along
   const low = on.offsetTop + on.offsetHeight - nav.clientHeight + under + 8, high = on.offsetTop - top - 8;
   if (nav.scrollTop > high) nav.scrollTop = high; else if (nav.scrollTop < low) nav.scrollTop = low;
 }

@@ -4,7 +4,7 @@ import { doneBox, isDone, partsHtml as lessonParts, setDone } from './lesson-par
 import { $, esc, api, S, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { nextLesson, mountStart } from './events.js';
+import { beginFromTimer, nextLesson, mountStart } from './events.js';
 import { appear } from './motion.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
@@ -37,7 +37,7 @@ export function bldCourse(ctx, id) {
   const l = LESSONS.find(x => x.id === (MOVED[id] || id));
   $('#bsetup').hidden = !!l; $('#main').scrollTop = 0;
   const gen = S.gen;
-  loadTries('bld').catch(() => {}).then(() => { if (gen !== S.gen) return; outgrown(); return l ? lesson(ctx, l) : list(ctx); });
+  Promise.all([loadTries('bld').catch(() => {}), beginFromTimer('bld', Object.keys(saved()))]).then(() => { if (gen !== S.gen) return; outgrown(); return l ? lesson(ctx, l) : list(ctx); });
 }
 
 /** Marks of lessons that were joined count for the lesson that took them in. */

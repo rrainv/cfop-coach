@@ -322,7 +322,7 @@ def test_today_without_the_3x3_shows_the_first_events_lesson_and_cases_and_nothi
 
 def test_the_menu_keeps_one_group_open_and_the_marked_entry_in_view(ran):
     assert ran["oneOpen"] == "two" and ran["manyOpen"] == "two,bld" and ran["closed"] == "two"
-    assert ran["scrolled"] == [1795 + 30 - 800 + 250 + 8, 400 - 90 - 8, 100]
+    assert ran["scrolled"] == [1795 + 30 - 800 + 250 + 8, 400 - 90 - 8, 100, 1795 + 30 - 800 + 8]
 
 
 def test_the_tour_steps_with_the_arrows_closes_with_escape_and_leaves_no_trace(ran):

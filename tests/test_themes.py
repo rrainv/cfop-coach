@@ -79,7 +79,7 @@ def test_the_widths_at_which_the_layout_changes_follow_the_text_size():
       const { setTextSize, scaled } = await import(web + '/textsize.js'), now = () => rules.slice(0, 3).map(r => r.media.mediaText), out = [];
       for (const s of ['larger', 'small', 'normal']) { setTextSize(s); out.push(now()); }
       console.log(JSON.stringify([out, scaled('(max-width:100px)', 1.12)])); process.exit(0)""", None)
-    assert got == [["(min-width: 1550px)", "(min-width: 1175px) and (max-width: 1548.75px)", "print"],
-                   ["(min-width: 1116px)", "(min-width: 846px) and (max-width: 1115.1px)", "print"],
+    assert got == [["(min-width: 1550px)", "(min-width: 1175px) and (max-width: 1549.98px)", "print"],
+                   ["(min-width: 1116px)", "(min-width: 846px) and (max-width: 1115.98px)", "print"],
                    ["(min-width: 1240px)", "(min-width: 940px) and (max-width: 1239px)", "print"]]
-    assert other == "(max-width:112px)"
+    assert other == "(max-width:113.1px)"

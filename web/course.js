@@ -8,7 +8,7 @@ import { listExamples, hasExamples } from './event-examples.js';
 import { $, esc, S, api } from './core.js';
 import { switchTab } from './app.js';
 import { isDone } from './lesson-parts.js';
-import { mountStart, nextLesson } from './events.js';
+import { beginFromTimer, mountStart, nextLesson } from './events.js';
 import { mountSteps } from './lesson-steps.js';
 import { mountRounds, dots, inShort } from './skill-rounds.js';
 import { mountCheckup } from './checkup.js';
@@ -22,7 +22,7 @@ const all = C => C.lessons.map(l => withBar(C, l));
 
 /** The list of lessons. `opened(id)`: was it opened? The page's own click handler follows data-go. */
 export async function courseList(el, C, opened) {
-  const gen = S.gen; await loadTries(C.event).catch(() => {}); if (gen !== S.gen) return;
+  const gen = S.gen; await Promise.all([loadTries(C.event).catch(() => {}), beginFromTimer(C.event, C.lessons.filter(l => opened(l.id)))]); if (gen !== S.gen) return;
   const list = all(C), first = nextLesson(C.event, list, id => settled(C.event, list.find(l => l.id === id), opened)), due = list.filter(l => comesBack(C.event, l)), main = due[0] || first; let level = '';
   const state = l => {
     const s = l.bar && stateFor(C.event, l);

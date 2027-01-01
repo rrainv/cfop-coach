@@ -3,7 +3,7 @@ import { store } from './store.js';
 
 export const SIZES = [['small', 'Small', 0.9], ['normal', 'Normal', 1], ['large', 'Large', 1.12], ['larger', 'Larger', 1.25]];
 /** The layouts change at widths and heights of the window, and the browser does not zoom those: at 125% a window of 1280 has room for 1024. */
-export const scaled = (query, zoom) => query.replace(/((?:min|max)-(?:width|height):\s*)([\d.]+)px/g, (_, name, px) => `${name}${+(px * zoom).toFixed(2)}px`);
+export const scaled = (query, zoom) => zoom === 1 ? query : query.replace(/((min|max)-(?:width|height):\s*)([\d.]+)px/g, (_, name, end, px) => `${name}${+(end === 'max' ? (+px + 1) * zoom - .02 : px * zoom).toFixed(2)}px`);          // "up to 1239" ends right below the scaled 1240
 const written = new Map();                                                 // each rule with a width or height in it, as the style sheet has it
 function scaleWidths(zoom) {
   if (zoom === 1 && !written.size) return;

@@ -2,7 +2,7 @@
 import { $, esc, api, S, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { nextLesson, startOf } from './events.js';
+import { beginFromTimer, nextLesson, startOf } from './events.js';
 import { eventName, mine } from './myevents.js';
 import { PLANS } from './event-plan.js';
 import { compNow, homeHtml, wireHome } from './home.js';
@@ -40,7 +40,7 @@ export async function planFor(event) {
 async function others() {
   const list = await Promise.all(mine().slice(1, 7).map(async event => {
     try {
-      const [lessons, barred] = await Promise.all([lessonsOf(event), hasSkills(event) ? skillLessons(event) : []]), opened = openedOf(event);
+      const [lessons, barred] = await Promise.all([lessonsOf(event), hasSkills(event) ? skillLessons(event) : [], beginFromTimer(event, openedOf(event))]), opened = openedOf(event);
       const seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
       const next = ['mbld', 'fourbld', 'fivebld'].includes(event) ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);
       return next && { event, next, at: lessons.indexOf(next) + 1 };
@@ -51,7 +51,7 @@ async function others() {
 
 export async function renderEventToday(sessions, left) {
   const gen = S.gen, event = mine()[0];
-  const [{ events }, today, lessons, plan, skills, barred, weeks, more] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => []), hasSkills(event) ? skillLessons(event) : [], runningWeeks().catch(() => []), others()]);
+  const [{ events }, today, lessons, plan, skills, barred, weeks, more] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => []), hasSkills(event) ? skillLessons(event) : [], runningWeeks().catch(() => []), others(), beginFromTimer(event, openedOf(event))]);
   if (gen !== S.gen) return;
   const opened = openedOf(event), seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
   const next = event === 'mbld' || event === 'fourbld' || event === 'fivebld' ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);

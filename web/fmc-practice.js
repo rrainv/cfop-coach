@@ -3,6 +3,7 @@ import { $, esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { comesNext } from './case-choice.js';
 import { stages } from './fmc-plan.js';
+import { inYourOrder } from './event-plan.js';
 import { switchTab } from './app.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
@@ -44,7 +45,7 @@ function cases(host, picked) {
   const next = () => {
     off?.(); if (gen !== S.gen) return;
     if (queue && !queue.length) { host.innerHTML = `<div class="panel drill"><h3>Done</h3><p class="muted">${total} ${total === 1 ? 'case' : 'cases'} practised.</p><p class="row center"><button data-to="library">Library</button><button class="primary" data-to="plan">Study plan</button></p></div>`; host.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => switchTab('fmc', b.dataset.to); }); return; }
-    const c = last = queue ? FM.by[queue.shift()] : comesNext(FM.cases.filter(x => x.set === from), { due: isDue, status: id => fmcState(id).status, last, passed, order: order ||= stages().flatMap(s => s.cases) }), a = activeFor(c), st = fmcState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
+    const c = last = queue ? FM.by[queue.shift()] : comesNext(FM.cases.filter(x => x.set === from), { due: isDue, status: id => fmcState(id).status, last, passed, order: order ||= inYourOrder('fmcPlan', stages()).flatMap(s => s.cases) }), a = activeFor(c), st = fmcState(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
     host.innerHTML = `<div class="panel drill">${queue ? `<p class="muted">${total - queue.length} of ${total}</p>` : `<div class="seg">${SETS.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(setName(c.set))}. The shortest way has ${movesOf(c.moves)}.</p><div class="bnet">${netSvg(c.net, 300, marksOf(c))}</div><p>${esc(c.clue)}</p>
       <p class="row center" data-ask><button class="primary" data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div><p class="muted">To set it up, take a solved cube with white on top and green in front and do ${mono(c.setup)}</p></div>`;

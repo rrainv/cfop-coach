@@ -1,6 +1,6 @@
 """The clock in the alg practice of the events: off unless you turn it on, and only a clean try sends its time."""
 import json
-from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
+from tests.test_player import ROOT, node, pytestmark  # noqa: F401  (needs node)
 
 PAGE = """const { El, wait } = await import(web + '/../tests/page_stub.mjs'); const sent = []; Object.assign(document.documentElement.style, { setProperty() {}, removeProperty() {} });
 globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = String(v); }, removeItem(k) { delete this.d[k]; } };
@@ -133,9 +133,20 @@ def test_practice_goes_through_the_whole_study_plan_in_every_event(tmp_path):
 
 def test_a_new_case_skipped_after_trying_it_does_not_return_at_once():
     got = node(PAGE + RANDOM + """const d = make(5); await d.run();
-      for (let i = 0; i < 5; i++) { await wait(8); d.el.querySelector('[data-try]').onclick(press); d.el.querySelector('[data-skip]').onclick(press); }
+      for (let i = 0; i < 16; i++) { await wait(8); d.el.querySelector('[data-try]').onclick(press); d.el.querySelector('[data-skip]').onclick(press); }
       await wait(8); console.log(JSON.stringify(d.asked)); process.exit(0)""", None)
-    assert sorted(got) == list("ABCDE"), got
+    assert sorted(got[:5]) == list("ABCDE") and got[5:10] == got[10:15] == got[:5], got
+
+
+def test_practice_of_blindfolded_and_fewest_moves_keeps_the_order_you_gave_your_plan():
+    got = node("""await import(web + '/../tests/page_stub.mjs'); process.removeAllListeners('unhandledRejection'); process.on('unhandledRejection', () => {});
+      globalThis.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({}) });
+      const { store } = await import(web + '/store.js'), { inYourOrder } = await import(web + '/event-plan.js'), all = ['a', 'b', 'c', 'd'].map(id => ({ id })), now = () => inYourOrder('fmcPlan', all).map(s => s.id).join('');
+      const out = [now()]; store.setItem('fmcPlan', 'c,a,gone'); out.push(now()); console.log(JSON.stringify(out)); process.exit(0)""", None)
+    assert got == ["abcd", "cabd"]
+    for file, key in (("bld-algs.js", "bldPlan"), ("fmc-practice.js", "fmcPlan")):
+        assert f"inYourOrder('{key}', stages())" in (ROOT / "web" / file).read_text(encoding="utf-8")
+        assert f"key: '{key}'" in (ROOT / "web" / file.replace("algs", "plan").replace("practice", "plan")).read_text(encoding="utf-8")
 
 
 def test_a_set_of_blindfolded_or_fewest_moves_cases_goes_on_to_new_ones():

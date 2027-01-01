@@ -50,7 +50,8 @@ export async function run(app, out) {
   const bits = { '.brand': { offsetHeight: 90 }, '.navfoot': { offsetHeight: 250 } }, none = tabs.querySelector;       // page_run_start.mjs left the menu without parts
   tabs.querySelector = s => bits[s] || null;
   const scroll = (top, entry) => { Object.assign(tabs, { clientHeight: 800, scrollTop: top }); app.keepInView({ offsetTop: entry, offsetHeight: 30 }); return tabs.scrollTop; };
-  out.scrolled = [scroll(0, 1795), scroll(1500, 400), scroll(100, 300)];
+  const styled = globalThis.getComputedStyle; let holds = 'sticky'; globalThis.getComputedStyle = () => ({ position: holds });
+  out.scrolled = [scroll(0, 1795), scroll(1500, 400), scroll(100, 300)]; holds = 'static'; out.scrolled.push(scroll(0, 1795)); globalThis.getComputedStyle = styled;
 
   // the tour
   const tour = await import(web + 'tour.js');

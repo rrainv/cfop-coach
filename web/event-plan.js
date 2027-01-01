@@ -12,11 +12,13 @@ export const PLANS = {};
 export const LIMIT = 3;                                                   // learning at the same time
 /** `p`: { event, title, key, stages: () => [{id, name, about, lesson, cases}], state, due, known, name, row, open, touched, practise(ids),
  *  first: { title, count, about, lesson } }. The functions take the id of a case. */
+/** The stages in the order you gave them on the plan page, kept under `key`. */
+export function inYourOrder(key, all) {
+  const saved = (store.getItem(key) || '').split(',').filter(Boolean), at = s => { const i = saved.indexOf(s.id); return i < 0 ? 1000 + all.indexOf(s) : i; };
+  return [...all].sort((a, b) => at(a) - at(b));
+}
 export function planOf(p) {
-  const stages = () => {
-    const all = p.stages(), saved = (store.getItem(p.key) || '').split(',').filter(Boolean), at = s => { const i = saved.indexOf(s.id); return i < 0 ? 1000 + all.indexOf(s) : i; };
-    return [...all].sort((a, b) => at(a) - at(b));
-  };
+  const stages = () => inYourOrder(p.key, p.stages());
   /** What to do now: cases that are due, cases you are learning, and the next new ones. */
   const now = () => {
     const list = stages().flatMap(s => s.cases), learning = list.filter(i => ['learning', 'shaky'].includes(p.state(i).status));
