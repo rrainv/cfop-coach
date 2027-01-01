@@ -124,7 +124,8 @@ def task_check(body: dict = Body(...)):
 @router.post("/api/fto/finder")
 def finder(body: dict = Body(...)):
     """The cases of the top that agree with the stickers given: {"mode", "stickers": {number: face}}.
-    Each comes with the turn of U to do before its alg and the one to do after it, a whole top with the side to hold at F."""
+    Each comes with the turn of U to do before its alg and the one to do after it, a whole top with the side to hold at F.
+    `sure` is false while the case could still lie in more than one way, and then the turn is only one of them."""
     mode, given = body.get("mode"), body.get("stickers")
     if mode not in FINDER or not isinstance(given, dict):
         raise HTTPException(422, "need mode and stickers")
@@ -139,9 +140,11 @@ def finder(body: dict = Body(...)):
         if c["set"] not in FINDER[mode]:
             continue
         pattern = bytes(fto_cases.COLOURS.index(x) for x in c["pic"])
+        fits = {}                                                               # how the case can lie, and the advice for it
         for k in range(3):
             now = fto_cases.colours(fto_cases.turned(pattern, -k % 3, True))
             if all(now[i] == f for i, f in seen.items()):
-                found.append({"case": c["id"], **fto_cases.advice(c["set"], k)})
-                break
+                fits.setdefault("".join(now), fto_cases.advice(c["set"], k))
+        if fits:
+            found.append({"case": c["id"], **next(iter(fits.values())), "sure": len(fits) == 1})
     return {"cases": found, "solved": solved}

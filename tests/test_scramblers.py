@@ -1,5 +1,5 @@
 """The scramblers that run in the page: every position they write is played on the simulators in Python."""
-import json, random, shutil, subprocess
+import json, random, re, shutil, subprocess
 from collections import Counter
 from pathlib import Path
 
@@ -184,20 +184,47 @@ def test_the_tables_of_the_4x4_solver_are_the_known_ones():
     assert got == TABLES
 
 
+def reached(scramble, held):
+    """What a scramble leads to. A whole cube may end up with its colours named from another side."""
+    return {nxn.play(f"{a} {b} {scramble}", 4) for a in ([""] if held else ["x", "x2", "x'", "z", "z'", ""]) for b in ([""] if held else ["", "y", "y2", "y'"])}
+
+
 @needs_node
-@pytest.mark.parametrize("held", [False, True])
-def test_a_4x4_that_takes_too_long_is_tried_again_and_is_still_the_same_position(held):
-    # a solver that gives up twice, and then does its work: the position asked for must not change
+@pytest.mark.parametrize("kind", ["", "most", "edges"])
+def test_a_4x4_that_takes_too_long_is_begun_another_way_and_is_still_the_same_position(kind):
+    # a solver that gives up four times, and then does its work: no beginning comes twice, and the position asked for does not change
     start = "Rw U2 F' Rw D B2 Uw' R"
     got = node("""const { write4 } = await import(web + '/random-state.js'), four = await import(web + '/solver4.js'), asked = [];
-      const solver = (state, options) => { asked.push(options.ms); return asked.length < 3 ? null : four.solveFour(state, options); };
+      const solver = (state, options) => { asked.push(JSON.stringify(state)); return asked.length < 5 ? null : four.solveFour(state, { ...options, patience: 60000 }); };
       const state = four.play(four.SOLVED, `""" + start + """`.split(' '));
-      console.log(JSON.stringify([write4(state, """ + str(held).lower() + """, solver), asked]));""")
-    text, asked = got
-    assert len(asked) == 3 and asked == sorted(set(asked))          # more time every try
-    turns = [""] if held else ["x", "x2", "x'", "z", "z'", ""]
-    reached = lambda s: {nxn.play(f"{a} {b} {s}", 4) for a in turns for b in ([""] if held else ["", "y", "y2", "y'"])}
-    assert reached(text) & reached(start)                           # a whole cube may end up with its colours named from another side
+      console.log(JSON.stringify([write4(state, '""" + kind + """', solver), asked, JSON.stringify(state)]));""")
+    text, asked, state = got
+    assert len(asked) >= 5 and len(set(asked)) == len(asked)
+    assert (asked[0] == state) == (not kind), "a whole cube is first tried as it is, which makes the shortest scramble"
+    assert reached(text, kind) & reached(start, kind)
+
+
+@needs_node
+@pytest.mark.parametrize("kind", ["", "most", "edges"])
+def test_the_scramble_makes_exactly_the_4x4_that_was_asked_for(kind):
+    """With the real solver: the stickers of the position asked for, against the scramble played on the simulator here."""
+    want, text = node("""const { write4, below } = await import(web + '/random-state.js'), four = await import(web + '/solver4.js');
+      const mixed = l => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = below(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }, S = four.SOLVED;
+      const some = four.play(S, `R U F2 L D' B R2 U2 F D L2 B'`.split(' '));
+      const state = { '': { ...some, centres: mixed(S.centres), wings: mixed(S.wings) }, most: some, edges: { ...some, wings: mixed(S.wings) } }['""" + kind + """'];
+      console.log(JSON.stringify([four.facesOf(state), write4(state, '""" + kind + """')]));""")
+    home = nxn.faces(nxn.solved(4))
+    name = {home[f][0]: f for f in "URFDLB"}
+    shown = lambda state: "".join(name[x] for f in "URFDLB" for x in nxn.faces(state)[f])
+    assert sorted(want) == sorted("URFDLB" * 16) and want in {shown(x) for x in reached(text, kind)}
+
+
+@needs_node
+def test_a_worker_has_time_for_many_beginnings():
+    """The worker is stopped after PATIENCE. A try must be far shorter, or a hard position would be thrown away with it."""
+    tries = node("const r = await import(web + '/random-state.js'); console.log(JSON.stringify(Object.values(r.TRY).map(x => x.ms)))")
+    patience = int(re.search(r"PATIENCE = (\d+)", (ROOT / "web" / "scrambler.js").read_text("utf-8"))[1])
+    assert all(patience / ms >= 40 for ms in tries)
 
 
 @needs_node

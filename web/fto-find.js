@@ -17,7 +17,7 @@ export async function renderFinder(el) {
   el.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { store.setItem('ftoFind', b.dataset.mode); renderFinder(el); }; });
   board(el.querySelector('[data-in]'), el.querySelector('[data-out]'), mode);
 }
-const turnWords = x => x.hold && x.hold !== 'F' ? `Turn the whole puzzle, with U still in its place, until this side is at F: <b>${NAMES[x.hold]}</b>` : x.turn ? `Turn the top with ${x.turn} first, then do the alg, then ${x.last}.` : 'You hold it as in the picture.';
+const turnWords = x => x.sure === false ? 'It can still lie in more than one way. Give more stickers to see how to turn it.' : x.hold && x.hold !== 'F' ? `Turn the whole puzzle, with U still in its place, until this side is at F: <b>${NAMES[x.hold]}</b>` : x.turn ? `Turn the top with ${x.turn} first, then do the alg, then ${x.last}.` : 'You hold it as in the picture.';
 
 function board(el, out, mode) {
   const d = drafts[mode] ||= { row: {}, at: null }, can = { formed: TOP_CORNERS, triangles: TOP_TRIANGLES, whole: [...TOP_CORNERS, ...TOP_TRIANGLES] }[mode];

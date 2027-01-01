@@ -66,15 +66,23 @@ export function straight(moves, start) {
   }
   return null;
 }
-export function write4(state, held, solver = four.solveFour) {
-  // A try that ran out of time, or could not be written so that the cube ends as it should be held, is made again for the same
-  // position, with more time. To draw another position instead would leave the hard ones out. Turns in front make the scramble
-  // longer, so a whole cube gets them only when more time was not enough
-  for (let again = 0; again < 12; again++) {
-    // a cube with finished parts is a poor start for the solver, so a few turns break them up first
-    const first = held || again > 1 ? ['Rw', 'Uw', 'Fw', 'Rw'].map((t, i) => t + one(i < 3 ? ["'", ''] : ['', '2', "'"])) : [];
-    const rest = solver(four.play(state, first), !held ? { ms: 6000 * (again + 1) } : again ? { ms: 2500 + 500 * again, patience: 2500 + 500 * again } : { tries: 3, groupings: 1, ms: 2500, patience: 500, hurry: 1000 }); if (!rest) continue;
-    const way = first.length ? four.shorten([...first, ...rest]) : rest, back = three.undo(way); if (!held) return back.join(' ');
+// How long one try may take, and how the solver looks. Most of the cube is done in the last two kinds, where one grouping finds shorter ways.
+export const TRY = { whole: { ms: 3000 }, edges: { ms: 4000 }, most: { ms: 700, tries: 3, groupings: 1, hurry: 400 } };
+const pick = (a, b) => a.flatMap(x => b.map(y => [...x, y])), ends = ["'", ''], any = ['', '2', "'"];
+const ONE_TURN = ['R', 'U', 'F', 'Rw', 'Uw', 'Fw'].flatMap(t => any.map(k => [t + k]));
+const turnsOf = (...list) => list.reduce((ways, [t, how]) => pick(ways, how.map(k => t + k)), [[]]);
+// with the centres done and the edges not, wide turns alone seldom lead anywhere; of five mixtures this one worked far most often
+const BEGIN = { most: turnsOf(['Rw', ends], ['Uw', ends], ['Fw', ends], ['Rw', any]), edges: turnsOf(['Rw', ends], ['U2', ['']], ['Fw', ends], ['R2', ['']], ['Uw', ends], ['F2', ['']], ['Rw', ends], ['U', ends]) };
+/** A scramble that ends in this position. `kind`: nothing for a whole cube, else how much of it is done (see TRY). */
+export function write4(state, kind, solver = four.solveFour) {
+  // Some beginnings lead the solver nowhere, however long it looks, while the next one is quick. So a try that takes long is given up and
+  // the same position is begun with other turns, none of them twice. To draw another position instead would leave the hard ones out.
+  // A cube with finished parts is a poor start, so a few turns always break them up first. Whoever has a slow computer gets more time
+  // from round to round
+  const limits = TRY[kind || 'whole'];
+  for (let round = 0; round < 6; round++) for (const first of kind ? shuffled(BEGIN[kind]) : [...round ? [] : [[]], ...shuffled(ONE_TURN)]) {
+    const rest = solver(four.play(state, first), { ...limits, ms: limits.ms * (1 + round), patience: 0 }); if (!rest) continue;
+    const way = first.length ? four.shorten([...first, ...rest]) : rest, back = three.undo(way); if (!kind) return back.join(' ');
     const end = four.facesOf(four.play(state, way)), start = Object.fromEntries([...'URFDLB'].map((f, i) => [f, end[i * 16]])), text = straight(back, start);
     if (text) return text.join(' ');
   }
@@ -90,9 +98,9 @@ const MAKE = {
   rug: () => twoLayers('R', 'U', 24),
   lse: () => twoLayers('M', 'U', 15).replace(/M\b(?!['2])/g, "M'"),
   '4x4': () => write4(whole4()),
-  '4x4-edges': () => write4({ ...whole4(), centres: [...four.SOLVED.centres] }, true),
-  '4x4-three': () => write4(paired(false), true),
-  '4x4-ll': () => write4(paired(true), true),
+  '4x4-edges': () => write4({ ...whole4(), centres: [...four.SOLVED.centres] }, 'edges'),
+  '4x4-three': () => write4(paired(false), 'most'),
+  '4x4-ll': () => write4(paired(true), 'most'),
 };
 /** One scramble. `easy:4` is a cross of at most four moves. */
 export function make(kind) {

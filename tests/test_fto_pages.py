@@ -55,13 +55,19 @@ def test_the_finder_finds_every_case_of_the_top():
             given = {i: s[i] for i in fto_cases.FREE_TOP if mode == "whole" or (fto.KEYS[i][0][0] == "corner") == (mode == "formed")}
             r = c.post("/api/fto/finder", json={"mode": mode, "stickers": given}).json()
             hit = next((h for h in r["cases"] if h["case"] == x["id"]), None)
-            assert hit and not r["solved"], (x["id"], turn)
+            assert hit and hit["sure"] and not r["solved"], (x["id"], turn)
             # what it says to do solves it
             if mode == "whole":
                 assert solved_when_held(s, hit["hold"], alg["alg"]) and not hit["turn"], (x["id"], turn)
                 continue
             way = fto_cases.join(hit["turn"], alg["turn"], alg["alg"], alg["last"], hit["last"])
             assert fto.solved(fto.play(way, s)), (x["id"], turn)
+
+
+def test_the_finder_gives_a_turn_only_when_it_is_sure():
+    """One sticker leaves one case, but two ways it can lie. With all stickers given it is sure, as the test above asks."""
+    r = c.post("/api/fto/finder", json={"mode": "formed", "stickers": {"0": "BR"}}).json()["cases"]
+    assert [x["case"] for x in r] == ["triple-1"] and not r[0]["sure"]
 
 
 def test_the_finder_refuses_nonsense():

@@ -24165,5 +24165,6 @@
 "With L the first cycle is home. O takes the twisted corner out of its place.": "С L первый цикл собран. O вынимает повёрнутый угол с его места.",
 "W alone": "Одна W",
 "W puts the same corner back, on another sticker. That is how two letters twist one corner, and the buffer corner is right again too.": "W ставит тот же угол обратно, но другой наклейкой. Так две буквы поворачивают один угол, и угол буфера тоже снова стоит верно.",
-"no setup": "без сетапа"
+"no setup": "без сетапа",
+"It can still lie in more than one way. Give more stickers to see how to turn it.": "Случай может лежать ещё по-разному. Укажи больше наклеек, чтобы увидеть, как повернуть."
 }

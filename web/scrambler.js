@@ -3,7 +3,7 @@
 // scramble never waits behind a slow one.
 import { store } from './store.js';
 
-const SLOW = kind => kind.startsWith('4x4'), KEPT = 5, PATIENCE = 90000, IDLE = 240000;
+const SLOW = kind => kind.startsWith('4x4'), KEPT = 5, PATIENCE = 180000, IDLE = 240000;
 const read = kind => { try { const l = JSON.parse(store.getItem(`ahead:${kind}`) || '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; } catch { return []; } };
 const keep = (kind, list) => store.setItem(`ahead:${kind}`, JSON.stringify(list.slice(0, KEPT)));
 
