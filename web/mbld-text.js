@@ -64,7 +64,7 @@ export const LESSONS = [
   { id: 'order', level: 'The solve', title: 'The order of solving', about: 'Which cube first, and what to do when one is stuck.', text: [
     'Many people solve the last cube first, while it is fresh, and then the others in the order they memorised them. The early cubes have had the most reviews, so they can wait.',
     'Solve one cube fully before you take the next: edges, parity if there is one, then corners.',
-    'If a memory is gone, do not sit on it until the clock is lost. Skip that cube, solve the others and come back. An unsolved cube costs the same whether you tried it or not.'],
+    'If a memory is gone, do not sit on it until the clock is lost. Skip that cube with Later, solve the others and come back. An unsolved cube costs the same whether you tried it or not.'],
     doit: [['attempt', 'Open an attempt', 'Try two cubes and decide your order before you start the clock.']] },
   { id: 'count', level: 'The result', title: 'How many cubes to try', about: 'Points reward cubes you solve, and punish cubes you miss.', text: [
     'Your points are the solved cubes minus the unsolved cubes. Trying one more cube adds a point if you solve it and takes one away if you miss it.',

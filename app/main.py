@@ -1436,8 +1436,9 @@ def _left_off() -> list[dict]:
 
 
 @app.get("/api/suggest")
-def suggestions(days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3", calm: bool = False):
-    """Up to three things to practise, each with its reasons, what you set aside, and where you left off. `days`: until a competition. `calm`: nothing new now."""
+def suggestions(days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3", calm: bool = False, rounds: bool = True):
+    """Up to three things to practise, each with its reasons, what you set aside, and where you left off. `days`: until a competition. `calm`: nothing new now.
+    `rounds`: whether the list of that week has a round for today."""
     cfg, noes = _settings(), _noes()
     if not cfg["suggest"]:
         return {"on": False, "choices": [], "aside": [], "left": _left_off(), "rule": suggest.RULE}
@@ -1447,27 +1448,27 @@ def suggestions(days: Annotated[int | None, Query(ge=0, le=7)] = None, event: An
                             sets=lookalikes.ordered(looks, confusions, states, _rounds("look"), _now().astimezone().date()), looks=looks, confusions=confusions,
                             speed=_rounds("speed"), steps=steps,
                             profile=coach.profile(_attempts(), states, CASES, _solve_times(), steps), lessons=_lessons(),
-                            at_once=0 if calm else cfg["new_per_day"], noes=noes, now=_now(), comp=None if days is None else {"days": days, "event": event})
+                            at_once=0 if calm else cfg["new_per_day"], noes=noes, now=_now(), comp=None if days is None else {"days": days, "event": event, "rounds": rounds})
     if not _solve_times() and not _attempts() and con.execute("SELECT 1 FROM solves WHERE event!='3x3' LIMIT 1").fetchone():
         found = [f for f in found if f["group"] != "measure"]            # someone who only times other puzzles is not asked for 3x3 solves
     return {"on": True, "choices": found, "aside": noes, "left": _left_off(), "rule": suggest.RULE}
 
 
 @app.post("/api/suggest/no")
-def suggestion_no(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3", calm: bool = False):
+def suggestion_no(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3", calm: bool = False, rounds: bool = True):
     how = body.get("how")
     if not isinstance(how, str) or how not in suggest.HOW or not all(isinstance(body.get(k), str) and body[k] for k in ("id", "group", "title")):
         raise HTTPException(422, "need id, group, title, and how long")
     no = {**{k: body[k][:200] for k in ("id", "group", "title")}, "how": how, "words": str(body.get("words") or "")[:200],
           "until": suggest.until(how, _now().astimezone())}
     _keep_noes([n for n in _noes() if n["id"] != no["id"]] + [no])
-    return suggestions(days, event, calm)
+    return suggestions(days, event, calm, rounds)
 
 
 @app.delete("/api/suggest/no")
-def suggestion_back(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3", calm: bool = False):
+def suggestion_back(body: dict = Body(...), days: Annotated[int | None, Query(ge=0, le=7)] = None, event: Annotated[str, Query(max_length=20)] = "3x3", calm: bool = False, rounds: bool = True):
     _keep_noes([n for n in _noes() if n["id"] != body.get("id")])
-    return suggestions(days, event, calm)
+    return suggestions(days, event, calm, rounds)
 
 
 @app.get("/api/today")
@@ -1716,7 +1717,25 @@ def _build(body: dict) -> dict:
     cases = {k: v for k, v in CASES.items() if k.startswith(("oll:", "pll:"))}
     if not isinstance(known, list) or not isinstance(prefs, dict) or not all(isinstance(k, str) and k in cases for k in known):
         raise HTTPException(422, "send the cases you know and your preferences")
-    return builder.build(cases, set(known), prefs)
+    program = builder.build(cases, set(known), prefs)
+    for key, alg in _kept(_states()).items():                # the preview shows the alg you will really have
+        if key in program["algs"]:
+            program["algs"][key], program["why"][key] = alg, "You use this alg already. It stays."
+    return program
+
+
+def _kept(states: dict) -> dict:
+    """The algs a new plan leaves alone: of cases in work, with algs of your own, or that the switch to left-hand algs gave.
+    {case: its place in the library, or the alg itself when it is one of your own}"""
+    left, out = _setting("left_switch") or {}, {}
+    for key, st in states.items():
+        if not key.startswith(("oll:", "pll:")):
+            continue
+        at, algs = st["active_alg"], [a["alg"] for a in CASES[key]["algs"]]
+        alg = [*algs, *st["custom_algs"]][at] if at < len(algs) + len(st["custom_algs"]) else algs[0]
+        if st["custom_algs"] or st["status"] not in ("unseen", "comfortable", "mastered") or alg == left.get(key, {}).get("alg"):
+            out[key] = algs.index(alg) if alg in algs else alg
+    return out
 
 
 @app.post("/api/program/preview")
@@ -1749,6 +1768,7 @@ def apply_program(body: dict = Body(...)):
 @_atomic
 def _apply_program(body: dict) -> dict:
     program, known, states = _build(body), set(body["known"]), _states()
+    kept = _kept(states)
     for key, state in states.items():
         puzzle, _, case_id = key.partition(":")
         if puzzle not in ("oll", "pll"):
@@ -1760,7 +1780,7 @@ def _apply_program(body: dict) -> dict:
             set_state(puzzle, case_id, {"status": "unseen"})
     with con:
         for key, index in program["algs"].items():
-            if states[key]["status"] in ("unseen", "comfortable", "mastered") and not states[key]["custom_algs"]:
+            if key not in kept:
                 con.execute("UPDATE case_state SET active_alg=? WHERE stage=? AND case_id=?", (index, *key.split(":")))
         _switch_plan(program["stages"])
     return get_plan()

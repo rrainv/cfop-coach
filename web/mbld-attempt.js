@@ -92,12 +92,14 @@ export async function mountAttempt(el) {
   }
   function solve() {
     el.innerHTML = `<div class="panel center recall">${head()}<h3>Cube ${a.at + 1} of ${a.cubes.length}</h3><p>Blindfold on. Solve cube ${a.at + 1}.</p>
-      <p class="row center"><button class="primary" data-done>Cube done (Space)</button><button data-skip>Back to the memo</button><button class="ghost" data-stop>Stop the attempt</button></p></div>`;
+      <p class="row center"><button class="primary" data-done>Cube done (Space)</button>${left().length > 1 ? '<button data-later>Later (L)</button>' : ''}<button data-skip>Back to the memo</button><button class="ghost" data-stop>Stop the attempt</button></p></div>`;
     q('[data-done]').onclick = e => {
       e.target.blur(); book(); a.cubes[a.at].done = true;
       const rest = left(), next = rest.find(i => i > a.at) ?? rest[0];
       if (next === undefined) step('marking'); else step('solve', next);
     };
+    const later = q('[data-later]'), others = left().filter(i => i !== a.at);          // not done: it comes back after the other cubes
+    if (later) later.onclick = e => { e.target.blur(); step('solve', others.find(i => i > a.at) ?? others[0]); };
     q('[data-skip]').onclick = () => step('memo'); q('[data-stop]').onclick = () => step('marking');
   }
   function marking() {
@@ -152,7 +154,8 @@ export async function mountAttempt(el) {
     });
     if (a.phase === 'memo' || a.phase === 'solve') {
       timer = setInterval(tick, 250);
-      off = onViewKey(e => { if (e.code === 'Space' && !e.repeat && !e.target.matches?.('input,select,textarea,button,summary')) { e.preventDefault(); q('[data-done],[data-blind]:not([disabled])')?.click(); } });
+      off = onViewKey(e => { if (e.code === 'KeyL' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches?.('input,select,textarea')) q('[data-later]')?.click();
+        if (e.code === 'Space' && !e.repeat && !e.target.matches?.('input,select,textarea,button,summary')) { e.preventDefault(); q('[data-done],[data-blind]:not([disabled])')?.click(); } });
     }
   }
   S.scope.signal.addEventListener('abort', stopClock);

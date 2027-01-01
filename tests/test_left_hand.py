@@ -81,3 +81,19 @@ def test_taking_it_back_leaves_what_you_added_and_chose_yourself():
 @pytest.mark.parametrize("body", [{}, {"use": "yes"}, {"use": 1}])
 def test_the_switch_needs_true_or_false(body):
     assert c.post("/api/left", json=body).status_code == 422
+
+
+def test_a_new_plan_keeps_the_left_hand_algs():
+    assert c.post("/api/left", json={"use": True}).json()["changed"] > 50
+    try:
+        before = {k: _active(k) for k, v in ALGS.items() if v}
+        body = {"known": [], "prefs": {}}
+        preview = c.post("/api/program/preview", json=body).json()["algs"]
+        shown = {k: preview[k] if isinstance(preview[k], str) else _case(k)["algs"][preview[k]]["alg"] for k in before}
+        known = {k for k in before if c.get("/api/state").json()[k]["status"] in main.queue.KNOWN}
+        assert c.post("/api/program", json={**body, "known": sorted(known)}).status_code == 200
+        after = {k: _active(k) for k in before}
+        switched = main._setting("left_switch")
+        assert switched and all(after[k] == before[k] == shown[k] for k in switched)
+    finally:
+        c.delete("/api/program"); c.post("/api/left", json={"use": False})

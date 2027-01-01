@@ -18,8 +18,9 @@ PAGE = """const { El, wait, log } = await import(web + '/../tests/page_stub.mjs'
 def test_suggestions_hear_about_the_competition():
     got = node(PAGE + """const out = []; const ask = (...a) => { enter(...a); out.push(home.compQuery()); };
       out.push(home.compQuery()); ask(5, 'pyra', '3x3'); ask(5, 'pyra'); ask(0, 'fmc'); ask(3, '4bld', 'fmc'); ask(-1, '3x3'); ask(40, '3x3'); ask(5);
+      ask(3, '3x3'); ask(2, '3x3'); store.setItem('compWeekDone', JSON.stringify({ date: day(5), ids: ['5.r.pyra'] })); ask(5, 'pyra');
       store.setItem('compWeek', 'broken'); out.push(home.compQuery()); console.log(JSON.stringify(out)); process.exit(0)""", None)
-    assert got == ["", "?days=5&event=3x3", "?days=5&event=pyra", "?days=0&event=fmc", "?days=3&event=4bld", "", "", "", ""]
+    assert got == ["", "?days=5&event=3x3", "?days=5&event=pyra", "?days=0&event=fmc", "?days=3&event=4bld", "", "", "", "?days=3&event=3x3", "?days=2&event=3x3&rounds=false", "?days=5&event=pyra&rounds=false", ""]
 
 
 def test_today_without_the_3x3_offers_a_round_and_no_new_cases():

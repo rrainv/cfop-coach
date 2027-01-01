@@ -75,7 +75,12 @@ def _spin(rotation: str) -> dict[str, str]:
 
 def plain(moves: list[str]) -> list[str]:
     """The same turns without wide moves and without turning the cube: what happens to a cube that stays put."""
-    at, out = {f: f for f in FACES}, []
+    return follow(moves, {f: f for f in FACES})[0]
+
+
+def follow(moves: list[str], at: dict) -> tuple[list[str], dict]:
+    """plain() for a cube that is held as ``at`` says, and how it is held afterwards."""
+    out = []
     for m in moves:
         rotation = None
         if m[0] in _WIDE:
@@ -89,7 +94,7 @@ def plain(moves: list[str]) -> list[str]:
         if rotation:
             turn = _spin(rotation)
             at = {f: at[turn[f]] for f in FACES}
-    return out
+    return out, at
 
 
 def count(moves: list[str]) -> int:
@@ -107,7 +112,7 @@ def check(scramble: str, solution: str) -> dict:
     if not moves:
         return {"ok": False, "why": "There are no moves yet.", "moves": 0}
     if len(moves) > LIMIT:
-        return {"ok": False, "why": f"That is {len(moves)} moves with turns of the whole cube. The rules allow {LIMIT}.", "moves": n}
+        return {"ok": False, "why": f"That is {len(moves)} moves with turns of the whole cube. The rules allow {LIMIT}.", "moves": n, "kind": "long"}
     short = cancel(plain(moves))
     out = {"ok": Cube.solved().apply(scramble).apply(moves).is_solved(), "moves": n}
     if not out["ok"]:
@@ -115,6 +120,9 @@ def check(scramble: str, solution: str) -> dict:
         out["why"] = "The cube is not solved after this." + (f" {left['left']}." if left["left"] else "")
     if len(short) < n:
         out["shorter"] = {"moves": len(short), "solution": " ".join(short)}
+    back = cancel(undo(plain(parse_moves(scramble))))
+    if out["ok"] and len(back) >= 15 and short == back:      # on a few moves, undoing them is simply the solution
+        return {"ok": False, "why": "This is the scramble undone. The rules do not allow that, so it does not count.", "moves": n, "kind": "copied"}
     if copied(scramble, moves):
         out["warning"] = "It starts with the scramble undone. A judge may not accept that."
     return out
@@ -627,12 +635,13 @@ def split(line: str) -> tuple[str, list[str]]:
             depth = {"(": 1, ")": 0}.get(ch, depth)
         else:
             word += ch
-    return note.strip(), [(plain(read(p)), inv) for p, inv in parts]
+    return note.strip(), [(read(p), inv) for p, inv in parts]
 
 
 def draft(scramble: str, lines: list[str]) -> dict:
     """Follows a draft line by line. Each line: {normal, inverse, total, cube: moves to that state, ...describe}."""
     base, normal, inverse, rows = plain(parse_moves(scramble)), [], [], []
+    held = {False: {f: f for f in FACES}, True: {f: f for f in FACES}}          # a turn of the whole cube holds for the lines below, on each side
     for line in lines:
         try:
             note, parts = split(line)
@@ -643,7 +652,8 @@ def draft(scramble: str, lines: list[str]) -> dict:
             rows.append({"note": note, "empty": True})
             continue
         for moves, inv in parts:
-            (inverse if inv else normal).extend(moves)
+            turned, held[inv] = follow(moves, held[inv])
+            (inverse if inv else normal).extend(turned)
         cube = [*undo(inverse), *base, *normal]
         rows.append({"note": note, "normal": " ".join(normal), "inverse": " ".join(inverse), "total": len(cancel([*normal, *undo(inverse)])),
                      "cube": " ".join(cube), **describe(cube)})

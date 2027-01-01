@@ -54,7 +54,11 @@ def test_check():
 
 
 def test_warns_about_undoing_the_scramble():
-    assert "warning" in f.check(EXAMPLE, " ".join(f.undo(EXAMPLE.split())))
+    back = f.undo(EXAMPLE.split())
+    for text in (back, [*back, "U", "U'"]):
+        r = f.check(EXAMPLE, " ".join(text))
+        assert not r["ok"] and r["kind"] == "copied" and r["moves"] == len(text)
+    assert "warning" in f.check(EXAMPLE, " ".join([*back[:4], "R"]))
     assert "warning" not in f.check(EXAMPLE, f.chain(EXAMPLE)["solution"])
 
 
@@ -80,6 +84,19 @@ def test_draft_follows_both_directions():
     assert [x.get("total") for x in r["lines"]] == [1, None, 3]
     assert r["lines"][0]["note"] == "front" and r["lines"][2]["solved"]
     assert r["solution"] == "F' U' R'" and f.check("R U F", r["solution"])["ok"]
+
+
+def test_a_turn_of_the_whole_cube_holds_for_the_lines_below():
+    lines = ["B' L U' F D2 R2 B2 U", "y B' L' D F' U2 R'", "B2 D' L2 U F U' F'"]
+    s = " ".join(f.undo(f.plain(" ".join(lines).split())))               # the scramble that these lines solve
+    assert Cube.solved().apply(s).apply(" ".join(lines)).is_solved()
+    r = f.draft(s, lines)
+    assert r["lines"][-1]["solved"] and Cube.solved().apply(s).apply(r["solution"]).is_solved()
+    for _ in range(40):                                    # the same for wide turns, and for lines on the inverse side
+        moves = [RNG.choice("RLUDFBrludfbxyz") + RNG.choice(["", "2", "'"]) for _ in range(12)]
+        for a, b in (("", ""), ("(", ")")):
+            cut = [f"{a}{' '.join(moves[i:i + 4])}{b}" for i in (0, 4, 8)]
+            assert f.draft("R U F", cut)["solution"] == f.draft("R U F", [f"{a}{' '.join(moves)}{b}"])["solution"]
 
 
 def test_draft_says_which_line_it_cannot_read():

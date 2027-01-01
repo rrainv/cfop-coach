@@ -78,16 +78,23 @@ function unaskedHtml(events) {
 // ---------- the competition you entered a date for ----------
 export const compNow = (today = new Date().toLocaleDateString('en-CA')) => {
   let cfg; try { cfg = JSON.parse(store.getItem('compWeek') || '{}') || {}; } catch { cfg = {}; }
-  const plan = typeof cfg.date === 'string' && cfg.date ? weekPlan({ date: cfg.date, today, events: Array.isArray(cfg.events) ? cfg.events : [] }) : null, now = plan?.status === 'now' && plan.days.find(d => d.today);
-  return now ? { ...now, events: Array.isArray(cfg.events) ? cfg.events : [] } : null;
+  let done; try { done = JSON.parse(store.getItem('compWeekDone') || '{}') || {}; } catch { done = {}; }
+  const ticked = done.date === cfg.date && Array.isArray(done.ids) ? done.ids : [];
+  const plan = typeof cfg.date === 'string' && cfg.date ? weekPlan({ date: cfg.date, today, events: Array.isArray(cfg.events) ? cfg.events : [], ticked }) : null, now = plan?.status === 'now' && plan.days.find(d => d.today);
+  return now ? { ...now, ticked, events: Array.isArray(cfg.events) ? cfg.events : [] } : null;
 };
+/** The event of the round or attempt that the list has for today and that is not ticked yet: `first` if it is among them. */
+export function roundToday(now, first) {
+  const todo = now.tasks.filter(t => !now.ticked.includes(t.id)).map(t => /\.[rm]\.(.+)$/.exec(t.id)?.[1]).filter(Boolean);
+  return todo.find(e => e === first) || todo.find(e => EVENTS[e]) || todo[0];
+}
 /** The first three of the two weeks after a break: their plan says that nothing new comes. */
 function calm() { try { const r = JSON.parse(store.getItem('stuck:333')); return r?.id === 'away' && dayOf(Date.now()) - r.day < 3; } catch { return false; } }
 /** For /api/suggest: in the week before a competition, and right after a break, it has no new cases for you. */
 export function compQuery(today = new Date().toLocaleDateString('en-CA')) {
   const now = compNow(today); if (!now || now.left < 0) return calm() ? '?calm=true' : '';
-  const event = now.events.includes('3x3') ? '3x3' : IDS.find(e => now.events.includes(e) && EVENTS[e]) || IDS.find(e => now.events.includes(e));
-  return event ? `?days=${now.left}&event=${event}` : '';
+  const today3 = roundToday(now, '3x3'), event = today3 || now.events.includes('3x3') && '3x3' || IDS.find(e => now.events.includes(e) && EVENTS[e]) || IDS.find(e => now.events.includes(e));
+  return event ? `?days=${now.left}&event=${event}${now.left > 1 && !today3 ? '&rounds=false' : ''}` : '';
 }
 function compHtml(today = new Date().toLocaleDateString('en-CA')) {
   const now = compNow(today);

@@ -29,11 +29,19 @@ const inside = (stage, id, alg, which) => {
 export const notesHtml = (stage, id, alg = '', which = ['case', 'alg']) => `<div class="cnotes" data-notes="${esc(JSON.stringify([stage, String(id), alg, which]))}">${inside(stage, id, alg, which)}</div>`;
 
 const again = (box, focus) => { const [stage, id, alg, which] = JSON.parse(box.dataset.notes); box.innerHTML = inside(stage, id, alg, which); if (focus) box.querySelector(`[data-note="${focus}"]`)?.focus({ preventScroll: true }); };
+const refresh = but => document.querySelectorAll('[data-notes]').forEach(x => { if (x !== but && !x.querySelector('textarea')) again(x); });
 function edit(box, w) {
   const [stage, id, alg] = JSON.parse(box.dataset.notes), a = w === 'alg' ? alg : '', was = noteOf(stage, id, a);
   box.innerHTML = `<label class="muted">${NAME[w][2]}${w === 'alg' ? ` <span class="alg">${esc(alg)}</span>` : ''}<textarea maxlength="500" rows="3" placeholder="${w === 'alg' ? 'For example: regrip before the last trigger' : 'For example: fish swims away, then two triggers'}">${esc(was)}</textarea></label>
     <div class="row"><button class="primary sm" data-nsave>Save note</button><button class="ghost sm" data-nstop>Cancel</button><span class="muted">Leave it empty to remove the note.</span></div>`;
-  const field = box.querySelector('textarea'), stop = () => again(box, w);
+  const field = box.querySelector('textarea'), stop = () => { watch.disconnect(); again(box, w); };
+  // the next case, another page or a closed panel: what you wrote is kept
+  const watch = new MutationObserver(() => {
+    if (field.isConnected && !field.closest('dialog:not([open]),[hidden]')) return;
+    watch.disconnect(); const text = field.value.trim(); if (!text || text === was) return;
+    saveNote(stage, id, a, text).then(() => { toast('Note saved'); refresh(); }).catch(err => toast(`That was not saved: ${err.message}`));
+  });
+  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] });
   field.focus(); field.setSelectionRange(field.value.length, field.value.length);
   const save = async e => {
     const b = box.querySelector('[data-nsave]'); if (b.disabled) return; b.disabled = true;
@@ -41,7 +49,7 @@ function edit(box, w) {
       const text = await saveNote(stage, id, a, field.value);
       toast(text ? 'Note saved' : was ? 'Note removed' : 'Nothing to save');
       stop();                                                              // the same note can stand in a second place of the panel
-      document.querySelectorAll('[data-notes]').forEach(x => { if (x !== box && !x.querySelector('textarea')) again(x); });
+      refresh(box);
     } catch (err) { b.disabled = false; toast(`That was not saved: ${err.message}`); }
   };
   box.querySelector('[data-nsave]').onclick = save; box.querySelector('[data-nstop]').onclick = stop;

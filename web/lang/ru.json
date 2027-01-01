@@ -9368,7 +9368,7 @@
 "Memorise your letters, then other letters, and only then write the first ones down.": "Запомни свои буквы, потом другие, и только потом запиши первые.",
 "Many people solve the last cube first, while it is fresh, and then the others in the order they memorised them. The early cubes have had the most reviews, so they can wait.": "Многие собирают последний куб первым, пока он свежий, а остальные в том порядке, в котором запоминали. Ранние кубы повторены больше всего, поэтому могут подождать.",
 "Solve one cube fully before you take the next: edges, parity if there is one, then corners.": "Собери один куб целиком, прежде чем брать следующий: рёбра, паритет, если он есть, потом углы.",
-"If a memory is gone, do not sit on it until the clock is lost. Skip that cube, solve the others and come back. An unsolved cube costs the same whether you tried it or not.": "Если что-то забылось, не сиди над этим, пока не кончится время. Пропусти этот куб, собери остальные и вернись. Несобранный куб стоит одинаково, пробовал ты его или нет.",
+"If a memory is gone, do not sit on it until the clock is lost. Skip that cube with Later, solve the others and come back. An unsolved cube costs the same whether you tried it or not.": "Если что-то забылось, не сиди над этим, пока не кончится время. Пропусти этот куб кнопкой «Позже», собери остальные и вернись. Несобранный куб стоит одинаково, пробовал ты его или нет.",
 "Open an attempt": "Открыть попытку",
 "Try two cubes and decide your order before you start the clock.": "Попробуй два куба и реши, в каком порядке собирать, до того как пойдут часы.",
 "Your points are the solved cubes minus the unsolved cubes. Trying one more cube adds a point if you solve it and takes one away if you miss it.": "Твои очки это собранные кубы минус несобранные. Ещё один куб добавляет очко, если ты его соберёшь, и отнимает, если нет.",
@@ -26569,5 +26569,12 @@
 "Turn the top until its blue corners are in front, and the bottom until its red corners are.": "Крути верх, пока спереди не окажутся его синие углы, и низ, пока спереди не окажутся его красные.",
 "Turn the top until its blue corners are in front, and the bottom until its green corners are.": "Крути верх, пока спереди не окажутся его синие углы, и низ, пока спереди не окажутся его зелёные.",
 "Turn the top until its blue corners are in front, and the bottom until its orange corners are.": "Крути верх, пока спереди не окажутся его синие углы, и низ, пока спереди не окажутся его оранжевые.",
-"Turn the top until its blue corners are in front, and the bottom until its blue corners are.": "Крути верх, пока спереди не окажутся его синие углы, и низ, пока спереди не окажутся его синие."
+"Turn the top until its blue corners are in front, and the bottom until its blue corners are.": "Крути верх, пока спереди не окажутся его синие углы, и низ, пока спереди не окажутся его синие.",
+"You use this alg already. It stays.": "Этот алгоритм у тебя уже стоит. Он остаётся.",
+"This solution is too long": "Решение слишком длинное",
+"This is only the scramble undone": "Это просто скрамбл в обратную сторону",
+"This is the scramble undone. The rules do not allow that, so it does not count.": "Это скрамбл в обратную сторону. Правила этого не разрешают, поэтому результат не считается.",
+"Later (L)": "Позже (L)",
+"Skip that cube with Later, solve the others and come back.": "Пропусти этот куб кнопкой «Позже», собери остальные и вернись.",
+"These results have a page of their own:": "У этих результатов своя страница:"
 }

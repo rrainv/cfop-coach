@@ -35,7 +35,7 @@ export function renderCompWeek() {
     const time = v => v === null ? 'DNF' : fmt(v, 2);
     box.innerHTML = `<section class="gstep"><h2>What to expect</h2><p class="muted">Half of your rounds should end between these two results. They are drawn from your last practice solves, as they are at home.</p>
       <table class="table cwexp"><tr><th>Event</th><th>Counts</th><th>Good</th><th>Less good</th><th>DNF</th><th></th></tr>${list.map((e, i) => {
-        const x = expect(e, within(got[i], EVENTS[e].noLimit ? 0 : DEFAULT_LIMIT), 3000), go = `<td><button class="sm" data-round="${e}">Open a round</button></td>`;
+        const x = expect(e, within(got[i], EVENTS[e].noLimit ? 0 : DEFAULT_LIMIT)), go = `<td><button class="sm" data-round="${e}">Open a round</button></td>`;
         return `<tr><td>${NAMES[e]}</td><td>${{ ao5: 'Average of 5', mo3: 'Mean of 3', bo3: 'Best of 3', bo5: 'Best of 5' }[EVENTS[e].format]}</td>${x ? `<td>${time(x.low)}</td><td>${time(x.high)}</td><td>${percent(x.dnf)}</td>` : `<td colspan="3" class="muted">${got[i].length} of ${FEWEST} solves</td>`}${go}</tr>`; }).join('')}</table></section>`;
   }
   function draw() {

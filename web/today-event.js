@@ -5,7 +5,7 @@ import { switchTab } from './app.js';
 import { beginFromTimer, nextLesson, startOf } from './events.js';
 import { eventName, mine } from './myevents.js';
 import { PLANS } from './event-plan.js';
-import { compNow, homeHtml, wireHome } from './home.js';
+import { compNow, homeHtml, roundToday, wireHome } from './home.js';
 import { EVENTS } from './round-rules.js';
 import { dueSkills, runningWeeks, hasSkills, openedOf, settled, skillLessons } from './skills.js';
 
@@ -42,7 +42,7 @@ async function others(events = mine().slice(1, 7)) {
     try {
       const [lessons, barred] = await Promise.all([lessonsOf(event), hasSkills(event) ? skillLessons(event) : [], beginFromTimer(event, openedOf(event))]), opened = openedOf(event);
       const seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
-      const next = ['mbld', 'fourbld', 'fivebld'].includes(event) ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);
+      const next = nextLesson(event, lessons, seen);
       return next && { event, next, at: lessons.indexOf(next) + 1 };
     } catch { return null; }
   }));
@@ -62,8 +62,8 @@ export async function renderEventToday(sessions, left) {
   const [{ events }, today, lessons, plan, skills, barred, weeks, more] = await Promise.all([api('/api/due'), api('/api/today'), lessonsOf(event), planFor(event), dueSkills().catch(() => []), hasSkills(event) ? skillLessons(event) : [], runningWeeks().catch(() => []), others(), beginFromTimer(event, openedOf(event))]);
   if (gen !== S.gen) return;
   const opened = openedOf(event), seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
-  const next = event === 'mbld' || event === 'fourbld' || event === 'fivebld' ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);
-  const comp = compNow(), near = comp && comp.left >= 0, entered = near && (comp.events.find(e => EVENTS[e]) || comp.events.find(e => e === 'mbld' || e === 'fmc'));                      // before a competition: rounds in place of new cases
+  const next = nextLesson(event, lessons, seen);
+  const comp = compNow(), near = comp && comp.left >= 0, entered = near && roundToday(comp, TIMER_OF[event] || event);                      // before a competition: rounds in place of new cases
   const work = plan ? plan.now() : null, ids = !work ? [] : near ? [...new Set([...work.due, ...work.learning])] : work.work, fresh = startOf(event) === 'new';
   const names = ids.slice(0, 8).map(plan?.name || String).join(', ') + (ids.length > 8 ? ` and ${ids.length - 8} more` : '');
   const lesson = `<div class="panel along"><div><b>${next ? `Next lesson: ${lessons.indexOf(next) + 1}. ${esc(next.title)}` : hasSkills(event) ? 'You have passed every lesson' : 'You have opened every lesson'}</b><p class="muted">${next ? esc(next.goal || next.about || '') : 'They are all there to read again.'}</p></div>

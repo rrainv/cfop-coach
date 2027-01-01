@@ -168,7 +168,7 @@ def fresh(states: dict, cases: dict, at_once: int, waiting: int) -> dict | None:
 
 def rounds(comp: dict) -> dict | None:
     """In the week of a competition rounds take the place of new cases; on the day before and the day itself only a warm-up is due."""
-    if comp["days"] < 2:
+    if comp["days"] < 2 or not comp.get("rounds", True):
         return None
     alone = comp["event"] in ("mbld", "fmc")                # no rounds for these in the app: one attempt
     return _item(f"comp:{comp['event']}", "comp", "Do an attempt by competition rules" if alone else "Do a round by competition rules", [f"Your competition is in {comp['days']} days.", "Until then there is no new alg here: make the ones you know solid."],

@@ -186,7 +186,7 @@ async function renderAttempt() {
     try {
       const r = await check(); if (gen !== S.gen) return;
       if (!r?.ok && !over) {
-        const yes = await ask({ title: r ? 'This does not solve the cube' : 'There is no solution yet', body: `${r ? esc(r.why) : 'Write it down first.'} Handed in like this, the attempt does not count.`, actions: [{ label: 'Keep working', value: null, kind: 'primary' }, { label: 'Hand in anyway', value: true }] });
+        const yes = await ask({ title: !r ? 'There is no solution yet' : r.kind === 'long' ? 'This solution is too long' : r.kind === 'copied' ? 'This is only the scramble undone' : 'This does not solve the cube', body: `${r ? esc(r.why) : 'Write it down first.'} Handed in like this, the attempt does not count.`, actions: [{ label: 'Keep working', value: null, kind: 'primary' }, { label: 'Hand in anyway', value: true }] });
         if (!yes || gen !== S.gen) return;
       }
       await finish(sol.value.trim());
