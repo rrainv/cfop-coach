@@ -602,6 +602,14 @@ def weeks(event: str):
     return {"weeks": [{"week": k.isoformat(), "n": len(v), "median": median(v)} for k, v in sorted(found.items()) if len(v) >= WEEK_FEWEST]}
 
 
+@router.get("/latest")
+def latest(event: str, n: int = 50):
+    """The times of the newest practice solves of an event in all its sessions, None for a DNF, newest first."""
+    rows = _con().execute("SELECT time_ms,penalty FROM solves WHERE event=? AND session NOT IN (?,?,?) ORDER BY ts DESC, id DESC LIMIT ?",
+                          (event, *NOT_PRACTICE, max(1, min(n, 500)))).fetchall()
+    return {"times": [None if (v := st.effective(r["time_ms"], r["penalty"])) is st.DNF else v for r in rows]}
+
+
 # ---------------- sitting by sitting ----------------
 PAUSE, SITTING_FEWEST, SITTINGS_MOST, SITTING_LONGEST = 30 * 60, 15, 80, 300       # seconds without a solve that end a sitting; solves in one; the newest ones
 

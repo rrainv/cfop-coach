@@ -58,10 +58,12 @@ function tasksFor(left, events, rounds, tipped) {
     add('normal', 'Practise as you normally do.', { tab: 'session', label: 'Open Today' });
     add('nonew', 'Stop learning new algs now. Make the ones you know solid.');
     add('due', 'Look at which cases are due for review, and do them.', { tab: 'due', label: 'Open Reviews' });
+    if (!tipped.has('expect') && events.some(e => EVENTS[e])) { tipped.add('expect'); add('expect', 'See what average you can expect there, and how likely you make a cutoff.', { tab: 'round', label: 'What to expect' }); }
     for (const e of rounds.get(left) || []) t.push(roundTask(e, tipOr(e, 'One more round, or one attempt.')));
   } else if (left >= 3) {
-    add('rules', 'Do your rounds by competition rules: inspection, waiting, and one go at each attempt.');
-    add('order', 'The long events come first: they most often have a cutoff or a short time limit. Ask the organisers for both.');
+    if (!tipped.has('rules')) add('rules', 'Do your rounds by competition rules: inspection, waiting, and one go at each attempt.');
+    if (!tipped.has('rules') && events.length > 1 && has(LONG_FIRST)) add('order', 'The long events come first: they most often have a cutoff or a short time limit. Ask the organisers for both.');
+    tipped.add('rules');                                // said once, not on both days
     if (has(BLIND)) add('safe', 'Blindfolded: go at a safe pace. A success matters more than speed.');
     for (const e of rounds.get(left) || []) {
       if (BIG.includes(e)) add(`m.${e}`, tipOr(e, 'One mean of 3 is enough for a big cube today.'), timer(e), { name: NAMES[e] });

@@ -12,6 +12,7 @@ import { timerOf } from './today-event.js';
 import { isMine } from './myevents.js';
 import { compare, lineOf, readLine, written } from './round-share.js';
 import { copyText } from './browse.js';
+import { FEWEST, expect, makesCutoff, percent, under } from './expect-rules.js';
 import { EVENTS, SESSION, DEFAULT_LIMIT, countOf, cutoffAttempts, inspectionPenalty, truncate, attempt, standing, possible, parseTime, usual, againstPractice } from './round-rules.js';
 
 const FORMAT = { ao5: 'Average of 5', mo3: 'Mean of 3', bo5: 'Best of 5', bo3: 'Best of 3' };
@@ -26,6 +27,8 @@ const dropRound = () => { store.removeItem('roundLive'); for (let i = 0; i < 5; 
 const show = v => v == null ? 'DNF' : fmt(v);
 const shown = r => r.penalty === 'DNF' ? 'DNF' : fmt(r.result) + (r.pluses ? '+' : '');
 const times = r => r.results.map(x => x.result);                  // the rules take the numbers alone, null for DNF
+const by = d => d === 0 ? 'the same as practice' : `${fmt(Math.abs(d))} ${d > 0 ? 'slower' : 'faster'} than practice`;
+const overall = over => `Over your last ${over.rounds} rounds with a result: on average ${by(over.diff)}.`;
 const stands = r => standing(r.event, times(r), r.cutoff);
 
 export function renderRound() {
@@ -65,7 +68,7 @@ export function mountRound(root) {
       <div class="row center"><button id="rToday">Scrambles of the day</button></div>
       <p class="muted">The same scrambles for everyone with this version of the app today. Nothing is sent anywhere.</p>
       <div class="row center"><button class="primary" id="rStart">Start the round</button><button class="ghost" id="rMatSet">Stackmat</button></div>
-      <p class="bad" id="rErr">${esc(problem)}</p></section><div id="rPast"></div></div>`;
+      <p class="bad" id="rErr">${esc(problem)}</p></section><div id="rExpect"></div><div id="rPast"></div></div>`;
     const fill = () => {
       const k = q('#rEvent').value, c = read('roundCfg', {})[k] || {}, most = cutoffAttempts(k);
       q('#rFormat').textContent = `${FORMAT[EVENTS[k].format]}. ${EVENTS[k].noInspection ? 'No inspection: memorising is part of the time.' : '15 seconds of inspection.'}`;
@@ -74,8 +77,9 @@ export function mountRound(root) {
       q('#rCutN').innerHTML = Array.from({ length: most }, (_, i) => `<option value="${i + 1}" ${(c.cutN ?? most) === i + 1 ? 'selected' : ''}>${i ? i + 1 + ' attempts' : '1 attempt'}</option>`).join('');
       q('#rLimit').value = c.limit ?? (EVENTS[k].noLimit ? '' : '10:00'); q('#rLimit').placeholder = EVENTS[k].noLimit ? 'none' : '10:00';
       q('#rWait').value = c.wait ?? 60;
-      past(k);
+      past(k); ahead(k);
     };
+    q('#rCut').oninput = q('#rCutN').onchange = chances;
     q('#rEvent').onchange = () => { fill(); q('#rCode').value = ''; q('#rCopy').hidden = true; };          // a code belongs to one event
     q('#rMake').onclick = async () => {
       try { const got = await api('/api/shared-round/new?event=' + q('#rEvent').value); if (dead || q('#rEvent')?.value !== got.event) return; q('#rCode').value = written(got.code); q('#rCopy').hidden = false; q('#rErr').textContent = ''; }
@@ -98,6 +102,29 @@ export function mountRound(root) {
     };
     q('#rStart').onclick = start; q('#rMatSet').onclick = chooseMat;
     fill();
+  }
+  // what your last solves say about a round, and about the cutoff typed above
+  let seen = null;
+  async function ahead(event) {
+    seen = null; const box = q('#rExpect'), name = EVENTS[event].name, word = { ao5: 'average', mo3: 'mean' }[EVENTS[event].format];
+    const { times } = await api('/api/solve-list/latest?n=50&event=' + event).catch(() => ({ times: [] }));
+    if (dead || !box.isConnected || q('#rEvent')?.value !== event) return;
+    const e = expect(event, times), what = word ? `${word}s` : 'results';
+    if (!e) { box.innerHTML = `<h3>What to expect</h3><p class="muted">This needs ${FEWEST} practice solves of this event. You have ${times.length}.</p>`; return; }
+    seen = { event, times, e }; const over = againstPractice(read('roundHistory', []).filter(h => h.event === event));
+    box.innerHTML = `<h3>What to expect</h3><p class="muted">From your last ${e.n} practice solves, drawn at random into 10000 rounds.</p>
+      <table class="table rexp"><tr><td>Half of the ${what}</td><td>${e.high === null ? `${show(e.low)} or slower` : `${show(e.low)} to ${show(e.high)}`}</td></tr>
+        <tr><td>One in ten is better than</td><td>${show(e.lucky)}</td></tr><tr><td>${word ? `The ${word} is a DNF` : 'No success at all'}</td><td>${percent(e.dnf)}</td></tr>
+        ${cutoffAttempts(event) ? '<tr><td>You make the cutoff typed above</td><td id="rMakes"></td></tr>' : ''}
+        <tr><td><label>${word ? `The ${word}` : 'The result'} is under <input id="rUnder" size="7" inputmode="decimal" placeholder="time"></label></td><td id="rGoal"></td></tr></table>
+      <p class="muted">It takes your solves as they are at home. Nerves can make you slower there. ${over && over.rounds > 1 ? overall(over) : 'Your rounds on this page show by how much.'}</p>`;
+    q('#rUnder').oninput = chances; chances();
+  }
+  function chances() {
+    if (!seen || !q('#rGoal')) return;
+    const cut = parseTime(q('#rCut').value), goal = parseTime(q('#rUnder').value);
+    if (q('#rMakes')) q('#rMakes').textContent = cut > 0 ? percent(makesCutoff(seen.times, { attempts: +q('#rCutN').value, time: cut })) : '—';
+    q('#rGoal').textContent = goal > 0 ? percent(under(seen.e, goal)) : '—';
   }
   function past(event) {
     const rows = read('roundHistory', []).filter(r => r.event === event);
@@ -307,14 +334,13 @@ export function mountRound(root) {
     const usually = await close(done);
     if (dead || round !== done || !q('#rCompare')) return;
     const rounds = read('roundHistory', []).filter(h => h.event === done.event), over = againstPractice(rounds);
-    const by = d => d === 0 ? 'the same as practice' : `${fmt(Math.abs(d))} ${d > 0 ? 'slower' : 'faster'} than practice`;
     const lines = [];
     if (usually == null) lines.push('No practice average to compare with yet: it takes 5 finished solves in the timer.');
     else {
       lines.push(`Your usual average in practice is ${fmt(usually)}.`);
       if (s.average != null) lines.push(`This round was ${by(s.average - usually)}.`);
     }
-    if (over && over.rounds > 1) lines.push(`Over your last ${over.rounds} rounds with a result: on average ${by(over.diff)}.`);
+    if (over && over.rounds > 1) lines.push(overall(over));
     q('#rCompare').textContent = lines.join(' ');
   }
 
