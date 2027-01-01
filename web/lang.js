@@ -27,7 +27,8 @@ export function useWords(list) {
 }
 const fill = (text, sign, values) => { let i = 0; return text.replaceAll(sign, () => values[i++] ?? ''); };
 /** "5 [ход|хода|ходов]": the word that goes with the last number before the brackets. */
-const counted = text => !text.includes('|') ? text : text.replace(/(\d+(?:[.:,]\d+)*)([^\d[\]]*)\[([^|[\]]+)\|([^|[\]]+)\|([^|[\]]+)\]/g, (_, n, gap, one, few, many) => {
+const counted = text => { let now = text, was; while (now.includes('|') && now !== was) { was = now; now = choose(now); } return now; };         // one number can have two words that go with it
+const choose = text => text.replace(/(\d+(?:[.:,]\d+)*)([^\d[\]]*)\[([^|[\]]+)\|([^|[\]]+)\|([^|[\]]+)\]/g, (_, n, gap, one, few, many) => {
   const a = n % 10, b = n % 100;
   return n + gap + (/\D/.test(n) ? few : a === 1 && b !== 11 ? one : a > 1 && a < 5 && (b < 12 || b > 14) ? few : many);
 });
@@ -43,7 +44,7 @@ function named(core) {
     const parts = at.slice(1); if (!parts.every(p => NAME.test(p))) continue;
     const inside = parts.flatMap(p => p.match(NUM) || []);
     for (const x of nums) if (x === inside[n]) n++; else own.push(x);
-    return fill(counted(fill(v, '#', own)), '{}', parts.map(p => t(p)));
+    return counted(fill(counted(fill(v, '#', own)), '{}', parts.map(p => t(p))));      // the number may be in an open place as well
   }
   return null;
 }

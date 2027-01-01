@@ -83,7 +83,7 @@ export function renderBrowse() {
   if (stage === 'f2l' && f2lMode() === 'ahead') return renderLookahead(modeHtml, wireMode, redraw);
   const groups = [...new Set(cases.map(c => c.group))];
   const view = `<details class="menu" id="viewmenu"><summary>View</summary><div class="menu-body"><div class="opt">Order</div><div class="seg" id="sortby" aria-label="Order the cases by">${[['shape', 'By shape'], ['number', stage === 'pll' ? 'By name' : 'By number']].map(([v, t]) => `<button data-v="${v}" class="${sortOf(stage) === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="opt">Pictures</div><div class="seg" id="vm" aria-label="Pictures"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div></div></details>`;
+      <div class="opt">Pictures</div><div class="seg" id="vm" aria-label="Pictures"><button data-v="top" class="${S.views[stage] === 'top' ? 'on' : ''}">Top</button><button data-v="3d" class="${S.views[stage] === '3d' ? 'on' : ''}">3D</button></div>${stage === 'f2l' ? '' : '<button data-markknown>Mark what you know</button>'}</div></details>`;
   $('#view').innerHTML = `
     <div class="bar">
     <div class="head"><h1>${stage.toUpperCase()}</h1>${S.pageButton?.(stage.toUpperCase()) || ''}<span class="muted" id="count"></span><div class="grow"></div>${stage === 'f2l' ? modeHtml() : ''}
@@ -119,6 +119,7 @@ export function renderBrowse() {
   $('#fs').onchange = e => { S.status = e.target.value; renderGrid(); };
   $('#hk').onchange = e => { S.hideKnown = e.target.checked; renderGrid(); };
   $('#ft')?.addEventListener('change', e => { S.tier = e.target.value; renderGrid(); });
+  $('[data-markknown]')?.addEventListener('click', () => switchTab('known', stage));
   $('#sortby').onclick = e => { const v = e.target.dataset.v; if (!v) return; store.setItem('sort:' + stage, v); $('#sortby').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); };
   $('#vm').onclick = e => { const v = e.target.dataset.v; if (!v) return; setView(stage, v); $('#vm').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); enter($('#grid'), renderGrid); };
   $('#trigmenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) toggleFocus(b.dataset.k); else switchTab('settings', 'triggers'); };

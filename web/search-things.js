@@ -25,6 +25,7 @@ const THINGS = [
   ['op', 'Old Pochmann', 'Blindfolded lesson', () => switchTab('bld', 'lesson:swap'), ['OP', 'How to solve blindfolded'], ['blind', 'bld', 'buffer', 'first', 'begin', 'start', 'method']],
   ['fingers', 'Changes of grip and pauses', '3x3 lesson', () => switchTab('lessons', 'time'), ['Finger tricks', 'Fingertricks', 'How to get faster', 'How to be faster'], ['turn faster', 'speed', 'tps', 'slow', 'plateau', 'improve']],
   ['colours', 'Colours that are easy to tell apart', 'Settings, Appearance', () => openSetting('[data-seg=palette]', 'Appearance'), ['Colour blind', 'Colour blindness', 'Color blind'], ['palette', 'stickers', 'red', 'green']],
+  ['known', 'Mark what you know', '3x3 library', () => switchTab('known'), ['Mark cases as known', 'I already know OLL', 'I already know PLL'], ['status', 'tick', 'set', 'skip', 'learned', 'many']],
   ['hard', 'Cases you mix up', '3x3', () => switchTab('lookalikes', 'oll'), ['Hard to recognise', 'Cases that look the same'], ['confuse', 'mix up', 'wrong', 'similar', 'recognition']],
 ];
 /** The entries, and every trigger by its name: "sexy move" is the word most people know first. */

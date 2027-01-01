@@ -191,3 +191,26 @@ def test_practice_for_one_part(clean):
     items = c.get("/api/coach/plan?only=cross").json()
     assert len(items) == 8 and {i["skill"] for i in items} == {"cross"} and all(i["scramble"] for i in items)
     assert c.get("/api/coach/plan?only=zzz").status_code == 422
+
+
+def test_solves_in_steps_say_where_the_time_goes():
+    """Nobody who times their steps is told that the app does not know which part takes the time."""
+    part = lambda sec, cost, **o: dict(seconds=sec, cost=cost, confidence="solves", target=2.5, **{"from": 60}, **o)
+    me = prof(60, cross=part(3.5, .7), f2l=part(3.0, 2.0), oll=part(4.0, 1.5, coverage=0.0), pll=part(4.6, 1.4, coverage=.5))
+    got = {s["id"]: s for s in suggest.skill(me)}
+    assert "12.0 s, 3.0 s for each pair" in got["skill:f2l"]["why"][0] and "10.0 s for it" in got["skill:f2l"]["why"][0]
+    assert got["skill:oll"]["action"] == {"type": "known", "stage": "oll"} and "Mark yours" in " ".join(got["skill:oll"]["why"])
+    assert got["skill:pll"]["action"]["type"] == "coach"
+    assert suggest.measure(me) is None
+
+
+def test_every_kind_of_suggestion_has_a_button_with_words():
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    kinds = set(re.findall(r'\{"type": "(\w+)"', (root / "app/suggest.py").read_text("utf-8")))
+    page = (root / "web/today.js").read_text("utf-8")
+    labels = set(re.findall(r"(\w+): '", re.search(r"const GO = \{(.*?)\};", page).group(1)))
+    begins = re.search(r"const begin = \{(.*?)\n  \};", page, re.S).group(1)
+    assert len(kinds) >= 8 and kinds <= labels, kinds - labels
+    assert all(re.search(rf"\b{k}(:|,)", begins) for k in kinds)

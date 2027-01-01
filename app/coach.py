@@ -1,5 +1,6 @@
 """The coach (pure functions): the solver's level per skill, what it costs them, and what to practise next.
 
+Parts you never timed on their own are read from solves timed in steps (app/steps.py).
 An attempt is {"skill", "case_id", "time_ms", "ok"}, oldest first. States are keyed 'stage:case_id'.
 """
 from __future__ import annotations
@@ -13,6 +14,7 @@ from . import queue
 SKILLS = ("cross", "f2l", "oll", "pll")
 NAMES = {"cross": "Cross", "f2l": "F2L pair", "oll": "OLL", "pll": "PLL"}
 SHARE = {"cross": .12, "f2l": .125, "oll": .11, "pll": .14}        # of the goal time (rule of thumb)
+SHARED = sum(s * n for s, n in zip(SHARE.values(), (1, 4, 1, 1)))      # the rest goes into looking, which a step of a real solve has in it
 PER_SOLVE = {"cross": 1, "f2l": 4, "oll": 1, "pll": 1}
 CHECKUP = {"cross": 5, "f2l": 6, "oll": 6, "pll": 6}
 RECENT = 12
@@ -63,10 +65,22 @@ def _skill(skill: str, attempts: list[dict], states: dict, cases: dict, goal: in
     return out
 
 
-def profile(attempts: list[dict], states: dict, cases: dict, solves_ms: list[float]) -> dict:
+def _from_solves(row: dict, steps: dict | None) -> dict:
+    """A part without attempts of its own, by its usual time in solves timed as cross, F2L, OLL and PLL."""
+    if row["attempts"] or not steps or steps["kind"] != "cfop":
+        return row
+    skill, n = row["skill"], PER_SOLVE[row["skill"]]
+    usual = steps["steps"][SKILLS.index(skill)]["usual"]
+    if not usual:
+        return row
+    seconds, target = usual / 1000 / n, row["target"] / SHARED
+    return {**row, "seconds": round(seconds, 2), "target": round(target, 2), "cost": round(n * max(0.0, seconds - target), 2), "confidence": "solves", "from": steps["count"]}
+
+
+def profile(attempts: list[dict], states: dict, cases: dict, solves_ms: list[float], steps: dict | None = None) -> dict:
     goal = goal_seconds(solves_ms)
     return {"goal": goal, "current": round(median(solves_ms[-50:]) / 1000, 1) if solves_ms else None, "solves": len(solves_ms),
-            "skills": [_skill(s, attempts, states, cases, goal) for s in SKILLS]}
+            "skills": [_from_solves(_skill(s, attempts, states, cases, goal), steps) for s in SKILLS]}
 
 
 def _practisable(stage: str, states: dict, cases: dict) -> list[str]:
@@ -119,11 +133,12 @@ def only(skill: str, attempts: list[dict], states: dict, cases: dict, solves_ms:
 
 
 def plan(attempts: list[dict], states: dict, cases: dict, solves_ms: list[float], queued: list[dict],
-         seed: int | None = None) -> list[dict]:
+         seed: int | None = None, steps: dict | None = None) -> list[dict]:
     """Today's attempts. Empty until something has been measured: the check-up comes first."""
-    skills = {s["skill"]: s for s in profile(attempts, states, cases, solves_ms)["skills"]}
+    skills = {s["skill"]: s for s in profile(attempts, states, cases, solves_ms, steps)["skills"]}
     if all(s["cost"] is None for s in skills.values()):
         return []
+    aim = {k: round(goal_seconds(solves_ms) * SHARE[k], 2) for k in SKILLS}          # here each part is timed on its own
     rng = random.Random(seed)
     first = [_item(q["stage"], q["case_id"], q["reason"]) for q in queued if q["stage"] in SKILLS and q["stage"] != "cross"][:8]
     taken = {(i["skill"], i["case_id"]) for i in first}
@@ -146,8 +161,8 @@ def plan(attempts: list[dict], states: dict, cases: dict, solves_ms: list[float]
                 i = min(unseen, key=lambda t: states[f"{skill}:{t[0]}"].get("rank", 0))[0]
                 new = [_item(skill, i, "new: a case you have not learned")]
                 taken.add((skill, i))
-        groups.append(new + _pick(skill, n - len(new), attempts, states, cases, s["target"], rng, taken))
-    groups += [_pick(k, 2, attempts, states, cases, s["target"], rng, taken) for k, s in skills.items() if s["cost"] is None]
+        groups.append(new + _pick(skill, n - len(new), attempts, states, cases, aim[skill], rng, taken))
+    groups += [_pick(k, 2, attempts, states, cases, aim[k], rng, taken) for k, s in skills.items() if s["cost"] is None]
     mixed = []
     for i in range(max(map(len, groups), default=0)):           # interleave, costliest skill first
         mixed += [g[i] for g in groups if i < len(g)]

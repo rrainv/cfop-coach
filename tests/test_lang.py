@@ -160,3 +160,88 @@ def test_names_of_lessons_after_a_word():
     web = (Path(__file__).parent.parent / "web").as_uri()
     out = subprocess.run(["node", "--input-type=module", "-e", js, web], capture_output=True, text=True, encoding="utf-8")
     assert json.loads(out.stdout or "null") == ["Потом: Раз, два, Три.", "Открыть: Три", "Open: Four", "Пора. Ещё 1."], out.stderr
+
+
+TODAY = [
+    "Review 1 case",
+    "Review 5 cases",
+    "Speed round: OLL 21",
+    "Speed round: PLL Gc",
+    "Learn OLL 21",
+    "Learn PLL Gc",
+    "Learn F2L 7",
+    "This round takes the first 12.",
+    "Tell them apart: OLL 21 and OLL 22",
+    "Tell them apart: PLL Ga, PLL Gb and PLL Gc",
+    "Still apart? G perms",
+    "Your alg has 14 moves and takes you 3.4 s.",
+    "At the speed of your other OLLs it would take 2.1 s.",
+    "At the speed of your other PLLs it would take 2.1 s.",
+    "Two slow tries, five fast ones, then four timed among other cases.",
+    "Your crosses take 3.4 s.",
+    "Your pairs take 3.4 s.",
+    "Your OLLs take 3.4 s.",
+    "Your PLLs take 3.4 s.",
+    "A sub-20 solve leaves about 2.5 s for it.",
+    "A sub-20 solve leaves about 2.5 s for each.",
+    "30% of the last ones did not work out.",
+    "You are learning 1 case and set yourself 2 at once.",
+    "You are learning 2 cases and set yourself 3 at once.",
+    "You named the wrong case in 3 of your last 10 looks at this set.",
+    "Mostly OLL 21 and OLL 22, 3 times.",
+    "Mostly OLL 21 and OLL 22, 1 time.",
+    "You last looked at them 5 days ago.",
+    "You last looked at them 1 day ago.",
+    "One round shows whether you still tell them apart.",
+    "At your usual speed",
+    "You",
+    "Aim",
+    "The app has 3 solves of yours.",
+    "The app has 1 solve of yours.",
+    "The app has no solves of yours.",
+    "With five it can say what fits your level.",
+    "Your solves are around 23.8 s, but the app does not know which part takes the time.",
+    "You know 50% of what comes up.",
+    "The rest costs you a second look.",
+    "Work on your cross",
+    "Work on your F2L pairs",
+    "Work on your OLL",
+    "Work on your PLL",
+    "More to gain here than anywhere else: about 1.5 s per solve.",
+    "To gain: about 1.5 s per solve.",
+    "Your last 12 solves took 0.8 s longer there than the 12 before.",
+    "In one solve of four it takes at least 1.3 s longer than usual.",
+    "This comes from the step times of your own solves.",
+    "Cross: find out what is behind it",
+    "F2L: find out what is behind it",
+    "OLL: find out what is behind it",
+    "PLL: find out what is behind it",
+    "Cross and F2L: find out what is behind it",
+    "Last layer: find out what is behind it",
+    "You took OLL 21 and OLL 22 for each other 3 times in the quiz.",
+    "Go on with the lesson Keyhole",
+    "4 of its 12 cases are done.",
+    "It comes up about once in 18 solves.",
+    "Time five solves",
+    "1011 solves, the last one 22.516 yesterday.",
+    "1011 solves, the last one 22.516 today.",
+    "1011 solves, the last one 22.516 5 days ago.",
+    "1 solve, the last one 22.516 today.",
+    "0% of cases marked known",
+    "Next new: PLL Gc, PLL Nb.",
+    "Known well enough",
+    "Not wanted"
+]
+
+
+def test_the_first_page_is_translated():
+    """Sentences as app/suggest.py and web/today.js make them, with real numbers and names."""
+    got = node(START + "L.useWords(JSON.parse((await import('fs')).readFileSync(data[0], 'utf8'))); console.log(JSON.stringify(data[1].map(L.t))); process.exit(0)", [str(Path(__file__).resolve().parent.parent / "web/lang/ru.json"), TODAY])
+    assert [a for a, b in zip(TODAY, got) if a == b or "[" in b or "{" in b or not any("а" <= c <= "я" for c in b)] == []
+
+
+def test_every_sentence_with_a_number_chooses_its_words():
+    """No brackets with three forms reach the page, also when a number stands in an open place or has two words of its own."""
+    got = node(START + """L.useWords({ 'Review {} cases': 'Повторить {} [случай|случая|случаев]', '2 solves are left out.': '2 [сборка|сборки|сборок] не [учтена|учтены|учтены].' });
+        console.log(JSON.stringify(['Review 5 cases', 'Review 1 cases', '21 solves are left out.', '5 solves are left out.'].map(L.t))); process.exit(0)""", None)
+    assert got == ["Повторить 5 случаев", "Повторить 1 случай", "21 сборка не учтена.", "5 сборок не учтены."]

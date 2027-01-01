@@ -127,3 +127,23 @@ def test_a_missed_case_is_recorded_as_a_failed_review_and_bad_input_is_refused()
     assert c.get("/api/state").json()["pll:T"]["status"] == "shaky"
     assert c.post("/api/coach/attempt", json={"skill": "bogus", "case_id": "1", "time_ms": 1, "ok": True}).status_code == 422
     assert c.post("/api/coach/attempt", json={"skill": "f2l", "case_id": "1", "time_ms": -5, "ok": True}).status_code == 422
+
+
+IN_STEPS = {"kind": "cfop", "count": 60, "varies": None, "steps": [{"name": n, "usual": ms, "slow": ms + 300, "share": .2, "change": 0} for n, ms in (("Cross", 3500), ("F2L", 12000), ("OLL", 4000), ("PLL", 4500))]}
+
+
+def test_parts_never_timed_alone_are_read_from_the_steps_of_solves():
+    p = coach.profile([], states(), CASES, [24000] * 60, IN_STEPS)
+    by = {s["skill"]: s for s in p["skills"]}
+    assert p["goal"] == 20 and all(s["confidence"] == "solves" and s["from"] == 60 and s["attempts"] == 0 for s in by.values())
+    assert by["f2l"]["seconds"] == 3.0 and by["oll"]["seconds"] == 4.0
+    assert abs(sum(s["target"] * coach.PER_SOLVE[k] for k, s in by.items()) - p["goal"]) < .05            # the whole solve, looking included
+    assert abs(sum(s["cost"] for s in by.values()) - 4) < .1                                             # what there is to gain down to the goal
+    alone = {s["skill"]: s for s in coach.profile([{"skill": "oll", "case_id": "1", "time_ms": 2000, "ok": True}] * 5, states(), CASES, [24000] * 60, IN_STEPS)["skills"]}
+    assert alone["oll"]["confidence"] == "measured" and alone["cross"]["confidence"] == "solves"          # its own measurement comes first
+    assert all(s["confidence"] == "none" for s in coach.profile([], states(), CASES, [24000] * 60, {**IN_STEPS, "kind": "roux"})["skills"])
+
+
+def test_a_mixed_session_needs_no_check_up_when_the_steps_are_known():
+    items = coach.plan([], states(known_oll=10), CASES, [24000] * 60, queued=[], seed=2, steps=IN_STEPS)
+    assert {"cross", "f2l", "oll"} <= {i["skill"] for i in items}

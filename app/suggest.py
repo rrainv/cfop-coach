@@ -131,17 +131,24 @@ PART = {"cross": ("your cross", "crosses"), "f2l": ("your F2L pairs", "pairs"), 
 def skill(profile: dict) -> list[dict]:
     if profile["solves"] < ENOUGH:                          # without your solves the targets would be a guess
         return []
-    worst = sorted((s for s in profile["skills"] if s["confidence"] == "measured" and s["seconds"] and (s["cost"] or 0) >= COST), key=lambda s: -s["cost"])
+    worst = sorted((s for s in profile["skills"] if s["confidence"] in ("measured", "solves") and s["seconds"] and (s["cost"] or 0) >= COST), key=lambda s: -s["cost"])
     out = []
     for i, s in enumerate(worst):
         part, many = PART[s["skill"]]
         why = [f"Your {many} take {s['seconds']:.1f} s. A sub-{profile['goal']} solve leaves about {s['target']:.1f} s for {'each' if s['skill'] == 'f2l' else 'it'}."]
+        if s["confidence"] == "solves":
+            whole = {"cross": "cross", "f2l": "F2L", "oll": "OLL", "pll": "PLL"}[s["skill"]]
+            each, aim = (f", {s['seconds']:.1f} s for each pair", 4 * s["target"]) if s["skill"] == "f2l" else ("", s["target"])
+            why = [f"In your last {s['from']} timed solves your {whole} usually took {s['seconds'] * (4 if each else 1):.1f} s{each}. A sub-{profile['goal']} solve leaves about {aim:.1f} s for it, looking included."]
         if s["success"] is not None and s["success"] < .8:
             why.append(f"{round((1 - s['success']) * 100)}% of the last ones did not work out.")
-        if s["coverage"] is not None and s["coverage"] < .95:
+        unmarked = s["coverage"] == 0
+        if unmarked:
+            why.append(f"No {part[5:]} is marked as known. Mark yours, and you can practise the slow ones.")
+        elif s["coverage"] is not None and s["coverage"] < .95:
             why.append(f"You know {round(s['coverage'] * 100)}% of what comes up. The rest costs you a second look.")
         why.append(f"{'More to gain here than anywhere else' if i == 0 and len(worst) > 1 else 'To gain'}: about {s['cost']:.1f} s per solve.")
-        out.append(_item(f"skill:{s['skill']}", f"skill:{s['skill']}", f"Work on {part}", why, 8, {"type": "coach", "skill": s["skill"]},
+        out.append(_item(f"skill:{s['skill']}", f"skill:{s['skill']}", f"Work on {part}", why, 8, {"type": "known", "stage": s["skill"]} if unmarked else {"type": "coach", "skill": s["skill"]},
                          bars=[{"label": "You", "value": round(s["seconds"], 1)}, {"label": "Aim", "value": round(s["target"], 1)}]))
     return out
 
@@ -172,7 +179,7 @@ def measure(profile: dict, steps: dict | None = None) -> dict | None:
     if profile["solves"] < ENOUGH:
         n = profile["solves"]
         return _item("measure:solves", "measure", "Time five solves", [f"The app has {_many(n, 'solve') if n else 'no solves'} of yours. With five it can say what fits your level."], 5, {"type": "timer"})
-    if all(s["confidence"] == "none" for s in profile["skills"]):
+    if all(s["confidence"] in ("none", "solves") for s in profile["skills"]):
         if steps and steps["kind"] != "roux":           # solves timed in steps say it already
             whole = sum(s["usual"] or 0 for s in steps["steps"])
             slower = max((s for s in steps["steps"] if (s["change"] or 0) > 300), key=lambda s: s["change"], default=None)
@@ -181,6 +188,8 @@ def measure(profile: dict, steps: dict | None = None) -> dict | None:
                 s = slower or wide
                 why = f"Your last 12 solves took {slower['change'] / 1000:.1f} s longer there than the 12 before." if slower else f"In one solve of four it takes at least {(wide['slow'] - wide['usual']) / 1000:.1f} s longer than usual."
                 return _item(f"steps:{s['name']}", "measure", f"{s['name']}: find out what is behind it", [why, "This comes from the step times of your own solves."], 5, {"type": "stuck"})
+        if any(s["confidence"] == "solves" for s in profile["skills"]):
+            return None
         return _item("measure:check", "measure", "Run the check-up", [f"Your solves are around {profile['current']} s, but the app does not know which part takes the time.",
                      "The check-up times your cross, pairs, OLL and PLL apart. You can stop at any point."], 15, {"type": "checkup"})
     return None

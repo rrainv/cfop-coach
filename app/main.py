@@ -545,7 +545,7 @@ def _with_scramble(item: dict) -> dict:
 
 @app.get("/api/coach/profile")
 def coach_profile():
-    return coach.profile(_attempts(), _states(), CASES, _solve_times())
+    return coach.profile(_attempts(), _states(), CASES, _solve_times(), skills_api.step_times("3x3"))
 
 
 @app.get("/api/coach/checkup")
@@ -562,7 +562,7 @@ def coach_plan(only: str = ""):
         return [_with_scramble(i) for i in coach.only(only, _attempts(), states, CASES, _solve_times())]
     conf = [dict(r) for r in con.execute("SELECT * FROM confusion")]
     queued = queue.daily_session(CASES, states, conf, _now(), 0)
-    return [_with_scramble(i) for i in coach.plan(_attempts(), states, CASES, _solve_times(), queued)]
+    return [_with_scramble(i) for i in coach.plan(_attempts(), states, CASES, _solve_times(), queued, steps=skills_api.step_times("3x3"))]
 
 
 def _lesson_progress(lesson_id: str, attempts: list[dict], target: float) -> dict:
@@ -1466,10 +1466,11 @@ def suggestions():
     if not cfg["suggest"]:
         return {"on": False, "choices": [], "aside": [], "left": _left_off(), "rule": suggest.RULE}
     states, confusions, looks = _states(), _confusions(), _looks()
+    steps = skills_api.step_times("3x3")
     found = suggest.choices(queued=queue.daily_session(CASES, states, confusions, _now(), 0), states=states, cases=CASES,
                             sets=lookalikes.ordered(looks, confusions, states, _rounds("look"), _now().astimezone().date()), looks=looks, confusions=confusions,
-                            speed=_rounds("speed"), steps=skills_api.step_times("3x3"),
-                            profile=coach.profile(_attempts(), states, CASES, _solve_times()), lessons=_lessons(),
+                            speed=_rounds("speed"), steps=steps,
+                            profile=coach.profile(_attempts(), states, CASES, _solve_times(), steps), lessons=_lessons(),
                             at_once=cfg["new_per_day"], noes=noes, now=_now())
     if not _solve_times() and not _attempts() and con.execute("SELECT 1 FROM solves WHERE event!='3x3' LIMIT 1").fetchone():
         found = [f for f in found if f["group"] != "measure"]            # someone who only times other puzzles is not asked for 3x3 solves
@@ -1745,6 +1746,21 @@ def _build(body: dict) -> dict:
 @app.post("/api/program/preview")
 def preview_program(body: dict = Body(...)):
     return _build(body)
+
+
+@app.post("/api/known")
+@_atomic
+def mark_known(body: dict = Body(...)):
+    """Many OLL and PLL cases at once: `add` become known, `drop` no longer are. What you are learning or set aside stays unless it is named."""
+    add, drop = body.get("add", []), body.get("drop", [])
+    if not all(isinstance(x, list) and all(isinstance(k, str) and k in CASES and k.startswith(("oll:", "pll:")) for k in x) for x in (add, drop)) or set(add) & set(drop):
+        raise HTTPException(422, "add and drop are lists of OLL and PLL cases, each in one of them only")
+    states = _states()
+    for keys, status in ((add, "comfortable"), (drop, "unseen")):
+        for key in dict.fromkeys(keys):
+            if (states[key]["status"] in queue.KNOWN) != (status == "comfortable"):
+                set_state(*key.split(":"), {"status": status})
+    return {"known": sum(s["status"] in queue.KNOWN for k, s in _states().items() if k.startswith(("oll:", "pll:")))}
 
 
 @app.post("/api/program")

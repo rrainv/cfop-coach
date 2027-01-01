@@ -6,7 +6,6 @@ import { openCase } from './modal.js';
 import { roundSummary } from './coach-notes.js';
 import { mountCoachNotes } from './coach-panel.js';
 
-const CONFIDENCE = { none: 'not measured' };
 const PART = { cross: 'Cross', f2l: 'F2L pair', oll: 'OLL', pll: 'PLL' };
 const WHAT = { cross: 'Solve only the cross.', f2l: 'Solve the front-right pair.', oll: 'Orient the last layer.', pll: 'Permute the last layer and line it up.' };
 const secs = v => v == null ? '—' : `${v.toFixed(v < 10 ? 1 : 0)} s`;
@@ -17,9 +16,9 @@ export function skillRows(p) {
   const guess = p.solves >= 5 ? '' : `<p class="muted">The targets assume a sub-${p.goal} solve. The app has ${p.solves ? `only ${p.solves}` : 'none'} of your timed solves, so treat them as a guess until it has five.</p>`;
   return `<table class="table skills"><tr><th>Skill</th><th>You</th><th>Target</th><th>Worked</th><th>Costs you per solve</th></tr>${p.skills.map(s => `<tr>
     <td><b>${s.name}</b>${s.coverage == null ? '' : `<div class="muted">${Math.round(s.coverage * 100)}% of cases marked known</div>`}</td>
-    <td>${secs(s.seconds)}<div class="muted">${s.attempts ? `${s.attempts} ${s.attempts === 1 ? 'try' : 'tries'}${s.confidence === 'rough' ? ', too few to be sure' : ''}` : CONFIDENCE.none}</div></td><td>${secs(s.target)}</td>
+    <td>${secs(s.seconds)}<div class="muted">${s.from ? `in your last ${s.from} timed solves` : s.attempts ? `${s.attempts} ${s.attempts === 1 ? 'try' : 'tries'}${s.confidence === 'rough' ? ', too few to be sure' : ''}` : 'not measured'}</div></td><td>${secs(s.target)}</td>
     <td>${s.success == null ? '—' : Math.round(s.success * 100) + '%'}</td>
-    <td>${s.cost == null ? '—' : `<div class="cost"><i style="width:${Math.round(100 * s.cost / top)}%"></i></div>${s.cost ? secs(s.cost) : 'on target'}`}</td></tr>`).join('')}</table>${guess}<div data-coachnotes></div>`;
+    <td>${s.cost == null ? '—' : `<div class="cost"><i style="width:${Math.round(100 * s.cost / top)}%"></i></div>${s.cost ? secs(s.cost) : 'on target'}`}</td></tr>`).join('')}</table>${p.skills.some(s => s.from) ? '<p class="muted">These times come from the steps of your solves, so looking is included, in the targets too. The check-up times each part on its own.</p>' : ''}${guess}<div data-coachnotes></div>`;
 }
 
 function summaryHtml({ parts, missed }) {
