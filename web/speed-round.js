@@ -5,7 +5,7 @@ import { appear, fade } from './motion.js';
 import { $, esc, post, S, caseOf, stateOf, startTimer, cancelTimers, onViewKey, toast } from './core.js';
 import { activeAlg, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, practiceDiagram } from './cases.js';
 import { switchTab } from './app.js';
-import { firstTurn } from './practice.js';
+import { firstTurn, startAngle } from './practice.js';
 import { SLOW_TRIES, FAST_TRIES, pickOthers, dealSpeed, speedSummary } from './speed-rules.js';
 
 const secs = ms => `${(ms / 1000).toFixed(2)} s`;
@@ -35,7 +35,7 @@ export function startSpeedRound(stage, id, back = null) {      // back: see star
   // parts one and two: the alg is on the screen
   const shown = (text, more = '') => {
     const slot = slotFor(c, slotNow()), a = activeAlg(stage, c, slot);
-    screen(`${practiceDiagram(stage, c, a, 170, 0, 0, slot)}<div class="panel">${chunksHtml(a)}<div class="muted">${slotName(slot)}</div></div>${more}<p class="muted" id="hint">${text}</p>`, GO);
+    screen(`${practiceDiagram(stage, c, a, 170, startAngle(stage, a), 0, slot)}<div class="panel">${chunksHtml(a)}<div class="muted">${slotName(slot)}</div></div>${more}<p class="muted" id="hint">${text}</p>`, GO);
     applyFocus($('#view')); fade($('#view .sbody > svg'));
   };
   const slow = () => {
