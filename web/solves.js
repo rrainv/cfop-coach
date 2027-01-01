@@ -43,7 +43,7 @@ export async function renderSolves(arg) {
     <div class="panel">
       <div class="row"><span id="sgoaltext"></span><div class="grow"></div><label class="muted">Goal time <input id="sgoal" inputmode="decimal" style="width:90px" placeholder="15.00"></label></div>
       <textarea id="snote" rows="2" maxlength="20000" style="width:100%;margin:10px 0" placeholder="Note for this session" aria-label="Note for this session"></textarea>
-      <div class="row"><button id="sren">Rename</button><button id="smerge">Merge into another</button><button id="sodd" title="Solves far slower or faster than those around them, such as a timer left running">Check for odd times</button><button id="strash" class="ghost">Trash</button><div class="grow"></div><button data-export="csv" class="ghost">Export CSV</button><button data-export="txt" class="ghost">Export text</button></div>
+      <div class="row"><button id="sren">Rename</button><button id="smerge">Merge into another</button><button id="sodd" title="Solves far slower or faster than those around them, such as a timer left running">Check for odd times</button><button id="sdel" class="ghost">Delete session</button><button id="strash" class="ghost">Trash</button><div class="grow"></div><button data-export="csv" class="ghost">Export CSV</button><button data-export="txt" class="ghost">Export text</button></div>
     </div>
     <div class="row" id="srec" style="margin:14px 0"></div>
     <div class="filters">
@@ -72,7 +72,7 @@ export async function renderSolves(arg) {
     $('#strash').textContent = r.trash ? `Trash (${r.trash})` : 'Trash';
     if (document.activeElement !== $('#sgoal')) $('#sgoal').value = r.info.goal_ms ? plainTime(r.info.goal_ms) : '';
     if (document.activeElement !== $('#snote')) $('#snote').value = r.info.note;
-    $('#sren').disabled = $('#smerge').disabled = !r.total && !r.info.note && !r.info.goal_ms;
+    $('#sren').disabled = $('#smerge').disabled = $('#sdel').disabled = !r.total && !r.info.note && !r.info.goal_ms;
     if (view.event === 'relay' || view.session === 'warm-up' || view.session === 'on-screen cube') $('#sren').disabled = true;      // the name of a relay is its mix, and warm-up goes by its name
     root.querySelectorAll('[data-export]').forEach(b => { b.disabled = !r.total; });
     draw();
@@ -242,6 +242,14 @@ export async function renderSolves(arg) {
       const old = view.session, r = await post('/api/solve-list/rename', { event: view.event, session: old, name: cut(name, 40) }).catch(err => (toast(err.message), null));
       if (r) { moveTimer(old, r.session); await go(r.session); }
       return;
+    }
+    if (b?.id === 'sdel' && data) {
+      const old = view.session;
+      if (!await ask({ title: `Delete "${old}"?`, body: `${data.total === 1 ? 'The 1 solve in it goes' : `All ${data.total} solves in it go`} to the trash, where you can take them back. Its note and goal time are deleted.`, actions: [{ label: 'Delete', value: true, kind: 'danger' }, { label: 'Keep', value: null }] })) return;
+      const r = await api(`/api/sessions/${view.event}/${encodeURIComponent(old)}`, { method: 'DELETE' }).catch(err => (toast(err.message), null));
+      if (!r) return;
+      if (S.timerSession?.[view.event] === old) S.timerSession = { ...S.timerSession, [view.event]: 'main' };     // the timer does not go on in a session that is gone
+      return go('main');
     }
     if (b?.id === 'smerge' && data) {                                      // pressed before the list came: nothing to choose from yet
       const old = view.session, names = [...data.sessions.map(x => x.name), 'main'].filter((n, i, a) => n !== old && a.indexOf(n) === i);

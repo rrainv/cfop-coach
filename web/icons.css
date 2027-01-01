@@ -107,7 +107,7 @@ button[data-copy],button[data-act=copy],#msetup,#tsetup,#tCopy{--ic:"";--i:var(-
 [data-act=drill],#mdrill,#cmpdrill,#tdo,#tdrill,#ldrill,#bdrill,#train{--ic:"";--i:var(--i-target)}
 [data-act=flag],#munflag{--ic:"";--i:var(--i-flag)}
 button[data-close],[data-look=close]{--ic:"";--i:var(--i-x)}
-button[data-remove],#tDel,#hdel{--ic:"";--i:var(--i-trash)}
+button[data-remove],#tDel,#sdel{--ic:"";--i:var(--i-trash)}
 button[data-paint]{--ic:"";--i:var(--i-mark)}
 button[data-use],[data-hand=use]{--ic:"";--i:var(--i-check)}
 [data-compare],[data-cmp]{--ic:"";--i:var(--i-columns)}
