@@ -26280,5 +26280,18 @@
 "Second block: {}.": "Второй блок: {}.",
 "Corners: {}.": "Углы: {}.",
 "Last six edges: {}.": "Последние шесть рёбер: {}.",
-"Also learned:": "Также выучено:"
+"Also learned:": "Также выучено:",
+"The times differ by 0.21 s, and that can be luck.": "Разница 0.21 с, это может быть случайность.",
+"Keep the one you like, or do 5 more rounds.": "Оставь тот, что нравится, или сделай ещё 5 [раунд|раунда|раундов].",
+"This one: 21 cases, 1 wrong, 1.80 s for each case.": "Этот: 21 [случай|случая|случаев], ошибок 1, по 1.80 с на случай.",
+"That is more than 12 turns.": "Это больше 12 ходов.",
+"No scramble was found.": "Скрамбл не нашёлся.",
+"That is 14, an even number.": "Это 14, чётное число.",
+"Turn the top U first": "Сначала сделай U",
+"Turn the top U2 first": "Сначала сделай U2",
+"Turn the top U' first": "Сначала сделай U'",
+"Your alg for {}: 14 turns.": "Твой алгоритм для {}: 14 [ход|хода|ходов].",
+"That was not saved:": "Не сохранено:",
+"This round was not saved:": "Раунд не сохранён:",
+"Nothing was brought in:": "Ничего не перенесено:"
 }
