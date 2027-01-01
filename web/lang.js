@@ -73,6 +73,8 @@ export function t(text) {
   // a word before names of lessons: "Open: The last corners", "After that: Free pairs, An even pace."
   const list = to === null && core.match(/^(After that|Open|Next lesson): (\S[^]*?)(\.?)$/), had = list && names(list[2]);
   if (had) to = `${t(`${list[1]}:`)} ${had}${list[3]}`;
+  const opens = to === null && core.startsWith('Open: ') && core.slice(6), says = opens && t(opens);              // what a screen reader says for a button: "Open: " and a whole sentence
+  if (opens && says !== opens) to = `${t('Open:')} ${says}`;
   // a button of the cube you turn: the move, then the move in words
   const b = to === null && core.match(/^((?:\d?[A-Z]{1,2}w?|[a-z]|[-\d,]+|\/)[2']{0,2}\. )(\S[^]*)$/);
   if (b && words.has(b[2].replace(NUM, '#'))) to = b[1] + t(b[2]);
