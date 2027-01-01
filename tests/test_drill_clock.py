@@ -89,3 +89,15 @@ def test_two_quick_clicks_on_skip_leave_out_one_case():
       const skip = d.el.querySelector('[data-skip]').onclick; skip(press); skip(press); await wait(20);
       const second = d.el.innerHTML.match(/New case, (\\d) of (\\d)/).slice(1); console.log(JSON.stringify(second)); process.exit(0)""", None)
     assert got == ["2", "4"]
+
+
+def test_random_practice_teaches_in_the_order_of_the_plan():
+    """Nothing due: the first new case is the first of the plan, then mostly what was begun, and never one that was put away."""
+    first, skipped, all_known, mix, none = node("""const { onward } = await import(web + '/case-choice.js');
+      const c = (id, status = 'unseen') => ({ id, status }), order = ['c', 'a', 'b'], list = [c('a'), c('b'), c('c'), c('z', 'suspended')];
+      const many = (l, o) => { const n = {}; for (let i = 0; i < 4000; i++) { const id = onward(l, o); n[id] = (n[id] || 0) + 1; } return n; };
+      console.log(JSON.stringify([many(list, { order }), onward(list, { order, passed: new Set(['c']) }), many([c('a', 'mastered'), c('b', 'learning')]),
+        [many([c('a', 'learning'), c('b'), c('c')], { order }), many([c('a', 'learning'), c('b', 'shaky'), c('d', 'learning'), c('c')], { order })], onward([c('z', 'suspended')])])); process.exit(0)""", None)
+    assert first == {"c": 4000} and skipped == "a" and none is None
+    assert .7 < all_known["b"] / 4000 < .8 and set(all_known) == {"a", "b"}
+    assert set(mix[0]) == {"a", "c"} and .28 < mix[0]["c"] / 4000 < .39 and .09 < mix[1]["c"] / 4000 < .16

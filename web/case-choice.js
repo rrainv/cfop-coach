@@ -16,6 +16,17 @@ export function nextCase(list, { how = 'real', left = [], last = null } = {}, rn
   for (const x of list) if ((at -= x.weight || 1) < 0) return { id: x.id, left: [] };
   return { id: list.at(-1).id, left: [] };
 }
+/** When nothing is due and you have not chosen another way: mostly what you have started, those you are still learning more often, and now
+ *  and then the next new case of `order`. New ones come quicker while you are learning fewer than three.
+ *  `list`: [{ id, status }] without the one just done, `order`: ids of the study plan, `passed`: new ones you skipped. null when nothing is left. */
+export function onward(list, { order = [], passed = new Set() } = {}, rnd = Math.random) {
+  const open = list.filter(x => x.status !== 'suspended'), begun = open.filter(x => x.status !== 'unseen'), learning = begun.filter(x => ['learning', 'shaky'].includes(x.status));
+  const at = new Map(order.map((id, i) => [String(id), i])), place = x => at.get(String(x.id)) ?? order.length;
+  const unseen = open.filter(x => x.status === 'unseen'), still = unseen.filter(x => !passed.has(x.id)), fresh = (still.length ? still : unseen).sort((a, b) => place(a) - place(b))[0];
+  if (fresh && (!begun.length || rnd() < (learning.length < 3 ? 1 / 3 : 1 / 8))) return fresh.id;
+  const many = begun.flatMap(x => learning.includes(x) ? [x, x, x] : [x]);
+  return many.length ? many[Math.floor(rnd() * many.length)].id : null;
+}
 /** What was kept for a list of cases: { ids: the ones that take part or null for all, how, left }. */
 export function choiceOf(store, key) {
   let x = {}; try { x = JSON.parse(store.getItem(`cases:${key}`) || '{}') || {}; } catch { /* nothing usable */ }

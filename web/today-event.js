@@ -24,7 +24,7 @@ async function lessonsOf(event) {
   if (event === 'oh') { const { forHand } = await import('./oh-data.js'); return list.map(forHand); }          // in the words of your hand
   return event === 'fourbld' || event === 'fivebld' ? list[event] : list;
 }
-async function planFor(event) {
+export async function planFor(event) {
   if (BIG.includes(event)) {
     const [{ BIG: all }, { planFor: make }] = await Promise.all([import('./big-data.js'), import('./big-plan.js')]);
     await all[event].D.load(); return make(event);

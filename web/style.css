@@ -767,7 +767,7 @@ dialog.tour::backdrop{background:transparent}
 .fold>summary h3::before{content:"";display:inline-block;width:6px;height:6px;margin:0 10px 2px 2px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}.fold[open]>summary h3::before{transform:rotate(45deg)}
 .case-card .setupline{cursor:pointer}.case-card .setupline:hover{color:var(--muted)}.case-card .setupline button{display:inline-flex;vertical-align:middle;padding:2px 4px;cursor:copy;--ic:"";--i:var(--i-copy)}.case-card .setupline button::before{width:13px;height:13px;margin:0}
 :root{--sq-X:#92929c}[data-theme=light]{--sq-X:var(--c-X)}
-.case-card .sqtwo svg{width:250px;max-width:100%;height:auto}.row.teach{align-items:center;gap:20px}
+.case-card .sqtwo svg{width:250px;max-width:100%;height:auto}.row.teach{align-items:center;gap:16px;flex-wrap:nowrap}.row.teach>svg,.row.teach>:first-child{flex:none}.row.teach>[data-player]{flex:0 1 auto;min-width:0}@media(max-width:1000px){.row.teach{flex-wrap:wrap}}
 .lnet{display:block;max-width:560px;width:100%;margin:10px auto 0}.lnet .ncell{stroke:var(--line);stroke-width:.6}.lnet .dim{opacity:.22}.lnet [role=button]{cursor:pointer;outline:none}
 .lnet text{font:600 6px var(--sans);text-anchor:middle;fill:#141416;pointer-events:none}.lnet text.light{fill:#fff}
 .lnet .piece{fill:none;stroke:var(--fg);stroke-width:1;stroke-dasharray:2 1.4;pointer-events:none}.lnet .buffer{stroke-dasharray:none;stroke-width:1.8}
