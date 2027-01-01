@@ -68,3 +68,18 @@ def test_the_choices_and_the_style_sheet_name_the_same_tones():
         console.log(JSON.stringify(out)); process.exit(0)""", None)
     assert {(k, v) for k, vs in got["tones"].items() for v, _ in vs if v} == set(TONES)
     assert got["seen"] == [["dark", "", ""], ["light", "marble", "high"], ["dark", "attic", "high"], ["light", "marble", "high"], ["dark", "", ""]]
+
+
+def test_the_widths_at_which_the_layout_changes_follow_the_text_size():
+    """The browser does not zoom the widths in @media. Each size starts again from what the style sheet says."""
+    from tests.test_player import node
+    got, other = node("""const seen = { dataset: {}, style: {} }, rule = t => ({ media: { mediaText: t } }), rules = [rule('(min-width: 1240px)'), rule('(min-width: 940px) and (max-width: 1239px)'), rule('print'), {}];
+      globalThis.document = { documentElement: seen, styleSheets: [{ get cssRules() { throw Error('not yours'); } }, { cssRules: rules }] };
+      const kept = {}; globalThis.localStorage = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: k => { delete kept[k]; } };
+      const { setTextSize, scaled } = await import(web + '/textsize.js'), now = () => rules.slice(0, 3).map(r => r.media.mediaText), out = [];
+      for (const s of ['larger', 'small', 'normal']) { setTextSize(s); out.push(now()); }
+      console.log(JSON.stringify([out, scaled('(max-width:100px)', 1.12)])); process.exit(0)""", None)
+    assert got == [["(min-width: 1550px)", "(min-width: 1175px) and (max-width: 1548.75px)", "print"],
+                   ["(min-width: 1116px)", "(min-width: 846px) and (max-width: 1115.1px)", "print"],
+                   ["(min-width: 1240px)", "(min-width: 940px) and (max-width: 1239px)", "print"]]
+    assert other == "(max-width:112px)"
