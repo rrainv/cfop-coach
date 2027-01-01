@@ -929,3 +929,8 @@ button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,trans
 .osnew{margin:12px 0 16px}.oset{display:grid;gap:10px;margin-bottom:12px}.cpick [data-own]{max-width:220px}
 /* the plan you make yourself (inspect-own.js) */
 .ownword{min-height:1.5em}
+/* solver for the first steps (first-steps.js) */
+.fsfield{display:grid;gap:4px;margin-bottom:10px}.fsfield input{flex:1;min-width:0;font-family:var(--mono)}.fsfield textarea{width:100%;font-family:var(--mono);resize:vertical}#opmode{flex-wrap:wrap}
+.fsgrid{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:24px;align-items:start;margin-top:14px}.fsgrid aside{display:grid;gap:12px;position:sticky;top:12px}.fsgrid aside svg{max-width:100%;height:auto}#fsplay{min-height:330px}
+.fsslots{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 20px;align-items:start}.fsslots h3{margin:0;font-size:15px}.fsslots p{margin:4px 0}.fsway{border-top:1px solid var(--line);padding:8px 0;display:grid;gap:4px}.fsway .alg{text-align:left;overflow-wrap:anywhere}.fsway .row{gap:8px;align-items:center}
+@media(max-width:1100px){.fsgrid{grid-template-columns:minmax(0,1fr)}.fsgrid aside{position:static}}

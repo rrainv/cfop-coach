@@ -23,6 +23,7 @@ export const TRAINERS = [
     ['cross', 'Cross', 'Scrambles whose shortest cross has as many moves as you choose.', cross('')],
     ['inspect', 'Inspection planner', 'Follow a corner and an edge through the cross, then say where they end up.', cross('inspect')],
     ['eo', 'EOLine and EOCross', 'Make every edge good while you build the line or the cross.', cross('eo')],
+    ['first', 'First steps solver', 'From your scramble: the shortest ways to put each pair in, EOCross, and the Roux blocks.', cross('first')],
     ['pairs', 'Two pairs', 'Ways to solve two pairs together instead of one after the other.', f2l('pairs')],
     ['ahead', 'Look ahead', 'Follow the next pair while the first one goes in.', f2l('ahead')],
     ['sides', 'Left hand and back slots', 'Triggers for the left hand and pairs in the other three slots, timed, so you see which side is behind.', sides],

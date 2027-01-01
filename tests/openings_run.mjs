@@ -36,6 +36,19 @@ export async function run(app, store) {
   store.setItem('crossPage', 'lesson'); await app.switchTab('cross'); await wait(300);
   out.lesson = $('#opbody').innerHTML;
 
+  // the solver for the first steps: ways are found, one is added and taken back
+  store.setItem('crossPage', 'first'); store.setItem('fsScramble', "R U F' L2 D B"); store.setItem('fsMoves', ''); await app.switchTab('cross'); await wait(1500);
+  const solver = await import(web + 'first-steps.js');
+  out.solver = { shell: $('#opbody').innerHTML.includes('Solver for the first steps'), cross: $('#fsout').innerHTML,
+    added: solver.addLine('x2 // cross', "R U R'", 'green-red pair'), back: solver.stepBack("x2 // cross\nR U R' // pair\n\n") };
+  $('#fsdone').value = solver.addLine('', $('#fsout').innerHTML.match(/<div class="alg">([^<]+)</)[1].replaceAll('&#39;', "'"), 'cross');
+  await $('#fsform').onsubmit(event); await wait(1500);
+  out.solver.pairs = $('#fsout').innerHTML;
+  await $('#fsback').onclick(); await wait(500);
+  out.solver.undone = $('#fsout').innerHTML.includes('cross is not done');
+  $('#fsdone').value = '<b>'; await $('#fsform').onsubmit(event); await wait(300);
+  out.solver.refused = $('#fsout').innerHTML;
+
   // the Pairs tool of the Cross page
   const { TOOLS } = await import(web + 'tools.js'), host = new El('tool');
   let shown; host.replaceChildren = b => { shown = b; };
