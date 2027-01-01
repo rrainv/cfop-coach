@@ -586,7 +586,7 @@ kbd{font:11px var(--mono);opacity:.65;margin:0 2px}
 .fsplit{display:grid;grid-template-columns:fit-content(calc(100% - 320px)) minmax(0,1fr);gap:20px 28px;align-items:center;text-align:left}.fsplit p{margin:0 0 10px}.fsplit .scrline{margin:0 0 10px}.fsplit .twoans{justify-content:flex-start}.fsplit .row{margin-bottom:0}.fpair{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}.fpair .bnet{flex:none}.fsplit~[data-out],.ftask .algrow{text-align:left}.fsplit~[data-out] .row{justify-content:flex-start}.fsplit form+.row{margin-top:10px}.ftask [data-film] .player{justify-content:flex-start}
 @media (max-width:760px){.fsplit{grid-template-columns:minmax(0,1fr)}.fsplit>:first-child{justify-self:center}}
 /* pyraminx */
-.oneside{display:grid;gap:8px;justify-items:center}.oneside .muted{font-size:12px}.kinds button svg{display:block}
+.oneside{display:grid;gap:8px;justify-items:center}.oneside .muted{font-size:12px}.kinds button svg{display:block;max-width:100%;height:auto}.kinds button:has(>svg){padding-left:3px;padding-right:3px}
 /* 4x4 to 7x7 */
 .bigfind{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}.bigfind [data-in]{display:grid;gap:14px}.bigfind [data-in] p{margin:0}.bigfind .oneside{justify-items:start}
 .tapgrid{display:grid;grid-template-columns:repeat(var(--m),44px);gap:3px}.tapgrid button{width:44px;height:44px;min-height:0;padding:0;border:1px solid var(--tile-stroke);border-radius:5px}
@@ -973,4 +973,4 @@ body:has(.timer.big) #app, body:has(.timer.big) #tabs * { visibility: hidden !im
 .dsans button { display: grid; gap: 2px; align-content: start; padding: 10px 8px; white-space: normal; }
 .dsans button .muted { font-size: 12px; }
 /* the unfolded FTO is two squares side by side: it gets the width of two pictures */
-.kinds:has(.ftonet){grid-template-columns:repeat(auto-fit,minmax(186px,1fr))}.kinds .ftonet{max-width:100%;height:auto}.case-card:has(.ftonet){grid-template-columns:minmax(0,1fr)}.case-card:has(.ftonet) .fig{grid-row:auto;justify-self:center}.case-card .ftonet{width:230px;max-width:100%;height:auto}
+.kinds:has(.ftonet){grid-template-columns:repeat(auto-fit,minmax(186px,1fr))}.case-card:has(.ftonet){grid-template-columns:minmax(0,1fr)}.case-card:has(.ftonet) .fig{grid-row:auto;justify-self:center}.case-card .ftonet{width:230px;max-width:100%;height:auto}
