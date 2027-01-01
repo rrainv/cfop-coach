@@ -10,7 +10,7 @@ import { STEPS, stripHtml } from './steps.js';
 import { relayNames } from './relay.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
-import { EVENTS, NO_FILTERS, ODD, parseTime, solveText, averageText, query, filtered, leftOut, goalText, solves } from './solve-list.js';
+import { EVENTS, eventOptions, NO_FILTERS, ODD, parseTime, solveText, averageText, query, filtered, leftOut, goalText, solves } from './solve-list.js';
 import { effective } from './solve-stats.js';
 import { download } from './download.js';
 
@@ -38,7 +38,9 @@ export async function renderSolves(arg) {
   const gen = S.gen;
   let data = null, asked = 0, typing = 0;
 
-  $('#view').innerHTML = `${head('All solves', `<label>Event <select id="sev">${Object.entries(events).map(([k, v]) => `<option value="${esc(k)}" ${k === view.event ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+  const counts = await api('/api/solve-list/events').catch(() => ({}));
+  if (gen !== S.gen) return;
+  $('#view').innerHTML = `${head('All solves', `<label>Event <select id="sev">${eventOptions(events, view.event, counts)}</select></label>
       <label>Session <select id="sses"></select></label>${NO_TIMER.includes(view.event) ? '' : '<button id="stimer" class="ghost">Timer</button>'}`)}
     <div class="panel">
       <div class="row"><span id="sgoaltext"></span><div class="grow"></div><label class="muted">Goal time <input id="sgoal" inputmode="decimal" style="width:90px" placeholder="15.00"></label></div>

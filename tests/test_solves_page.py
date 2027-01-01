@@ -257,3 +257,20 @@ def test_kept_answers_follow_every_change(tmp_path):
     seen.append(a.version())
     assert len(set(seen)) == 4
     a.close()
+
+
+@needs_node
+def test_events_with_solves_come_first_in_the_list():
+    got = node("""
+      const { eventOptions } = await import(web + '/solve-list.js'), all = { a: 'A', b: 'B<', c: 'C' };
+      const order = html => [...html.matchAll(/label="([^"]+)"|value="([^"]+)"( selected)?/g)].map(m => m[1] || m[2] + (m[3] || ''));
+      console.log(JSON.stringify([order(eventOptions(all, 'c', { b: 3, gone: 1 })), eventOptions(all, 'a', {}).includes('optgroup'), eventOptions(all, 'a', { a: 1, b: 1, c: 1 }).includes('optgroup'), eventOptions(all, 'a').includes('B&lt;')]));
+    """, None)
+    assert got == [["With your solves", "b", "No solves yet", "a", "c selected"], False, False, True]
+
+
+def test_which_events_have_solves():
+    assert c.get(API + "/events").json() == {}
+    add([7000], event="skewb")
+    add([9000, 9100])
+    assert list(c.get(API + "/events").json().items()) == [("3x3", 2), ("skewb", 1)]

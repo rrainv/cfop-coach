@@ -11,7 +11,7 @@ import { own as ownAverages, nameOf } from './own-averages.js';
 import { timerMore } from './timer-more.js';
 import { takeOwn } from './own-scrambles.js';
 import { stepsHtml, EVENT_STEPS, timerSteps, chooseSteps, stepSelect } from './steps.js';
-import { takeScramble, sessionLabel, EVENTS as SOLVE_EVENTS } from './solve-list.js';
+import { takeScramble, sessionLabel, EVENTS as SOLVE_EVENTS, eventOptions } from './solve-list.js';
 import { mixName, mixOf, relayNames } from './relay.js';
 import { trendChart } from './charts.js';
 import { histogram, records, trend, spread } from './solve-stats.js';
@@ -160,8 +160,9 @@ const HIST_EVENTS = SOLVE_EVENTS;
 const middle = times => { const m = spread(times, 100); return m.ok < 2 ? '' : `<p class="muted">Last ${m.count} ${m.count === 1 ? 'solve' : 'solves'}: median ${short(m.median)}, middle half ${short(m.q1)} to ${short(m.q3)}.</p>`; };
 let histAsked = 0;
 async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSession || 'main') {
+  const gen = S.gen, mine0 = ++histAsked, counts = await api('/api/solve-list/events').catch(() => ({}));
+  if (gen !== S.gen || mine0 !== histAsked) return;
   S.histEvent = ev; S.histSession = session;
-  const gen = S.gen, mine0 = ++histAsked;
   const sess = (await api('/api/sessions?event=' + ev)).sessions; if (!sess.find(x => x.name === session && x.count)) session = (sess.find(x => x.count && x.name !== 'warm-up') || sess.find(x => x.count))?.name || 'main';
   const [s, steps] = await Promise.all([api(`/api/solves/series?event=${ev}&session=${encodeURIComponent(session)}`), EVENT_STEPS[ev] ? api(`/api/solves/steps?event=${ev}&session=${encodeURIComponent(session)}`) : null]), st = s.stats, mine = ownAverages();
   const extra = mine.length && st?.count ? await api('/api/solve-list/averages?' + new URLSearchParams({ event: ev, session, keys: mine.join(',') })) : {};
@@ -172,7 +173,7 @@ async function renderHistory(el, ev = S.histEvent || '3x3', session = S.histSess
   if ($('#fore')) mountForecast($('#fore'), ev).catch(() => {});
   if ($('#sits')) mountSittings($('#sits'), ev).catch(() => {});
   if ($('#cmp')) mountCompare($('#cmp'), ev).catch(() => {});
-  el.innerHTML = `<div class="filters"><label>Event <select id="he">${Object.entries(HIST_EVENTS).map(([k, v]) => `<option value="${k}" ${k === ev ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+  el.innerHTML = `<div class="filters"><label>Event <select id="he">${eventOptions(HIST_EVENTS, ev, counts)}</select></label>
     <label>Session <select id="hs">${sess.map(x => `<option value="${esc(x.name)}" ${x.name === session ? 'selected' : ''}>${esc(sessionLabel(x.name))} (${x.count})</option>`).join('')}</select></label>
     <button id="hall">All solves</button><button id="himp">Bring your solves</button></div>
     ${s.times.length > 150 ? trendSvg(trend(s.times), records(s.times, 1, s.ts || [])) : trendChart(s)}${middle(s.times)}<div class="hist" ${st.count ? '' : 'hidden'}><div><div class="muted">Distribution</div>${histogramSvg(histogram(s.times), { width: 300 })}</div>

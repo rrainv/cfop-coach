@@ -158,6 +158,12 @@ def solve_list(event: str, session: str = "main", page: int = 0, size: int = 100
             "dnf": sum(v is None for v in eff), "under_goal": sum(v is not None and v < goal for v in eff) if goal else None}
 
 
+@router.get("/events")
+def events_with_solves():
+    """How many solves each event has, those without one left out."""
+    return answer("events", lambda: {r["event"]: r["n"] for r in _con().execute("SELECT event,COUNT(*) n FROM solves GROUP BY event ORDER BY n DESC,event")}, (_con().version(),))
+
+
 @router.get("/ids")
 def matching_ids(event: str, session: str = "main", penalty: str = "all", text: str = "", since: str = "", until: str = "",
                  under: float | None = None, over: float | None = None, first: int | None = None, last: int | None = None,
