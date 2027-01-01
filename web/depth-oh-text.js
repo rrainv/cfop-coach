@@ -1,5 +1,5 @@
 // The one-handed lessons in short, why they work, and their pictures; the same form as depth-text.js. Ids are `oh:id`.
-// Yellow is on top and green in front, and the cube is in the left hand where it matters. tests/test_depth_events.py runs the positions.
+// Yellow is on top and green in front, and the cube is in the left hand; oh-data.js mirrors all of it for the right one. tests/test_depth_events.py runs the positions.
 import { LESSONS } from './oh-text.js';
 import { TO, bars, cap, chips, figsOf, flow, g, scale } from './depth-kit.js';
 const { pic, step } = figsOf('', LESSONS);
@@ -38,7 +38,7 @@ export const ONEHAND = {
   'oh:pairs': { level: 2, thumb: step('pairs', 0, 0, '', `${CROSS}+GO+WGO`),
     figs: { 0: [step('pairs', 0, 0, 'Front right: from above', `${CROSS}+GO+WGO`), TO, step('pairs', 0, -1, "After R U R'", `${CROSS}+GO+WGO`)], 1: [chips("R U R'", 'Into the front right'), chips("R' U' R", 'Into the back right')] },
     short: ['The two slots on the right are your best ones: R and U are enough.', "Front: R U R'. Back: R' U' R.", 'The library can show only the cases with such an alg.'],
-    why: ['R opens the front slot upwards, and R\' opens the back one. In both cases the top brings the pair over and R closes it. Your grip stays the same all the time.',
+    why: ['The first turn of the side opens the slot, the top brings the pair over, and the turn back closes it. Your grip stays the same all the time.',
       'If you fill these two first, the right side is no longer as free as before, because every R now moves finished pairs. That does no harm as long as it turns back at the end.'] },
   'oh:slots': { level: 2, thumb: pic('', 'RG+WRG+RB+WRB+centres', '', { left: true }),
     figs: { 0: [pic('The slots behind your palm', 'RG+WRG+RB+WRB+centres', '', { left: true }), TO, pic('After y2 they are on the right', 'RG+WRG+RB+WRB+centres', 'y2')], 1: [flow('Both slots on the right', 'y2', 'The other two', cap('One turn of the cube for the whole solve'))] },
@@ -62,7 +62,7 @@ export const ONEHAND = {
     why: ['An alg you know runs without thinking. A new one has to win back the weeks you need for it. So changing is worth it only where the old one really gets stuck.',
       'Two algs for the same case compete in your head. You see the case and have to choose, and the choice takes longer than the worse alg would.'] },
   'oh:pll': { level: 2, thumb: pic('', 'all', "R2 U2 R U2 R2 U2 R2 U2 R U2 R2"),
-    figs: { 0: [pic('H', 'all', 'M2 U M2 U2 M2 U M2'), pic('Z', 'all', "M2 U M2 U M' U2 M2 U2 M'"), pic('Ua', 'all', "R U' R U R U R U' R' U' R2")], 1: [scale([['T and most of the others, each', 4, '1 in 18'], ['E and Z, each', 2, '1 in 36'], ['Na, Nb and H, each', 1, '1 in 72']])] },
+    figs: { 0: [pic('H', 'all', 'M2 U M2 U2 M2 U M2'), pic('Z', 'all', "M2 U M2 U M' U2 M2 U2 M'"), pic('A U perm', 'all', "R U' R U R U R U' R' U' R2")], 1: [scale([['T and most of the others, each', 4, '1 in 18'], ['E and Z, each', 2, '1 in 36'], ['Na, Nb and H, each', 1, '1 in 72']])] },
     short: ['PLL first, because it comes up in almost every solve.', 'Begin with the two U perms, H and Z: only R and U.', 'Then the ones you meet often.'],
     why: ['An alg pays off as often as its case comes up. OLL has 57 cases and PLL only 21, so each PLL alg is used more often.',
       'The U perms move only three edges of the top. R and U reach all of them, and that is why there are algs without any other side.'] },
@@ -72,7 +72,7 @@ export const ONEHAND = {
     why: ['The edges and the corners can be done one after the other. That costs a second alg, but far fewer cases: three for the cross and seven for the corners.',
       'F comes up only at the beginning and at the end. In between your hand stays in its usual grip, so the two turns of F do not weigh much.'] },
   'oh:edges': { level: 3, thumb: g('again'),
-    figs: { 0: [bars([['Three grips', [[3, 'go', 'turns'], [2, 'wait', 'grip'], [3, 'go', 'turns'], [2, 'wait', 'grip'], [3, 'go', 'turns']]], ['One grip', [[9, 'go', 'turns']]]])], 1: [chips(["R U R'", "R U R' U R U2 R'"], "A pair that ends with R' and an alg that begins with R")] },
+    figs: { 0: [bars([['Three grips', [[3, 'go', 'turns'], [2, 'wait', 'grip'], [3, 'go', 'turns'], [2, 'wait', 'grip'], [3, 'go', 'turns']]], ['One grip', [[9, 'go', 'turns']]]])], 1: [chips(["R U R'", "R U R' U R U2 R'"], 'The pair ends with the side that the alg begins with')] },
     short: ['Changing the grip costs more than slow turning.', 'Look at how an alg begins and ends. It should fit what comes before.', 'ZZ and Roux go further, but nobody has to change.'],
     why: ['While your fingers move to another place, nothing turns. With two hands the other hand fills that gap. With one hand it stays a pause.',
       'It is nearly always the same few spots. So two or three other algs often bring more than a whole new set.',
@@ -88,7 +88,7 @@ export const ONEHAND = {
     why: ['In a mirror left and right trade places, and clockwise becomes anticlockwise. The top stays the top. So every alg for one hand has a twin for the other.',
       'The twin solves the mirrored case, not the same one. For most cases that is a different case of the set, and a few are their own mirror image, such as H.'] },
   'oh:commented': { level: 2, thumb: step('commented', 0, -1, '', CROSS),
-    figs: { 0: [step('commented', 0, 0, 'The scramble'), TO, step('commented', 3, -1, 'The four pairs are in', DONE), TO, step('commented', 4, -1, 'After OLL')], 3: [flow('Cross', 'y', 'Pair', 'y', 'Pair', 'OLL', 'PLL')] },
+    figs: { 0: [step('commented', 0, 0, 'The scramble'), TO, step('commented', 3, -1, 'The four pairs are in', DONE), TO, step('commented', 4, -1, 'After OLL')], 3: [flow('Cross', 'Pair', 'y', 'Pair', 'y', 'Pair', 'OLL', 'PLL')] },
     short: ['A solve without any turn of the left side or the back.', 'Two turns of the whole cube, each to bring the next open slot to the front right.', 'At every step ask: what is there, which ways exist, and why this one?'],
     why: ['It is not the shortest solve. The moves were chosen so that the hand stays in its grip, and that saves more than a few turns would.',
       'Each of the turns of the cube does a job. A turn only to look around costs the same and does nothing for the solve.'] },

@@ -11,6 +11,7 @@ export const LANGS = [['en', 'English', ''], ['ru', 'Русский', 'Меню,
 export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? store.getItem('lang') : 'en';
 const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
 const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
+const SCHEME = [['black', 'yellow', 'жёлт', 'чёрн'], ['black', 'grey', 'сер', 'чёрн'], ['brown', 'grey', 'сер', 'коричнев']], up = w => w[0].toUpperCase() + w.slice(1);
 const LINES = /^(?:(?:To repeat|Learning|New): [^.]+\.(?: |$))+$/;       // the names a plan puts in one line: "Learning: Pi, Peanut. New: T perm."
 const NAME = /^(?:[A-Z\d](?!.*[.!?] )[^]{0,39}|[−+]\d[\d:.,]*|(?:ao|mo)\d+|main|[rludfbmesxyz][2']{0,2}|[A-Z]:\\[^]{0,240})$/;  // what {} may be: a name such as T perm or OLL 45, a move or a folder, never half a sentence
 const was = new WeakMap();                 // text node: { en, now }
@@ -86,10 +87,11 @@ export function t(text) {
     const each = parts.length > 1 ? parts.map(p => words.has(p.replace(NUM, '#')) ? t(p) : named(p)) : [null];
     if (each.every(p => p !== null)) to = each.join(' ');
   }
-  // a puzzle with black where others have yellow says so in its texts, and every form of the word goes the same way
-  if (to === null && /\bblack\b/i.test(core)) {
-    const usual = core.replaceAll('black', 'yellow').replaceAll('Black', 'Yellow'), said = t(usual);
-    missing.delete(usual.replace(NUM, '#')); if (said !== usual) to = said.replaceAll('жёлт', 'чёрн').replaceAll('Жёлт', 'Чёрн');
+  // a puzzle with black where others have yellow or grey, or brown for grey, says so in its texts, and every form of the word goes the same way
+  for (const [is, was, stem, other] of SCHEME) {
+    if (to !== null || !new RegExp(`\\b${is}\\b`, 'i').test(core)) continue;
+    const usual = core.replaceAll(is, was).replaceAll(up(is), up(was)), said = t(usual);
+    missing.delete(usual.replace(NUM, '#')); if (said !== usual) to = said.replace(new RegExp(`(${stem}|${up(stem)})(?=(?:ый|ые|ым|ыми|ых|ую|ое|ого|ая|ому|ой|ом|о)(?![а-яё]))`, 'g'), x => x === stem ? other : up(other));
   }
   if (to === null) { if (!made.has(text)) missing.add(key); } else made.add(to);
   const out = to === null ? text : text.replace(/^(\s*)[\s\S]*?(\s*)$/, (_, a, b) => a + to + b);

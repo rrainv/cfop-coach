@@ -5,7 +5,7 @@ import { TO, bars, cap, chips, figsOf, flow, g, scale } from './depth-kit.js';
 import { dressed } from './schemes.js';
 const { pic, step } = figsOf('mega', LESSONS);
 const WHITE = { held: ['D', 'DB'] }, FLAT = { flat: true }, PAIR = 'of:F.R+of:F.R.DR', SLOT = 'at:F.R+at:F.R.DR', BELOW = { cam: [.63, .1] };
-const STAR = 'at:U.F+at:U.R+at:U.BR+at:U.BL+at:U.L+at:U+at:F+at:R+at:L';
+const STAR = 'of:U.F+of:U.R+of:U.BR+of:U.BL+of:U.L+at:U+at:F+at:R+at:L';
 const two = "F R U R' U' F'", apart = "F U R U' R' F'";       // the edges these leave flipped are those of the cases Two side by side and Two apart
 
 export const MEGA = dressed('mega', {
@@ -29,7 +29,7 @@ export const MEGA = dressed('mega', {
     short: ['A cross with five arms. White on top.', 'The other colour faces you: turn the side until the edge is up.', "White faces you: bring it up, then F U' R U."],
     why: ['An edge in the front can only travel around that side. It gets to the top in two turns at most, because five places lie in a ring.',
       'Whether it arrives the right way round depends on which colour faces you, and not on the way you take. That is why you look first.',
-      "The flip works because another side brings the edge back in. Coming from the right, its other colour is the one on top."] },
+      "The flip works because another side brings the edge back in. Coming from the right, it has white on top."] },
   'mega:layer': { level: 1, thumb: step('layer', 0, 1, '', 'see'),
     figs: { 0: [step('layer', 0, 0, 'The pair, apart', 'of:F.R+of:F.R.DR+k1'), TO, step('layer', 0, 2, 'Joined on the way', 'of:F.R+of:F.R.DR+k1'), TO, step('layer', 0, -1, 'In the slot', 'of:F.R+of:F.R.DR+k1')] },
     short: ['F2L with five slots: join the corner and the edge, then put them in.', 'The slot is low between front and right, white is the side below it.', 'If that is new to you: first the corner, then the edge.'],
@@ -37,7 +37,7 @@ export const MEGA = dressed('mega', {
       'Opening and closing the slot is one turn and its undo. Everything that left with it comes back, together with your pair.'] },
   'mega:middle': { level: 1, thumb: step('middle', 0, -1, '', 'see'),
     figs: { 0: [flow('One edge alone', 'A corner with its edge', 'The next light side')], 1: [step('middle', 0, 0, 'The light colour faces you', 'of:F.DR+at:F'), TO, step('middle', 0, -1, 'One turn, and it is there', 'of:F.DR+at:F')] },
-    short: ['Take the light sides one at a time. On each, one edge goes in alone.', 'Turn the front until the edge is low on the right.', 'If that side is next to a finished one, turn the finished one away first and back afterwards.'],
+    short: ['Take the light sides one at a time. On each, one edge goes in alone.', 'Light colour on the front: turn the front until the edge is low on the right.', "Strong colour on the front: bring the edge to the top, then U' R' F R."],
     why: ['The first edge needs no pair, because the corner place beside it is still open. So the front can turn freely and carry the edge straight to its place.',
       'If you put in all the corners first, this freedom would be gone. The order looks odd, but it saves moves on all five sides.'] },
   'mega:middle-pair': { level: 2, thumb: step('middle-pair', 0, -1, '', 'see'),

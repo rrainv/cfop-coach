@@ -128,3 +128,15 @@ def test_the_solve_chosen_for_one_hand():
     assert sum(t[0] == "y" for a in algs for t in a.split()) == 2
     assert Cube.solved().apply(" ".join([solve["cases"][0]["setup"], *algs])).held().is_solved()
     assert solve["cases"][0]["setup"] in solve["text"] and set("".join(algs[0].split())) <= set("RD2'") and set(algs[3][3:]) <= set("RU2' ")
+
+
+def test_the_depths_follow_the_hand():
+    """The short versions, the reasons and the pictures of a lesson are those of the hand that holds the cube."""
+    got = node("await import(web.replace(/web$/, 'tests') + '/page_stub.mjs'); " + """const { store } = await import(web + '/store.js'); store.setItem('ohHand', 'right');
+        const d = await import(web + '/oh-data.js'), { ONEHAND } = await import(web + '/depth-oh-text.js'), { LESSONS } = await import(web + '/oh-text.js'), f = await import(web + '/lesson-figs.js');
+        const seen = x => f.stickersOf(x).filter(s => s[2] !== 'X').length, left = Object.values(ONEHAND).flatMap(e => [e.thumb, ...Object.values(e.figs).flat()]).filter(x => 's' in Object(x));
+        const all = d.depthForHand(ONEHAND, LESSONS), right = Object.values(all).flatMap(e => [e.thumb, ...Object.values(e.figs).flat()]).filter(x => 's' in Object(x));
+        console.log(JSON.stringify({ pairs: all['oh:pairs'], hand: all['oh:hand'].short, was: ONEHAND['oh:hand'].short, left: left.map(seen), right: right.map(seen) })); process.exit(0)""", 0)
+    assert got["pairs"]["short"][:2] == ["The two slots on the left are your best ones: L and U are enough.", "Front: L' U' L. Back: L U L'."]
+    assert got["pairs"]["thumb"]["left"] is True and "GR+WGR" in got["pairs"]["thumb"]["p"]
+    assert got["hand"] == got["was"] and got["left"] == got["right"] and min(got["right"]) > 0

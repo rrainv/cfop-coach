@@ -47,7 +47,7 @@ export const SQUARE1 = dressed('sq', {
     figs: { 1: [step('edges', 0, 0, 'A: across from each other', EO, FLAT), step('edges', 1, 0, 'B: two neighbours', EO, FLAT)], 3: [chips(['1,0', '/', '-1,-1', '/', '0,1'], 'A: two slices, with one step between them')] },
     short: ['Only edges change layers now, the corners stay.', 'A for two across on both layers, B for two neighbours on both.', 'Every other case becomes one of them. Three algs at most.'],
     why: ['Two slices in a row bring everything back. If you turn both layers by one step between them, the corners still come back, but at each cut another edge lies on the right. So only edges trade.',
-      'B is the same thing with a turn of the bottom before and after. That turn brings a neighbour to where an edge from across would lie.'] },
+      'B has the same thing in its middle. Before it come a slice and a turn of the bottom, after it both are undone. They bring a neighbour to where an edge from across would lie.'] },
   'sq:corner-places': { level: 1, thumb: pic('', CP, ADJ, FLAT),
     figs: { 1: [pic('Adj: one side matches', CP, ADJ, FLAT), pic('Opp: no side matches', CP, OPP, FLAT)], 2: [chips(['/', '-3,0', '/', '-3,-3', '/', '-3,0', '/'], 'Matching corners at the back on both layers')] },
     short: ['Compare the two corners on each side.', 'One side matches: Adj. None matches: Opp.', 'One alg does it all, twice at most.'],

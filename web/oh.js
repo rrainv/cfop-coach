@@ -6,7 +6,7 @@ import { $, esc, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { LESSONS as ALL } from './oh-text.js';
-import { OH, algHtml, handHtml, forHand, handNow, picOf, player, setHand } from './oh-data.js';
+import { OH, algHtml, depthForHand, handHtml, forHand, handNow, picOf, player, setHand } from './oh-data.js';
 import { O, renderLibrary, openOh } from './oh-lib.js';
 import { renderOhPlan } from './oh-plan.js';
 import { TASKS, renderTask } from './oh-tasks.js';
@@ -20,7 +20,6 @@ import { doneBox, isDone, partsHtml } from './lesson-parts.js';
 import { addDepth, introOf } from './lesson-depth.js';
 import { ONEHAND } from './depth-oh-text.js';
 import { mountLessonCases } from './lesson-cases.js';
-addDepth(ONEHAND);
 
 const go = (arg = '') => arg === 'timer' ? switchTab('timer', '3x3-oh') : switchTab('oh', arg);
 let LESSONS = ALL;                                         // in the words of the hand you use
@@ -33,7 +32,7 @@ $('#view').addEventListener('click', async e => {
   S.ohIds = O.left?.() || null; setHand(b.dataset.hand); await renderOh(here); $(`[data-hand="${b.dataset.hand}"]`)?.focus();
 }, true);
 export function renderOh(arg = '') {
-  cancelTimers(); LESSONS = ALL.map(forHand); OH.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
+  cancelTimers(); LESSONS = ALL.map(forHand); addDepth(depthForHand(ONEHAND, ALL)); OH.redraw = null; $('#view').onclick = $('#view').onkeydown = null; $('#main').scrollTop = 0;
   const [tab, id] = (arg || 'library').split(':'); here = tab === 'case' ? 'library' : arg;
   if (tab === 'lesson') return renderLesson(LESSONS.find(l => l.id === id) || LESSONS[0]);
   if (tab === 'example') return renderExample('oh', id, go, handHtml());

@@ -315,7 +315,7 @@ def test_a_sentence_put_into_an_element_that_is_there_is_seen_whole():
 
 def test_a_puzzle_with_black_where_others_have_yellow():
     """Square-1 and Megaminx may be black there, and then the texts say so. The list only has the yellow ones."""
-    got = node(START + "L.useWords({ 'Yellow on top, red in front.': 'Жёлтый сверху, красный спереди.', 'White on top, or yellow below.': 'Белый сверху или снизу жёлтый.', 'A black line.': 'Чёрная линия.' }); "
+    got = node(START + "L.useWords({ 'Yellow on top, red in front.': 'Жёлтый сверху, красный спереди.', 'White on top, or yellow below.': 'Белый сверху или снизу жёлтый.', 'A black line.': 'Чёрная линия.', 'The grey side, in the middle.': 'Серая сторона, в середине.' }); "
                "console.log(JSON.stringify([data.map(L.t), [...L.missing]])); process.exit(0)",
-               ["Black on top, red in front.", "White on top, or black below.", "A black line.", "A black box."])
-    assert got == [["Чёрный сверху, красный спереди.", "Белый сверху или снизу чёрный.", "Чёрная линия.", "A black box."], ["A black box."]]
+               ["Black on top, red in front.", "White on top, or black below.", "A black line.", "A black box.", "The black side, in the middle.", "The brown side, in the middle."])
+    assert got == [["Чёрный сверху, красный спереди.", "Белый сверху или снизу чёрный.", "Чёрная линия.", "A black box.", "Чёрная сторона, в середине.", "Коричневая сторона, в середине."], ["A black box."]]

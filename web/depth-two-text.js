@@ -65,7 +65,7 @@ export const TWO = {
   'two:both': { level: 2, thumb: step('last', 1, 0, ''),
     figs: { 0: [flow('Read the bars', 'Turn the top to fit the picture', 'The alg', 'Last turn of the top')], 1: [pic('No bar in either layer', 'all', 'R2 F2 R2'), TO, pic('After R2 F2 R2')] },
     short: ['Turn the top until both layers stand as in the picture, then the alg.', 'Learn the two most useful ones first: no bar at all, and a bar in both layers.', 'A turn of the top may be left.'],
-    why: ['Each layer is finished, has a bar, or has none. That makes nine pairs, and one of them is a solved cube. The others come in twos, because the whole cube can be turned over. Five remain.',
+    why: ['Each layer is finished, has a bar, or has none. That makes nine pairs, and one of them is a solved cube. Two more are the same in both layers. The other six come in twos, because the whole cube can be turned over, and that makes three. Five in all.',
       { p: 'A bar in both layers is the most common, because four of the six orders of a layer have a bar. That is 16 of 36 cubes.', f: [scale([['A bar in both', 16, '16 of 36'], ['A bar in one, the other finished', 8, '8 of 36'], ['A bar in one, none in the other', 8, '8 of 36'], ['No bar in one, the other finished', 2, '2 of 36'], ['No bar at all', 1, '1 of 36'], ['Solved already', 1, '1 of 36']])] },
       'The algs are made of half turns for the most part. A half turn of a side keeps white and yellow on top and at the bottom, so the two finished sides are safe.'] },
   'two:look': { level: 2, thumb: g('eye'),

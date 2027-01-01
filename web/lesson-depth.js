@@ -2,7 +2,7 @@
 // that lies behind you opens in short. Your choice for a lesson stays with that lesson; the setting chooses for all of them.
 import { esc } from './html.js';
 import { store } from './store.js';
-import { averageOf } from './events.js';
+import { STARTS, averageOf, startOf } from './events.js';
 import { levelFor } from './level-text.js';
 import { introHtml, jumpsHtml, textHtml } from './lesson-parts.js';
 import { drawFigs, figsHtml } from './lesson-figs.js';
@@ -16,10 +16,10 @@ export const WAYS = [['short', 'In short'], ['steps', 'Step by step'], ['why', '
 const SAID = { new: 0, beginner: 0, twolook: 1, some: 2, all: 3 };                       // the answers of the welcome
 const eventOf = id => /^(?!guide:|group:)[a-z]+:/.test(id) ? id.split(':')[0] : '333';
 const MOST = [2, 4, 6, 10];                                                              // multi-blind has no times to go by: the most cubes you solved in one attempt
-/** Your level in an event, 0 to 4: from your average or your solves in the timer, for the 3x3 also from what you said at the start. Null when nothing is known. */
+/** Your level in an event, 0 to 4: from your average or your solves in the timer, or from what you said when you started. Null when nothing is known. */
 export function myLevel(event = '333') {
   if (event === 'mbld') { const most = +store.getItem('seen:mbld'); return most ? MOST.filter(n => most >= n).length : null; }
-  if (event !== '333') { const avg = averageOf(event) || store.getItem(`seen:${event}`); return avg?.startsWith('at') ? +avg.slice(2) : avg ? levelFor(event, avg) : null; }
+  if (event !== '333') { const avg = averageOf(event) || store.getItem(`seen:${event}`); if (avg) return avg.startsWith('at') ? +avg.slice(2) : levelFor(event, avg); const said = STARTS[event]?.levels.findIndex(l => l[0] === startOf(event)) ?? -1; return said < 0 ? null : Math.min(said, 3); }
   const avg = averageOf('333') || store.getItem('seen:333'); if (avg) return levelFor('333', avg);
   return SAID[store.getItem('level')] ?? null;
 }

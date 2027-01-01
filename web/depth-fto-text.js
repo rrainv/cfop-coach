@@ -46,7 +46,7 @@ export const FTO = dressed('fto', {
   'fto:white-centre': { level: 2, thumb: pic('', 'go:cU'),
     figs: { 0: [pic('The goal', 'go:cU'), pic('From above', 'go:cU', '', FLAT)], 1: [step('white-centre', 0, 0, 'One white edge is wrong', 'go:cU', {}), TO, step('white-centre', 0, -1, 'White is whole', 'go:cU', {})] },
     short: ['Turn U first and see whether it already fits.', 'Three edges go round with a case of the set Last centres.', 'One case at a time, until white is whole.'],
-    why: ['Only white and green are still mixed. So each wrong white piece lies in green, and each green one in white, and the two sets of places are all you have to look at.',
+    why: ['Only white and green are still mixed. So every piece you look for is in one of these two centres, and you need not look anywhere else.',
       'Edges always go round in threes, never two alone. So if two are wrong, a third one is too, and it may be a green one.'] },
   'fto:green-centre': { level: 1, thumb: pic('', 'go:cF'),
     figs: { 1: [step('green-centre', 0, 0, 'Three green edges in a ring', 'go:cF', LOW), TO, step('green-centre', 0, -1, 'Green is whole', 'go:cF', LOW)], 2: [chips(['BL', 'F', "BL'"], 'Out of the way, turn, back')] },

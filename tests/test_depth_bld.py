@@ -130,10 +130,12 @@ def test_the_level_of_each_event_decides():
         const { store } = await import(web + '/store.js'), d = await import(web + '/lesson-depth.js'), t = await import(web + '/depth-bld-text.js'); d.addDepth(t.BLIND);
         const out = [], say = () => out.push(['cross', 'bld:swap', 'bld:m2', 'mbld:two', 'mbld:score'].map(i => d.wayFor(i).way));
         store.setItem('avg:333', '12'); say(); store.setItem('avg:bld', '120'); say(); store.setItem('avg:bld', '20'); say(); store.setItem('seen:mbld', '4'); say(); store.setItem('seen:mbld', '8'); say();
+        store.setItem('start:two', 'cll'); store.setItem('start:mega', 'new'); out.push([d.myLevel('two'), d.myLevel('mega'), d.myLevel('sq')]);
         console.log(JSON.stringify(out)); process.exit(0)""", None)
     steps, short = "steps", "short"
     assert got[0] == [short, steps, steps, steps, steps]                                     # a fast 3x3 says nothing about blindfolded
     assert got[1] == [short, short, steps, steps, steps] and got[2] == [short, short, short, steps, steps]
+    assert got[5] == [3, 0, None]                                                            # without times: what you said when you started
     assert got[3] == [short, short, short, short, steps] and got[4] == [short, short, short, short, short]
 
 

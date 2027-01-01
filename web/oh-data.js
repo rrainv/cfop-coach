@@ -42,6 +42,14 @@ export const forHand = l => {
     cases: l.cases?.map(c => c.fixed ? c : { ...c, t: say(c.t), p: say(c.p), setup: mirror(c.setup), alg: mirror(c.alg) }) };
 };
 
+// What a figure shows, mirrored: the places (at:UFR), the sides (layer:R) and the colours of a piece (GO) on the other side.
+const paint = p => p.split('+').map(w => { const [kind, what] = w.split(':'); return /^(at|stk|layer)$/.test(kind) ? `${kind}:${what.replace(/[LR]/g, x => x === 'L' ? 'R' : 'L')}` : kind === 'pair' ? `pair:${swap(what)}` : /^[A-Z]+$/.test(w) ? swap(w) : w; }).join('+');
+/** One entry of depth-oh-text.js, words and figures, for the other hand. */
+export const mirrorDepth = x => typeof x === 'string' ? mirrorWords(x) : Array.isArray(x) ? x.map(mirrorDepth) : !x || typeof x !== 'object' || x.g ? x
+  : Object.fromEntries([...Object.entries(x), ...('s' in x ? [['left', !x.left]] : [])].map(([k, v]) => [k, k === 's' ? mirror(v) : k === 'p' && 's' in x ? paint(v) : k === 'chips' ? v.map(mirror) : k === 'left' ? v : mirrorDepth(v)]));
+/** The short versions, the reasons and the pictures for the hand you use. */
+export const depthForHand = (all, lessons) => handNow() === 'left' ? all : Object.fromEntries(Object.entries(all).map(([id, d]) => [id, lessons.find(l => `oh:${l.id}` === id)?.both ? d : mirrorDepth(d)]));
+
 // ---- which sides an alg turns
 const KIND = { R: 'R', r: 'R', U: 'U' };
 export function sidesOf(alg) {
