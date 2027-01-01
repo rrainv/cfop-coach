@@ -23,7 +23,7 @@ export async function openLesson(button) {
   page.querySelectorAll('.player [data-do="start"]').forEach(b => b.click());                       // each picture shows where its moves begin
   await new Promise(done => setTimeout(done, 400));
   if (!page.isConnected) return;
-  const body = onPaper(page.querySelector('[data-panel="read"]') || page), title = ($('#view h1.ltitle') || page.querySelector('h1, .head h2') || $('#view h1'))?.textContent.trim() || 'Lesson';
+  const body = onPaper(page.querySelector('[data-panel="read"]') || page), title = (page.querySelector('h1') || $('#view h1'))?.textContent.trim() || 'Lesson';
   present(title, `<header></header><article class="onpaper">${body.innerHTML}</article><footer>Cubing Atlas</footer>`);
   $('#sheet header').append(Object.assign(document.createElement('h1'), { textContent: title }));
 }
