@@ -92,11 +92,14 @@ def test_the_words_are_plain():
 
 
 def test_every_lesson_of_the_way_has_a_picture():
-    """The list draws a cube for each lesson: by its step, or by what is finished in it."""
+    """Every list with these rows draws them: Today and the route."""
     import re
     from pathlib import Path
     web = Path(__file__).resolve().parent.parent / "web"
-    shows = re.findall(r"\[/(.+?)/, ", (web / "route.js").read_text("utf-8").split("const SHOWS = ")[1].split("\n")[0])
+    depth = (web / "depth-text.js").read_text("utf-8")
     text = (web / "route-text.js").read_text("utf-8").split("export const FIRST")[1]
-    ids = re.findall(r"^  \{ id: '([\w-]+)',( stage:)?", text, re.M)
-    assert len(ids) > 18 and not [i for i, stage in ids if not stage and not any(re.search(s, i) for s in shows)]
+    ids = re.findall(r"^  \{ id: '([\w-]+)',", text, re.M)
+    assert len(ids) > 18 and not [i for i in ids if not re.search(rf"^  '?{i}'?: \{{ level: \d, thumb: ", depth, re.M)]
+    for page in web.glob("*.js"):
+        js = page.read_text("utf-8")
+        assert "${routeRows(" not in js and "${guideRows(" not in js or "drawFigs(" in js, page.name

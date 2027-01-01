@@ -11,7 +11,9 @@ import { guideRows, renderGuide } from './guides.js';
 import { switchTab } from './app.js';
 import { routeRow, routeRows, renderRoute, open as openPage } from './route.js';
 import { NEUTRAL_IDS } from './neutral-text.js';
-import { textHtml } from './lesson-parts.js';
+import { depthHtml, learnLevel, rowsHtml, showDepth } from './lesson-depth.js';
+import { drawFigs, thumbHtml } from './lesson-figs.js';
+import { DEPTH } from './depth-text.js';
 import { startFirstCase } from './first-case.js';
 import { leftAt } from './atlas-guide.js';
 import { renderGuideList } from './guide-list.js';
@@ -50,8 +52,8 @@ export async function renderLessons(open) {
     <h2>Colour neutral (optional)</h2><p class="muted">For later, when the cross on white is planned with ease. Nothing else depends on it.</p>${routeRows(NEUTRAL_IDS)}<p class="row"><button data-anycolour>Open the any colour cross</button></p>
     <h2>First two layers: the idea</h2>${routeRows(PAIRS)}
     <h2>The cases, one situation at a time</h2><p class="muted">One situation at a time. A case counts once you have solved it on your cube; it is on target at ${lessons[0].target} s or less.</p>
-    ${lessons.map((l, i) => `<button class="lesson-row${l.id === next ? ' next' : ''}" data-lesson="${l.id}">
-      <span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.look)}</span></span>
+    ${lessons.map((l, i) => `<button class="lesson-row pic${l.id === next ? ' next' : ''}" data-lesson="${l.id}">
+      <span class="n">${i + 1}</span>${thumbHtml(DEPTH[`group:${l.id}`]?.thumb)}<span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.look)}</span></span>
       <span class="p"><span class="progress"><i style="width:${Math.round(100 * l.done / l.total)}%"></i></span><span class="muted">${l.done} of ${l.total}${l.id === next ? ', up next' : ''}</span></span></button>`).join('')}
     <h2>Choosing pairs, and example solves</h2>${guideRows(F2L_GUIDES.map(g => g.id))}
     <h2>The last layer</h2>${guideRows(['two-look', 'reading', 'reading-pll', 'learn-alg', 'on-the-way'])}
@@ -59,6 +61,7 @@ export async function renderLessons(open) {
     <h2>Example solves, two for each level</h2><p class="muted">Whole solves to follow on your own cube. Each shows one good principle, and the habit it replaces.</p>
     ${LEVELS.map((name, l) => `<h3 class="exlevel">${name}</h3>${guideRows(SOLVES.filter(s => s.level === l).map(s => s.id))}`).join('')}
     <h2>Away from home</h2>${guideRows(['competition'])}</div>`;
+  drawFigs($('#view')); learnLevel();
   $('#view').onclick = e => { if (e.target.closest('[data-anycolour]')) return openPage('anycolour'); const to = e.target.closest('[data-to]'); if (to) return switchTab('lessons', to.dataset.to); if (e.target.closest('[data-atlas]')) return startFirstCase({ afresh: leftAt('first-case') === 'done' }); if (e.target.closest('[data-guides]')) return switchTab('lessons', 'atlas'); if (e.target.closest('[data-time]')) return switchTab('lessons', 'time'); const g = e.target.closest('[data-guide]'); if (g) return switchTab('lessons', 'guide:' + g.dataset.guide); const r = e.target.closest('[data-route]'); if (r) return switchTab('lessons', 'route:' + r.dataset.route); const b = e.target.closest('[data-lesson]'); if (b) { cancelTimers(); renderLesson(b.dataset.lesson); } };
 }
 
@@ -68,14 +71,14 @@ async function renderLesson(id) {
   if (gen !== S.gen) return;
   const view = lessonView('f2l', S.views.f2l === 'top' ? 'top' : '3d', TOP_3D), pic = (s, v) => diagram('f2l', caseOf('f2l', s.case_id), null, v === '3d' ? 104 : 92, v, 0, 'FR');
   $('#view').innerHTML = `<div class="page">${head(esc(l.title), '<button class="ghost" data-printlesson>Print</button><button id="lback">All lessons</button><button id="lquiz">Recognition quiz</button><button class="primary" id="lgo">Practise on my cube</button>')}
-    ${textHtml([l.how])}<p><button data-ideas>The ideas behind these</button></p><p class="muted">How to spot it: ${esc(l.look)} Hold the cube yellow on top with the slot at front-right.</p><div id="lsteps">${viewSwitch(TOP_3D, view)}
+    ${depthHtml(`group:${l.id}`, rowsHtml([l.how], DEPTH[`group:${l.id}`]?.figs))}<p><button data-ideas>The ideas behind these</button></p><p class="muted"><span>How to spot it:</span> <span>${esc(l.look)}</span> <span>Hold the cube yellow on top with the slot at front-right.</span></p><div id="lsteps">${viewSwitch(TOP_3D, view)}
     ${l.steps.map(s => `<div class="step" data-case="${esc(s.case_id)}">
       <button class="pic" title="Open the case">${pic(s, view)}</button>
       <div class="how"><b>F2L ${esc(s.case_id)}</b>
         <div><span class="muted">Make the pair</span>${s.pair ? chunksHtml({ alg: s.pair }) : '<span>already paired</span>'}</div>
         <div><span class="muted">Insert it</span>${chunksHtml({ alg: s.insert })}</div></div>
       <span class="state ${s.state}">${STATE[s.state]}</span></div>`).join('')}</div></div>`;
-  applyFocus($('#view'));
+  applyFocus($('#view')); showDepth($('#view'));
   onView($('#lsteps'), 'f2l', v => {
     $('#lsteps').querySelectorAll('.pic').forEach((b, i) => { b.innerHTML = pic(l.steps[i], v); });
     $('#lsteps').querySelectorAll('[data-pics]').forEach(b => { b.classList.toggle('on', b.dataset.pics === v); b.setAttribute('aria-pressed', b.dataset.pics === v); });

@@ -3,7 +3,7 @@ import { $, esc, api, post, put, S, cancelTimers, head, onViewKey, toast } from 
 import { FIRST, THEN, LESSONS, SHEET } from './route-text.js';
 import { NEUTRAL } from './neutral-text.js';
 import { mountPlayer } from './cube3d.js';
-import { STAGES, only } from './step-paint.js';
+import { only, onlyPair } from './step-paint.js';
 import { chunksHtml } from './cases.js';
 import { openCase } from './modal.js';
 import { mountOwnCube } from './own-cube.js';
@@ -14,6 +14,9 @@ import { loadTries, stateFor } from './skills.js';
 import { dots, inShort } from './skill-rounds.js';
 import { courseLesson } from './course.js';
 import { COURSE } from './start-course.js';
+import { depthHtml, learnLevel, rowsHtml, showDepth } from './lesson-depth.js';
+import { drawFigs, thumbHtml } from './lesson-figs.js';
+import { DEPTH } from './depth-text.js';
 
 const go = (tab, arg) => switchTab(tab, arg), route = (id = '') => go('lessons', id ? `route:${id}` : 'route');
 export const ticked = () => (store.getItem('routeDone') || '').split(',').filter(Boolean);
@@ -38,13 +41,6 @@ const WHOLE = { y: 'turn the whole cube so that the right side comes to the fron
 const inWords = alg => alg === 'z2' ? 'z2: turn the whole cube over, like a wheel seen from the front. The front stays in front.' : alg.split(' ').map(m => `${m}: ${m[0] === 'y' ? WHOLE[m] : `the ${SIDE[m[0]]}, ${m[1] === '2' ? 'a half turn' : m[1] === "'" ? 'a quarter turn anticlockwise' : 'a quarter turn clockwise'}`}`).join('. ') + '. As if you were looking straight at that side.';
 const goalPicture = (el, l, size) => mountPlayer(el, { setup: l.stage === 'cross' ? 'z2' : '', alg: '', bare: true, size, below: l.below, paint: only(l.stage) });
 
-// the lessons that are not about one step of the first solve: what is finished on their picture
-const SHOWS = [[/^cube$/, 'centres'], [/^(real-cross|cross-)/, 'cross'], [/^(pairs|f2l-|next-pair$)/, 'middle'], [/^two-look$/, 'top'], [/^(alone|full)$/, STAGES.at(-1)]];
-const middlesOnly = list => list.map(([p, n, c]) => [p, n, p.filter(Boolean).length === 1 ? c : 'X']);
-function thumb(el, l) {
-  if (l.stage) return goalPicture(el, l, 64);
-  const stage = SHOWS.find(([re]) => re.test(l.id))?.[1]; if (stage) mountPlayer(el, { setup: '', alg: '', bare: true, size: 64, paint: stage === 'centres' ? middlesOnly : only(stage) });
-}
 
 // ---- the way there
 export function routeRow() {
@@ -53,7 +49,7 @@ export function routeRow() {
     <span class="p muted">${l ? n ? `Next: ${esc(l.title)}` : '' : 'All ticked'}</span></button>`;
 }
 /** Rows for some of the lessons, for the Lessons page. */
-export const routeRows = ids => ids.map((id, i) => { const l = [...LESSONS, ...NEUTRAL].find(x => x.id === id); return `<button class="lesson-row plain" data-route="${l.id}"><span class="n">${i + 1}</span><span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${stateHtml(l)}</span></button>`; }).join('');
+export const routeRows = ids => ids.map((id, i) => { const l = [...LESSONS, ...NEUTRAL].find(x => x.id === id); return `<button class="lesson-row plain pic" data-route="${l.id}"><span class="n">${i + 1}</span>${thumbHtml(DEPTH[l.id].thumb)}<span class="t"><b>${esc(l.title)}</b><span class="muted">${esc(l.about)}</span></span><span class="p muted">${stateHtml(l)}</span></button>`; }).join('');
 export async function renderRoute(id) {
   cancelTimers(); $('#view').onclick = null; $('#main').scrollTop = 0;
   if (id === 'solve') return renderSolve();
@@ -61,7 +57,7 @@ export async function renderRoute(id) {
   if (l) return renderLesson(l);
   const gen = S.gen; await loadTries('333').catch(() => {}); if (gen !== S.gen) return;
   const next = upNext(), kept = saved();
-  const rows = list => list.map(x => `<button class="lesson-row rrow${x === next ? ' next' : ''}" data-l="${x.id}"><span class="n">${LESSONS.indexOf(x) + 1}</span><span class="thumb" data-thumb="${x.id}"></span>
+  const rows = list => list.map(x => `<button class="lesson-row rrow${x === next ? ' next' : ''}" data-l="${x.id}"><span class="n">${LESSONS.indexOf(x) + 1}</span>${thumbHtml(DEPTH[x.id].thumb)}
     <span class="t"><b>${esc(x.title)}</b><span class="muted">${esc(x.about)}</span></span><span class="p muted">${stateHtml(x, next)}</span></button>`).join('');
   $('#view').innerHTML = `<div class="page">${head('From your first solve to CFOP', '<button id="rback">All lessons</button>')}
     <p>First you learn to solve the cube with a few algs. Then you replace one part at a time with a faster one, so nothing you learn is wasted.</p>
@@ -69,7 +65,7 @@ export async function renderRoute(id) {
       <button class="ghost" data-atlas>No cube at hand? Solve one on the screen</button><button class="primary" data-l="solve">${kept ? 'Carry on with your solve' : 'Start solving'}</button></div>
     <h2>Your first solve</h2>${rows(FIRST)}
     <h2>From there to CFOP</h2><p class="muted">Take these in order, whenever you feel like more. You can solve the cube at every point on the way.</p>${rows(THEN)}</div>`;
-  $('#view').querySelectorAll('[data-thumb]').forEach(el => thumb(el, LESSONS.find(x => x.id === el.dataset.thumb)));
+  drawFigs($('#view')); learnLevel();
   $('#rback').onclick = () => go('lessons');
   $('#view').onclick = e => { if (e.target.closest('[data-atlas]')) return open('atlas:first-solve'); const b = e.target.closest('[data-l]'); if (b) route(b.dataset.l); };
 }
@@ -94,17 +90,11 @@ export function open(to) {
   }
   return go(...LINKS[to]);
 }
-/** Only the centres, the cross and one pair, so the eye goes to the pieces the lesson is about. */
-export const onlyPair = pair => stickers => {
-  const pieces = {}; for (const [p, , c] of stickers) (pieces[p] ||= []).push(c);
-  return stickers.map(s => { const cs = pieces[s[0]], rest = cs.filter(c => c !== 'W').sort().join('');
-    return cs.length === 1 || (cs.length === 2 && cs.includes('W')) || rest === [...pair].sort().join('') ? s : [s[0], s[1], 'X']; });
-};
 function renderLesson(l) {
   const list = NEUTRAL.includes(l) ? NEUTRAL : LESSONS, next = list[list.indexOf(l) + 1];
   $('#view').innerHTML = `<div class="page rlesson">${head(`${list.indexOf(l) + 1}. ${esc(l.title)}`, `<button id="rback">${list === NEUTRAL ? 'All lessons' : 'The whole route'}</button>`)}
-    ${l.goal ? `<div class="rtop"><div><p>${esc(l.about)}</p>${textHtml(l.text)}</div>
-      <figure class="panel"><div id="rgoal"></div><figcaption><b>When this step is done</b><br>${esc(l.goal)}</figcaption></figure></div>` : introHtml({ ...l, text: [l.about, ...l.text] })}
+    ${l.goal ? `<div class="rtop"><div><p>${esc(l.about)}</p>${depthHtml(l.id, rowsHtml(l.text, DEPTH[l.id].figs))}</div>
+      <figure class="panel"><div id="rgoal"></div><figcaption><b>When this step is done</b><br>${esc(l.goal)}</figcaption></figure></div>` : `<p>${esc(l.about)}</p>${depthHtml(l.id, rowsHtml(l.text, DEPTH[l.id].figs))}`}
     ${l.sheet ? sheet() : ''}
     ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div>${c.lib ? `<p class="row inlib" data-lib="${c.lib}"></p>` : ''}</section>`).join('')}
     ${partsHtml(l)}
@@ -117,6 +107,7 @@ function renderLesson(l) {
   if (next) $('#rnext').onclick = () => route(next.id);
   $('#view').querySelectorAll('[data-lib]').forEach(inLibrary);
   $('#view').onclick = e => { const b = e.target.closest('[data-to],[data-go]'), to = b?.dataset.to || b?.dataset.go; if (to) open(to); };
+  showDepth($('#view')); learnLevel();
   return courseLesson(COURSE, l);
 }
 /** An alg of the first solve is a case of the library too. Only you say that you know it, and then the study plan leaves it out. */

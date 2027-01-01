@@ -12,6 +12,10 @@ export const NEWS = [['0.15.0', [
     ['"What can it do?" shows everything in the app on one page, each with a button that opens it.', to('features')],
     ['Atlas explains over twenty more pages, from the set exam to the competition week.', to('lessons', 'atlas')],
   ]],
+  ['Lessons', [
+    ['Every 3x3 lesson now has pictures beside the words, and three depths: in short, step by step, and why it works. Your level picks the first one, and you can switch at any time.', to('lessons', 'route:cube')],
+    ['You can choose one depth for all lessons in Settings.', () => openSetting('#lessondepth', 'Practice')],
+  ]],
   ['Practice', [
     ['Back after a break: "I took a break" on the Stuck page compares you with your times before it.', to('lessons', 'stuck')],
     ['With the keyboard, Space presses the button you went to, and Ctrl+Z takes back a deleted solve.'],

@@ -15,3 +15,9 @@ export function only(stage) {
     });
   };
 }
+/** Only the centres, the cross and one pair, so the eye goes to the pieces the lesson is about. */
+export const onlyPair = pair => stickers => {
+  const pieces = {}; for (const [p, , c] of stickers) (pieces[p] ||= []).push(c);
+  return stickers.map(s => { const cs = pieces[s[0]], rest = cs.filter(c => c !== 'W').sort().join('');
+    return cs.length === 1 || (cs.length === 2 && cs.includes('W')) || rest === [...pair].sort().join('') ? s : [s[0], s[1], 'X']; });
+};

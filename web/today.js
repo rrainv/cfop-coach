@@ -26,6 +26,7 @@ import { atlas } from './atlas.js';
 import { shown } from './atlas-prefs.js';
 import { has, routeRows } from './route.js';
 import { FIRST } from './route-text.js';
+import { drawFigs } from './lesson-figs.js';
 import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
@@ -104,6 +105,7 @@ export async function renderToday() {
     <h3>Study plan</h3><p class="muted">${esc(waitText(study))} <button class="ghost sm" id="toplan">Open the plan</button></p>
     <p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today. <button class="ghost sm" data-features>What can it do?</button> <label><input type="checkbox" id="phys" ${S.physical ? 'checked' : ''}> Drills show a scramble for my cube</label>
       <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`}`;
+  drawFigs($('#view'));
   newEvents($('#tothers')).catch(() => {});
   const checkup = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
   const begin = {

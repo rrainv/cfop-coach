@@ -17,6 +17,7 @@ function onPaper(from) {
   });
   copy.querySelectorAll('#gquiz, .seg, .state, .head, .lnav, .lgo, .rfoot, .todo, .player .row, button, input, select, textarea, video').forEach(x => x.remove());
   copy.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  copy.querySelectorAll('[data-own-steps], [data-depth-part="steps"]').forEach(x => x.removeAttribute('hidden'));              // on paper nothing can be switched: the steps are always there
   copy.querySelectorAll('[hidden]').forEach(x => x.remove());
   return copy;
 }

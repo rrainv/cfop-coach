@@ -23,6 +23,7 @@ export const FEATURES = [
   ['Learning', [
     ['Your first solve', 'From a mixed cube to a solved one, turned by you on the screen.', () => startLearning('first-solve')],
     ['Lessons', 'The whole way from the first solve to fast ones, each with something to do.', to('lessons'), 'lessons'],
+    ['In short or in depth', 'Every 3x3 lesson in three versions: in short, step by step, and why it works.', to('lessons', 'route:cube')],
     ['Guides with Atlas', 'He shows, you do it, and he waits. There is one for every event.', to('lessons', 'atlas')],
     ['Levels', 'Where you stand, and the few things that help most from there.', to('levels'), 'levels'],
     ['Check-up', 'Five minutes, and you know which part of your solve is behind.', to('lessons', 'checkup')],
