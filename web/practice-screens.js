@@ -155,7 +155,7 @@ export function startDrill(items, back = null) {      // back = [label, function
     const peek = () => { if (peeked !== null || phase === 2 || study && phase === -1) return; peeked = phase; $('#peek').hidden = true; reveal(); };
     if (study) {
       reveal();
-      if (!physical) { $('#reveal').classList.add('study'); $('#reveal').insertAdjacentHTML('beforeend', '<div id="studycube"></div>'); mountPlayer($('#studycube'), { ...playback(slot ? c.slots[slot].setup : c.fixed_setup, a), size: 180 }); }
+      if (!physical) { $('#reveal').classList.add('study'); $('#reveal').insertAdjacentHTML('beforeend', '<div id="studycube"></div>'); mountPlayer($('#studycube'), { ...(slot ? playback(c.slots[slot].setup, a, a.pre_auf || '') : playback(c.fixed_setup, a)), size: 180 }); }
     }
     let off, rated = false;
     const finish = async rating => {

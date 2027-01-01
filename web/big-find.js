@@ -5,7 +5,7 @@ import { BIG, algHtml, picOf } from './big-data.js';
 import { LIB } from './big-lib.js';
 import { PAINT, mountBig, puzzle } from './big3d.js';
 import { mountPlayer } from './cube3d.js';
-import { movesWord } from './event-data.js';
+import { movesWord, wholeAlg } from './event-data.js';
 
 const MODES = { four: ['centres', 'top'], five: ['centres', 'edges'], six: ['centres', 'top'], seven: ['centres', 'edges'] };
 const NAME = { centres: 'Last two centres', edges: 'Last two edges', top: 'Last layer' };
@@ -100,7 +100,7 @@ function top(host, out, b) {
       if (!f.case) { out.innerHTML = `<p><b>There is no parity.</b> This is the PLL ${esc(f.name)} of the 3x3. Its algs work here too, with outer turns.</p><p><button data-pll>Open PLL</button></p>`; out.querySelector('[data-pll]').onclick = async () => (await import('./app.js')).switchTab('pll'); return; }
       const other = BIG.four, mine = asked, gen = S.gen, show = async () => { const D = c ? b.D : (await other.D.load()); if (mine !== asked || gen !== S.gen) return; const x = c || D.by[f.case], a = D.active(x);
         out.innerHTML = `<div class="panel along named">${picOf(x, 120)}<div><b>${esc(x.name)}</b><div class="bigalg">${algHtml(a)}</div><p class="muted">${f.turn ? `Turn the top with ${esc(f.turn)} first, then it looks like the picture. ` : ''}${c ? '' : 'The alg is written for the 4x4. On this cube, turn three layers for every wide turn, and for 2R turn the two layers inside.'}</p></div><button data-case>Open the case</button></div><div data-film></div>`;
-        mountBig(out.querySelector('[data-film]'), c ? b.n : 4, { setup: `${x.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), size: 220 });
+        mountBig(out.querySelector('[data-film]'), c ? b.n : 4, { setup: x.setup, alg: wholeAlg(a), size: 220 });
         out.querySelector('[data-case]').onclick = () => LIB[c ? b.event : 'four'].open(x.id); };
       show().catch(e => { if (mine === asked && gen === S.gen) out.innerHTML = `<p role="alert">${esc(e.message)}</p>`; });
     });

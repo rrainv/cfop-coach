@@ -139,8 +139,8 @@ function renderModal() {
   box.querySelectorAll('[data-paint]').forEach(b => b.onclick = () => under(b, b.dataset.paint, 'paint', host =>
     mountPainter(host, algs[+b.dataset.paint].alg, () => { renderModal(); if ($('#grid')) renderGrid(); toast('Trigger saved'); })));
   box.querySelectorAll('[data-watch]').forEach(b => b.onclick = () => under(b, b.dataset.watch, 'watch', host => {
-    const a = algs[+b.dataset.watch], start = stage === 'f2l' ? c.slots[slotOf(c)].setup : c.fixed_setup, turn = turnOf(stage, c, a);
-    mountPlayer(host, { ...playback(start, a), size: 200, note: turn ? `Starts after the ${turn} from the picture` : '' }).play();
+    const a = algs[+b.dataset.watch];
+    mountPlayer(host, { ...playback(setupOf(stage, c), a, turnOf(stage, c, a)), size: 200 }).play();
   }));
   box.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
     S.user[`${stage}:${id}`] = await api(`/api/custom_alg/${stage}/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].alg }) });

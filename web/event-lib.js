@@ -11,7 +11,7 @@ import { pickHtml } from './pick.js';
 import { lean } from './lean.js';
 import { notesHtml, allNotes } from './case-notes.js';
 import { twoLines } from './charts.js';
-import { movesWord, whatsNext, heldText } from './event-data.js';
+import { movesWord, whatsNext, heldText, wholeAlg } from './event-data.js';
 import { startTrial, trialButton } from './alg-trial.js';
 
 const KEY = s => s.toLowerCase().replace(/eg-(\d)/g, 'eg$1').replace(/anti[- ]sune/g, 'antisune').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -165,7 +165,7 @@ export function libraryOf(p) {
     box.querySelectorAll('[data-watch]').forEach(b => { b.onclick = () => {
       const host = box.querySelector(`[data-under="${b.dataset.watch}"]`), again = !!host.innerHTML, x = algs[+b.dataset.watch];
       box.querySelectorAll('[data-under]').forEach(h => { h.innerHTML = ''; h.className = ''; }); if (again) return;
-      host.className = 'panel under'; p.player(host, { setup: `${c.setup} ${x.turn}`, alg: `${x.alg} ${x.last}`.trim(), step: c.set, size: 210, note: x.turn ? `Starts after the ${x.turn} from the picture` : '' }).play(); host.scrollIntoView({ block: 'nearest' });
+      host.className = 'panel under'; p.player(host, { setup: c.setup, alg: wholeAlg(x), step: c.set, size: 210 }).play(); host.scrollIntoView({ block: 'nearest' });
     }; });
     $('#tadd').onclick = async () => { try { const r = await post(`/api/custom_alg/${p.event}/${id}`, { alg: $('#town').value, ...p.body?.() }); await D.reload(); redo(); toast(`Checked and added: ${r.alg}`); } catch (e) { $('#tmsg').textContent = e.message; } };
     applyFocus(box);

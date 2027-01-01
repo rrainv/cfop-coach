@@ -32,14 +32,15 @@ export const faceOf = (stickers, n) => stickers.filter(s => String(s[1]) === Str
 /** One colour per face: solved, however the cube is held. */
 export const isSolved = stickers => FACES.every(([n]) => new Set(faceOf(stickers, n).map(s => s[2])).size === 1);
 
-/** What a player needs to show an alg solving its case: the state it starts from, and the moves to the end. */
-export function playback(setup, alg) {
-  const begin = [setup, alg.pre_auf].filter(Boolean).join(' ');
-  if (!alg.post_auf) return { setup: begin, alg: alg.alg };
+/** What a player needs to show an alg solving its case: the state it starts from, and the moves to the end.
+ *  With `turn`, the turn from the picture to where the alg starts, it begins at the picture and shows that turn too. */
+export function playback(setup, alg, turn = null) {
+  const begin = [setup, turn ?? alg.pre_auf].filter(Boolean).join(' '), from = turn === null ? begin : setup, lead = turn ? `${turn} ` : '';
+  if (!alg.post_auf) return { setup: from, alg: lead + alg.alg };
   // the last top turn is meant with yellow up, but some algs leave the cube tilted: turn the face yellow is on
   const top = apply(apply(solved(), begin), alg.alg).find(s => s[2] === 'Y' && String(s[0]) === String(s[1]))[1];
   const face = { '0,1,0': 'U', '0,-1,0': 'D', '0,0,1': 'F', '0,0,-1': 'B', '1,0,0': 'R', '-1,0,0': 'L' }[top];
-  return { setup: begin, alg: `${alg.alg} ${face}${alg.post_auf.slice(1)}` };
+  return { setup: from, alg: `${lead}${alg.alg} ${face}${alg.post_auf.slice(1)}` };
 }
 
 // ---------- drawing ----------

@@ -42,6 +42,17 @@ def test_every_oll_and_pll_alg_plays_to_the_end():
         assert cube.is_solved() if job[0] == "pll" else cube.u_layer_solved_below(), job
 
 
+def test_the_player_starts_from_the_picture_and_shows_the_first_turn():
+    """Seen from the picture, the same alg needs its first turn: the player shows it and ends where it ended without."""
+    jobs = [[c["fixed_setup"], a] for stage in ("oll", "pll") for c in main.DATA["stages"][stage] for a in c["algs"] if a["pre_auf"]]
+    assert len(jobs) > 100
+    got = node("""const m = await import(web + '/cube3d.js'), { wholeAlg } = await import(web + '/event-data.js');
+        const end = p => m.apply(m.solved(), `${p.setup} ${p.alg}`).map(String).sort().join();
+        console.log(JSON.stringify([data.every(([s, a]) => { const p = m.playback(s, a, a.pre_auf); return p.setup === s && p.alg.startsWith(`${a.pre_auf} ${a.alg}`) && end(p) === end(m.playback(s, a)); }),
+          wholeAlg({ turn: 'U', alg: 'R2 F', last: 'U2' }), wholeAlg({ turn: '', alg: 'R', last: '' }), wholeAlg({ alg: 'R' })]))""", jobs)
+    assert got == [True, "U R2 F U2", "R", "R"]
+
+
 def test_every_f2l_alg_plays_to_a_solved_slot():
     jobs = [[c["id"], slot, info["setup"], info["turn"][str(i)], c["algs"][i]["alg"]]
             for c in main.DATA["stages"]["f2l"] for slot, info in c["slots"].items() for i in info["algs"]]

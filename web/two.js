@@ -15,7 +15,7 @@ import { T, renderLibrary, openTwo } from './two-lib.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
 import { examOf, renderExam } from './exam.js';
 import { threadDrill } from './event-thread.js';
-import { movesWord } from './event-data.js';
+import { movesWord, wholeAlg } from './event-data.js';
 import { renderPlan2 } from './two-plan.js';
 import { renderLevels } from './levels.js';
 import { S2, SETS, algHtml, picOf, fullName, onlyYellow } from './two-data.js';
@@ -85,7 +85,7 @@ function mountCases(el, list) {
       const again = under.dataset.at === b.dataset.watch; under.innerHTML = ''; under.className = ''; under.dataset.at = '';
       if (again) return;
       const a = c.algs[+b.dataset.watch]; under.dataset.at = b.dataset.watch; under.className = 'panel under';
-      cube(under, `${c.setup} ${a.turn}`, { alg: `${a.alg} ${a.last}`, size: 170, bare: false }).play();
+      cube(under, c.setup, { alg: wholeAlg(a), size: 170, bare: false }).play();
       under.scrollIntoView({ block: 'nearest' });
     });
   });

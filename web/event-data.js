@@ -72,3 +72,5 @@ export function comesBack(due, now = new Date()) {
   if (mins < 60) return `in ${mins} minute${mins === 1 ? '' : 's'}`;
   return days === 0 ? 'later today' : days === 1 ? 'tomorrow' : `in ${days} days`;
 }
+/** An alg as the player shows it: from the picture of the case, so with the turn before it and the one at the end. */
+export const wholeAlg = a => [a.turn, a.alg, a.last].filter(Boolean).join(' ');

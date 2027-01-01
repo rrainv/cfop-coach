@@ -4,7 +4,7 @@ import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
 import { OFTEN, comeback, often, nextCase, onward } from './case-choice.js';
 import { applyFocus } from './cases.js';
-import { comesBack, comeAgain, oncemore, usualMs, slowest } from './event-data.js';
+import { comesBack, comeAgain, oncemore, usualMs, slowest, wholeAlg } from './event-data.js';
 
 export const pick = list => list[Math.floor(Math.random() * list.length)];
 const typing = e => e.target.matches?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey;
@@ -89,7 +89,7 @@ export function algDrill(el, p) {
     if (gen !== S.gen || gone()) return;
     loading = false;
     const a = D.active(c), st = D.state(c.id), fresh = !st.reps && ['unseen', 'learning'].includes(st.status);
-    const playIt = host => p.player(host, { setup: `${c.setup} ${a.turn}`, alg: `${a.alg} ${a.last}`.trim(), step: c.set, size: 200 });
+    const playIt = host => p.player(host, { setup: c.setup, alg: wholeAlg(a), step: c.set, size: 200 });
     const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}${noteLines(p.event, c.id, a.alg)}`;
     // a case never seen is taught before it is asked
     const teach = () => {
