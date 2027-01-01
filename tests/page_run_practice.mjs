@@ -179,6 +179,22 @@ out.inspect = await (await import('./inspect_run.mjs')).run(app, (await import(w
   const said = /sticker of the top layer/.test($('#ltres').innerHTML) && !$('#ltres').hidden; click({ lt: 'next' });
   out.lastturn = { options, hidden, said, groups, next: shut(), calls: calls.filter(u => !u.includes('prefs')) };
 }
+// a wrong answer brings the case back after three others, in every quiz that asks at random
+{
+  const $ = s => document.querySelector(s), click = d => view.onclick({ target: { closest: () => ({ dataset: d }) } }), until = async f => { for (let i = 0; i < 200 && !f(); i++) await wait(10); };
+  const name = s => /<h[23]>(.*?)<\/h[23]>/.exec($(s).innerHTML)?.[1], six = async (at, miss, next) => { const seen = []; for (let i = 0; i < 6; i++) { seen.push(at()); if (!i) await miss(); await next(); } return seen; };
+  out.comeback = { thread: [], type: [], puzzle: [] };
+  await app.switchTab('thread'); await wait(100);
+  for (let i = 0; i < 4; i++) out.comeback.thread.push(await six(() => name('#thbox'), () => click({ m: 'none' }), () => click({ th: 'next' })));
+  await app.switchTab('type', '333:pll'); await wait(100);
+  for (let i = 0; i < 4; i++) out.comeback.type.push(await six(() => name('#tcase'), async () => { $('#tres').innerHTML = ''; $('#tin').value = 'R'; await $('#tform').onsubmit({ preventDefault() {} }); }, () => $('#tnext').onclick()));
+  const { threadDrill } = await import(web + 'event-thread.js'), host = new El('host'), cases = 'abcdefghijklmn'.split('').map(id => ({ id, name: id, set: 'x', setup: '' })); host.isConnected = true;
+  const fake = [new El('say')], find = host.querySelector.bind(host); fake[0].dataset.say = 'none'; host.querySelector = q => { const x = find(q); if (q === '[data-ans]') x.querySelectorAll = () => fake; return x; };
+  threadDrill(host, { event: 'two', data: { cases, active: () => ({ alg: "R U R' U' R U R' U'" }), state: () => ({}) }, player() {}, open() {} });
+  const wrong = () => fake[0].onclick({ currentTarget: fake[0] }), answered = () => host.querySelector('[data-out]').querySelector('[data-next]').onclick;
+  for (let i = 0; i < 4; i++) out.comeback.puzzle.push(await six(() => /<h3>(.*?)<\/h3>/.exec(host.innerHTML)?.[1], wrong, () => { if (!answered()) wrong(); answered()(); }));
+  await app.switchTab('lastturn'); await wait(100);                       // a speed round left with Esc goes back to this page
+}
 // A speed round: 2 slow, 5 fast, then from memory among other cases. It saves one round and never reviews.
 {
   const until = async f => { for (let i = 0; i < 300 && !await f(); i++) await wait(25); };

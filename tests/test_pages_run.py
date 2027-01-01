@@ -479,3 +479,9 @@ def test_the_last_turn_is_asked_and_explained(ran):
     t = ran["lastturn"]
     assert t["options"] == 4 and t["hidden"] and t["said"] and t["next"] and t["groups"] >= 2
     assert t["calls"] == []                                                       # a question here is no review
+
+
+def test_a_case_you_missed_comes_back_after_three_others(ran):
+    for quiz, rounds in ran["comeback"].items():
+        assert len(rounds) == 4 and all(len(r) == 6 and all(r) for r in rounds), quiz
+        assert all(r[4] == r[0] and r[0] not in r[1:4] for r in rounds), (quiz, rounds)
