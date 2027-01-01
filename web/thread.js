@@ -2,6 +2,7 @@
 import { $, esc, api, post, S, stateOf, cancelTimers, onViewKey, head } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
+import { comeback } from './case-choice.js';
 import { activeAlg, setupOf, turnOf } from './cases.js';
 import { openCase } from './modal.js';
 import { mountPlayer } from './cube3d.js';
@@ -46,7 +47,7 @@ export async function renderThread() {
   cancelTimers();
   const gen = S.gen, set = SETS.some(s => s[0] === store.getItem('threadSet')) ? store.getItem('threadSet') : 'both';
   const all = (await casesOf(set)).filter(x => stops(x.alg).length); if (gen !== S.gen) return;
-  const known = all.filter(x => KNOWN.includes(x.started)), pool = known.length ? known : all;
+  const known = all.filter(x => KNOWN.includes(x.started)), pool = known.length ? known : all, turn = comeback();
   let x = null, q = null, done = false, setup = '', alg = '';
   $('#view').innerHTML = `<div class="page">${head('Pick up the thread')}
     <p>The cube is in the middle of an alg you use. Say which move comes next. Do it with a cube in your hands if you like: your fingers often know it before you do.</p>
@@ -54,8 +55,7 @@ export async function renderThread() {
       <span class="muted">${known.length ? `${known.length} ${known.length === 1 ? 'case' : 'cases'} you know or are learning` : set === 'sets' ? 'Only cases you have started are asked here' : 'You have not started any of these cases, so all of them are asked'}</span></div>
     <div class="drill" id="thbox"></div></div>`;
   const next = () => {
-    const last = x, others = pool.filter(p => p !== last), from = others.length ? others : pool;
-    x = from[Math.floor(Math.random() * from.length)]; done = false;
+    x = turn.next(pool, x); done = false;
     alg = x.alg; setup = x.setup; q = ask(setup, alg);
     $('#thbox').innerHTML = `<h2>${esc(x.name)}</h2><div class="thpic">${viewNamed(q.view, 210)}</div>
       <p class="thmoves alg" id="thmoves" style="visibility:hidden">${q.moves.map(t => `<b>${esc(t)}</b>`).join(' ')}</p>
@@ -64,7 +64,7 @@ export async function renderThread() {
   };
   const answer = m => {
     if (done || gen !== S.gen) return; done = true;
-    const ok = m === q.next, res = $('#thres');
+    const ok = m === q.next, res = $('#thres'); turn.judged(x, ok);
     $('#thopt').querySelectorAll('button').forEach(b => { b.disabled = true; b.classList.toggle('yes', b.dataset.m === q.next); b.classList.toggle('no', !ok && b.dataset.m === m); });
     $('#thmoves').style.visibility = ''; $('#thmoves').innerHTML = q.moves.map((t, i) => `<b class="${i < q.at ? 'was' : i === q.at ? 'now' : ''}">${esc(t)}</b>`).join(' ');
     res.hidden = false;

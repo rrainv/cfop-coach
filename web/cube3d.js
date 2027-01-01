@@ -132,7 +132,7 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
       <select class="sm" aria-label="Speed">${SPEEDS.map(([v, l]) => `<option value="${v}" ${v === speed ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${note ? `<div class="muted">${esc(note)}</div>` : ''}</div></div>`;
   const canvas = host.querySelector('canvas'), play = host.querySelector('[data-do=play]'), yaw = left ? -P.cam.yaw : P.cam.yaw, cam = { yaw, tilt: below ? -.6 : P.cam.tilt, two };
-  let pace = 0, hidden = false, ended = false;
+  let pace = 0, hidden = false, ended = false, said = '';
   const cuts = moves.map(m => P.move(m, true));
   const motion = createMotion({
     turns: cuts.map(c => c.turns), speed: () => pace || +speed,
@@ -142,7 +142,9 @@ export function mountPlayer(host, { setup = '', alg, size = 220, note = '', bare
       const turning = moving && { ...cuts[moving.index].at(moving.frac), index: moving.index };
       P.draw(canvas, hidden ? P.hide(states[at]) : states[at], cam, turning);
       host.querySelectorAll('[data-at]').forEach((b, i) => { b.classList.toggle('done', i < at); b.classList.toggle('now', !!moving && i === moving.index); });
-      play.classList.toggle('playing', playing); play.textContent = playing ? 'Pause' : done ? 'Play again' : 'Play';
+      play.classList.toggle('playing', playing); 
+      const word = playing ? 'Pause' : 'Play';
+      if (word !== said) { if (said && play.offsetWidth) play.style.minWidth = `${play.offsetWidth}px`; play.textContent = said = word; }      // a shorter word leaves the buttons beside it where they are
       const over = done && !moving; if (over && !ended) onend?.(); ended = over;
     } });
   const show = () => motion.redraw();

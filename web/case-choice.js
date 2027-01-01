@@ -34,6 +34,19 @@ export function comesNext(list, { due, status, last = null, order = [], passed }
   const id = onward(free.map(c => ({ id: c.id, status: status(c.id) })), { order, passed }, rnd);
   return free.find(c => c.id === id) || free[0] || list[0];
 }
+/** For a quiz that asks at random: what you missed is asked again after `others` other cases. `next(list, last)` gives a case, `judged(case, ok)` takes the answer. */
+export function comeback(others = 3, rnd = Math.random) {
+  const missed = new Map();                                                // case: how many others still come first
+  return {
+    next(list, last = null) {
+      const free = list.filter(x => x !== last), calm = free.filter(x => !missed.has(x));
+      const back = free.find(x => missed.get(x) <= 0), from = calm.length ? calm : free.length ? free : list, x = back ?? from[Math.floor(rnd() * from.length)];
+      missed.delete(x); missed.forEach((n, y) => missed.set(y, n - 1));
+      return x;
+    },
+    judged(x, ok) { if (ok) missed.delete(x); else missed.set(x, others); },
+  };
+}
 /** What was kept for a list of cases: { ids: the ones that take part or null for all, how, left }. */
 export function choiceOf(store, key) {
   let x = {}; try { x = JSON.parse(store.getItem(`cases:${key}`) || '{}') || {}; } catch { /* nothing usable */ }

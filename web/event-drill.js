@@ -2,7 +2,7 @@
 import { noteLines } from './case-notes.js';
 import { esc, api, post, S, onViewKey, toast } from './core.js';
 import { store } from './store.js';
-import { OFTEN, often, nextCase, onward } from './case-choice.js';
+import { OFTEN, comeback, often, nextCase, onward } from './case-choice.js';
 import { applyFocus } from './cases.js';
 import { comesBack, comeAgain, oncemore, usualMs, slowest } from './event-data.js';
 
@@ -143,9 +143,9 @@ export function algDrill(el, p) {
 /** Which case is on screen? `p.quiz`: { ask, groups: [[id, name, cases]], turned: c => moves that hide how the picture was held,
  *  or { before, after } when the colours have to change too, words: names without pictures, extra: (c, turned) => html for the answer }. */
 export function nameDrill(el, p) {
-  const D = p.data, key = `${p.event}Quiz`; let last = null;
+  const D = p.data, key = `${p.event}Quiz`, turn = comeback(); let last = null;
   const ask = () => {
-    const groups = p.quiz.groups(), at = groups.find(g => g[0] === store.getItem(key)) || groups[0], list = at[2], c = last = p.quiz.only || pick(list.filter(x => x !== last)), t = p.quiz.turned(c), { before = '', after = '' } = typeof t === 'string' ? { after: t } : t;
+    const groups = p.quiz.groups(), at = groups.find(g => g[0] === store.getItem(key)) || groups[0], list = at[2], c = last = p.quiz.only || turn.next(list, last), t = p.quiz.turned(c), { before = '', after = '' } = typeof t === 'string' ? { after: t } : t;
     el.innerHTML = `<div class="row center" ${groups.length > 1 ? '' : 'hidden'}><select data-set aria-label="Cases">${groups.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></div><p>${esc(typeof p.quiz.ask === 'function' ? p.quiz.ask(c) : p.quiz.ask)}</p><div data-pic></div>
       <div class="${p.quiz.words || p.quiz.wordy?.(c) ? 'twoans' : 'kinds'}" data-ans></div><div data-out aria-live="polite"></div>`;
     // with `few`, only some of the others are offered, in the order of the list
@@ -155,7 +155,7 @@ export function nameDrill(el, p) {
     const sel = el.querySelector('[data-set]'); sel.value = at[0]; sel.onchange = () => { store.setItem(key, sel.value); last = null; ask(); };
     const view = p.player(el.querySelector('[data-pic]'), { setup: `${before} ${c.setup} ${after}`.trim(), alg: '', size: 230, bare: true, case: c });
     choose(el.querySelector('[data-ans]'), shown.map(x => [x.id, x]), c.id, ok => {
-      p.quiz.judged?.(ok);
+      p.quiz.judged?.(ok); turn.judged(c, ok);
       el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.hold || '')} ${esc(c.clue)}</p>${p.quiz.extra?.(c, t) || ''}<div>${p.algHtml(D.active(c))}</div><p class="row center">${view.look ? '<button class="ghost flip" data-behind>See the back</button>' : ''}<button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
       let back = false; if (view.look) el.querySelector('[data-behind]').onclick = e => { back = !back; view.look(back); e.currentTarget.textContent = back ? 'See the front' : 'See the back'; };
       el.querySelector('[data-next]').onclick = p.quiz.go || ask; if (p.quiz.fresh) el.querySelector('[data-next]').textContent = p.quiz.fresh; el.querySelector('[data-open]').onclick = () => p.open(c.id); applyFocus(el);

@@ -951,3 +951,5 @@ button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,trans
 .lncards,.lnpairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin:16px 0}.lncard{display:flex;flex-direction:column;margin:0}.lncard>p{flex:1}.lntop,.lnalg{display:flex;gap:16px;align-items:center}.lntop>svg,.lnalg>svg{flex:none}.lntop>div,.lnalg>div{min-width:0}.lnpairs .panel{margin:0;display:grid;gap:12px}.lnalg .alg{font-size:12px}
 .cwexp{table-layout:fixed;font-variant-numeric:tabular-nums}.cwexp td:last-child{text-align:right;width:130px}
 dd button.sm{margin-top:-6px;margin-bottom:-6px}
+.drill>.seg+.seg{margin-top:8px}
+[data-player] [data-do=play]{min-width:70px;justify-content:center}

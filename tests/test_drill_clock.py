@@ -1,4 +1,5 @@
 """The clock in the alg practice of the events: off unless you turn it on, and only a clean try sends its time."""
+import json
 from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 
 PAGE = """const { El, wait } = await import(web + '/../tests/page_stub.mjs'); const sent = []; Object.assign(document.documentElement.style, { setProperty() {}, removeProperty() {} });
@@ -101,3 +102,65 @@ def test_random_practice_teaches_in_the_order_of_the_plan():
     assert first == {"c": 4000} and skipped == "a" and none is None
     assert .7 < all_known["b"] / 4000 < .8 and set(all_known) == {"a", "b"}
     assert set(mix[0]) == {"a", "c"} and .28 < mix[0]["c"] / 4000 < .39 and .09 < mix[1]["c"] / 4000 < .16
+
+
+EVENTS = {"oh": "oh-data.js OH", "two": "two-data.js S2", "four": "", "five": "", "six": "", "seven": "", "pyra": "pyra-data.js SP", "skewb": "skewb-data.js SK", "mega": "mega-data.js MG", "sq": "sq-data.js SQ", "fto": "fto-data.js FT"}
+
+
+def test_practice_goes_through_the_whole_study_plan_in_every_event(tmp_path):
+    """Nothing picked: the first new cases are those of the real plan, whatever set they are in, also where the plan goes on to another set."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    with TestClient(app) as client:
+        cases = {e: client.get(f"/api/{e}/cases").json() for e in EVENTS}
+    (tmp_path / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+    got = node(PAGE.replace("if (!/drill|review/", "const lib = u.match(/^\\/api\\/(\\w+)\\/(cases|states)/); if (lib) return { ok: true, status: 200, headers: { get: () => null }, json: async () => lib[2] === 'cases' ? all[lib[1]] : {} }; if (!/drill|review/")
+               + f"const all = JSON.parse((await import('fs')).readFileSync({json.dumps(str(tmp_path / 'cases.json'))}, 'utf8')), names = {json.dumps(EVENTS)};" + """
+      const { planFor } = await import(web + '/today-event.js'), out = {}; store.setItem('drillClock', '0');
+      for (const event in names) {
+        const plan = (await planFor(event)).stages().flatMap(s => s.cases), [file, name] = names[event].split(' ');
+        const D = file ? (await import(`${web}/${file}`))[name] : (await import(web + '/big-data.js')).BIG[event].D, asked = [], el = new El('host');
+        el.isConnected = true; el.querySelectorAll = () => []; S[`${event}Ids`] = null;
+        const sets = [...new Set(D.cases.map(x => x.set))].map(x => [x, x]);
+        await algDrill(el, { event, data: D, sets, pic: () => '', player() {}, algHtml: x => { asked.push(x); return 'R'; }, view: () => '', start: '', task: () => '', open: id => asked.push(id) });
+        for (let i = 0; i < 40; i++) { await wait(1); if (el.innerHTML.includes('data-open')) { el.querySelector('[data-open]').onclick(); el.querySelector('[data-skip]').onclick(); el.innerHTML = ''; } }
+        const ids = asked.filter(x => typeof x === 'string'); out[event] = [ids.slice(0, 30), plan.slice(0, 30), ids.length];
+      }
+      console.log(JSON.stringify(out)); process.exit(0)""", None)
+    for event, (asked, plan, n) in got.items():
+        assert n >= 10 and asked == plan[:len(asked)], (event, n, asked[:6], plan[:6])
+
+
+def test_a_new_case_skipped_after_trying_it_does_not_return_at_once():
+    got = node(PAGE + RANDOM + """const d = make(5); await d.run();
+      for (let i = 0; i < 5; i++) { await wait(8); d.el.querySelector('[data-try]').onclick(press); d.el.querySelector('[data-skip]').onclick(press); }
+      await wait(8); console.log(JSON.stringify(d.asked)); process.exit(0)""", None)
+    assert sorted(got) == list("ABCDE"), got
+
+
+def test_a_set_of_blindfolded_or_fewest_moves_cases_goes_on_to_new_ones():
+    """Two cases begun used to come back for ever, and a single due case was passed over."""
+    due, seen, twice, one = node("""const { comesNext } = await import(web + '/case-choice.js');
+      const list = ['a', 'b', 'c', 'd'].map(id => ({ id })), st = { a: 'learning', b: 'comfortable' }, status = id => st[id] || 'unseen', order = ['d', 'c'], seen = new Set(); let last = null, twice = 0;
+      for (let i = 0; i < 300; i++) { const c = comesNext(list, { due: () => false, status, last, order }); twice += c === last; last = c; seen.add(c.id); }
+      console.log(JSON.stringify([comesNext(list, { due: id => id === 'b', status, order }).id, [...seen].sort(), twice, comesNext([list[0]], { due: () => true, status, last: list[0] }).id])); process.exit(0)""", None)
+    assert due == "b" and seen == ["a", "b", "c", "d"] and twice == 0 and one == "a"
+
+
+def test_a_case_named_wrongly_comes_back_after_three_others():
+    got = node(PAGE + """const { nameDrill } = await import(web + '/event-drill.js'), asked = [], press = { currentTarget: new El('b') };
+      const list = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(id => ({ ...c, id, name: id })), el = new El('host'), says = list.map(x => { const b = new El('say'); b.dataset.say = x.id; return b; });
+      el.isConnected = true; el.querySelectorAll = () => []; const find = el.querySelector.bind(el); el.querySelector = s => { const x = find(s); if (s === '[data-ans]') x.querySelectorAll = () => says; return x; };
+      nameDrill(el, { event: 'x', data: { active: () => ({}) }, algHtml: () => '', pic: () => '', home: 'x', views: [['x']], open() {}, player: (_, o) => { asked.push(o.case.id); return {}; }, quiz: { groups: () => [['g', 'G', list]], turned: () => '', ask: 'Which?' } });
+      for (let i = 0; i < 12; i++) { const at = asked.at(-1), miss = i === 0 || i === 4; (miss ? says.find(b => b.dataset.say !== at) : says.find(b => b.dataset.say === at)).onclick(press); el.querySelector('[data-next]').onclick(press); }
+      console.log(JSON.stringify(asked)); process.exit(0)""", None)
+    assert len(got) == 13 and got[4] == got[0] == got[8], got
+
+
+def test_what_you_missed_comes_back_in_every_quiz():
+    """Also in a pool so small that there are not three others, and only once when it is right then."""
+    got, small, one = node("""const { comeback } = await import(web + '/case-choice.js');
+      const run = (n, miss, m) => { const t = comeback(), list = [...Array(n).keys()], out = []; let x = null; for (let i = 0; i < m; i++) { x = t.next(list, x); out.push(x); t.judged(x, !miss(i)); } return out; };
+      console.log(JSON.stringify([Array.from({ length: 50 }, () => run(30, i => i < 2, 12)), Array.from({ length: 50 }, () => run(3, () => true, 20)), run(1, () => true, 3)])); process.exit(0)""", None)
+    assert all(r[4] == r[0] and r[5] == r[1] for r in got)
+    assert all(a != b for r in small for a, b in zip(r, r[1:])) and all(set(r) == {0, 1, 2} for r in small) and one == [0, 0, 0]

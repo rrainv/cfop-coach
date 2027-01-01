@@ -4,6 +4,7 @@ import { $, esc, api, post, S, cancelTimers, head } from './core.js';
 import { chunksHtml } from './cases.js';
 import { mountPlayer } from './cube3d.js';
 import { player as ohPlayer } from './oh-data.js';
+import { comeback } from './case-choice.js';
 import { EVENTS, itemsOf, draw } from './flash.js';
 
 const STILL = { k: 0, y: 0, before: '', after: '' };
@@ -55,9 +56,9 @@ export async function renderType(arg = '') {
   const [all, states] = await Promise.all([casesOf(ev, set, setName), ev === 'sets' ? api('/api/sets/states') : {}]);
   if (gen !== S.gen) return;
   const learnt = all.filter(x => LEARNT.includes(statusOf(ev, x, states)));
-  let only = false, x = all.find(i => i.id === wantId);
+  const turn = comeback(); let only = false, x = all.find(i => i.id === wantId);
   const field = (label, id, options, now) => `<label class="row"><span class="muted">${label}</span><select id="${id}">${options.map(([v, l]) => `<option value="${esc(v)}" ${v === now ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  const next = () => { const pool = only ? learnt : all, others = pool.filter(i => i !== x); x = (others.length ? others : pool)[Math.floor(Math.random() * (others.length || pool.length))]; show(); };
+  const next = () => { x = turn.next(only ? learnt : all, x); show(); };
   const show = () => {
     $('#tcase').innerHTML = `<h2>${esc(x.label)}</h2><div id="tpic"></div>
       <form class="row center" id="tform"><input id="tin" class="alg" aria-label="Your alg for this case" placeholder="Type an alg for this case" autocomplete="off" spellcheck="false" size="36"><button class="primary">Check</button></form>
@@ -75,6 +76,7 @@ export async function renderType(arg = '') {
       if (gen !== S.gen || at !== x) return;
       out.hidden = false; out.innerHTML = resultHtml(r);
       if (r.ok) return $('#tnext').focus();
+      turn.judged(at, false);                                              // asked again later, also when the next try is right
       picture($('#tpart'), ev, at, r.before || ' '); picture($('#tend'), ev, at, r.moves);
       $('#tshow').onclick = b => { b.currentTarget?.setAttribute('aria-expanded', 'true'); $('#talg').innerHTML = chunksHtml({ alg: r.nearest }); };
     };
