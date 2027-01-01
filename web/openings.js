@@ -3,6 +3,7 @@ import { $, esc, api, post, S, cancelTimers, head } from './core.js';
 import { store } from './store.js';
 import { netSvg } from './tools.js';
 import { mountPlayer } from './cube3d.js';
+import { t as say } from './lang.js';
 import { renderMySolve } from './my-solve.js';
 
 export const MODES = [['', 'Cross'], ['eo', 'EOLine and EOCross'], ['inspect', 'Inspection planner'], ['lesson', 'Bad edges lesson'], ['solve', 'My solve']];
@@ -81,7 +82,15 @@ async function eoTrainer(el, redraw, gen) {
 // ---------- the inspection planner ----------
 export const inspectionLeft = (start, now) => Math.max(0, Math.ceil(15 - (now - start) / 1000));
 
+const PLANS = [['own', 'Plan it yourself'], ['given', 'Follow given moves']];
 async function planner(el, redraw, gen) {
+  const way = store.getItem('planWay') === 'given' ? 'given' : 'own';
+  el.innerHTML = `<div class="fbar">${seg('plway', PLANS, way, 'What you do')}</div><div id="plbody"></div>`;
+  $('#plway').onclick = e => { if (e.target.dataset.v) { store.setItem('planWay', e.target.dataset.v); redraw(); } };
+  if (way === 'given') return follow($('#plbody'), redraw, gen);
+  const m = await import('./inspect-own.js'); if (gen === S.gen) return m.ownPlan($('#plbody'), { colours: seg('plcolour', COLOURS, crossCfg().face, 'Cross colour'), seg, setCross, colour: () => colourOf(crossCfg().face) }, redraw, gen);
+}
+async function follow(el, redraw, gen) {
   const face = crossCfg().face, n = +(store.getItem('planMoves') || 5), clock = store.getItem('planClock') !== '0';
   el.innerHTML = `<div class="fbar">${seg('plcolour', COLOURS, face, 'Cross colour')}<label>Cross moves <select id="pln">${[3, 4, 5, 6, 7].map(v => `<option ${v === n ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     ${seg('plclock', [['1', '15 seconds'], ['0', 'No clock']], clock ? '1' : '0', 'Clock')}<div class="grow"></div><button class="primary" id="plnew">New scramble</button></div>
@@ -128,19 +137,22 @@ async function planner(el, redraw, gen) {
       const said = [['corner', $('#plc').value], ['edge', $('#ple').value]];
       if (said.some(([, v]) => !v)) return;
       $('#plnet').innerHTML = netSvg(t.net, 320);
-      $('#plres').innerHTML = said.map(([k, v]) => `<p class="${v === t[k].at ? 'good' : 'bad'}">${esc(t[k].name)} ${k}: ${v === t[k].at ? 'right' : 'wrong'}. It ends ${esc(t[k].at)} and started ${esc(t[k].from)}.</p>`).join('')
+      $('#plres').innerHTML = said.map(([k, v]) => `<p class="${v === t[k].at ? 'good' : 'bad'}">${ended(t[k], v === t[k].at, 'It ends:')}</p>`).join('')
         + '<p class="muted">Only the cross and your two pieces are coloured. Drag the cube to look behind it.</p><div id="plplay"></div>';
       mountPlayer($('#plplay'), { setup: t.setup, alg: t.solution, size: 220, paint: followed(t) }).play();
     };
   };
 }
 
+/** A piece by its colours, and where it ended, in the language of the app. */
+export const named = name => `<b data-raw>${esc(name.split(', ').map(t => say(t)).join(', '))}</b>`;
+export const ended = (x, right, word) => `<span data-raw>${esc(`${x.name.split(', ').map(t => say(t)).join(', ')}: ${say(right ? 'that is right' : 'that is wrong')}. ${say(word)} ${say(x.at)}. ${say('It started:')} ${say(x.from)}.`)}</span>`;
 /** Greys every piece but the centres, the cross edges and the two that are followed. */
 export const followed = t => stickers => {
   const pieces = new Map();
   for (const [p, , c] of stickers) pieces.set(String(p), [...(pieces.get(String(p)) || []), c]);
   const keep = colours => colours.length === 1 || (colours.length === 2 && colours.includes(t.down))
-    || [t.corner, t.edge].some(x => x.colours.length === colours.length && x.colours.every(c => colours.includes(c)));
+    || (t.also || [t.corner, t.edge]).some(x => x.colours.length === colours.length && x.colours.every(c => colours.includes(c)));
   return stickers.map(s => keep(pieces.get(String(s[0]))) ? s : [s[0], s[1], 'X']);
 };
 

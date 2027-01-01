@@ -11,7 +11,7 @@ import time
 
 from fastapi import APIRouter, Body, HTTPException
 
-from pipeline import eo, openings, xxcross
+from pipeline import eo, inspect_own, openings, xxcross
 from pipeline.cube import Cube, parse_moves
 
 router = APIRouter()
@@ -78,6 +78,26 @@ def inspect(color: str = "white", n: int = 5):
     if not 3 <= n <= 7:
         raise HTTPException(422, "n is 3 to 7")
     return openings.inspection(random.Random(), _colour(color), n)
+
+
+@router.get("/api/inspect/own")
+def own(color: str = "white", level: str = "one", n: int = 5):
+    if level not in inspect_own.LEVELS or not 3 <= n <= 7:
+        raise HTTPException(422, f"level is one of {', '.join(inspect_own.LEVELS)}, n is 3 to 7")
+    return inspect_own.task(random.Random(), _colour(color), level, n)
+
+
+@router.post("/api/inspect/own")
+def own_check(body: dict = Body(...)):
+    """Your plan for a scramble: {"scramble", "color", "moves", "edges": [colours], "ask": [colours]}."""
+    color, lists = _colour(body.get("color")), [body.get("edges"), body.get("ask")]
+    if not all(isinstance(x, list) and len(x) <= 4 and all(isinstance(p, list) and all(isinstance(c, str) for c in p) for p in x) for x in lists) or not lists[0]:
+        raise HTTPException(422, "edges and ask are lists of pieces, each a list of colours")
+    moves = parse_moves(_moves(body.get("moves"), "a plan this trainer reads"))
+    try:
+        return inspect_own.judge(_moves(body.get("scramble")), color, moves, *lists, random.Random())
+    except ValueError as e:
+        raise HTTPException(422, str(e))
 
 
 @router.get("/api/tools/xxcross")

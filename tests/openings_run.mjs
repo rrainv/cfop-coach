@@ -19,7 +19,7 @@ export async function run(app, store) {
   $('#eoin').value = "R R'"; await $('#eomoves').onsubmit(event); await wait(100);
   out.moves = $('#eodone').innerHTML;
 
-  store.setItem('crossPage', 'inspect'); store.setItem('planClock', '0'); await app.switchTab('cross'); await wait(100);
+  store.setItem('crossPage', 'inspect'); store.setItem('planClock', '0'); store.setItem('planWay', 'given'); await app.switchTab('cross'); await wait(100);
   await $('#plnew').onclick(); await wait(200);
   $('#plcover').onclick();
   out.covered = $('#plnet').innerHTML;
@@ -27,6 +27,12 @@ export async function run(app, store) {
   $('#plc').value = 'nowhere'; $('#ple').value = 'nowhere'; $('#plform').onsubmit(event);
   out.answer = $('#plres').innerHTML;
 
+  store.setItem('planWay', 'own'); store.setItem('ownLevel', 'pair'); await app.switchTab('cross'); await wait(400);
+  await $('#ownnew').onclick(); await wait(300);
+  out.ownNoMoves = !$('#owntask').innerHTML.includes('Shortest'); $('#owncover').onclick(); out.ownCovered = $('#ownnet').innerHTML;
+  $('#ownmoves').value = 'M'; await $('#ownform').onsubmit(event); await wait(200); out.ownRefused = $('#ownsay').textContent;
+  $('#ownmoves').value = "R R'"; document.querySelectorAll('[data-where]').forEach(s => { s.value = 'nowhere'; }); await $('#ownform').onsubmit(event); await wait(200);
+  out.own = $('#ownres').innerHTML; out.ownKept = store.getItem('ownPlans');
   store.setItem('crossPage', 'lesson'); await app.switchTab('cross'); await wait(300);
   out.lesson = $('#opbody').innerHTML;
 

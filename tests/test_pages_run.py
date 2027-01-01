@@ -222,6 +222,8 @@ def test_the_trainers_for_the_start_of_a_solve_work_on_the_page(ran):
     assert o["plain"] and o["marks"]                                      # the bad edges are not marked until asked
     assert "Wrong. There are" in o["count"] and "bad edges" in o["count"]
     assert "not moves" in o["refused"] and "is the shortest" in o["shortest"] and "after 2 moves" in o["moves"]
+    assert o["ownNoMoves"] and "Covered" in o["ownCovered"] and "plan this trainer reads" in o["ownRefused"]
+    assert "does not get there yet" in o["own"] and o["own"].count("wrong. After your moves") == 2 and "Shortest" in o["own"] and o["ownKept"] == '{"one":"","two":"","cross":"","corner":"","pair":"0"}'
     assert "Covered" in o["covered"] and o["asked"] and o["answer"].count("wrong. It ends") == 2
     assert "7. Fixing them" in o["lesson"]
     assert "(FR)" in o["two"] or "(FL)" in o["two"] or "(BL)" in o["two"]

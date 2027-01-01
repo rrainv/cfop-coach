@@ -927,3 +927,5 @@ button.danger{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,trans
 .keyrow>span:first-child{flex:1 1 0;min-width:0}.keyrow .row{flex-wrap:nowrap}.keyrow [data-takekey]{width:150px;white-space:nowrap;font-family:var(--mono)}.keynote{min-height:1.5em;margin:8px 0}.keylist td:first-child{width:150px;white-space:nowrap}
 /* your own sets (own-sets.js) */
 .osnew{margin:12px 0 16px}.oset{display:grid;gap:10px;margin-bottom:12px}.cpick [data-own]{max-width:220px}
+/* the plan you make yourself (inspect-own.js) */
+.ownword{min-height:1.5em}
