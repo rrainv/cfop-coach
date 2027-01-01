@@ -1,5 +1,5 @@
 // After a break many cases wait at once. Here you look them through: a picture, and whether you still know it. No practice, so nothing is rated.
-import { $, S, api, post, esc, head, toast } from './core.js';
+import { $, S, api, post, esc, head, toast, onViewKey } from './core.js';
 import { switchTab } from './app.js';
 import { nameOf } from './due.js';
 import { library } from './own-sets.js';
@@ -14,13 +14,13 @@ export async function renderSort(event) {
   view.onclick = e => { if (e.target.closest('#dsback,#dsend')) leave(); };
   view.innerHTML = page('');
   const [{ events }, lib] = await Promise.all([api('/api/due'), library(event.startsWith('sets-') ? `sets:${event.slice(5)}` : event)]); if (gen !== S.gen) return;
-  const cases = new Map(lib.all.map(c => [c.id, c])), ids = (events.find(e => e.event === event)?.due || []).filter(id => cases.has(id)), done = []; let busy = false;
+  const cases = new Map(lib.all.map(c => [c.id, c])), ids = (events.find(e => e.event === event)?.due || []).filter(id => cases.has(id)), done = []; let busy = false, drawn = 0;
   view.innerHTML = page(`<div class="panel drill dslook"><p class="muted" id="dsat" aria-live="polite"></p><div id="dspic"></div><h3 id="dsname"></h3>
     <div class="row center dsans">${ANSWERS.map(([k, l, what], i) => `<button data-a="${k}" title="Key ${i + 1}"><b>${l}</b><span class="muted">${what}</span></button>`).join('')}</div>
     <p class="row center"><button class="ghost sm" id="dsundo">One back</button></p></div>
     <p class="muted">Go through the alg in your head, or do it once. You can stop at any time, every answer is kept.</p>`);
   const draw = () => {
-    const c = cases.get(ids[done.length]);
+    const c = cases.get(ids[done.length]); drawn = performance.now();
     if (!c) return finish();
     $('#dsat').textContent = `${done.length + 1} of ${ids.length}`; $('#dspic').innerHTML = c.pic(170); $('#dsname').textContent = c.name; $('#dsundo').disabled = !done.length;
   };
@@ -30,8 +30,9 @@ export async function renderSort(event) {
       <p class="row"><button class="primary" id="dsend">${left ? 'Practise what is left' : 'Back to Reviews'}</button></p></div>`);
     $('#dsend').focus();
   };
+  // a second click right after the first is meant for the case before, which is gone by then
   const send = async what => {
-    if (busy || what === 'back' && !done.length || what !== 'back' && !ids[done.length]) return;
+    if (busy || performance.now() - drawn < 300 || what === 'back' && !done.length || what !== 'back' && !ids[done.length]) return;
     busy = true;
     try {
       const id = ids[done.length - (what === 'back' ? 1 : 0)], [stage, case_id] = split(event, id);
@@ -46,10 +47,9 @@ export async function renderSort(event) {
     if (b.id === 'dsback' || b.id === 'dsend') leave(); else if (b.id === 'dsundo') send('back'); else if (b.dataset.a) send(b.dataset.a);
   };
   const keys = e => {
-    if (!view.querySelector('.dslook')) return removeEventListener('keydown', keys);
-    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || document.querySelector('dialog[open]') || e.target.matches('input,textarea,select')) return;
+    if (!view.querySelector('.dslook') || e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.target.matches('input,textarea,select')) return;
     const a = ANSWERS[+e.key - 1]; if (a) { e.preventDefault(); send(a[0]); } else if (e.key === 'Backspace') { e.preventDefault(); send('back'); }
   };
-  addEventListener('keydown', keys);
+  onViewKey(keys);
   draw();
 }

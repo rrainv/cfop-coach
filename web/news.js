@@ -1,0 +1,67 @@
+// "What is new": the app updates itself, so this page says what an update brought, and each point opens the thing it is about.
+import { $, api, esc, head, cancelTimers } from './core.js';
+import { store } from './store.js';
+import { switchTab } from './app.js';
+import { openSetting } from './settings.js';
+import { unseen } from './news-rules.js';
+
+const to = (...a) => () => switchTab(...a), cross = mode => () => { store.setItem('crossPage', mode); return switchTab('cross'); };
+const timer = (sel, event) => async () => { await switchTab('timer', event); setTimeout(() => { const el = $(sel); el?.scrollIntoView({ block: 'center' }); el?.focus(); }, 300); };
+const part = (tab, sel, arg) => async () => { await switchTab(tab, arg); setTimeout(() => $(sel)?.scrollIntoView({ block: 'start' }), 500); };
+
+/** The newest first: [version, [[heading, [[what it is, how it opens], ...]], ...]]. Only what you can use; what was corrected comes without a button. */
+export const NEWS = [['0.15.0', [
+  ['Practice', [
+    ['After a break, look through the cases that wait. What you still know comes back later.', to('due')],
+    ['The inspection trainer: fifteen seconds for your own plan, and your moves are judged.', cross('inspect')],
+    ['The last turn: know the turn after a PLL before its alg begins.', to('lastturn')],
+    ['Your own sets of cases, for practice, the exam and the timer.', to('ownsets')],
+    ['Mark what you already know in one go.', to('known')],
+    ['Your own keys for the timer and the drills.', () => openSetting('#ownkeys', 'Keys')],
+  ]],
+  ['Timer and statistics', [
+    ['Film your solves with the clock in the picture. The film stays on your computer.', timer('.tfilm [data-on]')],
+    ['Timed solves on the cube on the screen.', timer('#tscreen', '3x3')],
+    ['How a sitting goes: do you start slow, do you get slower late?', part('stats', '#sits')],
+    ['Bring your solves from csTimer, Twisty Timer, CubeDesk or Acubemy.', to('stats')],
+  ]],
+  ['Competitions', [
+    ['The week before: what to do on each day, and what average to expect.', to('compweek')],
+    ['You are the judge: what a finished cube is worth, by the rules of 2 January 2027.', to('judging')],
+  ]],
+  ['Library', [
+    ['Every F2L pair from any place, EOCross and the blocks of Roux, from a solver.', cross('first')],
+    ['Megaminx: the last pair and the edges of the top in one alg, 60 cases.', to('mega', 'library:keep')],
+    ['FTO: all 337 whole tops with their shortest algs.', to('fto', 'library:whole')],
+  ]],
+  ['Corrected', [
+    ['4x4 scrambles are fair random positions again, and every scramble comes sooner.'],
+    ['Some FTO algs were called the shortest and were not.'],
+    ['"It came out wrong" answers again when you press a picture.'],
+    ['"Which top comes" of the 2x2 turns the whole cube where it has to.'],
+  ]],
+]]];
+
+/** Somebody who has just been through the welcome has nothing to catch up with. */
+export const newsRead = () => api('/api/version').then(r => store.setItem('newsSeen', r.version), () => {});
+/** One quiet line on Today after an update, until you open the page or put the line away. */
+export async function newsLine(host, starting) {
+  const { version } = await api('/api/version'), seen = store.getItem('newsSeen');
+  if (starting && seen !== version) store.setItem('newsSeen', version);
+  const v = unseen(NEWS.map(x => x[0]), version, seen, starting); if (!v || !host.isConnected) return;
+  host.innerHTML = `<span>This is now version ${esc(v)}.</span> <button class="ghost sm" data-news>See what is new</button><button class="ghost sm" data-newsoff aria-label="Put this line away">Close</button>`; host.hidden = false;
+  host.querySelector('[data-news]').onclick = () => switchTab('news');
+  host.querySelector('[data-newsoff]').onclick = () => { store.setItem('newsSeen', v); host.hidden = true; $('#totimer')?.focus(); };
+}
+
+export function renderNews() {
+  cancelTimers();
+  $('#view').innerHTML = `<div class="page">${head('What is new', '<button class="ghost" data-updates>Updates</button>')}${NEWS.map(([v, parts], n) => `<h2>Version ${v}</h2>${parts.map(([title, rows], p) => `<h3>${title}</h3><div class="newslist">${rows.map(([what, open], i) =>
+    `<div class="session-item"><span>${esc(what)}</span><div class="grow"></div>${open ? `<button class="sm" data-open="${n},${p},${i}" aria-label="Open: ${esc(what)}">Open</button>` : ''}</div>`).join('')}</div>`).join('')}`).join('')}</div>`;
+  $('#view').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if ('updates' in b.dataset) openSetting('#upcheck', 'Updates');
+    else if (b.dataset.open) { const [n, p, i] = b.dataset.open.split(','); NEWS[n][1][p][1][i][1](); }
+  };
+  newsRead();
+}

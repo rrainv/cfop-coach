@@ -1,6 +1,7 @@
-"""Everything due: what waits in every event at once, for one practice queue. It only reads."""
+"""Everything due: what waits in every event at once, for one practice queue. Only `/api/due/sort` writes: the status and the date of a case."""
 from __future__ import annotations
 
+import json
 import zlib
 from datetime import datetime, timedelta
 from statistics import median
@@ -108,6 +109,22 @@ def everything_due():
 
 
 SORTS = ("known", "rusty", "gone")
+def _back(back) -> tuple[str, str | None, dict | None]:
+    """The status, date and days that an answer gave as ``was``, or 422."""
+    try:
+        status, due, held = back["status"], back["due"], back.get("held")
+        if due is not None and datetime.fromisoformat(due).tzinfo is None:
+            raise ValueError("a date needs its time zone")
+        if held is not None:
+            held = {"days": [datetime.fromisoformat(d).date().isoformat() for d in held["days"]][-queue.GRADUATE_ON:],
+                    "last": held["last"] and datetime.fromisoformat(held["last"]).date().isoformat()}
+        if not isinstance(status, str) or status not in queue.KNOWN | queue.SHAKY:
+            raise ValueError("not a status of a case you practise")
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise HTTPException(422, "back needs a status and a date") from None
+    return status, due, held
+
+
 SPREAD = (3, 21)                             # days until a case you still know comes back: spread out, so that they do not wait together again
 
 
@@ -123,24 +140,25 @@ def sort_due(body: dict = Body(...)):
     if not isinstance(stage, str) or not isinstance(case_id, str) or stage not in {"oll", "pll", "f2l", "sets", *main.OTHER.values()}:
         raise HTTPException(422, "need stage and case_id")
     with main.con:
-        row = main.con.execute("SELECT status,due FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()
+        row = main.con.execute("SELECT status,due,telemetry FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()
         if not row or row["status"] in ("unseen", "suspended"):
             raise HTTPException(404, "you are not practising this case")
         was, now = {"status": row["status"], "due": row["due"]}, main._now()
-        status, due = was["status"], was["due"]
+        status, due, tel = was["status"], was["due"], json.loads(row["telemetry"] or "{}")
         if back is not None:
-            try:
-                status, due = back["status"], back["due"] and datetime.fromisoformat(back["due"]).isoformat()
-            except (KeyError, TypeError, ValueError):
-                raise HTTPException(422, "back needs a status and a date") from None
-            if status not in queue.KNOWN | queue.SHAKY:
-                raise HTTPException(422, "not a status of a case you practise")
+            status, due, held = _back(back)
+            if held:
+                tel["held"] = held
         elif answer == "known":
             first, last = SPREAD
             due = (now + timedelta(days=first + zlib.crc32(f"{stage}:{case_id}".encode()) % (last - first))).isoformat()
         elif answer == "gone":
-            status, due = "shaky" if status in queue.KNOWN else status, now.isoformat()
+            if status in queue.KNOWN:                    # the days it was right count anew, or one good answer would make it known again
+                held = tel.get("held") or main._held_before(stage, case_id) or {"days": [], "last": None}
+                status, was["held"], tel["held"] = "shaky", held, {"days": [], "last": held["last"]}
+            if not queue.is_due(was, now):               # what has waited longer keeps its place in front
+                due = now.isoformat()
         elif answer not in SORTS:
             raise HTTPException(422, "answer: known, rusty or gone")
-        main.con.execute("UPDATE case_state SET status=?, due=?, updated=? WHERE stage=? AND case_id=?", (status, due, now.isoformat(), stage, case_id))
+        main.con.execute("UPDATE case_state SET status=?, due=?, telemetry=?, updated=? WHERE stage=? AND case_id=?", (status, due, json.dumps(tel), now.isoformat(), stage, case_id))
     return {"was": was, "status": status, "due": due}

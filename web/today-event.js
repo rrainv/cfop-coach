@@ -64,9 +64,10 @@ export async function renderEventToday(sessions, left) {
   const cases = !plan ? `<p><button class="ghost" data-plan>Open the study plan</button></p>` : `<div class="panel along"><div><b>${ids.length ? 'Next cases' : 'No case is waiting'}</b><p class="muted">${esc(ids.length ? names : 'Every case you know comes back when it is time to repeat it.')}</p></div>
     ${ids.length ? `<button class="${fresh && next || round ? '' : 'primary'}" data-cases>Practise these</button>` : ''}<button class="ghost" data-plan>Study plan</button></div>`;
   const timer = TIMER_OF[event], along = more.filter(m => !near || startOf(m.event) === 'new');
-  $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<div data-tour="today"><h2>${esc(eventName(event))}</h2>${round}${near && !fresh ? '' : lesson}${cases}</div>
+  $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<p class="muted" id="newsline" hidden></p><div data-tour="today"><h2>${esc(eventName(event))}</h2>${round}${near && !fresh ? '' : lesson}${cases}</div>
     ${along.length ? `<h3>Your other events</h3>${along.map(m => `<div class="session-item"><b>${esc(eventName(m.event))}</b><span class="muted">Next lesson: ${m.at}. ${esc(m.next.title)}</span><div class="grow"></div><button class="sm" data-other="${m.event}">Open lesson</button></div>`).join('')}` : ''}
     ${homeHtml(events, sessions, skills, weeks)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
+  import('./news.js').then(m => m.newsLine($('#newsline'), false)).catch(() => {});
   const view = $('#view');
   view.querySelectorAll('[data-other]').forEach(b => { b.onclick = () => switchTab(b.dataset.other, `lesson:${more.find(m => m.event === b.dataset.other).next.id}`); });
   const toLesson = view.querySelector('[data-lesson]'); if (toLesson) toLesson.onclick = () => switchTab(event, next ? `lesson:${next.id}` : event === 'bld' ? 'course' : 'lessons');

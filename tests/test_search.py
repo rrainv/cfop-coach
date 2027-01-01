@@ -165,5 +165,8 @@ def test_typos_questions_and_unknown_words_still_find_something():
     assert first("t prm", "where is the t perm", "what is a comutator", "how do i find headlihgts") == ["pllT", "pllT", "l1", "w1"]
     assert first("zzqx t perm", "sune zzqx") == ["pllT", "oll27"]                      # one word that stands for nothing
     assert first("qwertyuiop", "how do i", "  ", "zz qq") == [None] * 4
+    ru = [{"key": k, "title": k, "names": [n], "words": []} for k, n in (("roux", "Что такое Roux"), ("hold", "Как держать куб"), ("parity", "Паритет"), ("film", "Снять видео"))]
+    got = node("const ix = s.prepare(data.entries); console.log(JSON.stringify(data.q.map(q => s.search(ix, q)[0]?.entry.key ?? null)))", {"entries": ru, "q": ["что такое паритет", "как снять видео", "какой паритет", "тамер"]})
+    assert got == ["parity", "film", "parity", None]
     # a query that is answered as it stands is not widened
     assert first("sune", "t perm", "R U R' U R U2 R'") == ["oll27", "pllT", "oll27"]

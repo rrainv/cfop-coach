@@ -21,6 +21,7 @@ const THINGS = [
   ['printscr', 'Print scrambles', 'Timer', () => timer('#tPrint'), ['Scramble sheet', 'Scrambles on paper'], ['paper', 'print', 'pdf', 'печать']],
   ['printcases', 'Print algs', '3x3 library', async () => { await switchTab('pll'); document.querySelector('[data-printsheet]')?.focus(); }, ['Alg sheet', 'Print a case sheet', 'Cheat sheet'], ['paper', 'print', 'pdf', 'export', 'list', 'algorithms', 'печать']],
   ['people', 'Profiles', 'Settings, Profiles', () => openSetting('#plist', 'Profiles'), ['Account', 'Accounts', 'Profile', 'User', 'People on this computer'], ['brother', 'sister', 'family', 'login', 'several', 'switch']],
+  ['news', 'What is new', 'Updates', () => switchTab('news'), ['News', 'Changes', 'Changelog', 'Release notes', 'New features'], ['version', 'update', 'changed', 'latest']],
   ['support', 'Support the app', 'Settings, About', () => openSetting('#about', 'About'), ['Donate', 'Ko-fi', 'Tip'], ['money', 'pay', 'coffee', 'free']],
   ['op', 'Old Pochmann', 'Blindfolded lesson', () => switchTab('bld', 'lesson:swap'), ['OP', 'How to solve blindfolded'], ['blind', 'bld', 'buffer', 'first', 'begin', 'start', 'method']],
   ['fingers', 'Changes of grip and pauses', '3x3 lesson', () => switchTab('lessons', 'time'), ['Finger tricks', 'Fingertricks', 'How to get faster', 'How to be faster'], ['turn faster', 'speed', 'tps', 'slow', 'plateau', 'improve']],

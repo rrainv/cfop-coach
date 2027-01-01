@@ -74,7 +74,7 @@ const TABS = {
   profiles: ['Profiles', 'Separate data for each person on this computer. No password.', who => `<div id="plist">${profilesHtml(who)}</div>`, who => wireProfiles($('#plist'), who)],
   data: ['Your data', 'Everything is stored on this computer.', who => dataHtml(openName(who)), wireData],
   updates: ['Updates', 'New versions come from the project page on GitHub.', () => `<div class="field"><span id="upstate">Version <b id="upver"></b><small id="upmsg"></small></span>
-      <span class="row"><button id="upcheck">Check for updates</button><button class="primary" id="upgo" hidden></button></span></div>${fieldHtml(S.settings, UPDATE_FIELD)}`, wireUpdates],
+      <span class="row"><button class="ghost" id="upnews">What is new</button><button id="upcheck">Check for updates</button><button class="primary" id="upgo" hidden></button></span></div>${fieldHtml(S.settings, UPDATE_FIELD)}`, wireUpdates],
   help: ['Help', 'Find your way, start again, or write to the maker of the app.', () => `<div class="field"><span>Show me around<small>A short walk through the places of the app</small></span><button id="tourgo">Show me around</button></div>
       <div class="field"><span>Set up again<small>Answer the first questions once more and get a new plan. Times and reviews stay.</small></span><button id="setupagain">Set up again</button></div>
       <div class="field"><span>Keyboard shortcuts<small>Every key the app listens to</small></span><button id="showkeys">Show them</button></div>
@@ -249,5 +249,5 @@ function wireUpdates() {
     } catch (e) { msg.textContent = e.message; }
   };
   api('/api/version').then(v => { if (msg.isConnected) $('#upver').textContent = v.version; }, () => {});
-  $('#upcheck').onclick = check;
+  $('#upcheck').onclick = check; $('#upnews').onclick = () => switchTab('news');
 }

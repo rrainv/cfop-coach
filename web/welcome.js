@@ -36,6 +36,7 @@ export async function renderWelcome(again = false) {
   const leave = async (tab, arg, skipped = false) => {
     if (!skipped) Object.entries(answer.averages).forEach(([e, v]) => { if (v) store.setItem(`avg:${e}`, v); });
     await api('/api/welcome/done', { method: 'POST' }).catch(() => {});
+    if (!again) import('./news.js').then(m => m.newsRead()).catch(() => {});
     let tour = false;
     // someone who cannot solve a cube yet has no events to choose from: the menu begins with the 3x3, the rest is under More events
     if (!skipped && answer.level === 'new') { if (!picked()) setMine(['333']); } else if (!skipped) {

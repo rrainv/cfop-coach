@@ -147,7 +147,7 @@ function trim(events) {
 }
 
 /** Events in which so many cases wait that looking them through first is quicker. */
-const MANY = 15, sortable = e => e.due.length >= MANY && !['pairs', 'bld', 'bigbld', 'fmc', 'sets-1lll'].includes(e.event);
+const MANY = 15; export const sortable = e => e.due.length >= MANY && !['pairs', 'bld', 'bigbld', 'fmc', 'sets-1lll'].includes(e.event);
 const sortHtml = events => { const list = events.filter(sortable);
   return !list.length ? '' : `<div class="panel dsort"><h3>Many cases wait</h3><p>Look them through first. You see each picture once and say whether you still know it. What you still know comes back later, and only the rest stays due.</p>
     <p class="row">${list.map(e => `<button data-sort="${e.event}"><span>${nameOf(e.event)}</span> <span>${count(e.due.length)}</span></button>`).join('')}</p></div>`; };

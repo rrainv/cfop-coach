@@ -1,5 +1,5 @@
 """Everything due: one queue over all events."""
-import os, tempfile
+import json, os, tempfile
 
 os.environ.setdefault("CFOP_DB", os.path.join(tempfile.mkdtemp(), "t.db"))
 
@@ -122,5 +122,24 @@ def test_after_a_break_due_cases_can_be_looked_through(monkeypatch):
     assert main.con.execute("SELECT COUNT(*) n FROM review_log").fetchone()["n"] == log
     assert [say("3", answer="x").status_code, say("3").status_code, say("3", back={"status": "unseen", "due": None}).status_code,
             say("3", back={"status": "comfortable", "due": "soon"}).status_code, say("3", back=5).status_code] == [422] * 5
+    assert [say("3", back=b).status_code for b in ({"status": "comfortable", "due": "2027-01-01"}, {"status": ["x"], "due": None},
+                                                  {"status": "comfortable", "due": None, "held": 5}, {"status": "comfortable", "due": None, "held": {"days": ["x"], "last": None}})] == [422] * 4
     assert d.post("/api/due/sort", json={"stage": "nothing", "case_id": "3", "answer": "known"}).status_code == 422
     assert d.post("/api/due/sort", json={"stage": "pyra", "case_id": "nothing", "answer": "known"}).status_code == 404
+
+
+def test_a_case_that_is_gone_needs_its_days_again(monkeypatch):
+    """One good answer must not make it known at once, and what has waited longer keeps its place in front."""
+    days = {"days": ["2026-01-01", "2026-01-02", "2026-01-03"], "last": "2026-01-03"}
+    for i in ("7", "8"):
+        assert c.put(f"/api/state/oll/{i}", json={"status": "comfortable"}).status_code == 200
+        with main.con:
+            main.con.execute("UPDATE case_state SET telemetry=? WHERE stage='oll' AND case_id=?", (json.dumps({"held": days}), i))
+    _later(monkeypatch)
+    held = lambda i: json.loads(main.con.execute("SELECT telemetry FROM case_state WHERE stage='oll' AND case_id=?", (i,)).fetchone()["telemetry"])["held"]
+    say = lambda i, **how: d.post("/api/due/sort", json={"stage": "oll", "case_id": i, **how}).json()
+    gone = say("7", answer="gone")
+    assert held("7") == {"days": [], "last": "2026-01-03"} and gone["was"]["held"] == days and gone["due"] == gone["was"]["due"]
+    assert "held" not in say("7", answer="gone")["was"]                                # shaky already: nothing more to forget
+    assert say("7", back=gone["was"])["status"] == "comfortable" and held("7") == days
+    assert say("8", answer="known")["status"] == "comfortable" and held("8") == days

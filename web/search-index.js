@@ -97,12 +97,13 @@ function nameScore(item, q, tight, found) {
   return low ? 150 : 0;
 }
 
-const FILLER = new Set('a an the wat how what why when where which who is are do does did can could i you me my it its to of for in on and or with about please find show'.split(' '));
+const FILLER = new Set(('a an the wat how what why when where which who is are do does did can could i you me my it its to of for in on and or with about please find show '
+  + 'что такое это как где когда почему зачем какой какая какие кто мне я мой моя мои меня в на с со для и или про о об по из к до за не ли найти наити покажи показать можно нужно'.replace(/й/g, 'и') ).split(' '));
 /** Every entry that answers the query, the best first. Each: { entry, score, alg } (`alg` when the moves matched).
  *  When nothing does, it asks again in a kinder way: more typing slips, then without the small words, then without one of the words. */
 export function search(index, query) {
   const first = ask(index, query); if (first.length || !String(query).trim() || movesOf(query) || slashes(String(query).trim())) return first;      // moves are meant exactly
-  const words = normalise(query).split(' ').filter(Boolean), main = words.filter(w => !FILLER.has(w)).slice(0, 5);
+  const words = normalise(query).split(' ').filter(Boolean).slice(0, 12), main = words.filter(w => !FILLER.has(w)).slice(0, 5);
   for (const loose of [false, true]) for (const list of [words, main]) if (list.length && (loose || list !== words)) { const r = ask(index, list.join(' '), loose); if (r.length) return r; }
   // a word that stands for nothing here only gets in the way; after that, the best two of the words decide
   const known = main.filter(w => hits(w, index, true).size);
