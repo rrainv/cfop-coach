@@ -224,6 +224,7 @@ def test_in_the_week_of_a_competition_rounds_take_the_place_of_new_cases():
     week = pick(states=unknown, profile=prof(20, cross=dict(seconds=1.0, confidence="measured")), comp={"days": 5, "event": "pyra"})
     assert [i["id"] for i in week] == ["comp:pyra"] and week[0]["action"] == {"type": "round", "event": "pyra"} and "in 5 days" in week[0]["why"][0]
     assert pick(states=unknown, profile=prof(20, cross=dict(seconds=1.0, confidence="measured")), comp={"days": 1, "event": "3x3"}) == []
+    assert suggest.rounds({"days": 3, "event": "mbld"})["action"] == {"type": "attempt", "event": "mbld"}
 
 
 def test_a_no_keeps_the_week_in_mind():
@@ -255,6 +256,7 @@ def test_older_solves_that_come_in_later_do_not_hide_the_steps():
         add(150, 2000, False)                                       # an import of old times
         add(30, 2000, True)                                         # and old steps say nothing about now
         assert skills_api.step_times("3x3") == before
+        assert c.get("/api/skills/numbers", params={"event": "333"}).json()["steps"] == before          # the Stuck page says the same
     finally:
         with main.con:
             main.con.execute("DELETE FROM solves WHERE session='steps test'")

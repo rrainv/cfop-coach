@@ -75,15 +75,15 @@ function unaskedHtml(events) {
 }
 
 // ---------- the competition you entered a date for ----------
-const compNow = today => {
+export const compNow = (today = new Date().toLocaleDateString('en-CA')) => {
   let cfg; try { cfg = JSON.parse(store.getItem('compWeek') || '{}') || {}; } catch { cfg = {}; }
   const plan = typeof cfg.date === 'string' && cfg.date ? weekPlan({ date: cfg.date, today, events: Array.isArray(cfg.events) ? cfg.events : [] }) : null, now = plan?.status === 'now' && plan.days.find(d => d.today);
-  return now ? { ...now, events: cfg.events } : null;
+  return now ? { ...now, events: Array.isArray(cfg.events) ? cfg.events : [] } : null;
 };
 /** For /api/suggest: in the week before a competition it has no new cases for you. */
 export function compQuery(today = new Date().toLocaleDateString('en-CA')) {
   const now = compNow(today); if (!now || now.left < 0) return '';
-  const event = now.events.includes('3x3') ? '3x3' : IDS.find(e => now.events.includes(e) && EVENTS[e]);
+  const event = now.events.includes('3x3') ? '3x3' : IDS.find(e => now.events.includes(e) && EVENTS[e]) || IDS.find(e => now.events.includes(e));
   return event ? `?days=${now.left}&event=${event}` : '';
 }
 function compHtml(today = new Date().toLocaleDateString('en-CA')) {

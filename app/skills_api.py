@@ -92,7 +92,7 @@ def numbers(event: str):
     if event not in TIMER:
         raise HTTPException(422, "no such event")
     from . import steps
-    every = _main().con.execute("SELECT time_ms,penalty,splits,extra,ts FROM solves WHERE event=? AND session NOT IN ('warm-up','on-screen cube') ORDER BY id DESC LIMIT ?", (TIMER[event], steps.RECENT)).fetchall()
+    every = _main().con.execute("SELECT time_ms,penalty,splits,extra,ts FROM solves WHERE event=? AND session NOT IN ('warm-up','on-screen cube') ORDER BY ts DESC, id DESC LIMIT ?", (TIMER[event], steps.RECENT)).fetchall()
     rows = every[:2 * LATELY]
 
     def summed(part: list) -> dict | None:
@@ -104,7 +104,7 @@ def numbers(event: str):
         times = [r["time_ms"] + (2000 if r["penalty"] == "+2" else 0) for r in worked]
         quick, _, slow = quantiles(times, n=4, method="inclusive") if len(times) > 9 else (None,) * 3
         return {"spread": round((slow - quick) / median(times), 3) if slow and median(times) else None, "solves": len(part), "worked": len(worked), "memo": mid([s[0] for s in split]), "exec": mid([s[1] for s in split]), "total": mid([r["time_ms"] for r in worked])}
-    return {"lately": summed(rows[:LATELY]), "before": summed(rows[LATELY:]), "cold": _cold(every), "steps": _steps(every, TIMER[event])}
+    return {"lately": summed(rows[:LATELY]), "before": summed(rows[LATELY:]), "cold": _cold(every), "steps": step_times(TIMER[event])}
 
 
 def _cold(rows: list) -> float | None:

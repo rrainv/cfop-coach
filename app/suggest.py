@@ -170,8 +170,9 @@ def rounds(comp: dict) -> dict | None:
     """In the week of a competition rounds take the place of new cases; on the day before and the day itself only a warm-up is due."""
     if comp["days"] < 2:
         return None
-    return _item(f"comp:{comp['event']}", "comp", "Do a round by competition rules", [f"Your competition is in {comp['days']} days.", "Until then there is no new alg here: make the ones you know solid."],
-                 12, {"type": "round", "event": comp["event"]})
+    alone = comp["event"] in ("mbld", "fmc")                # no rounds for these in the app: one attempt
+    return _item(f"comp:{comp['event']}", "comp", "Do an attempt by competition rules" if alone else "Do a round by competition rules", [f"Your competition is in {comp['days']} days.", "Until then there is no new alg here: make the ones you know solid."],
+                 12, {"type": "attempt" if alone else "round", "event": comp["event"]})
 
 
 def lesson(lessons: list[dict]) -> dict | None:

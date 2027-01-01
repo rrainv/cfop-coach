@@ -133,7 +133,7 @@ def only(skill: str, attempts: list[dict], states: dict, cases: dict, solves_ms:
 
 
 def plan(attempts: list[dict], states: dict, cases: dict, solves_ms: list[float], queued: list[dict],
-         seed: int | None = None, steps: dict | None = None) -> list[dict]:
+         seed: int | None = None, steps: dict | None = None, new: bool = True) -> list[dict]:
     """Today's attempts. Empty until something has been measured: the check-up comes first."""
     skills = {s["skill"]: s for s in profile(attempts, states, cases, solves_ms, steps)["skills"]}
     if all(s["cost"] is None for s in skills.values()):
@@ -153,15 +153,15 @@ def plan(attempts: list[dict], states: dict, cases: dict, solves_ms: list[float]
     groups = []
     for skill, cost in sorted(costs.items(), key=lambda kv: -kv[1]):
         n = max(2, round(budget * cost / total))
-        s, new = skills[skill], []
-        if skill in ("oll", "pll") and s["coverage"] < 1:
+        s, fresh = skills[skill], []
+        if new and skill in ("oll", "pll") and s["coverage"] < 1:
             unseen = [(i, c) for i, c in _cases(cases, skill).items()
                       if states[f"{skill}:{i}"]["status"] == "unseen" and (skill, i) not in taken]
             if unseen:
                 i = min(unseen, key=lambda t: states[f"{skill}:{t[0]}"].get("rank", 0))[0]
-                new = [_item(skill, i, "new: a case you have not learned")]
+                fresh = [_item(skill, i, "new: a case you have not learned")]
                 taken.add((skill, i))
-        groups.append(new + _pick(skill, n - len(new), attempts, states, cases, aim[skill], rng, taken))
+        groups.append(fresh + _pick(skill, n - len(fresh), attempts, states, cases, aim[skill], rng, taken))
     groups += [_pick(k, 2, attempts, states, cases, aim[k], rng, taken) for k, s in skills.items() if s["cost"] is None]
     mixed = []
     for i in range(max(map(len, groups), default=0)):           # interleave, costliest skill first

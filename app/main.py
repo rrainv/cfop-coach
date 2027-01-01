@@ -555,7 +555,8 @@ def coach_checkup():
 
 
 @app.get("/api/coach/plan")
-def coach_plan(only: str = ""):
+def coach_plan(only: str = "", new: bool = True):
+    """`new`: false in the week of a competition, when no case is added that you have not learned."""
     states = _states()
     if only:
         if only not in coach.SKILLS:
@@ -563,7 +564,7 @@ def coach_plan(only: str = ""):
         return [_with_scramble(i) for i in coach.only(only, _attempts(), states, CASES, _solve_times())]
     conf = [dict(r) for r in con.execute("SELECT * FROM confusion")]
     queued = queue.daily_session(CASES, states, conf, _now(), 0)
-    return [_with_scramble(i) for i in coach.plan(_attempts(), states, CASES, _solve_times(), queued, steps=skills_api.step_times("3x3"))]
+    return [_with_scramble(i) for i in coach.plan(_attempts(), states, CASES, _solve_times(), queued, steps=skills_api.step_times("3x3"), new=new)]
 
 
 def _lesson_progress(lesson_id: str, attempts: list[dict], target: float) -> dict:

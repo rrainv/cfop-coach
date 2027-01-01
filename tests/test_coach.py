@@ -147,3 +147,9 @@ def test_parts_never_timed_alone_are_read_from_the_steps_of_solves():
 def test_a_mixed_session_needs_no_check_up_when_the_steps_are_known():
     items = coach.plan([], states(known_oll=10), CASES, [24000] * 60, queued=[], seed=2, steps=IN_STEPS)
     assert {"cross", "f2l", "oll"} <= {i["skill"] for i in items}
+
+
+def test_before_a_competition_the_mixed_session_has_nothing_new():
+    attempts = tries("oll", 9) + tries("pll", 9)
+    fresh = lambda **k: [i for i in coach.plan(attempts, states(known_oll=4, known_pll=4), CASES, [30000], queued=[], seed=2, **k) if i["reason"].startswith("new")]
+    assert fresh() and not fresh(new=False)

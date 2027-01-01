@@ -174,7 +174,11 @@ export async function officialScramble(ev, who) {
   }
   const r = await plain(ev);
   if (['3x3', '3x3-oh', '3bld'].includes(ev) && !r.random_state) {        // the tables of the server are still being made
-    try { const held = ev === '3bld' ? r.scramble.split(' ').filter(m => m.includes('w')) : []; return { ...r, scramble: [await randomState('3x3', who), ...held].join(' '), random_state: true }; } catch { /* random moves then */ }
+    try {
+      const held = ev === '3bld' ? r.scramble.split(' ').filter(m => m.includes('w')) : [], axis = m => 'UDRLFB'.indexOf(m[0]) >> 1;
+      let made; do made = await randomState('3x3', who); while (held.length && axis(made.split(' ').at(-1)) === axis(held[0]));       // "R Rw" would be one turn
+      return { ...r, scramble: [made, ...held].join(' '), random_state: true };
+    } catch { /* random moves then */ }
   }
   return r;
 }

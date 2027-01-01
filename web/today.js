@@ -15,7 +15,7 @@ import { run, skillRows } from './coach.js';
 import { keyName } from './picker.js';
 import { appear } from './motion.js';
 import { fmt } from './timer.js';
-import { compQuery, homeHtml, wireHome, mineLeft } from './home.js';
+import { compNow, compQuery, homeHtml, wireHome, mineLeft } from './home.js';
 import { dueSkills, runningWeeks } from './skills.js';
 import { renderEventToday } from './today-event.js';
 import { isMine } from './myevents.js';
@@ -29,7 +29,7 @@ import { FIRST } from './route-text.js';
 import { mountCoachNotes } from './coach-panel.js';
 
 const HOME = ['Back to Today', () => switchTab('session')];
-const GO = { drill: 'Start', look: 'Start', speed: 'Start', coach: 'Start', known: 'Mark what you know', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer', stuck: 'Open the page', round: 'Open a round' };
+const GO = { drill: 'Start', look: 'Start', speed: 'Start', coach: 'Start', known: 'Mark what you know', checkup: 'Start check-up', lesson: 'Open lesson', timer: 'Open timer', stuck: 'Open the page', round: 'Open a round', attempt: 'Start' };
 const NO = [['today', 'Not today', 'Back tomorrow'], ['weeks', 'I know this well enough', 'Back in two weeks'], ['kind', 'I do not want this', 'Stays away until you bring it back']];
 const LEVEL = { new: ['route', 'From your first solve to CFOP', 'One step at a time, on your own cube.'], beginner: ['guide:two-look', '2-look last layer', 'What to look for, and the 16 algs in one place.'] };
 const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -106,6 +106,7 @@ export async function renderToday() {
   const begin = {
     drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), speed: a => startSpeedRound(a.stage, a.case_id, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), stuck: () => switchTab('lessons', 'stuck'), known: () => switchTab('known', 'session'), checkup,
     round: a => { let cfg = {}; try { cfg = JSON.parse(store.getItem('roundCfg')) || {}; } catch { /* as if none was kept */ } store.setItem('roundCfg', JSON.stringify({ ...cfg, event: a.event })); switchTab('round'); },
+    attempt: a => a.event === 'mbld' ? switchTab('mbld', 'attempt') : switchTab('fmc', 'attempts'),
     coach: async a => { const items = await api(`/api/coach/plan?only=${a.skill}`); if (gen !== S.gen) return; items.length ? run(items, 'today') : toast('No case of this part is marked as known yet.'); },
   };
   function wire(r) {
@@ -137,5 +138,5 @@ export async function renderToday() {
   $('#toplan').onclick = () => switchTab('plan'); $('#check').onclick = checkup;
   $('#phys').onchange = e => { S.physical = e.target.checked; store.setItem('physical', S.physical ? '1' : ''); };
   $('#sugon').onchange = async e => { const at = e.target.getBoundingClientRect().top; S.settings = await api('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ suggest: e.target.checked }) }); if (gen !== S.gen) return; await renderToday(); const now = $('#sugon'); if (now) $('#main').scrollTop += (now.getBoundingClientRect().top - at) / zoomNow(); };      // not over the page you went to
-  $('#train')?.addEventListener('click', async () => { const items = await api('/api/coach/plan'); if (gen === S.gen) items.length ? run(items, 'today') : toast('Nothing to train yet.'); });
+  $('#train')?.addEventListener('click', async () => { const items = await api('/api/coach/plan' + (compNow()?.left >= 0 ? '?new=false' : '')); if (gen === S.gen) items.length ? run(items, 'today') : toast('Nothing to train yet.'); });
 }

@@ -51,14 +51,19 @@ export function algDrill(el, p) {
     el.innerHTML = `<h3>Done</h3><p class="muted">${rated.size} ${rated.size === 1 ? 'case' : 'cases'} practised.${back ? ` ${one ? `${esc(name(only))} comes` : 'The first of them comes'} back ${comesBack(back)}.` : ''}</p>${timed ? `<table class="table dtimes"><tr><th>Case</th><th>This time</th><th>Usually</th></tr>${timed}</table>` : ''}<p class="row center">${steps.map(([words], i) => `<button ${i ? '' : 'class="primary"'} data-step="${i}">${esc(words)}</button>`).join('')}${p.noPlan ? '<button data-go="library">The cases</button>' : '<button data-go="library">Library</button><button data-go="plan">Study plan</button>'}</p>`;
     el.querySelectorAll('[data-step]').forEach(b => { b.onclick = () => { S[ids] = steps[+b.dataset.step][1]; algDrill(el, p); }; });
   };
-  if (!p.sets.some(x => x[0] === from)) from = p.sets[0][0];
+  if (!p.sets.some(x => x[0] === from)) from = '';                 // no set picked: the whole study plan, or the first set where there is none
+  /** The cases of the plan, and what you have begun outside it. */
+  const inPlan = () => { const planned = new Set(order); return D.cases.filter(c => planned.has(c.id) || D.state(c.id).status !== 'unseen'); };
   /** The chosen cases still to do, for a page that has to be drawn again. */
   p.left = () => queue && shown && el.isConnected ? [...new Set([shown, ...queue])] : null;
   let loading = false, left = [], order = null; const passed = new Set();                // order: of the study plan, passed: new cases you skipped
   // how cases come in random practice: what is due first, or one of the ways of case-choice.js
   const how = () => { const v = store.getItem('drillOften'); return OFTEN.some(x => x[0] === v) ? v : ''; };
   const weightOf = c => Array.isArray(c.odds) ? c.odds[0] : +c.odds || 1;
-  const chosen = list => { const x = nextCase(list.map(c => ({ id: c.id, weight: weightOf(c) })), { how: often(how()), left, last: last?.id }); left = x.left; return D.by[x.id]; };
+  const chosen = list => {
+    const sum = {}; list.forEach(c => { sum[c.set] = (sum[c.set] || 0) + weightOf(c); });               // the odds of a case are those within its set
+    const x = nextCase(list.map(c => ({ id: c.id, weight: weightOf(c) / sum[c.set] })), { how: often(how()), left, last: last?.id }); left = x.left; return D.by[x.id];
+  };
   /** Every case of a small set may be waiting to come back: then the one that waits least is next. */
   const soonest = list => {
     const l = later.filter(x => later.length === 1 || D.by[x.id] !== last).sort((a, b) => a.wait - b.wait)[0]; if (!l) return [list.find(x => x !== last) || list[0]];
@@ -73,8 +78,9 @@ export function algDrill(el, p) {
     const mine = el.drillTurn = (el.drillTurn || 0) + 1, gone = () => el.drillTurn !== mine;       // buttons of a case that was left do nothing more
     off?.(); shown = null;
     if (queue && !queue.length) return finish();
-    if (!queue && !order) { order = []; order = await planOrder(p.event).catch(() => []); if (gen !== S.gen || gone()) return; }
-    const list = D.cases.filter(c => c.set === from), free = l => l.filter(x => x !== last && !later.some(y => y.id === x.id)), back = !queue && later.findIndex(x => x.wait <= 0);
+    if (!queue && !order) { order = []; order = (await planOrder(p.event).catch(() => [])).filter(id => D.by[id]); if (gen !== S.gen || gone()) return; }
+    if (!queue && !from && !order.length) from = p.sets[0][0];
+    const list = from || queue || !order.length ? D.cases.filter(c => c.set === from) : inPlan(), free = l => l.filter(x => x !== last && !later.some(y => y.id === x.id)), back = !queue && later.findIndex(x => x.wait <= 0);
     const c = last = queue ? D.by[queue.shift()] : back >= 0 ? D.by[later.splice(back, 1)[0].id] : how() ? chosen(list) : unchosen(list, free);
     shown = c.id; asked++; later.forEach(x => x.wait--);
     let scramble, got; loading = true;
@@ -96,7 +102,7 @@ export function algDrill(el, p) {
     };
     const ask = () => {
     const timing = store.getItem('drillClock') === '1'; let began = 0, took = null;       // the clock is a choice, off unless you turn it on
-    el.innerHTML = `${queue ? `<p class="muted">${asked} of ${total + added}</p>` : `<div class="seg wrapseg">${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
+    el.innerHTML = `${queue ? `<p class="muted">${asked} of ${total + added}</p>` : `<div class="seg wrapseg">${order?.length ? `<button data-from="" class="${from ? '' : 'on'}">By your plan</button>` : ''}${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
       <p>${esc(p.task(c))}</p><p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>
       <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label>${!queue && slowest(D).length ? ` <button class="ghost sm" data-slow>Practise your ${slowest(D).length} slowest</button>` : ''}${queue ? '' : ` <label>Cases come <select data-often><option value="">Due first, then by your plan</option>${OFTEN.map(([v, l]) => `<option value="${v}" ${v === how() ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>
@@ -125,7 +131,7 @@ export function algDrill(el, p) {
       next(); };
     el.querySelector('[data-timed]').onchange = e => { store.setItem('drillClock', e.target.checked ? '1' : '0'); if (gone()) return; off(); ask(); };
     if (timing) el.querySelector('[data-clock]').onclick = e => { e.currentTarget.blur(); clock(); };
-    el.querySelector('[data-show]').onclick = show; el.querySelector('[data-skip]').onclick = () => next();
+    el.querySelector('[data-show]').onclick = show; el.querySelector('[data-skip]').onclick = () => { if (D.state(c.id).status === 'unseen') passed.add(c.id); next(); };
     el.querySelectorAll('[data-from]').forEach(b => { b.onclick = () => { store.setItem(key, from = b.dataset.from); last = null; later.length = 0; next(true); }; });
     off = onViewKey(e => { if (typing(e)) return; if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); if (timing && took === null && el.querySelector('[data-clock]')) { if (!e.repeat) clock(); } else show(); } else if (el.querySelector('[data-rate]') && '1234'.includes(e.key)) { e.preventDefault(); rate(+e.key); } });
     };

@@ -5,7 +5,8 @@ import { switchTab } from './app.js';
 import { nextLesson, startOf } from './events.js';
 import { eventName, mine } from './myevents.js';
 import { PLANS } from './event-plan.js';
-import { homeHtml, wireHome } from './home.js';
+import { compNow, homeHtml, wireHome } from './home.js';
+import { EVENTS } from './round-rules.js';
 import { dueSkills, runningWeeks, hasSkills, openedOf, settled, skillLessons } from './skills.js';
 
 /** The event of /api/timer that goes with a menu group. Fewest moves and multi-blind have none. */
@@ -54,14 +55,16 @@ export async function renderEventToday(sessions, left) {
   if (gen !== S.gen) return;
   const opened = openedOf(event), seen = id => hasSkills(event) ? settled(event, barred.find(l => l.id === id) || { id }, x => opened.includes(x)) : opened.includes(id);
   const next = event === 'mbld' || event === 'fourbld' || event === 'fivebld' ? lessons.find(l => !seen(l.id)) : nextLesson(event, lessons, seen);
-  const work = plan ? plan.now() : null, ids = work?.work || [], fresh = startOf(event) === 'new';
+  const comp = compNow(), near = comp && comp.left >= 0, entered = near && (comp.events.find(e => EVENTS[e]) || comp.events.find(e => e === 'mbld' || e === 'fmc'));                      // before a competition: rounds in place of new cases
+  const work = plan ? plan.now() : null, ids = !work ? [] : near ? [...new Set([...work.due, ...work.learning])] : work.work, fresh = startOf(event) === 'new';
   const names = ids.slice(0, 8).map(plan?.name || String).join(', ') + (ids.length > 8 ? ` and ${ids.length - 8} more` : '');
   const lesson = `<div class="panel along"><div><b>${next ? `Next lesson: ${lessons.indexOf(next) + 1}. ${esc(next.title)}` : hasSkills(event) ? 'You have passed every lesson' : 'You have opened every lesson'}</b><p class="muted">${next ? esc(next.goal || next.about || '') : 'They are all there to read again.'}</p></div>
     <button class="${next && (fresh || !ids.length) ? 'primary' : ''}" data-lesson="${next ? esc(next.id) : ''}">${next ? 'Open lesson' : 'Lessons'}</button></div>`;
   const cases = !plan ? `<p><button class="ghost" data-plan>Open the study plan</button></p>` : `<div class="panel along"><div><b>${ids.length ? 'Next cases' : 'No case is waiting'}</b><p class="muted">${esc(ids.length ? names : 'Every case you know comes back when it is time to repeat it.')}</p></div>
     ${ids.length ? `<button class="${fresh && next ? '' : 'primary'}" data-cases>Practise these</button>` : ''}<button class="ghost" data-plan>Study plan</button></div>`;
   const timer = TIMER_OF[event];
-  $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<div data-tour="today"><h2>${esc(eventName(event))}</h2>${lesson}${cases}</div>
+  const round = near && comp.left > 1 && entered ? `<div class="panel along"><div><b>${EVENTS[entered] ? 'Do a round by competition rules' : 'Do an attempt by competition rules'}</b><p class="muted">Your competition is in ${comp.left} days. Until then there is no new alg here: make the ones you know solid.</p></div><button data-round>${EVENTS[entered] ? 'Open a round' : 'Start'}</button></div>` : '';
+  $('#view').innerHTML = `<div class="page today">${head('Today', timer ? '<button id="totimer">Timer</button>' : '')}<div data-tour="today"><h2>${esc(eventName(event))}</h2>${round}${lesson}${cases}</div>
     ${more.length ? `<h3>Your other events</h3>${more.map(m => `<div class="session-item"><b>${esc(eventName(m.event))}</b><span class="muted">Next lesson: ${m.at}. ${esc(m.next.title)}</span><div class="grow"></div><button class="sm" data-other="${m.event}">Open lesson</button></div>`).join('')}` : ''}
     ${homeHtml(events, sessions, skills, weeks)}<p class="muted tend">${today.reviews_today} ${today.reviews_today === 1 ? 'review' : 'reviews'} done today.</p></div>`;
   const view = $('#view');
@@ -69,6 +72,8 @@ export async function renderEventToday(sessions, left) {
   view.querySelector('[data-lesson]').onclick = () => switchTab(event, next ? `lesson:${next.id}` : event === 'bld' ? 'course' : 'lessons');
   const planButton = view.querySelector('[data-plan]'); if (planButton) planButton.onclick = () => switchTab(event, 'plan');
   const go = view.querySelector('[data-cases]'); if (go) go.onclick = () => plan.practise(ids);
+  const toRound = view.querySelector('[data-round]');
+  if (toRound) toRound.onclick = () => { if (!EVENTS[entered]) return switchTab(entered, entered === 'mbld' ? 'attempt' : 'attempts'); let cfg = {}; try { cfg = JSON.parse(store.getItem('roundCfg')) || {}; } catch { /* as if none was kept */ } store.setItem('roundCfg', JSON.stringify({ ...cfg, event: entered })); switchTab('round'); };
   if (timer) $('#totimer').onclick = () => switchTab('timer', timer);
   wireHome(view, events); left();
 }
