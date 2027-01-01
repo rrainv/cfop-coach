@@ -328,7 +328,8 @@ def drill(cid: str, hand: str, rng) -> dict:
     c = load()[cid]
     if c["set"] == "f2l":
         turn = sc.case_of("f2l", c["ref"])["slots"][slot(hand)]["k"]
-        return {"scramble": sc.f2l_scramble(c["ref"], rng, turn)["scramble"]}
+        r = sc.f2l_scramble(c["ref"], rng, turn)
+        return {"scramble": r["scramble"], "first": r["first"]}
     return {"scramble": (sc.oll_scramble if c["set"] == "oll" else sc.pll_scramble)(c["ref"], rng)["scramble"]}
 
 

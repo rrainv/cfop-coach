@@ -11,6 +11,8 @@ const { lesson, page } = linksOf('oh', LESSONS), titled = id => LESSONS.find(l =
 const Y = ['', 'y', 'y2', "y'"], U = ['', 'U', 'U2', "U'"], turned = () => ({ before: pick(Y), after: pick(U) });
 const task = (kind, draw = renderTask) => ['task', kind, draw];
 const twoPll = ['pll-ua', 'pll-ub', 'pll-h', 'pll-z'], ocll = c => c.set === 'oll' && c.group === 'OCLL', pair = c => c.set === 'f2l' && hasTwo(c) && !/F/.test(OH.active(c).alg);
+// the cases a lesson shows for your hand, and those you have begun
+const taught = id => c => { const l = LESSONS.find(x => x.id === id); return c.set === (id === 'oll' ? 'oll' : 'f2l') && ((handNow() === 'right' && l.other || l.list).includes(c.id) || !['unseen', 'suspended'].includes(OH.state(c.id).status) && (id === 'oll' ? ocll(c) : pair(c))); };
 const front = c => (handNow() === 'left' ? ['f2l-2', 'f2l-3', 'f2l-15', 'f2l-22'] : ['f2l-1', 'f2l-4', 'f2l-16', 'f2l-21']).includes(c.id), bar = (need = 3, of = 4) => ({ need, of, check: 1 });
 
 const KEYS = {
@@ -53,9 +55,9 @@ const ROUNDS = {
   first: { do: ['do', 'Solve the whole cube with one hand, slowly. Stop for the day if your hand hurts.', { scramble: true }], bar: bar(3, 4) },
   sides: { do: ['ask', [
     ['Two algs do the same job. One is seven moves of R and U, the other seven moves with L twice. Which is better for the left hand?', ['The one with R and U', 'The one with L', 'Both are equal'], 'The left side is the one your palm holds.'],
-    ['Which turn is easiest to add to R and U?', ['A turn of r', 'A turn of B', 'A middle layer'], 'A turn of two layers on your turning side is close.'],
-    ['An alg of nine moves uses only R and U, one of eight uses B twice. Which may win?', ['The longer one with R and U', 'The shorter one, always', 'Neither can be done'], 'B costs a grip change or the table.'],
-    ['Which turn usually needs the table or a new grip?', ['A middle layer such as M', 'A turn of R by a quarter', 'U'], 'Middle layers and B are the hard ones.'],
+    ['The cube is in your left hand. Which turn is easiest to add to R and U?', ['A turn of r', 'A turn of B', 'A middle layer'], 'A turn of two layers on your turning side is close.'],
+    ['The cube is in your left hand. An alg of nine moves uses only R and U, one of eight uses B twice. Which may win?', ['The longer one with R and U', 'The shorter one, always', 'Neither can be done'], 'B costs a grip change or the table.'],
+    ['Which turn usually needs the table or a new grip?', ['A middle layer such as M', 'A quarter turn of your easy side', 'U'], 'Middle layers and B are the hard ones.'],
     ['The app lists an alg first, but another feels better to you. What do you do?', ['Press Use next to yours', 'Stick to the first', 'Delete the case'], 'The order is our own judgement, and hands differ.'],
     ['Which costs a little more, a quarter turn or a half turn of the same face?', ['A half turn', 'A quarter turn', 'They cost the same'], 'Half turns cost a little more.'],
   ]] },
@@ -67,7 +69,7 @@ const ROUNDS = {
     ['Which half turns are the slowest here?', ['F2 and B2', 'R2 and U2', 'U2 only'], 'Half turns of the front or back are the slowest.'],
     ['The cross you found takes eleven moves. What do you know?', ['A shorter one exists, so look again', 'It may be the shortest there is', 'Only a turn of B can shorten it'], 'Every cross can be solved in eight moves or fewer.'],
   ]], task('cross')], bar: bar() },
-  pairs: { do: [task('two'), ['next', pair]] },
+  pairs: { do: [task('two'), ['next', taught('pairs')]] },
   slots: { do: task('slot', renderSlot) },
   front: { do: [['ask', [
     ['A pair can go in with F or with a turn of the cube. What is the case for F?', ['You go on seeing the next pair', 'It is always faster for everyone', 'It needs no fingers'], 'F keeps the cube still.'],
@@ -85,7 +87,7 @@ const ROUNDS = {
     ['When is the table allowed by the rules?', ['During the solve as well', 'Only during inspection', 'Never'], 'Pressing the cube on the table is allowed.'],
   ]] },
   keep: { do: ['ask', [
-    ['Your two-handed alg turns mostly your easy side, U and r. What do you do?', ['Keep it', 'Learn a new one anyway', 'Drop the case'], 'Look at each only once and keep what fits.'],
+    ['Your two-handed alg turns mostly your easy side and U. What do you do?', ['Keep it', 'Learn a new one anyway', 'Drop the case'], 'Look at each only once and keep what fits.'],
     ['Where can you find the cases worth a second look?', ['With a filter in the library', 'The statistics page only', 'Nowhere'], 'Cases where your alg is not among the best five are worth it.'],
     ['You know two algs for one case and pause to choose. What now?', ['Keep one of them', 'Learn a third', 'Alternate by solve'], 'Hesitating is slower than either.'],
     ['How many algs should you change at once?', ['One at a time', 'All of a set', 'Ten a day'], 'Practise the new one until it comes without thinking.'],
@@ -93,10 +95,10 @@ const ROUNDS = {
     ['Do you have to learn all the algs again for one hand?', ['No, start with the ones you know', 'Yes, every one of them', 'Only OLL'], 'Many of them are fine.'],
   ]] },
   pll: { do: [['read', twoPll, { turned, words: true, ask: 'Which PLL is this?', few: 4, extra: () => '' }], ['next', twoPll], ['do', 'Do the PLL with only your easy side and U.', { scramble: twoPll }]], bar: bar(3, 4) },
-  oll: { do: [['read', ocll, { turned, ask: 'The first two layers are done and the yellow cross is there. Which case is this?', extra: () => '' }], ['next', ocll], ['do', 'Do this case. Its yellow cross is there already.', { scramble: ocll }]], bar: bar() },
+  oll: { do: [['read', ocll, { turned, ask: 'The first two layers are done and the yellow cross is there. Which case is this?', extra: () => '' }], ['next', taught('oll')], ['do', 'Do this case. Its yellow cross is there already.', { scramble: ocll }]], bar: bar() },
   edges: { do: [['ask', [
     ['What is the big difference to two hands?', ['The change of grip', 'Slower eyes', 'More scrambles'], 'Watch where your fingers move.'],
-    ['A pair ends with R. Which alg is kind to start next?', ['One that starts with R', 'One that starts with B', 'One that starts with M'], 'It needs no new grip.'],
+    ['A pair ends with your easy side. Which alg is kind to start next?', ['One that starts with the same side', 'One that starts with the back', 'One that starts with a middle layer'], 'It needs no new grip.'],
     ['How do you find your grip changes?', ['Watch where the fingers move', 'Count the moves of the solve', 'Time every move'], 'It is nearly always the same two or three spots.'],
     ['Which method turns the edges first so that later only R, U and L are needed?', ['ZZ', 'Roux', 'The cross and pairs method'], 'Nobody has to change to it.'],
     ['Do you have to change your method for one hand?', ['No, the usual steps work', 'Yes, to Roux or to ZZ', 'Yes, to one with fewer pairs'], 'This event works with cross, pairs, OLL and PLL.'],

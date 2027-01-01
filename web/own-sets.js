@@ -43,15 +43,15 @@ export async function setsFor(key) {
   await Promise.all([load(), from.load?.()]); const there = new Set(from.all().map(c => c.id));
   return mine.filter(s => s.src === src).map(s => ({ id: s.id, name: s.name, ids: s.cases.filter(id => id.startsWith(start)).map(id => id.slice(start.length)).filter(id => there.has(id)) })).filter(s => s.ids.length);
 }
-/** The timer's way to use a set: [event, [[key, ids]]], or null when the timer has no scrambles for these cases. */
+/** The timer's way to use a set: [event, [[key, ids]], how many cases stay out], or null when the timer has no scrambles for these cases. */
 export async function timerWay(set) {
   const keys = Object.values(CASES).flat().map(x => x[0]).filter(k => !k.startsWith('ll-') && ofKey(k)[0] === set.src), fits = [];
   for (const k of keys) { const s = (await setsFor(k)).find(x => x.id === set.id); if (s) fits.push([k, s.ids]); }
   if (!fits.length) return null;
-  const has = k => fits.find(f => f[0] === k);
-  if (has('oll') && has('pll')) return ['ll', [['ll-oll', has('oll')[1]], ['ll-pll', has('pll')[1]]]];
+  const has = k => fits.find(f => f[0] === k), out = list => set.cases.length - new Set(list.flatMap(f => f[1].map(id => `${ofKey(f[0])[1]}${id}`))).size;
+  if (has('oll') && has('pll')) return ['ll', [['ll-oll', has('oll')[1]], ['ll-pll', has('pll')[1]]], out([has('oll'), has('pll')])];
   const best = fits.sort((a, b) => b[1].length - a[1].length)[0];
-  return [best[0], [best]];
+  return [best[0], [best], out([best])];
 }
 
 // ---------- what you do with one ----------
@@ -65,6 +65,7 @@ async function useInTimer(set) {
   const way = await timerWay(set); if (!way) return toast('The timer has no scrambles for these cases.');
   way[1].forEach(([key, ids]) => keepChoice(store, key, { ...choiceOf(store, key), ids, left: [] }));
   S.timerEvent = way[0]; switchTab('timer', way[0]);
+  if (way[2]) toast(`${way[2]} ${way[2] === 1 ? 'case of this set stays' : 'cases of this set stay'} out: the timer cannot mix them with the others.`);
 }
 /** What exam.js needs for a set. Of a mixed 3x3 set each part is an exam of its own, because its reviews are kept apart. */
 async function examFor(set) {
@@ -77,7 +78,7 @@ async function examFor(set) {
       drill: (st, ids) => startDrill(ids.map(x => pick(st, x, 'from the exam')), ['Back to the exam', () => switchTab('ownsets', `exam:${set.id}`)]) };
   }
   const pack = packOf(set.src), { D, look } = await library(set.src, pack ? set.cases : null), at = pack ? 'sets' : set.src;
-  return { event: 'own', wait: id(), sets: [[id(), set.name]], cases: () => D.cases.filter(c => set.cases.includes(c.id)), stage: () => at, state: (st, x) => D.state(x), keep: (st, states) => Object.assign(D.states, states), name: c => c.name,
+  return { event: 'own', wait: id(), tail: look.tail?.() || '', sets: [[id(), set.name]], cases: () => D.cases.filter(c => set.cases.includes(c.id)), stage: () => at, state: (st, x) => D.state(x), keep: (st, states) => Object.assign(D.states, states), name: c => c.name,
     moves: c => D.active(c).moves || D.active(c).alg.split(' ').length, pic: (c, size) => look.picOf(c, size, BIG.includes(set.src) ? 'flat' : undefined),
     open: async (st, x) => pack ? (await import('./sets.js')).openSetCase(pack, '', x) : switchTab(set.src, `case:${x}`), drill: (st, ids) => practise({ ...set, cases: ids }) };
 }
@@ -99,7 +100,7 @@ export function readFile(text) {
 function send(set) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([fileOf(set)], { type: 'application/json' }));
   a.download = `cubing-atlas-set-${set.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'cases'}.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Saved to your downloads. Your friend opens it on this page.');
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Saved to your downloads. Your friend opens it on this page. Your own algs and notes are not in the file.');
 }
 
 const SRC = { oll: '333', pll: '333', f2l: '333' };

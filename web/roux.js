@@ -104,7 +104,7 @@ function renderLookup(el) {
     } catch (e) { if (gen === S.gen && mine === token) { $('#rbad').textContent = e.message; $('#rout').innerHTML = ''; } }
   };
   if (by === 'type') {
-    $('#rin').innerHTML = `<form class="row"><input id="rscr" class="alg grow" aria-label="Scramble" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="M U M' U2 M U'"><button class="primary">Look it up</button></form><p class="muted">Moves on a solved cube that leave both blocks and the corners in place, for example M and U turns, or a corner alg.</p><p class="bad" id="rbad" role="alert"></p>`;
+    $('#rin').innerHTML = `<form class="row"><input id="rscr" class="alg grow" aria-label="Scramble" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="M U M' U2 M U'"><button class="primary">Look it up</button></form><p class="muted">Moves on a solved cube after which both blocks and the corners are solved: M and U turns, or your scramble and then your solution up to the corners.</p><p class="bad" id="rbad" role="alert"></p>`;
     $('#rin form').onsubmit = e => { e.preventDefault(); solve({ scramble: $('#rscr').value }); };
     return;
   }

@@ -3,7 +3,7 @@ import { noteLines } from './case-notes.js';
 import { store } from './store.js';
 import { appear, fade } from './motion.js';
 import { $, esc, api, post, S, caseOf, stateOf, startTimer, cancelTimers, onViewKey, head, toast, intoPage } from './core.js';
-import { turnsTo } from './reading.js';
+import { topFirst, turnsTo } from './reading.js';
 import { activeAlg, turnOf, SLOTS, slotNow, slotOf, chunksHtml, applyFocus, diagram, practiceDiagram, recognition } from './cases.js';
 import { label } from './browse.js';
 import { switchTab } from './app.js';
@@ -149,7 +149,7 @@ export function startDrill(items, back = null) {      // back = [label, function
     if (phase === 0) startClock();
     if (!physical && ['oll', 'pll', 'f2l'].includes(stage)) api(scrambleUrl).then(r => { const h = $('.drill .forcube'); if (h && gen === S.gen && queue[idx] === it) h.insertAdjacentHTML('beforeend', `<details class="muted"><summary>Scramble for your cube</summary><span class="alg">${esc(r.scramble)}</span></details>`); }).catch(() => {});
     // what is about the picture may show while the alg is timed; the alg itself only afterwards, or when asked for
-    const held = `${(stage === 'oll' || stage === 'pll') && !physical ? `${first ? `Turn the top ${first} first` : 'No turn of the top needed first'}` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}`;
+    const held = `${(stage === 'oll' || stage === 'pll') && !physical ? `${topFirst(first)}` : ''}${physical && scr && stage === 'f2l' ? `${topFirst(scr.first, a.pre_auf)}. ` : ''}${slot ? `Slot: ${SLOTS.find(x => x[0] === slot)[1].toLowerCase()}` : ''}`;
     const reveal = (full = true) => { $('#reveal').hidden = !full && !held; $('#reveal').innerHTML = `${full ? `<b>${stage.toUpperCase()} ${esc(c.id)}</b> ${esc(c.group)}<div>${chunksHtml(a)}</div>${noteLines(stage, c.id, a.alg)}` : ''}<div class="muted">${held}</div>`; applyFocus($('#reveal')); appear($('#reveal')); };
     let peeked = null;                  // the part of the try you looked at the alg in
     const peek = () => { if (peeked !== null || phase === 2 || study && phase === -1) return; peeked = phase; $('#peek').hidden = true; reveal(); };

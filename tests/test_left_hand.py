@@ -52,6 +52,18 @@ def test_the_switch_changes_only_cases_not_started_and_can_be_taken_back():
             assert (after[key]["custom_algs"], after[key]["active_alg"]) == (st["custom_algs"], st["active_alg"]), key
 
 
+def test_a_started_case_is_named_and_can_go_back_later():
+    key = next(k for k in ("pll:Jb", "pll:F", "oll:45", "oll:51") if ALGS.get(k) and c.get("/api/state").json()[k]["status"] == "unseen")
+    was, (stage, i) = _active(key), key.split(":")
+    assert c.post("/api/left", json={"use": True}).json()["changed"] > 50
+    assert _active(key) == ALGS[key][0] != was
+    c.put(f"/api/state/{stage}/{i}", json={"status": "mastered"})
+    assert key in c.post("/api/left", json={"use": False}).json()["stayed"] and _active(key) == ALGS[key][0]
+    c.put(f"/api/state/{stage}/{i}", json={"status": "unseen"})
+    r = c.post("/api/left", json={"use": False}).json()
+    assert r == {"changed": 1, "stayed": []} and _active(key) == was
+
+
 def _use(key, alg, add=False):
     stage, i = key.split(":")
     if add:

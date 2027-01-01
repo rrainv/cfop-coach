@@ -3,7 +3,7 @@ import { LESSONS } from './roux-text.js';
 import { renderTask } from './roux-tasks.js';
 import { api } from './core.js';
 import { dataOf } from './event-data.js';
-import { algHtml, paintOf } from './sets-data.js';
+import { algHtml, answerOf, paintOf } from './sets-data.js';
 import { openSetCase } from './sets.js';
 import { mountPlayer } from './cube3d.js';
 import { pick } from './event-drill.js';
@@ -18,12 +18,13 @@ RD.load = async () => {
   Object.assign(RD, { cases: lib.cases, by: Object.fromEntries(lib.cases.map(c => [c.id, c])), states });
   return RD;
 };
+const answer = answerOf(RD);
 const P = { event: 'roux', data: RD, quiz: {}, algHtml, open: id => openSetCase('cmll', '', id, 'roux'),
   player: (host, o) => mountPlayer(host, { ...o, ...(o.step || o.case ? { paint: paintOf(o.step || o.case.set) } : {}) }) };
 
 const TOPS = ['', 'U', 'U2', "U'"], SUNES = ['cmll-sune-1', 'cmll-antisune-1'], LOOKS = [...SUNES, 'cmll-cp-1', 'cmll-cp-2'];
 /** For two neighbouring corners only the turns of the top that leave the matching side where you can see it: in front or on the right. */
-const seen = c => ({ before: '', after: pick(c.id === 'cmll-cp-1' ? ['', "U'"] : TOPS) });
+const seen = c => pick(c.id === 'cmll-cp-1' ? ['', "U'"] : TOPS);
 
 const KEYS = {
   what: 'Two blocks, the top corners, then six edges with M and U.',
@@ -74,7 +75,7 @@ const ROUNDS = {
   ]] },
   square: { do: task('fb') },
   second: { do: task('sb') },
-  cmll: { do: [['read', LOOKS, { turned: seen, words: true, ask: 'Both blocks are done. Which of the four is it?', extra: () => '' }], ['next', SUNES]] },
+  cmll: { do: [['read', LOOKS, { turned: seen, words: true, ask: 'Both blocks are done. Which of the four is it?', ...answer }], ['next', SUNES]] },
   eo: { do: task('count') },
   'eo-arrow': { do: task('arrow') },
   'eo-any': { do: task('eo') },

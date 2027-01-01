@@ -4,11 +4,12 @@ import { middle } from './coach-notes.js';
 export const ROUNDS = 6, MOST = 4, KEPT = 60;
 const ALPHA = 0.05;
 
-/** One round: every alg once in a random order, and never the same alg twice in a row. */
+/** One round: every alg once in a random order. From three algs on never the same alg twice in a row; with two that rule would leave
+ *  one order only, and the second alg would always have the warmer hands. */
 export function dealRound(n, last = -1, rnd = Math.random) {
   const all = Array.from({ length: n }, (_, i) => i);
   for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
-  if (n > 1 && all[0] === last) all.push(all.shift());
+  if (n > 2 && all[0] === last) all.push(all.shift());
   return all;
 }
 
@@ -19,13 +20,15 @@ export function byChance(won, n) {
   return sum / 2 ** n;
 }
 
-/** `times[alg]` = the time of each round in ms. -> {mid: [ms], order: [alg, the fastest first], clear, won, rounds}
+/** `times[alg]` = the time of each round in ms. -> {mid: [ms], order: [alg, the fastest first], clear, won, rounds, behind: [alg]}
  *  `clear` only when the fastest beats every other alg in so many rounds that luck is a poor explanation. Of two
- *  algs either could have been the fastest, so it counts twice; to beat two or three others by luck is rarer already. */
+ *  algs either could have been the fastest, so it counts twice; to beat two or three others by luck is rarer already.
+ *  `behind`: when it is not clear, the algs that lost to the fastest too often for luck. There are many pairs to look at, so this asks for more. */
 export function verdict(times) {
   const mid = times.map(t => Math.round(middle(t))), order = mid.map((_, i) => i).sort((a, b) => mid[a] - mid[b]), rounds = Math.min(...times.map(t => t.length));
   const wins = order.slice(1).map(o => times[order[0]].slice(0, rounds).filter((t, r) => t < times[o][r]).length);
-  return { mid, order, rounds, won: Math.min(...wins), clear: wins.every(w => byChance(w, rounds) * (times.length === 2 ? 2 : 1) <= ALPHA) };
+  const clear = wins.every(w => byChance(w, rounds) * (times.length === 2 ? 2 : 1) <= ALPHA);
+  return { mid, order, rounds, won: Math.min(...wins), clear, behind: clear ? [] : order.slice(1).filter((_, i) => byChance(wins[i], rounds) * 4 <= ALPHA) };
 }
 
 /** The results of earlier trials, by case; the oldest ones go first when there are too many. */

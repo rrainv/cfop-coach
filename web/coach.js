@@ -2,6 +2,7 @@
 import { $, esc, post, startTimer, cancelTimers, onViewKey, toast } from './core.js';
 import { chunksHtml, applyFocus } from './cases.js';
 import { switchTab } from './app.js';
+import { topFirst } from './reading.js';
 import { openCase } from './modal.js';
 import { roundSummary } from './coach-notes.js';
 import { mountCoachNotes } from './coach-panel.js';
@@ -55,7 +56,7 @@ export function run(items, source, back = ['session']) {
       else if (phase === 1) {
         ms = timer.stop(); phase = 2; hint.textContent = 'Did it work?'; $('#clock').textContent = (ms / 1000).toFixed(2); $('#verdict').hidden = false; $('#after').hidden = false;
         $('#after').innerHTML = it.skill === 'cross' ? `<b>Shortest crosses</b>${it.solutions.map(s => `<div class="alg">${esc(s)}</div>`).join('')}`
-          : `<b>${esc(it.title)}</b><div>${chunksHtml({ alg: it.alg })}</div>`;
+          : `<b>${esc(it.title)}</b>${'first' in it ? `<div class="muted">${topFirst(it.first, it.pre)}</div>` : ''}<div>${chunksHtml({ alg: it.alg })}</div>`;
         applyFocus($('#after'));
       }
     };

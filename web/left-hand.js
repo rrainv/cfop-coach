@@ -30,6 +30,8 @@ export async function mountLeft(host, stage, c, changed) {
   });
 }
 
+/** The cases you have started, which the way back leaves alone: by name, or how many when they are many. */
+const stayedText = (keys = []) => !keys.length ? '' : keys.length > 6 ? ` ${keys.length} cases you have started keep their left-hand alg.` : ` What you have started keeps its left-hand alg: ${keys.map(k => k.replace(/^(\w+):/, (_, s) => `${s.toUpperCase()} `)).join(', ')}.`;
 export const leftHtml = () => `<h3 id="lefthand">Left hand</h3><div class="field"><span>Turn mostly with the left hand<small>OLL and PLL cases you have not started get an alg for the left hand, and F2L opens at the front left slot. Cases you are learning keep their alg. In a case you find more under Algs.</small></span>
   <span class="row"><button id="leftoff" class="ghost">Back to the usual algs</button><button id="lefton">Use left-hand algs</button></span></div>`;
 export function wireLeft(root) {
@@ -37,9 +39,9 @@ export function wireLeft(root) {
   const go = (b, yes, title, body, label) => { b.onclick = async () => {
     if (!await ask({ title, body, actions: [{ label, value: true, kind: 'primary' }, { label: 'Cancel', value: null }] })) return;
     on.disabled = off.disabled = true;
-    try { const r = await use(yes); slots(yes); toast(r.changed ? `${r.changed} ${r.changed === 1 ? 'case has' : 'cases have'} another alg now.` : 'No case had to change.'); } catch (e) { toast(e.message); }
+    try { const r = await use(yes); slots(yes); toast(`${r.changed ? `${r.changed} ${r.changed === 1 ? 'case has' : 'cases have'} another alg now.` : 'No case had to change.'}${stayedText(r.stayed)}`); } catch (e) { toast(e.message); }
     on.disabled = off.disabled = false;
   }; };
   go(on, true, 'Use left-hand algs?', 'Every OLL and PLL you have not started gets an alg that the left hand leads. You can take this back.', 'Use them');
-  go(off, false, 'Back to the usual algs?', 'Every OLL and PLL you have not started gets the alg back that it had before. Algs you added yourself stay.', 'Go back');
+  go(off, false, 'Back to the usual algs?', 'Every OLL and PLL you have not started gets the alg back that it had before. Algs you added yourself stay, and so do the cases you have started.', 'Go back');
 }

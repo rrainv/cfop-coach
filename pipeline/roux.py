@@ -518,8 +518,12 @@ def from_stickers(given: dict) -> int:
     front one), the top centre "U", and "FUR", the front sticker of the top front right corner."""
     turn = next((k for k, u in enumerate(U_TURNS) if play(u)[sticker("FUR")] == given.get("FUR")), None)
     centre = next((k for k, m in enumerate(M_CENTRES) if play(m)[sticker("U")] == given.get("U")), None)
-    if turn is None or centre is None:
+    if not given.get("U") or not given.get("FUR"):
         raise ValueError("Tap the top centre and the front corner sticker first.")
+    if centre is None:
+        raise ValueError("The top centre can not have this colour. With both blocks solved it is yellow, white, green or blue.")
+    if turn is None:
+        raise ValueError("The front corner sticker can not have this colour. With the corners solved it is green, blue, red or orange.")
     names = [frozenset(c) for c in _edge_colours()]
     perm, flips = [], 0
     for k, (a, b) in enumerate(EDGES):

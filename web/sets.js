@@ -7,7 +7,7 @@ import { libraryOf } from './event-lib.js';
 import { algDrill, nameDrill, pick } from './event-drill.js';
 import { examOf, renderExam } from './exam.js';
 import { infoOf } from './sets-text.js';
-import { SD, algHtml, choose, current, handed, handsHtml, isSlot, odds, picOf, player, setHands } from './sets-data.js';
+import { SD, algHtml, answerOf, choose, current, handed, handsHtml, isSlot, odds, picOf, player, setHands } from './sets-data.js';
 
 // 'roux' is the plan we came from, 'tab:f2l' another tab
 const go = (arg = '') => arg === 'roux' ? switchTab('roux', 'plan') : arg.startsWith('tab:') ? switchTab(arg.slice(4)) : switchTab('sets', arg);
@@ -33,6 +33,7 @@ const O = {
 const lib = libraryOf(O);
 Object.assign(O, { open: lib.open, view: lib.view });
 O.quiz = {
+  ...answerOf(SD),
   get ask() { return `Which case is this? ${isSlot(SD.cases?.[0]?.set) ? '' : 'The top may be turned. '}Drag the cube to look around it.`; }, few: 6,          // the last slot is always held at the front right
   groups: () => [['all', 'All shown', SD.cases], ...[...new Set(SD.cases.map(c => c.group))].map(g => [g, g, SD.cases.filter(c => c.group === g)])].filter(g => g[2].length > 1),
   turned: c => isSlot(c.set) ? '' : pick(['', 'U', 'U2', "U'"]),

@@ -63,9 +63,9 @@ def test_the_timer_finds_the_part_of_a_set_it_can_use():
       let sets = [{ id: '1', name: 'Both', src: '333', cases: ['oll:21', 'pll:T'] }, { id: '2', name: 'Tops', src: '333', cases: ['oll:22', 'oll:21'] }, { id: '3', name: 'Two', src: 'two', cases: ['x'] }];
       globalThis.fetch = async u => ({ ok: true, status: 200, headers: new Map(), json: async () => String(u).includes('own-sets') ? sets : {} });
       const m = await import(web + '/own-sets.js');
-      console.log(JSON.stringify([await m.setsFor('oll'), await m.setsFor('ll-pll'), (await m.timerWay(sets[0])), (await m.timerWay(sets[1])), m.readFile(m.fileOf(sets[0]))])); process.exit(0);""", None)
+      console.log(JSON.stringify([await m.setsFor('oll'), await m.setsFor('ll-pll'), (await m.timerWay(sets[0])), (await m.timerWay(sets[1])), m.readFile(m.fileOf(sets[0])), (await m.timerWay({ ...sets[0], cases: [...sets[0].cases, 'f2l:1'] }))])); process.exit(0);""", None)
     assert got[0] == [{"id": "1", "name": "Both", "ids": ["21"]}, {"id": "2", "name": "Tops", "ids": ["22", "21"]}] and got[1] == [{"id": "1", "name": "Both", "ids": ["T"]}]
-    assert got[2] == ["ll", [["ll-oll", ["21"]], ["ll-pll", ["T"]]]] and got[3][0] == "oll"
+    assert got[2] == ["ll", [["ll-oll", ["21"]], ["ll-pll", ["T"]]], 0] and got[3][0] == "oll" and got[3][2] == 0 and got[5][2] == 1
     assert got[4] == {"name": "Both", "src": "333", "cases": ["oll:21", "pll:T"]}
 
 
@@ -76,7 +76,7 @@ def test_two_sets_of_one_name_and_one_from_an_unknown_library():
       globalThis.fetch = async u => ({ ok: true, status: 200, headers: new Map(), json: async () => String(u).includes('own-sets') ? sets : {} });
       const m = await import(web + '/own-sets.js'), { cut } = await import(web + '/html.js');
       console.log(JSON.stringify([await m.timerWay(sets[1]), m.srcName('clock'), m.srcName('sets:later'), cut('ab😀d', 3)])); process.exit(0);""", None)
-    assert got[0] == ["oll", [["oll", ["22"]]]], got[0]
+    assert got[0] == ["oll", [["oll", ["22"]]], 0], got[0]
     assert got[1] == "clock" and "later" in got[2].lower() and got[3] == "ab😀"
 
 

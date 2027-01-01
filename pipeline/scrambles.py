@@ -160,7 +160,8 @@ def f2l_scramble(case_id, rng: random.Random | None = None, turn: int | None = N
     state = Cube.solved().apply(scr)
     ok = any(_solves(state, a["alg"]) for a in case["algs"])
     assert ok, "no catalogue alg solves this F2L scramble"
-    return {"scramble": scr, "stage": "f2l", "case": str(case_id), "slot_rot": k}
+    first = AUF[-AUF.index(auf) % 4]                         # the turn of the top that brings the picture of the case back
+    return {"scramble": scr, "stage": "f2l", "case": str(case_id), "slot_rot": k, "first": first}
 
 
 def _solves(state: Cube, alg: str) -> bool:

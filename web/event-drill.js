@@ -34,10 +34,17 @@ export function choose(el, list, right, then, next, label = esc) {
 /** The cases of an event in the order of its study plan. Empty for a set without one. */
 const planOrder = async event => { const plan = await (await import('./today-event.js')).planFor(event); return plan ? plan.stages().flatMap(s => s.cases) : []; };
 
+const rest = new Map();                                            // what is left of a chosen round that you walked away from, by event
+
 /** Do the alg on your own puzzle and say how it went. That decides when the case comes back.
  *  `p`: as in event-lib.js, and { start: how to hold a solved one, task: c => words, open(id) }. */
 export function algDrill(el, p) {
   const D = p.data, gen = S.gen, key = `${p.event}Drill`, ids = `${p.event}Ids`, picked = S[ids]; S[ids] = null;
+  if (picked) rest.delete(p.event);
+  const open = rest.get(p.event)?.filter(id => D.by[id]) || [];
+  const goOn = () => queue || !open.length ? '' : `<p class="row center"><span class="muted">${open.length} ${open.length === 1 ? 'case is' : 'cases are'} left of the round you chose.</span> <button class="sm" data-goon>Go on with it</button></p>`;
+  const wireGoOn = () => { const b = el.querySelector('[data-goon]'); if (b) b.onclick = () => { off?.(); S[ids] = open; algDrill(el, p); }; };
+  S.scope?.signal.addEventListener('abort', () => { const l = el.isConnected && p.left === mineLeft && p.left(); if (l?.length) rest.set(p.event, l); }, { once: true });
   let shown = null, queue = picked ? [...picked].sort(() => Math.random() - .5) : null, from = store.getItem(key), last = null, off = null; const total = queue?.length, rated = new Map();
   // cases rated Again: how often each came back, how many tries that added, and in random practice how many others come first
   const returns = new Map(), later = [], times = new Map(); let asked = 0, added = 0;
@@ -55,7 +62,7 @@ export function algDrill(el, p) {
   /** The cases of the plan, and what you have begun outside it. */
   const inPlan = () => { const planned = new Set(order); return D.cases.filter(c => planned.has(c.id) || D.state(c.id).status !== 'unseen'); };
   /** The chosen cases still to do, for a page that has to be drawn again. */
-  p.left = () => queue && shown && el.isConnected ? [...new Set([shown, ...queue])] : null;
+  const mineLeft = p.left = () => queue && shown && el.isConnected ? [...new Set([shown, ...queue])] : null;
   let loading = false, left = [], order = null; const passed = new Set();                // order: of the study plan, passed: new cases you skipped
   // how cases come in random practice: what is due first, or one of the ways of case-choice.js
   const how = () => { const v = store.getItem('drillOften'); return OFTEN.some(x => x[0] === v) ? v : ''; };
@@ -93,21 +100,21 @@ export function algDrill(el, p) {
     const about = () => `<p>${esc(c.clue)}</p><p class="muted">${esc(c.hold || 'Hold it like the picture first.')}</p><div class="bigalg">${p.algHtml(a)}</div>${a.last ? `<p class="muted">Then ${esc(a.last)}</p>` : ''}${noteLines(p.event, c.id, a.alg)}`;
     // a case never seen is taught before it is asked
     const teach = () => {
-      el.innerHTML = `<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><p class="muted">Do the alg until it goes three times without looking.</p><p class="dbar"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p><div class="row center teach">${p.pic(c, 140, p.view())}<div data-player></div></div>${about()}
+      el.innerHTML = `${goOn()}<p class="muted">New case${queue ? `, ${asked} of ${total + added}` : ''}</p><h3>${esc(p.full?.(c) || c.name)}</h3><p class="muted">Do the alg until it goes three times without looking.</p><p class="dbar"><button class="primary" data-try>Now try it</button><button data-skip>Skip</button><button class="ghost" data-open>Open the case</button></p><div class="row center teach">${p.pic(c, 140, p.view())}<div data-player></div></div>${about()}
         `;
-      playIt(el.querySelector('[data-player]'));
+      playIt(el.querySelector('[data-player]')); wireGoOn();
       el.querySelector('[data-try]').onclick = () => { if (gone()) return; off(); ask(); }; el.querySelector('[data-skip]').onclick = () => { passed.add(c.id); next(); }; el.querySelector('[data-open]').onclick = () => p.open(c.id);
       off = onViewKey(e => { if (!typing(e) && e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); off(); ask(); } });
       applyFocus(el);
     };
     const ask = () => {
     const timing = store.getItem('drillClock') === '1'; let began = 0, took = null;       // the clock is a choice, off unless you turn it on
-    el.innerHTML = `${queue ? `<p class="muted">${asked} of ${total + added}</p>` : `<div class="seg wrapseg">${order?.length ? `<button data-from="" class="${from ? '' : 'on'}">By your plan</button>` : ''}${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
+    el.innerHTML = `${goOn()}${queue ? `<p class="muted">${asked} of ${total + added}</p>` : `<div class="seg wrapseg">${order?.length ? `<button data-from="" class="${from ? '' : 'on'}">By your plan</button>` : ''}${p.sets.map(([k, t]) => `<button data-from="${k}" class="${k === from ? 'on' : ''}">${t}</button>`).join('')}</div>`}
       <p class="muted">${esc(p.start)}</p><div class="scrline alg">${esc(scramble)}</div>
       <p>${esc(p.task(c))}</p><p class="row center" data-ask>${timing ? '<button class="primary" data-clock>Start the clock</button>' : ''}<button ${timing ? '' : 'class="primary"'} data-show>Show the alg</button><button data-skip>Skip</button></p><div data-out></div>
       <div class="muted" data-timing>${timing ? '<p data-clocksay aria-live="polite">Scramble it and look at the case. Space starts the clock, and stops it when you are done.</p>' : ''}<label><input type="checkbox" data-timed ${timing ? 'checked' : ''}> Time it</label>${!queue && slowest(D).length ? ` <button class="ghost sm" data-slow>Practise your ${slowest(D).length} slowest</button>` : ''}${queue ? '' : ` <label>Cases come <select data-often><option value="">Due first, then by your plan</option>${OFTEN.map(([v, l]) => `<option value="${v}" ${v === how() ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>
       `;
-    const rate2 = el.querySelector('[data-often]'); if (rate2) rate2.onchange = () => { store.setItem('drillOften', rate2.value); left = []; rate2.blur(); };
+    wireGoOn(); const rate2 = el.querySelector('[data-often]'); if (rate2) rate2.onchange = () => { store.setItem('drillOften', rate2.value); left = []; rate2.blur(); };
     const slow = el.querySelector('[data-slow]'); if (slow) slow.onclick = () => { off(); store.setItem('drillClock', '1'); S[ids] = slowest(D).map(x => x[0]); algDrill(el, p); };
     const clock = () => {
       if (!began) { began = performance.now(); el.querySelector('[data-clock]').textContent = 'Done'; el.querySelector('[data-clocksay]').textContent = 'The clock is running.'; return; }
@@ -141,7 +148,7 @@ export function algDrill(el, p) {
 }
 
 /** Which case is on screen? `p.quiz`: { ask, groups: [[id, name, cases]], turned: c => moves that hide how the picture was held,
- *  or { before, after } when the colours have to change too, words: names without pictures, extra: (c, turned) => html for the answer }. */
+ *  or { before, after } when the colours have to change too, words: names without pictures, extra: (c, turned) => html for the answer, alg: the same for the alg }. */
 export function nameDrill(el, p) {
   const D = p.data, key = `${p.event}Quiz`, turn = comeback(); let last = null;
   const ask = () => {
@@ -156,7 +163,7 @@ export function nameDrill(el, p) {
     const view = p.player(el.querySelector('[data-pic]'), { setup: `${before} ${c.setup} ${after}`.trim(), alg: '', size: 230, bare: true, case: c });
     choose(el.querySelector('[data-ans]'), shown.map(x => [x.id, x]), c.id, ok => {
       p.quiz.judged?.(ok); turn.judged(c, ok);
-      el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.hold || '')} ${esc(c.clue)}</p>${p.quiz.extra?.(c, t) || ''}<div>${p.algHtml(D.active(c))}</div><p class="row center">${view.look ? '<button class="ghost flip" data-behind>See the back</button>' : ''}<button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
+      el.querySelector('[data-out]').innerHTML = `<p><b>${ok ? 'Yes, ' : 'It is '}${esc(c.name)}.</b> ${esc(c.hold || '')} ${esc(c.clue)}</p>${p.quiz.extra?.(c, t) || ''}<div>${p.quiz.alg ? p.quiz.alg(c, t) : p.algHtml(D.active(c))}</div><p class="row center">${view.look ? '<button class="ghost flip" data-behind>See the back</button>' : ''}<button data-open>Open the case</button><button class="primary" data-next>Next</button></p>`;
       let back = false; if (view.look) el.querySelector('[data-behind]').onclick = e => { back = !back; view.look(back); e.currentTarget.textContent = back ? 'See the front' : 'See the back'; };
       el.querySelector('[data-next]').onclick = p.quiz.go || ask; if (p.quiz.fresh) el.querySelector('[data-next]').textContent = p.quiz.fresh; el.querySelector('[data-open]').onclick = () => p.open(c.id); applyFocus(el);
     }, p.quiz.go || ask, x => p.quiz.label ? p.quiz.label(x) : p.quiz.words ? esc(x.name) : `${p.pic(x, 104, p.home || p.views[0][0])}<span>${esc(x.name)}</span>`);

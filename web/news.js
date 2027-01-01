@@ -45,6 +45,7 @@ export const NEWS = [['0.15.0', [
     ['Some FTO algs were called the shortest and were not.'],
     ['"It came out wrong" answers again when you press a picture.'],
     ['Watching an alg starts from the picture of the case, and a first turn is shown.'],
+    ['F2L on your own cube and one-handed: the answer now says which turn of the top comes before the alg.'],
     ['Delete session is now under All solves.'],
     ['"Which top comes" of the 2x2 turns the whole cube where it has to.'],
   ]],

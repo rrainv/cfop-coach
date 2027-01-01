@@ -83,6 +83,15 @@ def test_a_drill_scramble_brings_the_case():
             assert oh.fits(state, oh.load()[cid][hand]["algs"][0]["alg"], oh.load()[cid]["set"]), (cid, hand)
 
 
+def test_a_drill_says_how_to_turn_the_top_first():
+    for cid, c in oh.load().items():
+        for hand in oh.HANDS if c["set"] == "f2l" else ():
+            for seed in (1, 2, 3):
+                r = oh.drill(cid, hand, random.Random(seed))
+                for a in c[hand]["algs"]:
+                    assert oh.pair_done(oh.play(f"{r['first']} {a['alg']}".strip(), oh.play(r["scramble"]))), (cid, hand, r, a["alg"])
+
+
 def test_the_exercises():
     rng = random.Random(3)
     for hand in oh.HANDS:

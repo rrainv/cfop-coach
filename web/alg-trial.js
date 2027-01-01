@@ -67,9 +67,10 @@ export function startTrial(o) {
     const v = verdict(times), best = o.algs[picked[v.order[0]]], second = v.order[1], gap = v.mid[second] - v.mid[v.order[0]];
     store.setItem('algTrials', JSON.stringify(keepResult(kept(), o.key, { ts: new Date().toISOString(), rows: v.order.map(i => [o.algs[picked[i]].alg, v.mid[i]]) })));
     const says = v.clear ? `<p><b>The first one is faster in your hands.</b> <span>It is ${secs(gap)} ahead, and it won at least ${v.won} of ${v.rounds} rounds against each other alg.${best.now ? ' You already use it.' : ''}</span></p>`
+      : v.behind.length ? `<p><b>No clear winner yet.</b> <span>What is marked as slower lost to the first one too often for luck. The others are too close to tell: keep the one you like of them, or do ${ROUNDS} more rounds.</span></p>`
       : `<p><b>Too close to tell.</b> <span>The times differ by ${secs(gap)}, and that can be luck. Keep the one you like, or do ${ROUNDS} more rounds.</span></p>`;
     screen('Which alg is faster for you?', `${title}${says}<div class="trialres">${v.order.map(i => { const a = o.algs[picked[i]], t = times[i]; return `<div class="panel"><div>${a.html}<span class="muted">${a.now ? '<span>The one you use</span>, ' : ''}<span>${esc(a.moves)}</span></span></div>
-        <div class="trialms"><b>${secs(v.mid[i])}</b><span class="muted">${secs(Math.min(...t))} to ${secs(Math.max(...t))}</span>${wrong[i] ? `<span class="muted">Went wrong: ${wrong[i]}</span>` : ''}</div>${a.now ? '<span></span>' : `<button data-take="${picked[i]}">Use this one</button>`}</div>`; }).join('')}</div>
+        <div class="trialms"><b>${secs(v.mid[i])}</b><span class="muted">${secs(Math.min(...t))} to ${secs(Math.max(...t))}</span>${v.behind.includes(i) ? '<span class="muted">Slower than the first</span>' : ''}${wrong[i] ? `<span class="muted">Went wrong: ${wrong[i]}</span>` : ''}</div>${a.now ? '<span></span>' : `<button data-take="${picked[i]}">Use this one</button>`}</div>`; }).join('')}</div>
       <p class="muted">The time is the middle one of each alg. ${best.now ? '' : 'Your usual alg has had far more practice, so a new one that is close already may be the better choice. Compare again in a week.'}</p>`,
     `<button id="go">${ROUNDS} more rounds <kbd>Space</kbd></button>`);
     button('#go', ' ', () => next2());

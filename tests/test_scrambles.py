@@ -26,6 +26,17 @@ def test_every_pll_scramble_solves(cid):
 
 
 @pytest.mark.parametrize("cid", F2L)
+def test_an_f2l_scramble_says_how_to_turn_the_top_first(cid):
+    case = next(c for c in dataset()["stages"]["f2l"] if c["id"] == cid)
+    for slot in case["slots"].values():
+        for seed in range(3):
+            r = f2l_scramble(cid, random.Random(seed), slot["k"])
+            fits = [a for a in case["algs"] if a["slot_rot"] == slot["k"]]
+            state = Cube.solved().apply(r["scramble"]).held()
+            assert all(state.apply(f"{r['first']} {a['pre_auf']} {a['alg']}".split()).f2l_solved() for a in fits), (cid, r)
+
+
+@pytest.mark.parametrize("cid", F2L)
 def test_every_f2l_scramble_is_solvable_by_catalogue(cid):
     for seed in range(3):
         f2l_scramble(cid, random.Random(seed))

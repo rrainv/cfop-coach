@@ -151,3 +151,24 @@ def test_the_addresses():
     for bad in ({"scramble": "R U F"}, {"scramble": ""}, {"stickers": {}}):
         assert c.post("/api/roux/lse", json=bad).status_code == 422
     assert c.get("/api/roux/task?kind=nothing").status_code == 404
+
+
+def test_the_setups_of_the_counting_exercise_never_turn_a_layer_twice_in_a_row():
+    import json
+    import subprocess
+    from pathlib import Path
+    web = (Path(__file__).resolve().parents[1] / "web" / "roux-tasks.js").as_uri()
+    code = f"""await import({json.dumps((Path(__file__).resolve().parent / 'page_stub.mjs').as_uri())});
+      const m = await import({json.dumps(web)}), out = [];
+      for (let i = 0; i < 200; i++) {{ const s = m.arrowSetup(); out.push([s, m.badCount(s), m.countable(s), m.badCount(m.countable(s))]); }}
+      for (const s of ["U M", "U M2", "U M'", "M' U' M'"]) out.push([s, null, m.countable(s), null]);
+      console.log(JSON.stringify(out)); process.exit(0);"""
+    r = subprocess.run(["node", "--input-type=module"], input=code, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    rows = json.loads(r.stdout)
+    for setup, bad, shown, _ in rows:
+        for alg in (setup, shown):
+            t = alg.split()
+            assert all(a[0] != b[0] for a, b in zip(t, t[1:])), alg
+        if bad:
+            assert sum(bad) == 4 and sorted(bad) == [1, 3], setup

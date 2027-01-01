@@ -6,6 +6,7 @@ import { chunksHtml } from './cases.js';
 import { mountPlayer } from './cube3d.js';
 import { store } from './store.js';
 import { topSvg, f2lCorner } from './svg.js';
+import { topFirst } from './reading.js';
 
 export const SD = dataOf('sets');
 // ---- COLL and ZBLL have an order of algs for each hand (pipeline/oh_sets.py)
@@ -43,6 +44,10 @@ SD.load = async () => {
 // The back and left stickers of the top layer, folded out behind the cube.
 const ALL_ROUND = { turn: 0, flaps: [2, 3].flatMap(face => [0, 1, 2].map(col => [face, col])) };
 export const picOf = (c, size) => isSlot(c.set) ? f2lCorner(c.pic.view, c.pic.full, ALL_ROUND, size) : topSvg(c.pic.view, c.pic.bl, size, 1);
+/** For a quiz that turned the top by `t`. Where the words do not say how to hold the case, one turn of the top brings the alg and the picture together. */
+const loose = c => !/^(Hold|Start)/.test(c.hold || '');
+export const answerOf = D => ({ extra: (c, t) => loose(c) && typeof t !== 'object' ? `<p><b>${topFirst({ U: "U'", "U'": 'U' }[t] || t, D.active(c).turn)}</b></p>` : '',
+  alg: (c, t) => algHtml(loose(c) && typeof t !== 'object' ? { ...D.active(c), turn: '' } : D.active(c)) });
 export const algHtml = a => `${a.turn ? `<span class="pre" title="Turn the top like this first">${esc(a.turn)}</span> ` : ''}${chunksHtml(a)}`;
 
 /** The same stickers greyed as in the pictures (pipeline/sets.py), for the cube that moves. */

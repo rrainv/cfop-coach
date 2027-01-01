@@ -545,7 +545,7 @@ def _with_scramble(item: dict) -> dict:
         algs = [a["alg"] for a in case["algs"]] + list(state.get("custom_algs") or [])
         chosen = min(state.get("active_alg") or 0, len(algs) - 1)
         extra = {"scramble": r["scramble"], "alg": _front_alg(cid)["alg"] if skill == "f2l" else algs[chosen],
-                 "title": f"{coach.NAMES[skill]} {cid}"}
+                 "title": f"{coach.NAMES[skill]} {cid}", **({"first": r["first"], "pre": _front_alg(cid).get("pre_auf", "")} if skill == "f2l" else {})}
     return {**item, **extra, "hold": "Yellow on top, green in front"}
 
 
@@ -646,7 +646,7 @@ def f2l_upgrade_practice(group: str):
     found = next((g for g in f2l_upgrades()["groups"] if g["id"] == group), None)
     if not found:
         raise HTTPException(404, "unknown technique")
-    return [{**_with_scramble({"skill": "f2l", "case_id": r["case_id"], "reason": found["title"]}), "alg": r["alg"]} for r in found["cases"]]
+    return [{**_with_scramble({"skill": "f2l", "case_id": r["case_id"], "reason": found["title"]}), "alg": r["alg"], "pre": r["turn"]} for r in found["cases"]]
 
 
 @app.get("/api/lessons")
@@ -1109,7 +1109,7 @@ def scramble(event: str = "3x3", case: str | None = None, oll: str | None = None
     except StopIteration:
         raise HTTPException(404, "unknown case")
     return {"event": event, "scramble": r["scramble"], "random_state": False, "case_scramble": True,
-            "solution": r.get("solution"), "case": r.get("case"), "oll": r.get("oll"), "pll": r.get("pll")}
+            "solution": r.get("solution"), "first": r.get("first"), "case": r.get("case"), "oll": r.get("oll"), "pll": r.get("pll")}
 
 
 @app.get("/api/scramble/status")

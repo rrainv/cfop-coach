@@ -20,7 +20,7 @@ const KINDS = {
   read(host, C, l, how, which, o = {}) {
     const every = casesOf(C.p.data.cases, which), c = remember(C, l, other(every, before(C, l))), list = every.filter(x => x.set === c.set);      // sets number their cases alike
     const turned = o.turned || C.p.quiz?.turned || C.turned;
-    nameDrill(host, { ...C.p, quiz: { ...C.p.quiz, ask: o.ask || 'Which case is this?', words: o.words ?? C.p.quiz?.words, groups: () => [['x', '', list]], only: c, near: (a, b) => a.group === b.group, few: o.few || 4, turned, judged: ok => how.done({ ok, slip: ok ? '' : 'misread' }), go: how.next, fresh: how.fresh, extra: o.extra ?? C.p.quiz?.extra } });
+    nameDrill(host, { ...C.p, quiz: { ...C.p.quiz, ask: o.ask || 'Which case is this?', words: o.words ?? C.p.quiz?.words, groups: () => [['x', '', list]], only: c, near: (a, b) => a.group === b.group, few: o.few || 4, turned, judged: ok => how.done({ ok, slip: ok ? '' : 'misread' }), go: how.next, fresh: how.fresh, extra: o.extra ?? C.p.quiz?.extra, alg: o.alg ?? C.p.quiz?.alg } });
   },
   next(host, C, l, how, which) {
     const list = casesOf(C.p.data.cases, which);

@@ -23,10 +23,14 @@ export function badCount(setup) {
   return [['0,1,1', '0,1,-1', '-1,1,0', '1,1,0'], ['0,-1,1', '0,-1,-1']].map(list => list.filter(p => badAt(s, p)).length);
 }
 /** A scramble of the last six edges with a white or yellow centre on top, so that the edges can be counted at once. */
-export const countable = setup => badAt(apply(solved(), setup), '0,1,0') ? `${setup} M` : setup;
+export const countable = setup => {
+  if (!badAt(apply(solved(), setup), '0,1,0')) return setup;
+  const t = setup.split(' '), one = { M: 'M2', M2: "M'", "M'": '' }[t.at(-1)];      // a last turn of the slice and this one are written as one
+  return one === undefined ? `${setup} M` : [...t.slice(0, -1), one].filter(Boolean).join(' ');
+};
 /** The arrow, one of the two ends, with the top turned and the edges mixed in ways that turn none of them over. */
 export function arrowSetup() {
-  const mixed = Array.from({ length: 4 }, () => any(['M2', 'U2'])).join(' ');
+  const mixed = any(['', 'U2', 'M2 U2', 'U2 M2 U2', 'M2 U2 M2 U2']);                    // never the same layer twice in a row
   return `${mixed} ${any(["M U' M", "M' U' M'"])} ${any(['', 'U', 'U2', "U'"])}`.trim();
 }
 const PAIRS = [[0, 0], [2, 0], [4, 0], [1, 1], [3, 1], [0, 2], [2, 2], [4, 2]];

@@ -1,7 +1,8 @@
 // The one-handed library and what the practice pages need to know of it.
 import { storyHtml } from './alg-story.js';
 import { libraryOf } from './event-lib.js';
-import { OH, SETS, algHtml, handHtml, handNow, hasTwo, odds, picOf, player, reach, same, sideOf } from './oh-data.js';
+import { topFirst } from './reading.js';
+import { OH, SETS, algHtml, handHtml, handNow, hasTwo, odds, picOf, player, reach, same, sideOf, tail } from './oh-data.js';
 
 const REACH = () => [['two', `Has an alg with only ${sideOf()} and U`], ['one', 'Your alg: one more side at most'], ['more', 'Your alg: more sides'], ['same', 'My two-handed alg is listed'], ['new', 'My two-handed alg is not listed']];
 const listed = c => OH.algs(c).some(a => same(c, a));
@@ -10,7 +11,9 @@ export const O = {
   views: [['3d', '3D'], ['flat', 'From above']],
   place: { label: 'Sides', any: 'Any sides', options: REACH, of: reach, fits: (c, v) => v === 'same' ? listed(c) : v === 'new' ? !listed(c) : v === 'two' ? hasTwo(c) : reach(c) === v },
   tag: (c, a) => same(c, a) ? 'your two-handed alg' : '',
+  tail,
   handed: () => `:${handNow()}`,                                    // times of one hand say nothing about the other
+  came: (c, got) => c.set === 'f2l' && got && 'first' in got ? `<p><b>${topFirst(got.first)}</b></p>` : '',
   query: () => `&hand=${handNow()}`, body: () => ({ hand: handNow() }),
   setupNote: 'Do this on a solved cube, yellow on top and green in front, to get the case.', example: "Ja, Sune or R U R'",
   get ownExample() { return handNow() === 'left' ? "R U R' U R U2 R'" : "L' U' L U' L' U2 L"; },

@@ -13,7 +13,7 @@ const started = st => !['unseen', 'suspended'].includes(st.status);
 export const examOf = p => {
   const D = p.data, whole = p.event === 'sets';                     // More sets: the part that is open is the set
   return {
-    event: p.event, sets: whole ? [[store.getItem('setsAt') || '', p.title]] : p.sets.map(x => [x[0], x[1]]), cases: set => whole ? D.cases : D.cases.filter(c => c.set === set),
+    event: p.event, tail: p.tail?.() || '', sets: whole ? [[store.getItem('setsAt') || '', p.title]] : p.sets.map(x => [x[0], x[1]]), cases: set => whole ? D.cases : D.cases.filter(c => c.set === set),
     stage: () => p.event, state: (stage, id) => D.state(id), keep: (stage, states) => Object.assign(D.states, states), name: c => p.full?.(c) || c.name,
     moves: c => D.active(c).moves || D.active(c).alg.split(' ').length, pic: (c, size) => p.pic(c, size, p.view()), open: (stage, id) => p.open(id),
     drill: (stage, ids) => { S[`${p.event}Ids`] = ids; switchTab(p.event, 'practice:alg'); },
@@ -22,7 +22,7 @@ export const examOf = p => {
 
 /** `x`: { event, sets: [[id, name]], cases: set => list, stage: set => where its reviews are, state, keep: (stage, states), name, moves, pic, open, drill }. */
 export function renderExam(el, x) {
-  const gen = S.gen, key = `${x.event}Exam`, gone = () => gen !== S.gen || !el.isConnected;
+  const gen = S.gen, key = `${x.event}Exam`, tail = x.tail || '', held = (x.wait || x.event) + tail, gone = () => gen !== S.gen || !el.isConnected;
   const get = (k, other) => store.getItem(key + k) ?? other, set = (k, v) => store.setItem(key + k, v);
   let from = get('Set', ''), off = null; if (!x.sets.some(s => s[0] === from)) from = x.sets[0][0];
   const able = () => x.cases(from).filter(c => x.state(x.stage(from), c.id).status !== 'suspended'), mine = () => able().filter(c => started(x.state(x.stage(from), c.id)));
@@ -35,7 +35,7 @@ export function renderExam(el, x) {
     const sizes = SIZES.filter(n => n < list.length), n = sizes.includes(+get('Size', 0)) ? +get('Size', 0) : list.length > MOST ? SIZES.at(-1) : 0;
     el.innerHTML = `${x.sets.length > 1 ? `<div class="seg wrapseg" data-sets>${x.sets.map(([id, name]) => `<button data-set="${esc(id)}" class="${id === from ? 'on' : ''}">${esc(name)}</button>`).join('')}</div>` : ''}
       <p>Every case once, in random order, on the clock. You see the case and do its alg on your own puzzle, then go on to the next.</p>
-      <p class="muted">At the end, what was slow or went wrong goes into your reviews of today.</p>
+      <p class="muted">At the end, what was slow or went wrong goes into your reviews of today. What went well counts as a good review.</p>
       <div class="exset"><div class="seg wrapseg">${[['all', 'Every case', all.length], ['mine', 'Only the ones you have started', known.length]].map(([v, words, k]) => `<button data-which="${v}" class="${v === which ? 'on' : ''}" ${v === 'mine' && k < 2 ? 'disabled' : ''}>${words} <span class="muted">${k}</span></button>`).join('')}</div>
         <label>How many <select data-size ${sizes.length ? '' : 'disabled'}>${list.length > MOST ? '' : `<option value="0">All ${list.length}</option>`}${sizes.map(v => `<option value="${v}" ${v === n ? 'selected' : ''}>${v}, picked at random</option>`).join('')}</select></label>
         <label><input type="checkbox" data-pause ${pauses() ? 'checked' : ''}> Stop the clock between the cases</label></div>
@@ -47,7 +47,7 @@ export function renderExam(el, x) {
     el.querySelector('[data-pause]').onchange = e => { set('Pause', e.target.checked ? '1' : '0'); e.target.blur(); };
     el.querySelector('[data-start]').onclick = go;
     keys({ ' ': go });
-    const at = from; api(`/api/exam?stage=${x.stage(from)}&set=${encodeURIComponent(from)}`).then(rows => { const h = el.querySelector('[data-last]'); if (!gone() && at === from && h) h.innerHTML = before(rows); }).catch(() => {});
+    const at = from; api(`/api/exam?stage=${x.stage(from)}&set=${encodeURIComponent(from + tail)}`).then(rows => { const h = el.querySelector('[data-last]'); if (!gone() && at === from && h) h.innerHTML = before(rows); }).catch(() => {});
   };
   const before = rows => rows.length ? `<h3>Your last exams</h3><table class="table dtimes"><tr><th>Day</th><th>Cases</th><th>Wrong</th><th>Time</th><th>For each case</th></tr>${rows.map(r =>
     `<tr><td>${esc(new Date(r.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</td><td>${r.tries}</td><td>${r.wrong}</td><td>${r.ms ? secs(r.ms) : ''}</td><td>${r.ms ? secs(r.ms / r.tries) : ''}</td></tr>`).join('')}</table>` : '';
@@ -81,13 +81,17 @@ export function renderExam(el, x) {
       tries.push({ c, ms: hidden || took >= LONGEST ? null : Math.max(1, Math.round(took)), moves: x.moves(c), wrong: bad });
       tries.length === cases.length ? end() : rest ? wait() : show();
     };
-    const end = () => {
-      if (ended) return; ended = true; timer?.stop();
-      if (!tries.length) return setup();
+    /** What you did so far, kept until you save it or not. */
+    const keep = () => {
       const said = judge(tries), exam = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, set: from, title: x.sets.find(s => s[0] === from)[1], stage, asked: cases.length, list: tries.map((t, i) => ({ ...t, how: said[i] })) };
       exam.list.sort((a, b) => RANK[a.how] - RANK[b.how] || (b.ms || 0) - (a.ms || 0));
-      waiting.set(x.wait || x.event, exam); check(exam);
+      waiting.set(held, exam); return exam;
     };
+    const end = () => {
+      if (ended) return; ended = true; timer?.stop();
+      tries.length ? check(keep()) : setup();
+    };
+    S.scope?.signal.addEventListener('abort', () => { if (ended) return; ended = true; if (tries.length) keep(); }, { once: true });      // you left the page
     const press = (b, f) => { b.onclick = e => { if (e.detail) b.blur(); f(); }; };
     press(go, () => next(false)); press(wrong, () => next(true)); press(q('[data-end]'), end);
     keys({ ' ': () => next(false), x: () => next(true), escape: end });
@@ -111,12 +115,12 @@ export function renderExam(el, x) {
       el.querySelector('[data-count]').textContent = count();
     }; });
     el.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => x.open(stage, list[+b.dataset.open].c.id); });
-    el.querySelector('[data-drop]').onclick = () => { if (saving) return; waiting.delete(x.wait || x.event); setup(); };
+    el.querySelector('[data-drop]').onclick = () => { if (saving) return; waiting.delete(held); setup(); };
     el.querySelector('[data-save]').onclick = async e => {
       if (saving) return; saving = true; const b = e.currentTarget; b.disabled = true;
       try {
-        const out = await post('/api/exam', { id: exam.id, stage, set: exam.set, results: list.map(t => ({ case: String(t.c.id), how: t.how, ms: t.ms })) });
-        if (waiting.get(x.wait || x.event) === exam) waiting.delete(x.wait || x.event);
+        const out = await post('/api/exam', { id: exam.id, stage, set: exam.set + tail, results: list.map(t => ({ case: String(t.c.id), how: t.how, ms: t.ms })) });
+        if (waiting.get(held) === exam) waiting.delete(held);
         list.forEach(t => { t.how = out.how[t.c.id] || t.how; }); x.keep(stage, out.states); if (!gone()) saved(exam, out, time);
       } catch (err) { saving = false; b.disabled = false; toast(`That was not saved: ${err.message}`); }
     };
@@ -131,5 +135,5 @@ export function renderExam(el, x) {
     const d = el.querySelector('[data-drill]'); if (d) d.onclick = () => x.drill(exam.stage, bad.map(t => t.c.id));
     el.querySelector('[data-again]').onclick = setup;
   };
-  const left = waiting.get(x.wait || x.event); left ? check(left) : setup();
+  const left = waiting.get(held); left ? check(left) : setup();
 }
