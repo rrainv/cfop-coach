@@ -311,7 +311,7 @@ button.tchip{font:13px var(--mono);padding:2px 9px;background:var(--surface)}
 .wedit{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}.wedit input{flex:1;min-width:220px}.wedit .pairc{font-size:32px;margin:0;min-width:2.4em}
 .wgrid{overflow:auto}.wgrid table{border-collapse:collapse;width:100%}.wgrid th{color:var(--muted);font-weight:500;font-size:11px;padding:2px}
 .wgrid td{padding:1px}.wgrid button{width:100%;min-width:24px;min-height:24px;padding:4px 0;font:11px var(--mono);border:0;border-radius:3px;background:var(--raised);color:var(--muted)}
-.wgrid button.has{background:color-mix(in srgb,var(--ok) 35%,var(--raised));color:inherit}.wgrid button.given{color:var(--fg);background:var(--hover)}.wgrid button.on{outline:2px solid var(--solid)}
+.wgrid button.has{background:color-mix(in srgb,var(--ok) 35%,var(--raised));color:inherit}.wgrid button.given{color:var(--fg);background:var(--hover)}.wgrid button.on{box-shadow:inset 0 0 0 2px var(--solid)}
 a.button{display:inline-block;background:var(--raised);border-radius:6px;padding:6px 12px;color:inherit;text-decoration:none}a.button:hover{background:var(--hover)}
 #wideas{flex-basis:100%}
 .case-card .setupline{display:block;background:none;border:0;padding:0;margin-top:6px;text-align:left;color:var(--muted);font-size:12px;cursor:copy;white-space:normal}
@@ -960,3 +960,15 @@ dd button.sm{margin-top:-6px;margin-bottom:-6px}
 .tcard:nth-child(2):last-child { grid-column: 1/-1; display: grid; grid-template-columns: minmax(200px,310px) minmax(0,1fr); gap: 28px; padding: 20px 24px; align-items: center; }
 .tcard:nth-child(2):last-child:has(.tshow:empty) { grid-template-columns: 1fr; }
 @media (max-width:900px) { .tcard:nth-child(2):last-child { grid-template-columns: 1fr; } }
+/* the large timer covers the page: what lies behind it is out of reach for the keyboard too */
+body:has(.timer.big) #app, body:has(.timer.big) #tabs * { visibility: hidden !important; }
+#app .timer.big { visibility: visible; }
+.dsort { margin-bottom: 18px; }
+.dsort h3 { margin-top: 0; }
+.dslook { text-align: center; }
+#dspic { display: grid; place-items: center; height: 190px; margin: 8px 0; }
+#dspic svg { max-height: 190px; }
+#dsname { margin: 0 0 14px; min-height: 1.4em; }
+.dsans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dsans button { display: grid; gap: 2px; align-content: start; padding: 10px 8px; white-space: normal; }
+.dsans button .muted { font-size: 12px; }

@@ -120,7 +120,7 @@ function start(events) {
   return `${nothing}<h3>What is within reach</h3><div class="picks">${have.map(([id, name]) => `<button class="pick" data-puzzle="${id}" aria-pressed="${!off.includes(id)}">${name}</button>`).join('')}</div>
     <h3>How long</h3><div class="seg" role="group" aria-label="How long">${MINUTES.map(([v, l]) => `<button data-min="${v}" class="${v === minutes() ? 'on' : ''}" aria-pressed="${v === minutes()}">${l}</button>`).join('')}</div>
     ${extraBox}
-    ${p.steps.length ? `<div class="panel"><p><b>This round, ${lengthOf(p.seconds)}:</b> ${p.steps.map(s => `${nameOf(s.event)} ${count(s.n, s.event === 'pairs' ? 'pair' : 'case', s.event === 'pairs' ? 'pairs' : 'cases')}`).join(', then ')}.</p>
+    ${p.steps.length ? `<div class="panel"><p><b>This round, ${lengthOf(p.seconds)}:</b> ${p.steps.map(s => `<span>${nameOf(s.event)}</span> <span>${count(s.n, s.event === 'pairs' ? 'pair' : 'case', s.event === 'pairs' ? 'pairs' : 'cases')}</span>`).join(', <span>then</span> ')}.</p>
       <p class="muted">${timeNote(events, p.steps)}${taken < reach ? ` ${count(reach - taken)} due ${reach - taken === 1 ? 'waits' : 'wait'} for another time. Cases you are learning or find shaky come first, then the ones that have waited longest.` : ''}${p.steps.some(s => s.event === 'pairs') ? ` Of the letter pairs at most ${PAIRS_AT_ONCE} come in one round.` : ''}</p>
       <p class="row"><button class="primary" id="dgo">Start with ${nameOf(p.steps[0].event)}</button></p></div>` : '<p class="muted">Nothing to practise with what you chose.</p>'}`;
 }
@@ -146,15 +146,22 @@ function trim(events) {
   });
 }
 
-export async function renderDue() {
+/** Events in which so many cases wait that looking them through first is quicker. */
+const MANY = 15, sortable = e => e.due.length >= MANY && !['pairs', 'bld', 'bigbld', 'fmc', 'sets-1lll'].includes(e.event);
+const sortHtml = events => { const list = events.filter(sortable);
+  return !list.length ? '' : `<div class="panel dsort"><h3>Many cases wait</h3><p>Look them through first. You see each picture once and say whether you still know it. What you still know comes back later, and only the rest stays due.</p>
+    <p class="row">${list.map(e => `<button data-sort="${e.event}"><span>${nameOf(e.event)}</span> <span>${count(e.due.length)}</span></button>`).join('')}</p></div>`; };
+
+export async function renderDue(arg = '') {
   const gen = S.gen; watcher?.disconnect();
+  if (String(arg).startsWith('sort:')) { round = null; return (await import('./due-sort.js')).renderSort(arg.slice(5)); }
   const recognition = '<button data-type>Type the alg</button><button data-flash>Recognition</button>';
   $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}</div>`;
   const [{ events }, skills] = await Promise.all([api('/api/due'), dueSkills().catch(() => [])]);
   if (gen !== S.gen) return;
   if (round) trim(events);
   const draw = () => {
-    $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}${round ? between(events) : `<p class="muted">Repeats the cases that are due, from all your events, one after the other.</p>${skills.length ? `<h3>Skills to check</h3>${skillRows(skills)}<p class="muted">You passed these in a lesson. A round or two shows whether they stayed.</p>` : ''}${start(events)}${rows(events) ? `<h3>By event</h3>${rows(events)}<p class="muted">New cases of the other events are chosen in their study plans.</p>` : ''}`}</div>`;
+    $('#view').innerHTML = `<div class="page">${head('Reviews', recognition)}${round ? between(events) : `<p class="muted">Repeats the cases that are due, from all your events, one after the other.</p>${skills.length ? `<h3>Skills to check</h3>${skillRows(skills)}<p class="muted">You passed these in a lesson. A round or two shows whether they stayed.</p>` : ''}${sortHtml(events)}${start(events)}${rows(events) ? `<h3>By event</h3>${rows(events)}<p class="muted">New cases of the other events are chosen in their study plans.</p>` : ''}`}</div>`;
     wireSkills($('#view'), switchTab);
   };
   $('#view').onclick = e => {
@@ -164,6 +171,7 @@ export async function renderDue() {
     else if ('type' in b.dataset) switchTab('type');
     else if (b.dataset.puzzle) { const off = away(), id = b.dataset.puzzle; store.setItem('dueAway', (off.includes(id) ? off.filter(x => x !== id) : [...off, id]).join(',')); draw(); $(`[data-puzzle="${id}"]`)?.focus(); }
     else if (b.dataset.min) { store.setItem('dueMinutes', b.dataset.min); draw(); $(`[data-min="${b.dataset.min}"]`)?.focus(); }
+    else if (b.dataset.sort) switchTab('due', `sort:${b.dataset.sort}`);
     else if (b.dataset.plan) openPlan(b.dataset.plan);
     else if (b.id === 'dgo') { round ||= plan(events); practise(round.steps.find(s => !s.done)); }
     else if (b.id === 'dskip') { round.steps.find(s => !s.done).done = true; draw(); }

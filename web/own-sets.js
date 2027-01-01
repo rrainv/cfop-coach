@@ -23,14 +23,14 @@ const SOURCES = () => ['333', ...Object.keys(PACKS).filter(p => !HUGE.includes(p
 
 // ---------- where the cases come from ----------
 /** The cases of a library: { all: [{ id, name, group, pic }], status: id => status, D, look }. */
-async function library(src, ids = null) {
+export async function library(src, ids = null) {
   if (src === '333') return { all: THREE.flatMap(st => three(st).all().map(c => ({ ...c, id: `${st}:${c.id}`, group: `${st.toUpperCase()}: ${c.group}` }))), status: id => stateOf(...id.split(':')).status };
   const pack = packOf(src), look = await import(pack ? './sets-data.js' : BIG.includes(src) ? './big-data.js' : `./${src}-data.js`);
   let D;
   if (pack) { look.choose(pack, '', ids); D = look.SD; } else D = BIG.includes(src) ? look.BIG[src].D : Object.values(look).find(x => x?.stage === src && x.load);
   await D.load(); if (!pack) await D.reload();
   const sets = BIG.includes(src) ? look.BIG[src].sets : look.SETS || [], part = c => pack ? c.group : [sets.find(s => s[0] === c.set)?.[1], c.group].filter(Boolean).join(': ');
-  return { all: D.cases.map(c => ({ id: c.id, name: c.name, group: part(c), pic: () => look.picOf(c, 54, BIG.includes(src) ? 'flat' : undefined) })), status: id => D.state(id).status, D, look };
+  return { all: D.cases.map(c => ({ id: c.id, name: c.name, group: part(c), pic: (px = 54) => look.picOf(c, px, BIG.includes(src) ? 'flat' : undefined) })), status: id => D.state(id).status, D, look };
 }
 let mine = [];
 const load = async () => mine = await api('/api/own-sets');

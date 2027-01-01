@@ -101,7 +101,7 @@ const ASK = {
   next: [
     ['Your last layer takes long, and you know few corner cases. What do you learn first?', ['All sixteen cases for the corners up', 'The cases with all five corners home', 'Edges and corners up in one alg'], 'You need the corners up in almost every solve.'],
     ['You know all the corners up. What comes next?', ['The corners home', 'The star', 'Bringing everything home in one alg'], 'Then the last layer takes four looks and no repeats.'],
-    ['Your last layer is four looks now. Where do you look for more time?', ['In the pairs with a piece in the slot', 'In the names of the twelve sides', 'The names of the sides'], 'The way you find by thinking is often much longer there.'],
+    ['Your last layer is four looks now. Where do you look for more time?', ['In the pairs with a piece in the slot', 'In harder scrambles than these', 'The names of the sides'], 'The way you find by thinking is often much longer there.'],
     ['A friend wants one alg that brings edges and corners home. What do you answer?', ['There is a set of 136 cases for that', 'No such set exists', 'It is the lesson on edges up'], 'It comes after the single steps, and it saves one look.'],
     ['You do the steps one by one and nearly never have both edges and corners done. Which set saves a look?', ['Edges and corners up in one alg', 'Edges up alone, in one alg', 'The pairs on top'], 'It is for the ways in which both are wrong.'],
     ['You do not yet know all four looks. Should you start the set of 240?', ['No, learn the single steps first', 'Yes, it replaces them', 'Yes, but only its last group'], 'When you do not know a case of the set, you still need the single steps.'],

@@ -28,7 +28,7 @@ const SAY = { easycross: 'White cross, on top while you scramble', lsll: 'Scramb
 export const heldTop = ev => YELLOW.includes(ev) ? 'Y' : 'W';
 
 // ---------- cases ----------
-export const three = stage => ({ all: () => S.data.stages[stage].map(c => ({ id: String(c.id), name: `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ` ${c.name}` : ''}`, group: c.group, weight: c.weight, pic: () => diagram(stage, c, activeAlg(stage, c), 54, '2d') })), status: id => stateOf(stage, id).status });
+export const three = stage => ({ all: () => S.data.stages[stage].map(c => ({ id: String(c.id), name: `${stage.toUpperCase()} ${c.id}${String(c.name) !== String(c.id) ? ` ${c.name}` : ''}`, group: c.group, weight: c.weight, pic: (px = 54) => diagram(stage, c, activeAlg(stage, c), px, '2d') })), status: id => stateOf(stage, id).status });
 const kept = {};
 /** The cases of another event or an extra set, asked for once. */
 export const fetched = (url, stage, pick, look) => {

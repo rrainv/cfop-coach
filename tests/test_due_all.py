@@ -99,3 +99,28 @@ def test_the_page_names_every_event():
         assert f"'{event}'" in page, event
     assert "due:${pack}" in page and "PACKS" in page
     assert "–" not in page and "—" not in page
+
+
+def test_after_a_break_due_cases_can_be_looked_through(monkeypatch):
+    """It changes the date or the status, never the record of reviews, and each answer can be taken back."""
+    for i in ("3", "4", "5"):
+        assert c.put(f"/api/state/oll/{i}", json={"status": "comfortable"}).status_code == 200
+    _later(monkeypatch)
+    say = lambda i, **how: d.post("/api/due/sort", json={"stage": "oll", "case_id": i, **how})
+    log = main.con.execute("SELECT COUNT(*) n FROM review_log").fetchone()["n"]
+    before = _all()["333"]["due"]
+    assert {"oll:3", "oll:4", "oll:5"} <= set(before)
+    known, rusty, gone = say("3", answer="known").json(), say("4", answer="rusty").json(), say("5", answer="gone").json()
+    wait = main.datetime.fromisoformat(known["due"]) - main._now()
+    assert timedelta(days=2) < wait < timedelta(days=21) and known["status"] == "comfortable"
+    assert rusty["due"] == rusty["was"]["due"] and rusty["status"] == "comfortable" and gone["status"] == "shaky"
+    due = _all()["333"]["due"]
+    assert "oll:3" not in due and "oll:4" in due and due.index("oll:5") < due.index("oll:4")       # what is gone comes first
+    for i, r in (("3", known), ("5", gone)):
+        assert say(i, back=r["was"]).json()["due"] == r["was"]["due"]
+    assert set(_all()["333"]["due"]) == set(before)
+    assert main.con.execute("SELECT COUNT(*) n FROM review_log").fetchone()["n"] == log
+    assert [say("3", answer="x").status_code, say("3").status_code, say("3", back={"status": "unseen", "due": None}).status_code,
+            say("3", back={"status": "comfortable", "due": "soon"}).status_code, say("3", back=5).status_code] == [422] * 5
+    assert d.post("/api/due/sort", json={"stage": "nothing", "case_id": "3", "answer": "known"}).status_code == 422
+    assert d.post("/api/due/sort", json={"stage": "pyra", "case_id": "nothing", "answer": "known"}).status_code == 404

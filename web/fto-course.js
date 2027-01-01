@@ -101,7 +101,7 @@ const ROUNDS = dressed('fto', {
   'whole-solve': { do: ['do', 'Solve the whole puzzle. Compare with the steps of the lesson only when you lose the thread.', { scramble: true, clock: true }], bar: bar(2, 3) },
   order: { do: [task('centre'), ['ask', [
     ['A finished triple is in the wrong corner. What do you do?', ['Carry it with one turn of U, F, BR or BL', 'Take it apart and build it in place', 'Turn R until it moves'], 'A whole block only needs carrying.'],
-    ['Which half of a centre is a good start, and why?', ['The one by D, which most turns leave alone', 'The one by U, which you see best of all', 'The one by F: it moves most'], 'It sits low and at the back.'],
+    ['Which half of a centre is a good start, and why?', ['The one by D, safe from U and F', 'The one by U, which you see best of all', 'The one by F: it moves most'], 'It sits low and at the back.'],
     ['A piece you need lies at the back while your eyes are at the front. What do you do?', ['Join it there and leave it', 'Turn the whole puzzle to see it', 'Skip it for good'], 'Turning the puzzle costs more than joining it there.'],
     ['You have two ways to build a block. Which is better?', ['The one with fewer moves', 'The one that uses more faces', 'The one that breaks finished blocks first'], 'Count your moves.'],
     ['You plan where to do the first join. Where is a good place?', ['At the back, out of the way', 'On the front face, in full view', 'Always on U'], 'Work hidden at the back is not disturbed by the next turns.'],
@@ -113,7 +113,7 @@ const ROUNDS = dressed('fto', {
     ['You count six loose triangles and do not know the case. What do you do?', ['Corners first, then triangles', 'Look through the whole set', 'Turn U until there are fewer'], 'The two steps always work, and six loose triangles rarely have a short alg.'],
     ['What makes a triangle loose?', ['Its colour differs from its corner', 'It is not on its home face', 'It touches no edge'], 'The corner can be anywhere, only the side beside it counts.'],
     ['The finder shows nothing for your top. What does it mean?', ['A colour is wrong, or parts are done', 'This top cannot be solved by one alg', 'Your puzzle is broken'], 'Every whole top is in the set. When the corners are home or the triples are formed, another choice in the finder fits.'],
-    ['When should you learn this set?', ['After the triple cases', 'Before the first solve', 'Before the bottom triples'], 'You need those two steps in all the other solves.'],
+    ['When should you learn this set?', ['After the triple cases', 'Before the first solve', 'Before the bottom triples'], 'You need the triple cases and the three triangles in all the other solves.'],
   ]], ['next', shortTop], ['do', 'Count the loose triangles, then solve the top with one alg.', { scramble: shortTop }]], bar: bar() },
   'first-plan': { do: [task('centre'), ['ask', [
     ['Your way for the first centre has nine moves. What do you do?', ['Look for another start', 'Take it, that is normal', 'Leave out the last piece'], 'Most scrambles have a way of five or six moves.'],
@@ -126,7 +126,7 @@ const ROUNDS = dressed('fto', {
     ['You are putting in the last bottom triple. What can you look at already?', ['The three top corners', 'The yellow triangles', 'The orange centre'], 'They decide the first alg of the top.'],
     ['Which moment of an alg is best for looking?', ['Its first turns', 'Its last turn', 'After it'], 'The pieces it does not touch are lying still, and there is time left.'],
     ['You look ahead and turn wrongly. What does that tell you?', ['The alg is not safe enough yet', 'Looking ahead is not for you', 'You turn too slowly'], 'Your eyes are only free when the hands know the way.'],
-    ['How do you find your longest stop?', ['Compare the times of each step', 'Count the moves', 'Ask which step feels hard'], 'A step with a wide gap is a step in which you search.'],
+    ['How do you find your longest stop?', ['Compare slow and usual times', 'Count the moves', 'Ask which step feels hard'], 'A step with a wide gap is a step in which you search.'],
     ['The grey centre is nearly done. What comes next, and what do you look for?', ['White, so the white edges on U', 'The corners of the top come next', 'The yellow triangles'], 'White is built on U, and some of its edges are often there.'],
   ]], ['do', 'Solve at half your speed and never stand still. If you stop, say what you were looking for.', { scramble: true, clock: true }]], bar: bar() },
 });

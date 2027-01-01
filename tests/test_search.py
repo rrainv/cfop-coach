@@ -157,3 +157,13 @@ def test_everyday_words_lead_somewhere():
     got = node(f"const {', '.join(f'{n} = () => 0' for n in names)}; {table} const ix = s.prepare(THINGS.map(([key, title, , , names, words]) => ({{ kind: 'page', key, title, names: [title, ...names], words }})));"
                "console.log(JSON.stringify(data.map(q => s.search(ix, q)[0]?.entry.key)))", list(want))
     assert dict(zip(want, got)) == want
+
+
+def test_typos_questions_and_unknown_words_still_find_something():
+    def first(*queries):
+        return node("const ix = s.prepare(data.entries); console.log(JSON.stringify(data.q.map(q => s.search(ix, q)[0]?.entry.key ?? null)))", {"entries": ENTRIES, "q": queries})
+    assert first("t prm", "where is the t perm", "what is a comutator", "how do i find headlihgts") == ["pllT", "pllT", "l1", "w1"]
+    assert first("zzqx t perm", "sune zzqx") == ["pllT", "oll27"]                      # one word that stands for nothing
+    assert first("qwertyuiop", "how do i", "  ", "zz qq") == [None] * 4
+    # a query that is answered as it stands is not widened
+    assert first("sune", "t perm", "R U R' U R U2 R'") == ["oll27", "pllT", "oll27"]

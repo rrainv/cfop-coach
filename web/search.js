@@ -61,7 +61,7 @@ const glossary = () => Object.entries(WORDS).map(([id, [name, what]]) => entry('
   await switchTab('lessons', 'guide:words');
   const dt = document.querySelector(`#view [data-word="${id}"] h3`); if (!dt) return;
   dt.tabIndex = -1; dt.scrollIntoView({ block: 'center' }); dt.focus({ preventScroll: true });
-}, { names: [id] }));
+}, { names: [id, ...what.match(/(?<=Also written )\w+/g) || []] }));
 
 const lessonOf = (event, l, go) => entry('lesson', `lesson:${event}:${l.id}`, l.title, `${event} lesson`, go, { words: words(event, l.level, l.about, 'lesson guide') });
 const SOURCES_LESSONS = {
@@ -81,7 +81,7 @@ const SOURCES_LESSONS = {
   big: async () => Object.entries((await import('./big-text.js')).LESSONS).flatMap(([e, list]) => list.map(l => lessonOf(EVENT[e], l, () => switchTab(e, `lesson:${l.id}`)))),
 };
 
-const caseEntry = (event, id, title, about, go, o) => entry('case', `case:${event}:${id}`, title, about, go, o);
+const caseEntry = (event, id, title, about, go, o) => entry('case', `case:${event}:${id}`, title, about, go, { ...o, words: [...o.words || [], 'cases'] });
 function cases333() {
   return ['f2l', 'oll', 'pll'].flatMap(stage => S.data.stages[stage].map(c => {
     const id = String(c.id), up = stage.toUpperCase(), name = String(c.name) !== id ? String(c.name) : '';

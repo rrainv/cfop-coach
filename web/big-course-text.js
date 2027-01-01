@@ -158,7 +158,7 @@ export const ASK = {
       ['The gap is on top. Which centre has to be beside it before the edge goes in?', ['The one with the edge\'s other colour', 'White', 'Any centre that is finished and has no white'], 'The edge has to match the centre it ends beside.'],
       ['What keeps the centres safe while you join the last edge?', ['The wide turn back at the end', 'Holding the cube still', 'Only using outer turns from the start'], 'Open with a wide turn, join, and close with the matching turn.'],
       ['What do you turn so that the finished cross is at the bottom?', ['The whole cube', 'The bottom layer', 'A wide layer'], 'A whole turn of the cube moves nothing apart.'],
-      ['The edge went in, but it does not match the centre beside it. What was skipped?', ['Turning the centres below the gap', 'A parity alg for two edges', 'The slide back'], 'The centre order matters here. Turn 3Rw first, then insert.'],
+      ['The edge went in, but it does not match the centre beside it. What was skipped?', ['Bringing its centre up', 'A parity alg for two edges', 'The slide back'], 'The centre order matters here. Turn 3Rw first, then insert.'],
       ['Which turn brings a centre to the top without moving the cross on the left?', ['3Rw', 'Uw', 'x'], '3Rw turns everything except the left side.'],
     ],
     yauEnd: [
@@ -230,7 +230,7 @@ export const ASK = {
     ],
     freeslice: [
       ['You leave the slide open. When are the centres put right?', ['Once at the end', 'After every edge', 'Never'], 'Free slicing saves the way back until several edges are done.'],
-      ['What do you lose by free slicing?', ['The sides have no fixed colour', 'The corners break', 'Every solve gets one more parity'], 'You go by the pieces alone while the centres are open.'],
+      ['What do you lose by free slicing?', ['The centres stop guiding you', 'The corners break', 'Every solve gets one more parity'], 'You go by the pieces alone while the centres are open.'],
       ['Which edges are the best for it?', ['The first five or six', 'The last two', 'Only the parity edge'], 'Later there are fewer places for new edges, and normal rounds are safer.'],
       ['Ten edges are done. What is the safer choice?', ['Normal rounds', 'Free slicing', 'Slide and never close'], 'With few places left, open slides easily break finished edges.'],
       ['What does it save compared with normal rounds?', ['Many wide turns back', 'Every outer turn', 'The parity alg'], 'The slide stays open instead of closing after each edge.'],

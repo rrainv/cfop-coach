@@ -68,7 +68,7 @@ const ASK = {
     ['Two neighbouring wrong edges on both layers, front and right on top, front and left below?', ['B', 'A', 'A twice'], 'That is the line B was made for.'],
     ['All four edges are wrong on both layers. What is left after A?', ['Two across on both', 'Nothing on either layer', 'Three wrong'], 'Then use A once more with the edges held as the line for two across.'],
     ['Exactly one edge is wrong on each layer. Which alg first?', ['A', 'B', 'Neither, scramble again'], 'With the top one at the back and the lower one on the right, A leaves a known line.'],
-    ['Three edges are wrong on each layer. What is left after A?', ['Two wrong on each', 'Nothing on either layer', 'All four'], 'Then use the line for that mix.'],
+    ['Three edges are wrong on each layer. What is left after A?', ['Two wrong on each', 'Nothing on either layer', 'All four'], 'They are neighbours on top and across below. Use the line for that mix.'],
     ['After your alg a corner is in the wrong layer. What happened?', ['A turn or a sign in the alg was wrong', 'That alg always moves corners', 'The middle turned over'], 'A and B move edges between the layers and leave the corners.'],
     ['Wrong edges: neighbours on top, across below. Which alg, and what is left?', ['B, and neighbours are left', 'A, and nothing is left', 'B, and nothing is left'], 'Hold the top pair front and left, the lower pair front and back.'],
   ],
@@ -99,7 +99,7 @@ const ASK = {
   look: [
     ['You know two corner cases and two edge cases. What do you learn next?', ['More corners up and edges up cases', 'All of the edge place cases', 'The parity algs'], 'You meet one of them in about six of seven solves.'],
     ['After those, what comes next?', ['The corner places', 'The seven slice shapes', 'The edge places with one layer'], 'The lesson puts the corner places after the steps up.'],
-    ['Which edge place cases come up most?', ['Adj on both layers', 'H on one layer', 'Z on one layer'], 'Each comes up sixteen times in 288 solves without parity.'],
+    ['Which edge place cases come up most?', ['Adj on both layers', 'H on one layer', 'Z on one layer'], 'It comes up sixteen times in 288 solves without parity, and so do three cycles on both.'],
     ['When do you turn a layer to fit the picture of your next case?', ['With the slice before it', 'After a second look', 'In the middle of the alg'], 'The turn is part of the alg anyway.'],
     ['Which habit makes a solve take fewer looks?', ['One alg for each short step', 'Two shorter algs for each step', 'Turning the middle first'], 'Each case has its alg, so no step needs a second look.'],
     ['Your solves often end in the same case. What do you do?', ['Learn that one before rare ones', 'Ignore it, it is rare', 'Learn the longest ones first'], 'What comes up most saves the most.'],

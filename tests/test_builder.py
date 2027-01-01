@@ -114,7 +114,7 @@ def test_the_alg_most_people_learn_wins_unless_something_speaks_against_it():
 def test_the_reason_names_only_what_was_actually_avoided():
     case = {"group": "g", "algs": [{"alg": "M' U M", "stm": 3, "triggers": []}, {"alg": "R U R'", "stm": 3, "triggers": []}]}
     program = builder.build({"oll:1": case}, set(), PLAIN)
-    assert program["why"]["oll:1"].endswith("avoids slice moves")
+    assert program["why"]["oll:1"].endswith("Avoids slice moves.")
 
 
 def test_someone_without_two_look_gets_it_first():

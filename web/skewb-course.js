@@ -49,7 +49,7 @@ const ASK = {
     ['You know the centre algs but not the algs for all at once. Which way fits?', ['The corners, then the centres.', 'Only the trigger.', 'All at once.'], 'The centres are finished with one alg.'],
     ['Which way has a look less than the other two?', ['All at once after the layer.', 'Only the trigger.', 'Corners, then one alg for the centres.'], 'It does corners and centres with one look and one alg.'],
     ['Two ways need the same number of moves here. What can still make one better?', ['Fewer looks and rounds.', 'A longer scramble.', 'More turns of the whole puzzle.'], 'A round saved or a look saved is time saved.'],
-    ['What does one alg for the centres save on average, compared with S alone?', ['A round or two of S.', 'The whole layer.', 'All looks.'], 'On average it saves you a round or two.'],
+    ['What does one alg for the centres save on average, compared with S alone?', ['A round or two of S z2 S.', 'The whole layer.', 'All looks.'], 'On average it saves you a round or two.'],
     ['You want to compare ways on your own scrambles. How do you hold the puzzle first?', ['White on top, then over with z2.', 'White on top, and leave it so.', 'Yellow on the bottom and red in front.'], 'Scramble that way, then z2 puts white at the bottom.'],
   ],
 };

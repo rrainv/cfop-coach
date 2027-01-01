@@ -39,7 +39,7 @@ export function prepare(entries) {
     });
     return { entry: e, order, names, tight: names.map(squash), inName, inWords, algs };
   });
-  return { list, vocab: [...vocab.keys()] };
+  return { list, vocab: [...vocab.keys()], asked: new Map() };
 }
 
 /** How many letters are wrong (a swap of two neighbours counts once), or `max + 1` when more than `max`. */
@@ -60,13 +60,19 @@ export function distance(a, b, max = 2) {
 }
 
 /** For one word of the query: the words of the index it stands for. 3 the word itself, 2 its start, 1 with a typing slip. */
-function hits(q, vocab) {
+function hits(q, { vocab, asked }, loose = false) {
+  const key = `${+loose}${q}`; if (!asked.has(key)) { if (asked.size > 300) asked.clear(); asked.set(key, meant(q, vocab, loose)); }
+  return asked.get(key);
+}
+function meant(q, vocab, loose) {
   const found = new Map();
   vocab.forEach((w, i) => { if (w === q) found.set(i, 3); else if (w.startsWith(q)) found.set(i, 2); });
   if (!found.size && q.length >= 4 && !/\d/.test(q)) {
     const max = q.length >= 8 ? 2 : 1;
     vocab.forEach((w, i) => { if (w.length > 2 && distance(q, w, max) <= max) found.set(i, 1); });
   }
+  // nothing so far: short words and beginnings may hold a slip as well ("t prm", "skwe")
+  if (!found.size && loose && q.length >= 3 && !/\d/.test(q)) vocab.forEach((w, i) => { if (w.length > 2 && (distance(q, w, 1) < 2 || q.length > 3 && distance(q, w.slice(0, q.length), 1) < 2)) found.set(i, 1); });
   return found;
 }
 
@@ -91,8 +97,21 @@ function nameScore(item, q, tight, found) {
   return low ? 150 : 0;
 }
 
-/** Every entry that answers the query, the best first. Each: { entry, score, alg } (`alg` when the moves matched). */
+const FILLER = new Set('a an the wat how what why when where which who is are do does did can could i you me my it its to of for in on and or with about please find show'.split(' '));
+/** Every entry that answers the query, the best first. Each: { entry, score, alg } (`alg` when the moves matched).
+ *  When nothing does, it asks again in a kinder way: more typing slips, then without the small words, then without one of the words. */
 export function search(index, query) {
+  const first = ask(index, query); if (first.length || !String(query).trim() || movesOf(query) || slashes(String(query).trim())) return first;      // moves are meant exactly
+  const words = normalise(query).split(' ').filter(Boolean), main = words.filter(w => !FILLER.has(w)).slice(0, 5);
+  for (const loose of [false, true]) for (const list of [words, main]) if (list.length && (loose || list !== words)) { const r = ask(index, list.join(' '), loose); if (r.length) return r; }
+  // a word that stands for nothing here only gets in the way; after that, the best two of the words decide
+  const known = main.filter(w => hits(w, index, true).size);
+  if (known.length && known.length < main.length) { const r = ask(index, known.join(' '), true); if (r.length) return r; }
+  const pairs = known.length < 3 ? [] : known.flatMap((a, i) => known.slice(i + 1).map(b => ask(index, `${a} ${b}`, true))).filter(r => r.length);
+  return pairs.sort((a, b) => b[0].score - a[0].score || a.length - b.length)[0] || [];
+}
+
+function ask(index, query, loose = false) {
   const raw = String(query).trim(), slash = slashes(raw), moves = slash ? '' : movesOf(raw);
   const q = normalise(raw), tight = squash(q);
   // several moves in a row are meant as moves, not as letters that start some words
@@ -100,7 +119,7 @@ export function search(index, query) {
   const clear = /['\u2019\d]/.test(raw) || raw.split(/\s+/).every(t => !movesOf(t).includes(' '));
   const asMoves = !!slash || moves.includes(' ') || /['2]/.test(moves), strict = !!slash || clear && (moves.split(' ').length > 2 || moves.includes("'"));
   if (!q && !asMoves) return [];
-  const found = q && !strict ? q.split(' ').map(w => hits(w, index.vocab)) : [];
+  const found = q && !strict ? q.split(' ').map(w => hits(w, index, loose)) : [];
   const want = ` ${moves}`, low = want.toLowerCase(), out = [];
   for (const item of index.list) {
     // "1LLL" is letters of moves as well, so what is called exactly that is always found

@@ -68,7 +68,7 @@ def _why(alg: dict, case: dict, prefs: dict, familiar: set[str]) -> str:
         parts.append(f"every alg for this case has {' and '.join(_AVOIDABLE[f] for f in sorted(against))}")
     elif alg is not case["algs"][0] and dislikes(case["algs"][0]["alg"], prefs):     # what the usual alg would have asked
         parts.append("avoids " + " and ".join(_AVOIDABLE[f] for f in _AVOIDABLE if f in dislikes(case["algs"][0]["alg"], prefs)))
-    return ", ".join(parts)
+    return " ".join(f"{p[0].upper()}{p[1:]}." for p in parts)          # sentences, so that each can be translated
 
 
 def _family(key: str, case: dict, alg: dict) -> str:

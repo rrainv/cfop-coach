@@ -1,10 +1,11 @@
 """Everything due: what waits in every event at once, for one practice queue. It only reads."""
 from __future__ import annotations
 
+import zlib
 from datetime import datetime, timedelta
 from statistics import median
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Body, HTTPException
 
 from pipeline import sets
 
@@ -104,3 +105,42 @@ def everything_due():
     out.append(entry(PAIRS, "bld", _sorted({p if stage == "bld" else f"word:{p}": dict(r) for (stage, p), r in cards_api.for_reviews(main, {(r["stage"], r["case_id"]): r for r in rows}).items()}, now), None))
     week = (now - timedelta(days=7)).isoformat()
     return {"events": out, "reviews_week": main.con.execute("SELECT COUNT(*) n FROM review_log WHERE ts>=?", (week,)).fetchone()["n"]}
+
+
+SORTS = ("known", "rusty", "gone")
+SPREAD = (3, 21)                             # days until a case you still know comes back: spread out, so that they do not wait together again
+
+
+@router.post("/api/due/sort")
+def sort_due(body: dict = Body(...)):
+    """After a break: you look at a case and say whether you still know it. That is no practice, so it is not written down as a review.
+
+    ``known`` puts it off for 3 to 20 days, ``rusty`` leaves it due, ``gone`` makes it shaky, which puts it first.
+    ``back`` instead of ``answer`` takes back what an answer changed: the status and the date it gave as ``was``.
+    """
+    main = _main()
+    stage, case_id, answer, back = (body.get(k) for k in ("stage", "case_id", "answer", "back"))
+    if not isinstance(stage, str) or not isinstance(case_id, str) or stage not in {"oll", "pll", "f2l", "sets", *main.OTHER.values()}:
+        raise HTTPException(422, "need stage and case_id")
+    with main.con:
+        row = main.con.execute("SELECT status,due FROM case_state WHERE stage=? AND case_id=?", (stage, case_id)).fetchone()
+        if not row or row["status"] in ("unseen", "suspended"):
+            raise HTTPException(404, "you are not practising this case")
+        was, now = {"status": row["status"], "due": row["due"]}, main._now()
+        status, due = was["status"], was["due"]
+        if back is not None:
+            try:
+                status, due = back["status"], back["due"] and datetime.fromisoformat(back["due"]).isoformat()
+            except (KeyError, TypeError, ValueError):
+                raise HTTPException(422, "back needs a status and a date") from None
+            if status not in queue.KNOWN | queue.SHAKY:
+                raise HTTPException(422, "not a status of a case you practise")
+        elif answer == "known":
+            first, last = SPREAD
+            due = (now + timedelta(days=first + zlib.crc32(f"{stage}:{case_id}".encode()) % (last - first))).isoformat()
+        elif answer == "gone":
+            status, due = "shaky" if status in queue.KNOWN else status, now.isoformat()
+        elif answer not in SORTS:
+            raise HTTPException(422, "answer: known, rusty or gone")
+        main.con.execute("UPDATE case_state SET status=?, due=?, updated=? WHERE stage=? AND case_id=?", (status, due, now.isoformat(), stage, case_id))
+    return {"was": was, "status": status, "due": due}
