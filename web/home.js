@@ -3,6 +3,7 @@
 import { $, esc, S } from './core.js';
 import { store } from './store.js';
 import { sayNow } from './schemes.js';
+import { english } from './lang.js';
 import { switchTab } from './app.js';
 import { repeat, nameOf } from './due.js';
 import { on5only, only4 } from './progress.js';
@@ -25,14 +26,15 @@ export const mineLeft = l => isMine(l.type === 'fmc' ? 'fmc' : l.type === 'mbld'
 const kindOf = (tab, arg) => (tab === 'lessons' && arg && arg !== 'route' && arg !== 'atlas') || /^(lesson|example):/.test(String(arg)) ? 'Lesson'
   : ['oll', 'pll', 'f2l'].includes(tab) || arg === 'library' || (tab === 'sets' && /^(pack|case):/.test(String(arg))) ? 'Library' : null;
 const read = kind => { try { const x = JSON.parse(store.getItem(`left${kind}`) || '[]'); return Array.isArray(x) ? x : []; } catch { return []; } };
-/** Called by switchTab: keeps the last lesson and library page of each event, under the title the page shows. */
+/** Called by switchTab: keeps the last lesson and library page of each event, under the title of the page. */
+let visits = 0;
 export function noteVisit(tab, arg, done) {
-  const kind = kindOf(tab, arg); if (!kind) return;
-  const group = ['oll', 'pll', 'f2l', 'lessons', 'sets', 'roux'].includes(tab) ? '333' : tab, gen = S.gen;
+  const visit = ++visits, kind = kindOf(tab, arg); if (!kind) return;
+  const group = ['oll', 'pll', 'f2l', 'lessons', 'sets', 'roux'].includes(tab) ? '333' : tab;
   const to = kind === 'Library' && String(arg).startsWith('case:') && tab !== 'sets' ? 'library' : arg ?? null;
   Promise.resolve(done).then(() => new Promise(r => setTimeout(r, 0))).then(() => {
-    const title = $('#view h1')?.textContent?.trim();
-    if (gen !== S.gen || S.tab !== tab || !title) return;
+    const h = $('#view h1'), title = h && english(h).trim();     // in English, whatever the page is shown in: Today translates it again
+    if (visit !== visits || S.tab !== tab || !title) return;     // not S.gen: that moves on while the code of a page is still on its way
     store.setItem(`left${kind}`, JSON.stringify([{ g: group, tab, arg: to, title }, ...read(kind).filter(x => x.g !== group)].slice(0, 20)));
   }).catch(() => {});                                          // the page says itself that it could not load
 }

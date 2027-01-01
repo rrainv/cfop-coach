@@ -123,8 +123,8 @@ out.fresh = [my.picked(), home.homeHtml(events, '').match(/<b>[^<]*<\/b>/g)];
 my.setMine(['two', 'bld', 'gone']); out.mine = [my.mine(), my.isMine('333'), home.homeHtml(events, '').match(/<b>[^<]*<\/b>/g), home.mineLeft({ type: 'timer', event: '3x3' }), home.mineLeft({ type: 'timer', event: '2x2' })];
 my.setMine(all); out.back = store.getItem('myEvents');
 // the last lesson of a hidden event is not offered
-S.tab = 'two'; document.querySelector('#view h1').textContent = '1. Only <corners>';
-home.noteVisit('two', 'lesson:cube'); await wait(100);
+S.tab = 'two'; Object.defineProperty(document.querySelector('#view h1'), 'childNodes', { value: [{ nodeType: 3, data: '1. Only <corners>' }] });
+home.noteVisit('two', 'lesson:cube'); S.gen++; await wait(100);      // as when the code of a page arrives late
 out.left = [home.lastOf('Lesson')?.arg, /Only &lt;corners&gt;/.test(home.homeHtml([], ''))];
 my.setMine(['bld']); out.leftHidden = home.lastOf('Lesson') ?? null; my.setMine(null);
 await app.switchTab('session'); await wait(800); out.today = view.innerHTML.includes('Due in your events');

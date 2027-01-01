@@ -2,6 +2,7 @@
 // either theme. The desktop window can print too, and the sheet can also be saved as a page for a browser.
 import { $, esc, S, toast } from './core.js';
 import { request } from './net.js';
+import { english } from './lang.js';
 
 const pictures = {};                                          // rows without a picture get one from their library
 export const setPicture = (kind, draw) => { pictures[kind] = draw; };
@@ -32,17 +33,17 @@ async function save(title, sheet) {
   const copy = sheet.cloneNode(true); copy.querySelector('.shbar').remove();
   copy.querySelectorAll('.scase').forEach((x, i) => { if (!sheet.querySelectorAll('.spick input')[i].checked) x.remove(); else x.querySelector('.spick').remove(); });
   const css = await request('style.css').then(r => r.text());
-  const page = `<!DOCTYPE html><html lang="en" data-theme="light" style="${esc(document.documentElement.style.cssText.replace(/(^|;)\s*zoom\s*:[^;]*/g, ''))}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body class="sheetpage"><div id="sheet">${copy.innerHTML}</div></body></html>`;
+  const page = `<!DOCTYPE html><html lang="${document.documentElement.lang || 'en'}" data-theme="light" style="${esc(document.documentElement.style.cssText.replace(/(^|;)\s*zoom\s*:[^;]*/g, ''))}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body class="sheetpage"><div id="sheet">${copy.innerHTML}</div></body></html>`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([page], { type: 'text/html' }));
-  a.download = `cubing-atlas-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.html`; a.click();
+  a.download = `cubing-atlas-${title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'sheet'}.html`; a.click();
 }
 
 export function openSheet() {
   if ($('#tlist')) S.fillList?.();                             // closed groups have no cards yet
   const view = $('#view'), cards = [...view.querySelectorAll('.case-card, .brow[data-id]')];
   if (!cards.length) return toast('There is nothing to print here. Choose the list, or set the filters so that cases are shown.');
-  const title = text(view.querySelector('h1')) || 'Cases', more = [...view.querySelectorAll('p.muted')].some(p => /^The first \d+ are shown/.test(p.textContent));
+  const title = text(view.querySelector('h1')) || 'Cases', more = [...view.querySelectorAll('p.muted')].some(p => /^The first \d+ are shown/.test(english(p).trim()));
   present(title, sheetHtml(title, cards.map(read)), `Untick a case to leave it out.${more ? ' Only the cases the list shows are here; narrow it down for the rest.' : ''}`);
 }
 /** Shows a sheet over the page, black on white, with buttons to print it or to save it. */
