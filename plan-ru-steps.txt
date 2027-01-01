@@ -1,0 +1,35 @@
+First steps solver|Решатель первых шагов
+Solver for the first steps|Решатель первых шагов сборки
+Type a scramble, white on top and green in front. Add what you have done so far, or leave it empty.|Введи скрамбл: белый сверху, зелёный спереди. Добавь то, что уже сделано, или оставь пустым.
+Moves done so far|Уже сделанные ходы
+What to find|Что искать
+F2L pairs|Пары F2L
+EOCross|EOCross
+Roux blocks|Блоки Roux
+Left side:|Левая сторона:
+bottom:|низ:
+Find the ways|Найти способы
+Step back|Шаг назад
+(already done)|(уже сделано)
+Already in:|Уже стоят:
+The cross is not done yet. These are the shortest crosses, 4 moves.|Крест ещё не собран. Вот самые короткие кресты, 4 [ход|хода|ходов].
+Shortest: 4 moves.|Кратчайший: 4 [ход|хода|ходов].
+Time ran out, there may be more.|Время вышло, может быть ещё.
+Nothing found in time.|За отведённое время ничего не нашлось.
+No way has 6 moves or fewer.|Способа в 6 [ход|хода|ходов] или меньше нет.
+Nothing found in time. Try again.|За отведённое время ничего не нашлось. Попробуй ещё раз.
+Shortest EOCross: 8 moves.|Кратчайший EOCross: 8 [ход|хода|ходов].
+After the first way of the first block.|После первого способа первого блока.
+From your scramble: the shortest ways to put each pair in, EOCross, and the Roux blocks.|По твоему скрамблу: кратчайшие способы поставить каждую пару, EOCross и блоки Roux.
+The scramble is too long.|Скрамбл слишком длинный.
+The scramble is too long: 100 moves at most.|Скрамбл слишком длинный: не больше 100 ходов.
+The list of moves is too long.|Список ходов слишком длинный.
+The scramble must be text.|Скрамбл должен быть текстом.
+The list of moves must be text.|Список ходов должен быть текстом.
+The colour is white, yellow, green, blue, red or orange.|Цвет может быть белым, жёлтым, зелёным, синим, красным или оранжевым.
+The left side is one of the six colours.|Левая сторона это один из шести цветов.
+That side is not next to the bottom colour.|Эта сторона не соседняя с нижним цветом.
+red-white pair|пара красный и белый
+red-yellow pair|пара красный и жёлтый
+orange-white pair|пара оранжевый и белый
+orange-yellow pair|пара оранжевый и жёлтый

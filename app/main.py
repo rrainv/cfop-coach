@@ -44,6 +44,7 @@ from pipeline import fto as fto_mod
 from pipeline import bigbld as bigbld_mod
 from app import bigbld_api, cards_api, colpi, due_api, fto_api, neutral_api, roux_api, scrambles_api, shared_round, sets_api, skills_api, solves_api, start_api, type_api
 from app import openings_api
+from app import first_steps_api
 from pipeline import cross_colours
 from app import my_solve_api
 from app import met_api
@@ -3356,6 +3357,7 @@ app.include_router(start_api.router)
 app.include_router(neutral_api.router)
 app.include_router(solves_api.router)
 app.include_router(openings_api.router)
+app.include_router(first_steps_api.router)
 app.include_router(scrambles_api.router)
 app.include_router(shared_round.router)
 bigbld_router = bigbld_api.make_router(con, _now)

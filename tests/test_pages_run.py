@@ -226,6 +226,11 @@ def test_the_trainers_for_the_start_of_a_solve_work_on_the_page(ran):
     assert "7. Fixing them" in o["lesson"]
     assert "(FR)" in o["two"] or "(FL)" in o["two"] or "(BL)" in o["two"]
     assert "Cheapest first" in o["one"] and o["one"].count("pairrow") == 4 and o["cross"]
+    s = o["solver"]                                                      # web/first-steps.js
+    assert s["shell"] and "cross is not done" in s["cross"] and "data-add" in s["cross"]
+    assert s["added"] == "x2 // cross\nR U R' // green-red pair" and s["back"] == "x2 // cross"
+    assert "pair</h3>" in s["pairs"] and "Shortest:" in s["pairs"] and s["undone"]
+    assert "not a move" in s["refused"] and "<b>" not in s["refused"]
 
 
     assert "Cheapest first" in o["one"] and o["one"].count("pairrow") == 4 and o["cross"]

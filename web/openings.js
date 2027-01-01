@@ -4,8 +4,9 @@ import { store } from './store.js';
 import { netSvg } from './tools.js';
 import { mountPlayer } from './cube3d.js';
 import { renderMySolve } from './my-solve.js';
+import { renderFirstSteps } from './first-steps.js';
 
-export const MODES = [['', 'Cross'], ['eo', 'EOLine and EOCross'], ['inspect', 'Inspection planner'], ['lesson', 'Bad edges lesson'], ['solve', 'My solve']];
+export const MODES = [['', 'Cross'], ['eo', 'EOLine and EOCross'], ['inspect', 'Inspection planner'], ['lesson', 'Bad edges lesson'], ['solve', 'My solve'], ['first', 'First steps solver']];
 const seg = (id, list, now, label) => `<div class="seg" id="${id}" role="group" aria-label="${label}">${list.map(([v, l]) => `<button type="button" data-v="${v}" class="${v === now ? 'on' : ''}" aria-pressed="${v === now}">${l}</button>`).join('')}</div>`;
 export const modeSeg = now => seg('opmode', MODES, now, 'Trainer');
 /** `redraw` draws the Cross page again in the mode that was picked. */
@@ -25,7 +26,7 @@ export async function renderOpening(mode, redraw) {
   $('#view').onclick = $('#view').onchange = null;
   $('#view').innerHTML = `${head('Cross', modeSeg(mode))}<div class="page openings"><div id="opbody"></div></div>`;
   wireModes(redraw);
-  await ({ eo: eoTrainer, inspect: planner, lesson, solve: renderMySolve }[mode] || lesson)($('#opbody'), redraw, S.gen);
+  await ({ eo: eoTrainer, inspect: planner, lesson, solve: renderMySolve, first: renderFirstSteps }[mode] || lesson)($('#opbody'), redraw, S.gen);
 }
 
 // ---------- EOLine and EOCross ----------
