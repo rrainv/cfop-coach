@@ -144,7 +144,7 @@ def skill(profile: dict) -> list[dict]:
             why.append(f"{round((1 - s['success']) * 100)}% of the last ones did not work out.")
         unmarked = s["coverage"] == 0 and not s.get("ready")      # a case you are learning can be practised too
         if unmarked:
-            why.append(f"No {part[5:]} is marked as known. Mark yours, and you can practise the slow ones.")
+            why.append(f"No {part[5:].removesuffix('s')} is marked as known. Mark yours, and you can practise the slow ones.")
         elif s["coverage"] is not None and s["coverage"] < .95:
             why.append(f"You know {round(s['coverage'] * 100)}% of what comes up. The rest costs you a second look.")
         why.append(f"{'More to gain here than anywhere else' if i == 0 and len(worst) > 1 else 'To gain'}: about {s['cost']:.1f} s per solve.")

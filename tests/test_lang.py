@@ -109,7 +109,8 @@ def test_every_clue_of_the_events_that_are_done_is_there(lang):
 def test_whole_clues_come_out_translated(lang):
     """As the page does it: a clue is only translated when every sentence of it is an entry of its own."""
     files = ["two_cases", "pyra_cases", "skewb_cases", "mega_cases", "sq_cases", "fto_cases", "pyra_packs", "mega_packs", "fto_packs", "sq_packs",
-             "hls_cases", "leg1_cases", "two_packs", "skewb_packs", "big_cases"]
+             "hls_cases", "leg1_cases", "two_packs", "skewb_packs", "big_cases", "coll_cases", "zbll_cases", "ollcp_cases", "ell_cases", "vls_cases",
+             "slot_cases", "cls_cases", "zbls_cases", "sbls_cases", "roux_cases"]
     left = node(START + f"""const fs = await import('node:fs'), root = new URL(web + '/../').pathname.replace(/^\\/(?=[A-Z]:)/, '');
 const read = f => JSON.parse(fs.readFileSync(decodeURI(root) + f, 'utf8')); L.useWords(read('web/lang/{lang}.json')); const bad = []; let all = 0;
 const walk = (x, inside) => {{ if (x && typeof x === 'object') Object.entries(x).forEach(([k, v]) => walk(v, inside || k === 'clue' || k === 'clues'));
@@ -237,7 +238,49 @@ TODAY = [
 def test_the_first_page_is_translated():
     """Sentences as app/suggest.py and web/today.js make them, with real numbers and names."""
     got = node(START + "L.useWords(JSON.parse((await import('fs')).readFileSync(data[0], 'utf8'))); console.log(JSON.stringify(data[1].map(L.t))); process.exit(0)", [str(Path(__file__).resolve().parent.parent / "web/lang/ru.json"), TODAY])
-    assert [a for a, b in zip(TODAY, got) if a == b or "[" in b or "{" in b or not any("а" <= c <= "я" for c in b)] == []
+    assert [(a, b) for a, b in zip(TODAY, got) if half(b)] == []
+
+
+def half(text):
+    """Not translated, or only in part: brackets or an English word are left. Names of lessons and sets stay."""
+    return "[" in text or "{" in text or not any("а" <= c <= "я" for c in text) or re.search(r"[a-z]{3,}", re.sub(r"Keyhole|Cross|G perms", "", text))
+
+
+def test_what_waits_for_a_review_is_translated():
+    """The first card of Today as the app makes it, with every mix of known, learning and flagged cases, few and many."""
+    from datetime import datetime, timedelta, timezone
+    from itertools import product
+    from app import suggest
+    now, ids, said = datetime(2026, 12, 28, 18, 0, tzinfo=timezone.utc), [str(i) for i in range(1, 58)], set()
+    kinds = ({"status": "comfortable", "comfort": 3}, {"status": "learning", "comfort": 3}, {"status": "comfortable", "comfort": 2})
+    for many in product((0, 1, 3, 15), repeat=3):
+        for days in (1, 2, 5):
+            mine = [k for k, n in zip(kinds, many) for _ in range(n)]
+            states = {f"oll:{i}": {**k, "due": (now - timedelta(days=days, hours=1)).isoformat()} for i, k in zip(ids, mine)}
+            card = suggest.due([{"stage": "oll", "case_id": k.split(":")[1], "kind": "overdue", "reason": ""} for k in states], states, now)
+            said |= {card["title"], *card["why"]} if card else set()
+    said = sorted(said); assert any("waiting" in x for x in said) and len(said) > 60
+    got = node(START + "L.useWords(JSON.parse((await import('fs')).readFileSync(data[0], 'utf8'))); console.log(JSON.stringify(data[1].map(L.t))); process.exit(0)", [str(LANG / "ru.json"), said])
+    assert [(a, b) for a, b in zip(said, got) if half(b)] == []
+
+
+def test_solving_your_own_cube_is_translated():
+    """What the beginner's helper says, step by step, on real cubes, and about stickers that cannot be right."""
+    import random
+    from app import beginner
+    from pipeline.cube import Cube
+    rng, said = random.Random(8), set()
+    for i in range(160):
+        cube = Cube.solved().apply(" ".join(rng.choice("URFDLB") + rng.choice(("", "'", "2")) for _ in range(20)))
+        said |= {step["say"] for step in beginner.walk(cube, bool(i % 2))}
+    solved = {"U": "Y" * 9, "R": "O" * 9, "F": "G" * 9, "D": "W" * 9, "L": "R" * 9, "B": "B" * 9}
+    for other in "YOGWRB":
+        for side, c in solved.items():
+            if c[0] != other:
+                said.add(beginner.problem({**solved, side: other + c[1:]})["problem"])
+    said = sorted(said); assert len(said) > 130
+    got = node(START + "L.useWords(JSON.parse((await import('fs')).readFileSync(data[0], 'utf8'))); console.log(JSON.stringify(data[1].map(L.t))); process.exit(0)", [str(LANG / "ru.json"), said])
+    assert [(a, b) for a, b in zip(said, got) if half(b.replace("Anti-Sune", ""))] == []
 
 
 def test_every_sentence_with_a_number_chooses_its_words():
@@ -245,3 +288,26 @@ def test_every_sentence_with_a_number_chooses_its_words():
     got = node(START + """L.useWords({ 'Review {} cases': 'Повторить {} [случай|случая|случаев]', '2 solves are left out.': '2 [сборка|сборки|сборок] не [учтена|учтены|учтены].' });
         console.log(JSON.stringify(['Review 5 cases', 'Review 1 cases', '21 solves are left out.', '5 solves are left out.'].map(L.t))); process.exit(0)""", None)
     assert got == ["Повторить 5 случаев", "Повторить 1 случай", "21 сборка не учтена.", "5 сборок не учтены."]
+
+
+def test_the_explanations_of_the_f2l_lessons_are_translated():
+    """They come from the server, and a page translates them paragraph by paragraph."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    said, found = set(), TestClient(app).get("/api/lessons").json()
+
+    def walk(x, key=""):
+        if isinstance(x, (dict, list)):
+            for k, v in x.items() if isinstance(x, dict) else ((key, v) for v in x):
+                walk(v, k)
+        elif isinstance(x, str) and key in ("how", "look"):
+            said.update(p for p in x.split("\n") if p)
+    walk(found); said = sorted(said); assert len(said) > 15
+    got = node(START + "L.useWords(JSON.parse((await import('fs')).readFileSync(data[0], 'utf8'))); console.log(JSON.stringify(data[1].map(L.t))); process.exit(0)", [str(LANG / "ru.json"), said])
+    assert [(a, b) for a, b in zip(said, got) if half(b)] == []
+
+
+def test_a_sentence_put_into_an_element_that_is_there_is_seen_whole():
+    """The glossary marks a word in it at once, so the page tells of three new parts. The sentence around them has to be looked up, not the parts."""
+    code = (LANG.parent / "lang.js").read_text("utf-8")
+    assert "m.addedNodes.length > 1 && m.target.isConnected && !m.target.closest(SKIP)) sentence(m.target)" in code

@@ -126,7 +126,7 @@ def test_a_wrong_sticker_is_explained():
     good = Cube.solved().net()
     problem = lambda faces: c.post("/api/beginner/walk", json={"faces": faces}).json()
     r = problem(change(good, (("F", 0), "R")))
-    assert "9" in r["problem"] and "red" in r["problem"]
+    assert "9" in r["problem"] and "Red: 10" in r["problem"]
     r = problem(change(good, (("F", 1), "B"), (("B", 7), "G")))      # the counts are right, but two pieces are there twice
     assert set(r["marks"]) == {"F1", "U7", "B1", "U1", "B7", "D7", "F7", "D1"}
     r = problem(change(good, (("F", 1), "Y"), (("U", 7), "G")))

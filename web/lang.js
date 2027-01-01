@@ -12,7 +12,7 @@ export const langNow = () => LANGS.some(([k]) => k === store.getItem('lang')) ? 
 const SKIP = '.alg,.mv,.memo,.pairc,.scr,script,style,textarea,[contenteditable],[data-raw]', ATTRS = ['title', 'placeholder', 'aria-label'];
 const NUM = /\d+(?:[.:,]\d+)*/g, WORD = /[A-Za-z]{2}/;
 const LINES = /^(?:(?:To repeat|Learning|New): [^.]+\.(?: |$))+$/;       // the names a plan puts in one line: "Learning: Pi, Peanut. New: T perm."
-const NAME = /^(?:[A-Z\d](?!.*[.!?] )[^]{0,29}|[rludfbmesxyz][2']{0,2})$/;  // what {} may be: a name such as T perm or OLL 45, or a move, never half a sentence
+const NAME = /^(?:[A-Z\d](?!.*[.!?] )[^]{0,29}|[rludfbmesxyz][2']{0,2}|[A-Z]:\\[^]{0,240})$/;  // what {} may be: a name such as T perm or OLL 45, a move or a folder, never half a sentence
 const was = new WeakMap();                 // text node: { en, now }
 /** Texts that were met and are not in the list, for whoever writes one. */
 export const missing = new Set();
@@ -23,7 +23,8 @@ const made = new Set();                   // our own translations, which the pag
 export function useWords(list) {
   const plain = s => s.replace(/\{\d\}|\d+(?:[.:,]\d+)*/g, m => m[0] === '{' ? m : '#');
   words = list && new Map(Object.entries(list).map(([k, v]) => [plain(k), plain(v)])); known = new Map();
-  open = [...(words || [])].filter(([k]) => k.includes('{}')).map(([k, v]) => [new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\}/g, '(.+?)')}$`), v]);
+  const fixed = k => k.replaceAll('{}', '').length;                                                // the sentence with the most words of its own first
+  open = [...(words || [])].filter(([k]) => k.includes('{}')).sort(([a], [b]) => fixed(b) - fixed(a)).map(([k, v]) => [new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\}/g, '(.+?)')}$`), v]);
 }
 const fill = (text, sign, values) => { let i = 0; return text.replaceAll(sign, () => values[i++] ?? ''); };
 /** "5 [ход|хода|ходов]": the word that goes with the last number before the brackets. */
@@ -141,7 +142,7 @@ export async function applyLang() {
   walk(document.body);
   watching?.disconnect();
   watching = new MutationObserver(list => {
-    for (const m of list) if (m.type === 'childList') m.addedNodes.forEach(n => n.isConnected && walk(n)); else if (m.type === 'characterData') walk(m.target); else attributes(m.target);
+    for (const m of list) if (m.type === 'childList') { if (m.addedNodes.length > 1 && m.target.isConnected && !m.target.closest(SKIP)) sentence(m.target); m.addedNodes.forEach(n => n.isConnected && walk(n)); } else if (m.type === 'characterData') walk(m.target); else attributes(m.target);
   });
   watching.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 }

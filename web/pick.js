@@ -21,8 +21,8 @@ function real(button) {
   return select;
 }
 if (globalThis.document?.addEventListener) {
-  const swap = e => { const b = e.target.closest?.('button[data-pick]'); if (b) real(b); };
+  const swap = e => { const b = e.target.closest?.('button.asselect[data-pick]'); if (b) real(b); };
   document.addEventListener('pointerover', swap); document.addEventListener('focusin', swap);
   // a tap or a screen reader presses it without either of them first
-  document.addEventListener('click', e => { const b = e.target.closest?.('button[data-pick]'); if (!b) return; e.stopPropagation(); const s = real(b); s.focus(); try { s.showPicker(); } catch { /* not allowed without a click of the user */ } }, true);
+  document.addEventListener('click', e => { const b = e.target.closest?.('button.asselect[data-pick]'); if (!b) return; e.stopPropagation(); const s = real(b); s.focus(); try { s.showPicker(); } catch { /* not allowed without a click of the user */ } }, true);
 }

@@ -38,9 +38,8 @@ async function casesOf(set) {
 export function awayHtml(setup, alg, at) {
   const { parts, moves } = story(setup, alg), away = parts.flatMap(p => p.trips.filter(t => t.from < at && t.to >= at).map(t => ({ name: p.name, to: t.to })));
   if (!away.length) return 'Every finished pair and the cross are in their places here, so what is left is a part of its own.';
-  const back = [...new Set(away.map(x => x.to))].sort((a, b) => a - b), all = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
-  return back.map(to => { const xs = away.filter(x => x.to === to).map(x => `the ${x.name}`), s = all(xs);
-    return esc(`${s[0].toUpperCase()}${s.slice(1)} ${xs.length > 1 ? 'are' : 'is'} out here and ${xs.length > 1 ? 'come' : 'comes'} back with move ${to + 1}, ${moves[to]}.`); }).join('<br>');
+  const back = [...new Set(away.map(x => x.to))].sort((a, b) => a - b), big = s => s[0].toUpperCase() + s.slice(1);      // one text for each part, so that each can be translated
+  return `<b>Out of place here</b><br>${back.map(to => `${away.filter(x => x.to === to).map(x => `<span>${esc(big(x.name))}</span>`).join(', ')}: <span>${esc(`back with move ${to + 1}, ${moves[to]}.`)}</span>`).join('<br>')}`;
 }
 
 export async function renderThread() {

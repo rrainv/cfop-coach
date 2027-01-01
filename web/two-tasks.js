@@ -20,8 +20,8 @@ export const TASKS = {
   cancel: ['Fewer moves', 'The first part ends the first layer, the second is the alg. Write both as one and leave out what cancels.'],
   inspect: ['Inspection', 'Plan the start and see which case follows, before the first turn.'] };
 
-/** `over`: how many moves more than the shortest way still count. Without it any way counts. */
-export function renderTask(host, kind, { over = Infinity } = {}) {
+/** `spare`: how many moves more than the shortest way still count. Without it any way counts. (Not `over`: a task has one, the turn of the whole cube.) */
+export function renderTask(host, kind, { spare = Infinity } = {}) {
   if (kind === 'inspect') return renderInspect(host, 'two');
   const gen = S.gen; let n = 0, last = null;
   const next = async () => {
@@ -31,7 +31,7 @@ export function renderTask(host, kind, { over = Infinity } = {}) {
       const cll = S2.cases.filter(c => c.set === 'cll'), mineKnown = cll.filter(c => S2.known(c.id)), list = mineKnown.length > 3 ? mineKnown : cll;
       last = pick(list.filter(c => c !== last)); more = `&case=${last.id}&alg=${encodeURIComponent(S2.active(last).alg)}`;
     }
-    try { const t = await api(`/api/two/task?kind=${kind}${more}`); if (mine === n && gen === S.gen) ({ next: top, flow, turn }[kind] || find)(host, { ...t, over }, next); }
+    try { const t = await api(`/api/two/task?kind=${kind}${more}`); if (mine === n && gen === S.gen) ({ next: top, flow, turn }[kind] || find)(host, { ...t, spare }, next); }
     catch (e) { if (mine === n && gen === S.gen) failed(host, e, next); }
   };
   return next();
@@ -52,9 +52,9 @@ function find(el, t, next) {
   const send = async text => {
     try {
       const r = await post('/api/two/task', { kind: t.kind, scramble, text }); if (gen !== S.gen || !el.isConnected) return; const short = r.best?.[0]?.moves;
-      out.innerHTML = !text ? list(r.best) : !r.ok ? `<p>${esc(r.why)}</p>` : `<p><b>${movesWord(r.moves)}. That works.</b> ${r.moves <= short ? joined ? `It saves ${movesWord(t.moves - r.moves)}.` : 'There is no shorter way.' : `The shortest way has ${short}.${r.moves > short + (t.over ?? Infinity) ? ' That is too long for this lesson. Look for a shorter one.' : ''}`}</p>${joined ? '' : '<button type="button" class="sm" data-list>Show short ways</button>'}`;
+      out.innerHTML = !text ? list(r.best) : !r.ok ? `<p>${esc(r.why)}</p>` : `<p><b>${movesWord(r.moves)}. That works.</b> ${r.moves <= short ? joined ? `It saves ${movesWord(t.moves - r.moves)}.` : 'There is no shorter way.' : `The shortest way has ${short}.${r.moves > short + (t.spare ?? Infinity) ? ' That is too long for this lesson. Look for a shorter one.' : ''}`}</p>${joined ? '' : '<button type="button" class="sm" data-list>Show short ways</button>'}`;
       out.querySelector('[data-list]')?.addEventListener('click', e => { e.target.remove(); out.insertAdjacentHTML('beforeend', list(r.best)); });
-      if (text) judged(el, r.ok && (!(short >= 0) || r.moves <= short + (t.over ?? Infinity)));
+      if (text) judged(el, r.ok && (!(short >= 0) || r.moves <= short + (t.spare ?? Infinity)));
       if (r.ok && text) { el.querySelector('[data-next]').classList.add('primary'); el.querySelector('form button').classList.remove('primary'); }
     } catch (e) { out.innerHTML = `<p>${esc(e.message)}</p>`; }
   };

@@ -27,7 +27,7 @@ export function mountOwnCube(el, done) {
   }
   function draw() {
     const [face, cell] = all[at], [, centre, hold] = SIDES.find(s => s[0] === face), n = SIDES.findIndex(s => s[0] === face) + 1;
-    el.innerHTML = `<p><b>Side ${n} of 6, with ${NAMES[centre].toLowerCase()} in the middle.</b> ${esc(hold)} Go row by row, from left to right.</p>
+    el.innerHTML = `<p><b>Side ${n} of 6, with ${NAMES[centre].toLowerCase()} in the middle.</b> <span>${esc(hold)} Go row by row, from left to right.</span></p>
       <div class="own"><div class="ownnet">${SIDES.map(([f, c]) => `<div class="oface${f === face ? ' now' : ''}" style="grid-column:${PLACE[f][0]};grid-row:${PLACE[f][1]}" aria-label="${NAMES[c]} side">${faces[f].map((v, i) =>
         `<button data-f="${f}" data-i="${i}" ${i === 4 ? 'disabled' : ''} class="${f === face && i === cell ? 'at' : ''}${marks.includes(f + i) ? ' wrong' : ''}" style="${v ? `background:var(--c-${v})` : ''}" aria-label="${v ? NAMES[v] : 'Empty'}"></button>`).join('')}</div>`).join('')}</div>
       <div class="opal">${Object.entries(NAMES).map(([k, name]) => { const used = Object.values(faces).flat().filter(x => x === k).length; return `<button data-c="${k}"><i style="background:var(--c-${k})"></i>${name}<span class="muted${used > 9 ? ' bad' : ''}">${used} of 9</span></button>`; }).join('')}</div></div>

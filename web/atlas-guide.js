@@ -151,15 +151,17 @@ export function startGuide(guide, { afresh = false } = {}) {
     if (e.key === 'ArrowLeft' && at) { e.preventDefault(); show(at - 1); }
     else if (e.key === 'ArrowRight' && at < steps.length - 1 && (!(steps[at].waits || steps[at].live) || passed.has(steps[at].id))) { e.preventDefault(); show(at + 1); }
   };
+  // `at` is already on the next step while that one is prepared, and it may have nothing to wait for
+  const waiting = () => !!steps[at].until && !steps[at].until();
   // in a live step the keyboard may be on the page: Escape still ends the guide
   const outside = e => { if (freed && e.key === 'Escape' && !el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); end(false); }
-    else if (freed && e.key === 'Tab' && !el.contains(e.target) && !steps[at].until()) {      // between the thing he shows and his card
+    else if (freed && e.key === 'Tab' && !el.contains(e.target) && waiting()) {      // between the thing he shows and his card
       const all = card.querySelectorAll('button'); e.preventDefault(); e.stopPropagation(); all[e.shiftKey ? all.length - 1 : 0]?.focus();
     }
-    else if (freed && !el.contains(e.target) && !steps[at].until() && !['Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); } };     // no shortcuts of the page
+    else if (freed && !el.contains(e.target) && waiting() && !['Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); } };     // no shortcuts of the page
   document.addEventListener('keydown', outside, true);
   // the thing he shows is used as a whole: its own small buttons rest, and the keyboard stays with it
-  const own = e => freed && !el.contains(e.target) && !steps[at].until() && e.target !== target;
+  const own = e => freed && !el.contains(e.target) && waiting() && e.target !== target;
   const guard = e => { if (!own(e)) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'click' && target?.contains(e.target)) target.click(); };
   const stay = e => { if (own(e) && target) target.focus({ preventScroll: true }); };
   GUARDED.forEach(t => document.addEventListener(t, guard, true)); document.addEventListener('focusin', stay, true);

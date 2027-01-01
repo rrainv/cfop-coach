@@ -44,7 +44,7 @@ export function run(items, source, back = ['session']) {
     const it = queue[at];
     let phase = 0, timer = null, ms = 0;
     const name = { cross: 'Cross', f2l: 'F2L pair', oll: 'OLL', pll: 'PLL' }[it.skill];      // the case number would give it away
-    $('#view').innerHTML = `<div class="drill"><div class="muted">${at + 1} of ${queue.length}. ${name}${source === 'checkup' ? '' : ': ' + esc(it.reason)}</div>
+    $('#view').innerHTML = `<div class="drill"><div class="muted"><span>${at + 1} of ${queue.length}.</span> <span>${name}</span>${source === 'checkup' ? '' : `: <span>${esc(it.reason)}</span>`}</div>
       <div class="scr alg coach-scr">${esc(it.scramble)}</div><div class="muted">${it.hold}. ${WHAT[it.skill]}</div>
       <div class="big" id="clock">0.00</div><div id="hint" class="muted">Apply the scramble, then press Space to start</div>
       <div class="dbar"><div class="dmain dkeep"><div class="rate" id="verdict" hidden><button class="primary" data-ok="1">Space: it worked</button><button data-ok="0">N: missed</button><button data-ok="">R: time it again</button></div></div>

@@ -316,7 +316,7 @@ def problem(faces: dict) -> dict | None:
     """What is wrong with the stickers, and where: {"problem", "marks"}. ``marks`` are like F0 to F8."""
     text = "".join(faces.values())
     if off := [c for c in COLOUR if text.count(c) != 9]:
-        return {"problem": "There are 9 stickers of every colour, but you have " + ", ".join(f"{text.count(c)} {COLOUR[c]}" for c in off) + ".", "marks": []}
+        return {"problem": "There are 9 stickers of every colour. Here it is different. " + " ".join(f"{COLOUR[c].capitalize()}: {text.count(c)}." for c in off), "marks": []}
     spots: dict = {}
     tagged = {f: [f"{f}{i}" for i in range(9)] for f in _ORDER}
     marks = Cube.from_facelets([t for f in _ORDER for t in tagged[f]], {t: t for f in _ORDER for t in tagged[f]})

@@ -126,3 +126,19 @@ def test_over_the_api():
     assert c.post("/api/two/task", json={"kind": "side", "scramble": "R U", "text": "Rw"}).status_code == 422
     r = c.post("/api/two/task", json={"kind": "side", "scramble": "R U", "text": "hello"})
     assert r.status_code == 422 and "cannot read" in r.json()["detail"]
+
+
+def test_the_page_does_not_write_over_what_a_task_brings():
+    """`over` is the turn of the whole cube that a "Which top comes" task needs; the page once put its allowance there."""
+    import re
+    from pathlib import Path
+    from pipeline import skewb_tasks
+    web = Path(__file__).parent.parent / "web"
+    for event, kinds in (("two", tasks.KINDS), ("skewb", skewb_tasks.KINDS)):
+        code = (web / f"{event}-tasks.js").read_text("utf-8")
+        added = set(re.findall(r"\{ \.\.\.t, (\w+) \}", code))
+        assert added, event
+        for kind in kinds:
+            r = c.get(f"/api/{event}/task", params={"kind": kind})
+            assert r.status_code == 200 or kind == "turn", (event, kind)          # "turn" needs a case you know
+            assert r.status_code != 200 or not added & set(r.json()), (event, kind)

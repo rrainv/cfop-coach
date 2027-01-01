@@ -171,12 +171,12 @@ function follow(r, now) {
     } else {
       const hide = store.getItem('routeTry') === '1';
       $('#view').innerHTML = `<div class="page">${top}${bar}<h2>${esc(l.title)}${here.length > 1 ? ` <span class="muted">${at} of ${here.length}</span>` : ''}</h2>
-        <p class="muted">${esc(l.about)} <button class="ghost sm" data-l="${l.id}">Open the lesson</button></p>
+        <p class="muted"><span>${esc(l.about)}</span> <button class="ghost sm" data-l="${l.id}">Open the lesson</button></p>
         <div class="panel"><div id="rsay"></div><div id="rplay"></div></div>
         <p id="rcmp">${s.over ? 'Turn your cube the same way, then compare it with the picture.' : lastOne ? `<b>This finishes the step.</b> ${esc(l.goal)}` : 'Do the moves on your cube, then compare it with the picture.'}</p>
         <p class="row"><button data-move="-1" ${now.at ? '' : 'disabled'}>Back</button><button class="primary" data-move="1">Mine looks like this</button><button class="ghost" id="roff">Mine looks different</button>
           <span class="grow"></span><label><input type="checkbox" id="rtryfirst" ${hide ? 'checked' : ''}> Let me try first</label></p><div id="rhelp"></div></div>`;
-      const reveal = () => { $('#rsay').innerHTML = `<p>${esc(s.say)}</p>${stage === 'cross' ? `<p class="muted">${esc(inWords(s.alg))} <button class="ghost sm" data-guide="moves">More about the letters</button></p>` : ''}`; withAfter($('#rplay'), starts[now.at], s.alg, { below: l.below }); };
+      const reveal = () => { $('#rsay').innerHTML = `<p>${esc(s.say)}</p>${stage === 'cross' ? `<p class="muted"><span>${esc(inWords(s.alg))}</span> <button class="ghost sm" data-guide="moves">More about the letters</button></p>` : ''}`; withAfter($('#rplay'), starts[now.at], s.alg, { below: l.below }); };
       if (hide) { $('#rsay').innerHTML = '<p>This is your cube now. What would you do?</p>'; mountPlayer($('#rplay'), { setup: starts[now.at], alg: '', bare: true, size: 230 });
         const b = document.createElement('button'); b.textContent = 'Show me'; b.dataset.show = ''; $('#rsay').append(b);
         const cmp = $('#rcmp').innerHTML; $('#rcmp').textContent = 'Decide on your moves, then press Show me and do the ones you see there. That way your cube and the app stay together.';

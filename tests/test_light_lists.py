@@ -76,6 +76,17 @@ def test_the_light_dropdown_shows_the_choice_and_escapes_names():
     assert "></button>" in got[1]
 
 
+@needs_node
+def test_the_light_dropdown_leaves_other_buttons_alone():
+    """Tiles in "It came out wrong", word suggestions and the inspection trainer have a data-pick of their own. Their clicks must arrive."""
+    got = node("""const on = {}; globalThis.document = { addEventListener: (n, fn) => { on[n] = fn; } }; await import(web + 'pick.js');
+      const asked = []; let stopped = 0;
+      const e = { target: { closest: s => { asked.push(s); return null; } }, stopPropagation: () => stopped++ };
+      for (const n of ['pointerover', 'focusin', 'click']) on[n](e);
+      console.log(JSON.stringify([asked, stopped])); process.exit(0);""")
+    assert got == [["button.asselect[data-pick]"] * 3, 0]
+
+
 def test_no_list_writes_a_real_dropdown_for_each_row():
     for f in ("browse", "event-lib", "bld-lib", "fmc-lib", "bigbld-lib", "plan"):
         assert not re.search(r"<select data-(act|to)", (ROOT / "web" / f"{f}.js").read_text("utf-8")), f

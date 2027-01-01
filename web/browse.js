@@ -136,7 +136,7 @@ export function renderBrowse() {
 }
 export async function setStatus(stage, id, status) {
   S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status });
-  toast(`${stage.toUpperCase()} ${id} → ${status}${['shaky', 'learning'].includes(status) ? ' (queued for today)' : ''}`);
+  toast(`${stage.toUpperCase()} ${id}: ${label(status)}.${['shaky', 'learning'].includes(status) ? ' It is queued for today.' : ''}`);
   if (S.tab === stage && $('#grid')) renderGrid();
 }
 function onGridClick(e) {

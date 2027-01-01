@@ -37,7 +37,7 @@ const ROUNDS = {
   top: { do: ['do', 'Build the white layer, turn it to the bottom, and make the top yellow with the Anti-Sune.', { scramble: true }], bar: { need: 3, of: 4, check: 1 } },
   last: { do: ['do', 'Solve the whole cube without looking anything up.', { scramble: true, clock: true }], bar: { need: 3, of: 4, check: 1 } },
   face: { do: task('side') },
-  short: { do: ['task', 'side', (host, kind) => renderTask(host, kind, { over: 1 })] },
+  short: { do: ['task', 'side', (host, kind) => renderTask(host, kind, { spare: 1 })] },
   tops: { do: ['read', tops, { turned, words: true, ask: 'The side below is done. Which top is this?', extra: () => '' }] },
   reading: { do: ['read', bars, { turned: () => `${pick(['', 'x2'])} ${pick(Y)} ${pick(U)}`, words: true, few: 5, ask: 'Top and bottom are one colour each. What do you see?', extra: () => '' }] },
   both: { do: [['next', c => tops(c) || bars(c)], ['do', 'Solve it with one alg. Read both layers first.', { scramble: bars }]] },
