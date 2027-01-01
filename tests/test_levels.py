@@ -102,3 +102,17 @@ def test_every_start_leads_to_a_lesson():
 def test_the_words_keep_to_the_apps_style():
     for name in ("level-text.js", "levels.js", "roux-plan.js", "events.js", "event-plan.js", "bld-lib.js", "bld-data.js", "bld-plan.js", "bld-algs.js", "bld-text.js", "bld-course.js", "fmc.js", "fmc-text.js", "fmc-lib.js", "fmc-data.js", "fmc-plan.js", "fmc-practice.js", "fmc-finder.js", "fmc-show.js", "welcome.js"):
         assert not re.search("[\u2013\u2014]", read(name)), name
+
+
+def test_the_level_comes_from_the_timer_until_you_type_an_average():
+    from tests.test_player import node
+    shown = node("""const { El, wait } = await import(web + '/../tests/page_stub.mjs'); let slow = 0; process.removeAllListeners('unhandledRejection'); process.on('unhandledRejection', () => {});          // the rest of the app gets no usable answers here
+      document.querySelector('.tstage[open]').dataset.level = '1'; Object.assign(document.documentElement.style, { setProperty() {}, removeProperty() {} });
+      globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = String(v); }, removeItem(k) { delete this.d[k]; } };
+      const solve = i => ({ id: i, ts: `2027-01-0${i}`, penalty: i > 2 ? 'DNF' : '', time_ms: 9e5 });
+      globalThis.fetch = async u => { await wait(slow); return { ok: true, status: 200, headers: { get: () => null }, json: async () => u.includes('/sessions') ? { sessions: [{ name: 'main', count: 5 }] } : { solves: [1, 2, 3, 4, 5].map(solve), stats: { ao12: 23420 } } }; };
+      const { renderLevels } = await import(web + '/levels.js'), { store } = await import(web + '/store.js'), view = document.querySelector('#view'), out = [];
+      const look = async (event, ms, rest) => { slow = ms; let n = 0; view.onset = () => { n++; }; renderLevels(event); await wait(rest); const h = view.innerHTML; out.push([+h.match(/<details class="tstage" open data-level="(\\d)"/)?.[1], h.includes(', you are here'), h.includes('Nothing typed yet'), n]); };
+      await look('333', 0, 60); await look('333', 450, 900); await look('fourbld', 0, 60); store.setItem('avg:333', '45'); await look('333', 0, 60);
+      console.log(JSON.stringify(out)); process.exit(0)""", None)
+    assert shown == [[2, True, False, 1], [2, True, False, 2], [3, True, False, 1], [1, True, False, 2]], shown

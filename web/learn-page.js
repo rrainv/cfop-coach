@@ -28,7 +28,7 @@ export async function renderLearn() {
     <div class="lncards">${f.cases.map(card).join('') || '<p class="muted">Every OLL case is already being learned or known.</p>'}</div>
     <p><button data-go="lessons:guide:reading">How to tell the shapes apart</button></p>
     <h2>Your plan, part by part</h2>
-    <table class="table">${f.tiers.map(t => `<tr><td>${esc(t.name)}</td><td>${t.known}/${t.cases}</td><td style="width:50%"><div class="progress"><i style="width:${(100 * t.known / t.cases).toFixed(0)}%"></i></div></td></tr>`).join('')}</table>
+    <table class="table">${[...f.tiers].sort((a, b) => !a.tier - !b.tier).map(t => `<tr><td>${esc(t.name)}</td><td>${t.known}/${t.cases}</td><td style="width:50%"><div class="progress"><i style="width:${(100 * t.known / t.cases).toFixed(0)}%"></i></div></td></tr>`).join('')}</table>
     <h2>Practise without scrambling</h2>
     <details class="fold"><summary><h3>Pairs that undo each other</h3></summary><p class="muted">Start with a solved cube. Do the first alg, then the second, and the cube is solved again.</p>
       <div class="lnpairs">${pairs.map(p => `<div class="panel">${alg(p.a, p.a_alg)}${alg(p.b, p.b_alg)}</div>`).join('')}</div></details>

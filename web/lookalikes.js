@@ -24,7 +24,7 @@ export async function renderLookalikes(stage = S.lookStage || 'oll') {
   const back = `<button id="lback">Back to ${stage.toUpperCase()}</button>`;
   $('#view').innerHTML = `<div class="page">${head(`${stage.toUpperCase()} lookalikes`, back)}
     <p>Pick a set. You see each case from all four sides, in the top, front and right view, and say which one it is. This does not change when a case comes up for review. A set you once mixed up comes back on Today 1, 4 and 14 days after rounds that go well.</p>
-    ${Object.entries(WHY).map(([why, title]) => { const mine = sets.filter(s => s.why === why); return mine.length ? `<h3>${title}</h3>${mine.map(s => `<div class="session-item"><b>${esc(s.name)}</b><span class="muted">${s.ids.map(esc).join(', ')}</span><span class="muted">${record(s)}${returns(s)}</span><div class="grow"></div>
+    ${Object.entries(WHY).map(([why, title]) => { const mine = sets.filter(s => s.why === why); return mine.length ? `${mine.length < sets.length || why !== 'rest' ? `<h3>${title}</h3>` : ''}${mine.map(s => `<div class="session-item"><b>${esc(s.name)}</b><span class="muted">${s.ids.map(esc).join(', ')}</span><span class="muted">${record(s)}${returns(s)}</span><div class="grow"></div>
       <button class="ghost sm" data-cmp="${esc(s.id)}">Compare</button><button class="sm" data-go="${esc(s.id)}">Drill</button></div>`).join('')}` : ''; }).join('')}</div>`;
   $('#lback').onclick = () => switchTab(stage);
   $('#view').onclick = e => {
