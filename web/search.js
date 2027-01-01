@@ -11,12 +11,13 @@ import { openSetting } from './settings.js';
 import { modal, openCase, closeModal } from './modal.js';
 import { WORDS } from './glossary.js';
 import { LIBRARY } from './places.js';
+import { things } from './search-things.js';
 import { prepare, search, group, ALIASES, SETTINGS } from './search-index.js';
 
 const RECENT = 'searchRecent', KEPT = 8;
 const EVENT = { oh: 'One-handed', two: '2x2', four: '4x4', five: '5x5', six: '6x6', seven: '7x7', pyra: 'Pyraminx', skewb: 'Skewb', mega: 'Megaminx', sq: 'Square-1', fto: 'FTO', bld: 'Blindfolded', fmc: 'Fewest moves', fourbld: '4x4 blindfolded', fivebld: '5x5 blindfolded', mbld: 'Multi-blind' };
 const words = (event, ...more) => [event, ...ALIASES[event] || [], ...more].filter(Boolean);
-const entry = (kind, key, title, sub, go, o = {}) => ({ kind, key, title, sub, go, ...o, names: [...new Set([title, t(title), ...o.names || []])] });
+const entry = (kind, key, title, sub, go, o = {}) => ({ kind, key, title, sub, go, ...o, names: [...new Set([title, t(title), ...o.names || []])], words: [...new Set([...o.words || [], t(sub || '')])] });
 
 // ---------- where the entries come from ----------
 /** The menu says which pages there are, so a new page or event is found without a change here. */
@@ -152,7 +153,7 @@ async function fetchSources(sources, prefix) {
   if (got.some(r => r.status === 'rejected')) failed = true;
 }
 function build() {
-  const all = [...Object.values(loaded).flatMap(x => typeof x === 'function' ? x() : x), ...pages(), ...settings(), ...glossary()];
+  const all = [...Object.values(loaded).flatMap(x => typeof x === 'function' ? x() : x), ...pages(), ...things(entry), ...settings(), ...glossary()];
   // cases first, in the order of the app, so equal matches come out the same every time
   const order = ['case:f2l', 'case:oll', 'case:pll', 'case:sets', 'case:oh', 'case:two', 'case:four', 'case:five', 'case:six', 'case:seven', 'case:pyra', 'case:skewb', 'case:mega', 'case:sq', 'case:fto', 'case:bld', 'case:fourbld', 'case:fivebld', 'case:fmc'];
   const rank = e => { if (e.key.startsWith('trainer:')) return order.length + 1;      // the pages of an event come before its exercises

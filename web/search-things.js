@@ -1,0 +1,34 @@
+// The search: things people look for that are neither a page nor a case, by the words they use for them.
+// Each: [key, title, where it is, go, other names, words]. tests/test_search.py asks for them.
+import { chooseSession } from './core.js';
+import { switchTab } from './app.js';
+import { openSetting } from './settings.js';
+import { triggers } from './triggers.js';
+import { t } from './lang.js';
+
+const timer = async sel => { await switchTab('timer', '3x3'); const el = document.querySelector(sel); el?.scrollIntoView({ block: 'center' }); el?.focus(); };
+const word = () => switchTab('lessons', 'guide:words');
+const THINGS = [
+  ['bring', 'Bring your solves', 'Statistics', async () => { await switchTab('stats'); const got = await (await import('./bring-solves.js')).bringSolves('3x3'); if (got) { chooseSession(got.event, got.session); switchTab('timer', got.event); } },
+    ['Import times', 'Import solves', 'csTimer', 'Twisty Timer', 'CubeDesk', 'Acubemy'], ['import', 'transfer', 'move', 'switch', 'other timer', 'file', 'csv', 'json']],
+  ['first', 'Learn to solve a cube', '3x3 lessons', () => switchTab('lessons', 'route'), ['How to solve a cube', 'How to solve a Rubik cube', 'Solve a cube'], ['beginner', 'start', 'new', 'layer by layer', 'method', 'rubiks', 'first time']],
+  ['moves', 'What the letters mean', '3x3 lesson', () => switchTab('lessons', 'guide:moves'), ['Notation', 'How to read moves', 'How to read an alg', 'What does R mean'], ['letters', 'prime', 'turn', 'moves', 'write']],
+  ['records', 'Your records and averages', 'Statistics', () => switchTab('stats'), ['Records', 'PB', 'Personal best', 'PB history', 'Best times', 'ao5', 'ao12', 'ao100', 'mo3', 'Graph'], ['single', 'average', 'progress', 'chart', 'session', 'statistics']],
+  ['solves', 'All your solves', 'Timer', () => switchTab('solves', { event: '3x3', session: 'main' }), ['Delete a solve', 'Delete solve', 'Edit a solve', 'Undo', 'Trash'], ['list', 'remove', 'change', 'comment', 'penalty', 'deleted', 'get back', 'move']],
+  ['goal', 'A goal time', 'Timer', () => timer('#tGoalSet'), ['Goal time', 'Sub 20', 'Sub 15', 'Sub 10'], ['target', 'sub']],
+  ['warmup', 'Warm-up', 'Timer', () => timer('#twarmup'), ['Warm up', 'Warmup'], ['before', 'count', 'session']],
+  ['film', 'Film my solves', 'Timer', () => timer('.tfilm [data-on]'), ['Camera', 'Record a video', 'Webcam'], ['video', 'record', 'replay', 'slow motion']],
+  ['printscr', 'Print scrambles', 'Timer', () => timer('#tPrint'), ['Scramble sheet', 'Scrambles on paper'], ['paper', 'print', 'pdf', 'печать']],
+  ['printcases', 'Print algs', '3x3 library', async () => { await switchTab('pll'); document.querySelector('[data-printsheet]')?.focus(); }, ['Alg sheet', 'Print a case sheet', 'Cheat sheet'], ['paper', 'print', 'pdf', 'export', 'list', 'algorithms', 'печать']],
+  ['people', 'Profiles', 'Settings, Profiles', () => openSetting('#plist', 'Profiles'), ['Account', 'Accounts', 'Profile', 'User', 'People on this computer'], ['brother', 'sister', 'family', 'login', 'several', 'switch']],
+  ['support', 'Support the app', 'Settings, About', () => openSetting('#about', 'About'), ['Donate', 'Ko-fi', 'Tip'], ['money', 'pay', 'coffee', 'free']],
+  ['op', 'Old Pochmann', 'Blindfolded lesson', () => switchTab('bld', 'lesson:swap'), ['OP', 'How to solve blindfolded'], ['blind', 'bld', 'buffer', 'first', 'begin', 'start', 'method']],
+  ['fingers', 'Changes of grip and pauses', '3x3 lesson', () => switchTab('lessons', 'time'), ['Finger tricks', 'Fingertricks', 'How to get faster', 'How to be faster'], ['turn faster', 'speed', 'tps', 'slow', 'plateau', 'improve']],
+  ['colours', 'Colours that are easy to tell apart', 'Settings, Appearance', () => openSetting('[data-seg=palette]', 'Appearance'), ['Colour blind', 'Colour blindness', 'Color blind'], ['palette', 'stickers', 'red', 'green']],
+  ['hard', 'Cases you mix up', '3x3', () => switchTab('lookalikes', 'oll'), ['Hard to recognise', 'Cases that look the same'], ['confuse', 'mix up', 'wrong', 'similar', 'recognition']],
+];
+/** The entries, and every trigger by its name: "sexy move" is the word most people know first. */
+export const things = entry => [
+  ...THINGS.map(([key, title, sub, go, names, words]) => entry('page', `thing:${key}`, title, sub, go, { names: names.flatMap(n => [n, t(n)]), words })),
+  ...triggers().filter(x => x.name && x.moves).map(x => entry('word', `trigger:${x.id || x.name}`, x.name, x.moves, word, { names: [`${x.name} move`, ...x.name === 'Sledge' ? ['Sledgehammer'] : x.name === 'Hedge' ? ['Hedgeslammer'] : []], words: ['trigger'], algs: [x.moves] })),
+];

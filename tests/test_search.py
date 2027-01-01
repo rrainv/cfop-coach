@@ -137,3 +137,23 @@ def test_every_practice_of_every_event_is_among_the_trainers():
     assert not got["twice"] and not got["bad"] and got["n"] > 100
     assert set(got["events"]) == {"3x3", "oh", "two", "four", "five", "six", "seven", "pyra", "skewb", "mega", "sq", "fto", "roux", "bld", "fourbld", "fivebld", "mbld", "fmc"}
     assert {"3x3:inspect", "mega:star", "fmc:htr", "four:parity", "two:bars", "fourbld:hold"} <= set(got["keys"]) and "fivebld:hold" not in got["keys"]
+
+
+def test_other_alphabets_are_found():
+    """The names of the app in Russian are searched as well, with a typing slip, and й and ё as people write them."""
+    data = [{"kind": "page", "key": "cross", "title": "Cross", "names": ["Cross", "Крест"], "words": ["Одной рукой"]}, {"kind": "page", "key": "timer", "title": "Timer", "names": ["Timer", "Таймер"]},
+            {"kind": "lesson", "key": "star", "title": "The star", "names": ["The star", "Звёзды"]}]
+    got = node("const ix = s.prepare(data); console.log(JSON.stringify(['крест', 'КРЕ', 'таймре', 'звезды', 'крест одной', 'timer', 'ничего'].map(q => s.search(ix, q).map(r => r.entry.key))))", data)
+    assert got == [["cross"], ["cross"], ["timer"], ["star"], ["cross"], ["timer"], []]
+
+
+def test_everyday_words_lead_somewhere():
+    """What a newcomer types. Each word finds the thing it means first among the things that are neither a page nor a case."""
+    source = (ROOT / "web/search-things.js").read_text("utf-8")
+    table = source[source.index("const THINGS = ["):source.index("\n];") + 3].replace("const THINGS", "globalThis.THINGS")
+    names = {k: 1 for k in re.findall(r"\b(switchTab|openSetting|timer|chooseSession)\(", table)}
+    want = {"import": "bring", "cstimer": "bring", "how to solve a cube": "first", "notation": "moves", "ao5": "records", "pb": "records", "delete solve": "solves", "sub 20": "goal", "warmup": "warmup", "camera": "film",
+            "print": "printscr", "print algs": "printcases", "account": "people", "donate": "support", "old pochmann": "op", "finger tricks": "fingers", "colour blind": "colours", "hard to recognise": "hard", "печать": "printscr"}
+    got = node(f"const {', '.join(f'{n} = () => 0' for n in names)}; {table} const ix = s.prepare(THINGS.map(([key, title, , , names, words]) => ({{ kind: 'page', key, title, names: [title, ...names], words }})));"
+               "console.log(JSON.stringify(data.map(q => s.search(ix, q)[0]?.entry.key)))", list(want))
+    assert dict(zip(want, got)) == want

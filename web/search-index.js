@@ -2,7 +2,7 @@
 // An entry: { key, kind: 'case'|'lesson'|'page'|'setting'|'word', title, names: [...], words: [...], algs: [...], ... }.
 // `names` are what the thing is called, `words` what goes with it (event, set, group), `algs` its moves.
 
-/** Lower case, one spelling for the things people write in several ways, and only letters and digits. */
+/** Lower case, one spelling for the things people write in several ways, and only letters and digits, of any alphabet. */
 export function normalise(text) {
   return String(text ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u2018\u2019\u02bc\u00b4`]/g, "'")
@@ -12,7 +12,7 @@ export function normalise(text) {
     .replace(/\b(?:2|two)[\s-]*look\b/g, '2look')
     .replace(/\bsquare[\s-]*(?:1|one)\b/g, 'square1').replace(/\bsq[\s-]*1\b/g, 'square1')
     .replace(/\b([aefghjnrtuvyz][abcd]?)[\s-]*perm\b/g, '$1 perm')
-    .replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    .replace(/'/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 /** Without spaces, so "tperm" finds "t perm". Two numbers stay apart: 7-1 is not 71. */
 export const squash = s => s.replace(/(\D) (?=.)|(\d) (?=\D)/g, '$1$2');
@@ -124,8 +124,8 @@ export function group(results) {
 }
 
 /** Other names people use for an event, by the name of its menu group. */
-export const ALIASES = { '3x3': ['333', '3x3x3', 'cfop'], 'One-handed': ['oh', 'one handed', '3x3 oh'], '2x2': ['222', '2x2x2', 'pocket cube'], '4x4': ['444', 'revenge'], '5x5': ['555', 'professor'], '6x6': ['666'], '7x7': ['777'],
-  Pyraminx: ['pyra'], Skewb: [], Megaminx: ['mega', 'minx'], 'Square-1': ['sq1', 'square one'], FTO: ['face turning octahedron', 'octahedron'], Blindfolded: ['bld', '3bld', 'blind'], 'Fewest moves': ['fmc', 'fewest moves'], 'Multi-blind': ['mbld', 'multi bld', 'multiblind'] };
+export const ALIASES = { '3x3': ['333', '3x3x3', 'cfop', 'кубик рубика', 'тройка'], 'One-handed': ['oh', 'one handed', '3x3 oh', 'одна рука'], '2x2': ['222', '2x2x2', 'pocket cube', 'двойка'], '4x4': ['444', 'revenge', 'четверка'], '5x5': ['555', 'professor', 'пятерка'], '6x6': ['666', 'шестерка'], '7x7': ['777', 'семерка'],
+  Pyraminx: ['pyra', 'пираминкс', 'пирамидка'], Skewb: ['скьюб'], Megaminx: ['mega', 'minx', 'мегаминкс'], 'Square-1': ['sq1', 'square one', 'скваер', 'скваир'], FTO: ['face turning octahedron', 'octahedron', 'фто', 'октаэдр'], Blindfolded: ['bld', '3bld', 'blind', 'блайнд'], 'Fewest moves': ['fmc', 'fewest moves'], 'Multi-blind': ['mbld', 'multi bld', 'multiblind', 'мультиблайнд'] };
 
 /** The settings, as the page words them: [where on the page, name, section, other words]. */
 export const SETTINGS = [
@@ -133,7 +133,7 @@ export const SETTINGS = [
   ['[data-seg=icons]', 'Icon style', 'Appearance', 'menu pictures solid puzzle words'],
   ['[data-seg=motion]', 'Motion', 'Appearance', 'animation reduced movement'], ['[data-seg=textsize]', 'Text size', 'Appearance', 'bigger smaller font zoom'], ['#myevents', 'My events', 'My events', 'menu hide show order more'],
   ['[data-seg=sq-scheme]', 'Square-1 colours', 'Appearance', 'sq1 black yellow scheme'], ['[data-seg=mega-scheme]', 'Megaminx colours', 'Appearance', 'black grey gray scheme'], ['[data-seg=fto-scheme]', 'FTO colours', 'Appearance', 'brown grey gray scheme'],
-  ['[data-seg=palette]', 'Cube colours', 'Appearance', 'colour blind stickers palette'], ['#setupagain', 'Set up again', 'Help', 'welcome questions plan reset'],
+  ['[data-seg=palette]', 'Cube colours', 'Appearance', 'colour blind color blindness stickers palette'], ['#setupagain', 'Set up again', 'Help', 'welcome questions plan reset'],
   ['[data-atlas-set=atlasShow]', 'Atlas', 'Atlas', 'teacher coach guide figure hide show'], ['[data-atlas-set=atlasPace]', 'His words', 'Atlas', 'teacher speed typing word by word'], ['[data-atlas-set=atlasOffers]', 'Offer his help', 'Atlas', 'teacher guide suggestions stop off'],
   ['#set-new_per_day', 'New cases learned at once', 'Practice', 'per day'], ['#set-daily_goal', 'Daily review goal', 'Practice', ''],
   ['#set-target_oll', 'OLL target', 'Practice', 'time'], ['#set-target_pll', 'PLL target', 'Practice', 'time'], ['#set-target_f2l', 'F2L pair target', 'Practice', 'time'],
