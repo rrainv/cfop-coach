@@ -7,7 +7,7 @@ import random
 from .bld import bld_cube, memo_for
 from .cross import random_scramble
 
-SIZES = (2, 4, 6)                                   # pairs; the other choice is "whole"
+SIZES = (2, 4, 5, 6)                                # pairs; the other choice is "whole"
 
 
 def pairs(letters: list[str]) -> list[str]:

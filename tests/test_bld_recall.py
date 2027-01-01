@@ -75,6 +75,14 @@ def test_the_letters_are_your_own(client):
 def test_the_endpoint_checks_and_refuses_nonsense(client):
     r = client.post("/api/bld/recall", json={"want": ["AB", "CD"], "got": ["ab", "dc"]}).json()
     assert [x["status"] for x in r] == ["right", "turned"]
-    assert client.get("/api/bld/recall?size=5").status_code == 422
+    assert client.get("/api/bld/recall?size=7").status_code == 422
     assert client.post("/api/bld/recall", json={"want": "AB"}).status_code == 422
     assert client.post("/api/bld/recall", json={"want": ["AB"], "got": [None]}).status_code == 422
+
+
+def test_every_number_of_pairs_a_round_asks_for_is_offered():
+    import re
+    from pathlib import Path
+    web = Path(__file__).resolve().parents[1] / "web"
+    asked = {int(n) for n in re.findall(r"\bsize: (\d+)", (web / "bld-rounds.js").read_text(encoding="utf-8"))}
+    assert asked and asked <= set(recall.SIZES)
