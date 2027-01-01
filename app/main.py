@@ -52,7 +52,7 @@ from app import met_api
 from app import exam_api
 from app import calendar_api
 from app import notes_api
-from app import own_sets_api
+from app import own_cases_api, own_sets_api
 from app import inspect_api
 from app import backup_api
 from app import report_api
@@ -495,7 +495,7 @@ def session(new_n: int | None = None):
     return items
 
 
-BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds", "tries", "bld_defaults", "trash", "notes", "own_sets")
+BACKUP_TABLES = ("case_state", "review_log", "confusion", "solves", "settings", "bld_words", "drills", "bld_ideas", "milestones", "looks", "rounds", "tries", "bld_defaults", "trash", "notes", "own_sets", "own_cases")
 ALWAYS_IN_A_BACKUP = BACKUP_TABLES[:5]               # every version has written these; later ones may be missing
 
 
@@ -711,7 +711,7 @@ def export_all():
 
 
 JSON_COLUMNS = {("case_state", "custom_algs"): list, ("case_state", "telemetry"): dict, ("case_state", "fsrs_json"): dict,
-                ("own_sets", "cases"): list, ("solves", "splits"): list, ("solves", "extra"): dict, ("trash", "solve"): dict, ("settings", "value"): object}
+                ("own_sets", "cases"): list, ("own_cases", "algs"): list, ("solves", "splits"): list, ("solves", "extra"): dict, ("trash", "solve"): dict, ("settings", "value"): object}
 
 
 def _no_number(name):
@@ -747,7 +747,7 @@ def _json_is(value, good) -> bool:
         return False
 
 
-TEXT_LISTS = {("case_state", "custom_algs"), ("own_sets", "cases")}
+TEXT_LISTS = {("case_state", "custom_algs"), ("own_sets", "cases"), ("own_cases", "algs")}
 
 
 def _readable(table: str, row: dict) -> bool:
@@ -1432,7 +1432,7 @@ def _left_off() -> list[dict]:
     out = [{"type": "fmc", "timed": bool(fmc_current().get("timed"))}] if fmc_current() else []
     if _setting("mbld_current"):
         out.append({"type": "mbld"})
-    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto','coll','zbll','hls','cmll','2x2-ortega','2x2-cll','2x2-eg1','2x2-eg2','2x2-leg1','pyra-l4e','square1-ori','square1-layer','easycross','lsll','corners','edges','rug','lse','4x4-edges','4x4-three','4x4-ll','relay') AND session NOT IN ('competition rounds','warm-up','on-screen cube') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT event,session,time_ms,penalty,ts FROM solves WHERE event IN ('3x3','oll','pll','ll','f2l','3bld','4bld','5bld','3x3-oh','2x2','pyra','skewb','4x4','5x5','6x6','7x7','megaminx','square1','fto','coll','zbll','hls','cmll','own','2x2-ortega','2x2-cll','2x2-eg1','2x2-eg2','2x2-leg1','pyra-l4e','square1-ori','square1-layer','easycross','lsll','corners','edges','rug','lse','4x4-edges','4x4-three','4x4-ll','relay') AND session NOT IN ('competition rounds','warm-up','on-screen cube') ORDER BY ts DESC,id DESC LIMIT 1").fetchone()
     if r:
         n = con.execute("SELECT COUNT(*) n FROM solves WHERE event=? AND session=?", (r["event"], r["session"])).fetchone()["n"]
         out.append({"type": "timer", **dict(r), "count": n})
@@ -3433,6 +3433,7 @@ app.include_router(met_api.router)
 app.include_router(exam_api.router)
 app.include_router(calendar_api.router)
 app.include_router(notes_api.router)
+app.include_router(own_cases_api.router)
 app.include_router(own_sets_api.router)
 app.include_router(inspect_api.router)
 app.include_router(mbld_router(con, lambda: scramble(event="3bld")["scramble"], _now))

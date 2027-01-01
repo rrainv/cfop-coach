@@ -19,6 +19,7 @@ export const NEWS = [['0.15.0', [
     ['The inspection trainer: fifteen seconds for your own plan, and your moves are judged.', cross('inspect')],
     ['The last turn: know the turn after a PLL before its alg begins.', to('lastturn')],
     ['Your own sets of cases, for practice, the exam and the timer.', to('ownsets')],
+    ['Your own cases for the 3x3: type your algs, and the cube of the app checks them. They go along when you give a set to a friend.', to('ownsets')],
     ['Mark what you already know in one go.', to('known')],
     ['Print a lesson: the button is at the end of each one. Every cube becomes a picture with its moves.', part('lessons')],
     ['A left-handed solver gets left-hand algs for OLL and PLL in one go.', () => openSetting('#lefthand', 'Practice')],

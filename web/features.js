@@ -33,6 +33,7 @@ export const FEATURES = [
   ['Cases and algs', [
     ['F2L, OLL and PLL', 'The cases, each with its algs and how to recognise it. Find a case by number, name, shape or moves.', to('oll'), 'library'],
     ['More sets', 'Extra alg sets for the 3x3, for when full OLL and PLL are easy.', to('sets')],
+    ['Your own cases', 'Make a case the app does not have. Every alg is checked.', to('ownsets'), 'ownsets'],
     ['Study plan', 'Which cases you learn, in which order, and until when.', to('plan'), 'plan'],
     ['Reviews', 'Cases come back just before you would forget them.', to('due'), 'due'],
     ['Mark what you know', 'Whole groups marked as known in one go.', to('known'), 'known'],

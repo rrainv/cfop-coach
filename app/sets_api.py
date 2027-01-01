@@ -29,7 +29,15 @@ def packs():
     rows = main.con.execute("SELECT case_id,status FROM case_state WHERE stage='sets'").fetchall()
     known = {r["case_id"] for r in rows if r["status"] in main.queue.KNOWN}
     return {"packs": [{"id": pid, "count": len(ids), "known": len(known & ids), "parts": [{**p, "known": len(known & mine)} for p, mine in parts]}
-                      for pid, ids, parts in _overview()]}
+                      for pid, ids, parts in [*_overview(), *_yours()]]}
+
+
+def _yours() -> list:
+    """The cases you made yourself, which change."""
+    mine, parts = sets.own(), {}
+    for cid, c in mine.items():
+        parts.setdefault(c["group"], set()).add(cid)
+    return [("own", set(mine), [({"name": g, "count": len(ids)}, ids) for g, ids in parts.items()])] if mine else []
 
 
 @lru_cache(None)
@@ -37,6 +45,8 @@ def _overview() -> list:
     """What never changes: each pack with its ids, and its parts with theirs."""
     out = []
     for pid, cases in sets.packs().items():
+        if pid == "own":
+            continue
         groups: dict = {}
         for c in cases:
             groups.setdefault(sets.part_of(c), []).append(c["id"])
@@ -85,9 +95,9 @@ def some_cases(body: dict = Body(...)):
 
 @router.get("/api/sets/names")
 def names():
-    """Every case with its name and algs and no picture, for the search. 1LLL is left out: thousands of numbered cases would drown the rest."""
+    """Every case with its name and algs and no picture, for the search. 1LLL is left out: thousands of numbered cases would drown the rest. So are the cases you made, which change and have an address of their own."""
     return answer("setnames", lambda: {"cases": [{"id": c["id"], "name": c["name"], "pack": pid, "part": sets.part_of(c), "group": c["group"], "large": len(cases) > LARGE,
-                       "algs": [a["alg"] for a in c["algs"]]} for pid, cases in sets.packs().items() if pid != "1lll" for c in cases]})
+                       "algs": [a["alg"] for a in c["algs"]]} for pid, cases in sets.packs().items() if pid not in ("1lll", "own") for c in cases]})
 
 
 @router.get("/api/sets/states")

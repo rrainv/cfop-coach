@@ -215,4 +215,6 @@ export const PACKS = {
 };
 const OTHER = name => ({ name, short: 'Extra cases.', about: 'An extra set of cases.', before: 'See the lesson.', often: 'It depends on your method.', saves: 'It depends on the case.',
   who: 'Those who want it.', task: 'Do the alg for this case.', idea: ['An extra set of cases.'], examples: [], steps: ['Hold the case the way the picture does.'], order: ['In the order of the list.'] });
-export const infoOf = id => PACKS[id] || OTHER(String(id || '').toUpperCase());
+/** The pack of the cases you made yourself: it has no lesson, and is there once you have a case. */
+export const OWN = { name: 'Your own cases', short: 'Cases you made yourself.', about: 'Cases you made yourself, with your algs. Every alg is checked on the cube of the app.', task: 'Do your alg for this case.', idea: [], examples: [], steps: [], order: [] };
+export const infoOf = id => id === 'own' ? OWN : PACKS[id] || OTHER(String(id || '').toUpperCase());

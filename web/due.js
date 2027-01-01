@@ -7,10 +7,10 @@ import { switchTab } from './app.js';
 import { mine, isMine } from './myevents.js';
 import { startDrill } from './practice-screens.js';
 import { EVENT, placeOf } from './progress.js';
-import { PACKS } from './sets-text.js';
+import { PACKS, infoOf } from './sets-text.js';
 import { dueSkills, skillRows, wireSkills } from './skills.js';
 
-const SETS = Object.keys(PACKS).map(p => `sets-${p}`);          // the extra 3x3 sets, a pack each
+const SETS = [...Object.keys(PACKS), 'own'].map(p => `sets-${p}`);          // the extra 3x3 sets, a pack each
 const packOf = event => event.startsWith('sets-') ? event.slice(5) : '';
 
 // in the order of the round: all that one puzzle serves stays together, so you pick each puzzle up once
@@ -20,7 +20,7 @@ const ORDER = PUZZLES.flatMap(p => p[2]);
 const MINUTES = [['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['30', '30 min'], ['0', 'All of it']];
 const PAIRS_AT_ONCE = 30;                                         // flashcards in one round
 
-export const nameOf = event => event === '333' ? '3x3' : event === 'pairs' ? 'Letter pairs' : packOf(event) ? PACKS[packOf(event)].name : EVENT[event].name;
+export const nameOf = event => event === '333' ? '3x3' : event === 'pairs' ? 'Letter pairs' : packOf(event) ? infoOf(packOf(event)).name : EVENT[event].name;
 const count = (n, one = 'case', many = 'cases') => `${n} ${n === 1 ? one : many}`;
 const away = () => (store.getItem('dueAway') || '').split(',').filter(Boolean);
 const minutes = () => MINUTES.some(m => m[0] === store.getItem('dueMinutes')) ? store.getItem('dueMinutes') : '10';
@@ -141,7 +141,7 @@ function between(events) {
 function trim(events) {
   round.steps.forEach(s => {
     if (s.done) return;
-    const e = events.find(x => x.event === s.event), still = new Set(wanted(e)), was = s.ids.length;
+    const e = events.find(x => x.event === s.event), still = new Set(e ? wanted(e) : []), was = s.ids.length;
     s.ids = s.ids.filter(i => still.has(i)); s.n -= was - s.ids.length; s.done = !s.ids.length;
   });
 }

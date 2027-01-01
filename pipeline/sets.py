@@ -5,10 +5,12 @@ turn it needs, `drill` gives a scramble for a solved cube, and `picture` is the 
 from __future__ import annotations
 
 import json
+from collections import ChainMap
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 
-from . import nxn
+from . import nxn, own_cases
 from .cube import Cube, parse_moves
 from .oh_cases import TURNS, _homes, held, pair_done, play, top_done
 from .paths import bundle_root
@@ -63,14 +65,18 @@ def _whole_layer(rows: list):
 
 def clue(c: dict) -> str:
     """The words to recognise a case by."""
-    if c["clue"]:
+    if c["clue"] or c["set"] == own_cases.PACK:
         return c["clue"]
     from . import lll_cases
     return lll_cases.clue(lll_cases.state_after(c["setup"]))
 
 
-def by_id() -> dict:
-    return load()
+own = dict                                      # the cases you made yourself, by id; app/own_cases_api.py puts its own function here
+
+
+def by_id() -> Mapping:
+    mine = own()
+    return ChainMap(mine, load()) if mine else load()
 
 
 SHAPES = {"t": "T", "u": "U", "l": "L", "h": "H", "pi": "Pi", "s": "Sune", "as": "Anti-Sune"}
@@ -106,7 +112,9 @@ def packs() -> dict:
     out: dict = {}
     for c in load().values():
         out.setdefault(pack_of(c), []).append(c)
-    return {k: out[k] for k in sorted(out, key=lambda s: ORDER.index(s) if s in ORDER else len(ORDER))}
+    known = {k: out[k] for k in sorted(out, key=lambda s: ORDER.index(s) if s in ORDER else len(ORDER))}
+    mine = own()
+    return {**known, own_cases.PACK: list(mine.values())} if mine else known
 
 
 # ---------------- what each pack leaves done ----------------
@@ -183,7 +191,9 @@ def fits(kind: str, state: str, alg: str) -> tuple[str, str] | None:
 
 def check(cid: str, alg: str) -> dict | None:
     """What an alg of your own needs to do this case, or None when it does not do it."""
-    c = load()[cid]
+    c = by_id()[cid]
+    if c["set"] == own_cases.PACK:
+        return own_cases.check(c, alg)
     moves = parse_moves(alg)
     if not any(m[0] not in "xyz" for m in moves):
         return None
@@ -195,7 +205,9 @@ def drill(cid: str, rng) -> dict:
     """A scramble for a solved cube, yellow on top and green in front, that brings this case with the top turned any way.
 
     It is made by undoing one of the algs of the case, so the pieces that do not count lie differently from time to time."""
-    c = load()[cid]
+    c = by_id()[cid]
+    if c["set"] == own_cases.PACK:
+        return own_cases.drill(c, rng)
     lines = []
     for a in c["algs"]:
         undone = nxn.invert(" ".join(parse_moves(f"{a.get('turn', '')} {a['alg']} {a.get('last', '')}")), 3)
@@ -236,12 +248,28 @@ def _grey(kind: str, cube: Cube) -> Cube:
 
 def picture(cid: str) -> dict:
     """U, F and R (`view`), the top layer of the back and left sides (`bl`) and all three layers of them (`full`)."""
-    c = load()[cid]
+    c = by_id()[cid]
+    return own_picture(c) if c["set"] == own_cases.PACK else _picture(c)
+
+
+def own_picture(c: dict) -> dict:
+    """The same for a case you made, which need not be stored yet."""
+    cube, colours = Cube.solved().apply(c["setup"]), {}
+    for p, _, col in cube.stickers:
+        colours.setdefault(p, set()).add(col)
+    return _views(Cube([(p, n, col if own_cases.says(c, colours[p], col, sum(map(abs, p))) else "X") for p, n, col in cube.stickers]))
+
+
+def _picture(c: dict) -> dict:
     back = _hold(pack_of(c), play(c["setup"]))
     cube = Cube.solved().apply(c["setup"])
     if back:
         cube = cube.apply(back)
-    m = {(p, n): col for p, n, col in _grey(pack_of(c), cube).stickers}
+    return _views(_grey(pack_of(c), cube))
+
+
+def _views(cube: Cube) -> dict:
+    m = {(p, n): col for p, n, col in cube.stickers}
     r, down = (-1, 0, 1), (1, 0, -1)
     view = "".join(m[(x, 1, z), (0, 1, 0)] for z in r for x in r)
     view += "".join(m[(x, y, 1), (0, 0, 1)] for y in down for x in r)

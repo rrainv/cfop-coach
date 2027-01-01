@@ -135,10 +135,13 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
     here, there = ({r.get("key"): r.get("value") for r in d.get("settings") or []} for d in (mine, theirs))
     same_wing = here.get(WING_BUFFER) == there.get(WING_BUFFER)
     cases, changed = _keyed(mine["case_state"], "stage", "case_id"), 0
+    made_here, made_there = ({r["id"]: [r.get(k) for k in ("setup", "goal", "algs")] for r in d.get("own_cases") or []} for d in (mine, theirs))
     switched, gave = _record(here), _record(there)                        # left-hand algs the switch gave, here and there
     for key, r in _keyed(theirs.get("case_state") or [], "stage", "case_id").items():
         if key[0] == "bigbld" and str(key[1]).startswith("wpar-") and not same_wing:
             continue                                                      # these names mean other cases with another buffer
+        if key[0] == "sets" and key[1] in made_here and made_there.get(key[1]) != made_here[key[1]]:      # changed on one side: their algs may not fit the case here
+            r = {**r, **{k: cases[key][k] if key in cases else v for k, v in zip(ALGS, (0, "[]", 3))}}
         new = _case(cases[key], r) if key in cases else r
         if key not in cases and not _practised(r) and not _chosen(r) or key in cases and new == cases[key]:
             continue
@@ -174,6 +177,11 @@ def joined(mine: dict, theirs: dict) -> tuple[dict, dict]:
         if key not in sets:                                               # a set of the same origin stays as it is here
             sets[key], other = r, other + 1
     out["own_sets"] = list(sets.values())
+    made = _keyed(mine.get("own_cases") or [], "id")
+    for key, r in _keyed(theirs.get("own_cases") or [], "id").items():
+        if key not in made:
+            made[key], other = r, other + 1
+    out["own_cases"] = list(made.values())
     notes = [r for r in theirs.get("settings") or [] if str(r.get("key")).startswith("session:") and r["key"] not in here]
     own = [r for r in mine.get("settings") or [] if r.get("key") != LEFT or not switched]
     out["settings"], other = [*own, *([{"key": LEFT, "value": json.dumps(switched)}] if switched else []), *notes], other + len(notes)

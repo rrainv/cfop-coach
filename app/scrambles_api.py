@@ -12,7 +12,7 @@ MOST, TEXT_MOST = 1000, 100000
 ONE_MOST = 1000                                            # no scramble of any event is half as long
 CUBES = {"2x2": 2, "3x3": 3, "oll": 3, "pll": 3, "ll": 3, "f2l": 3, "3x3-oh": 3, "3bld": 3,
          "4x4": 4, "4bld": 4, "5x5": 5, "5bld": 5, "6x6": 6, "7x7": 7,
-         **dict.fromkeys(("coll", "zbll", "hls", "cmll", "easycross", "lsll", "corners", "edges", "rug", "lse"), 3),
+         **dict.fromkeys(("coll", "zbll", "hls", "cmll", "own", "easycross", "lsll", "corners", "edges", "rug", "lse"), 3),
          **dict.fromkeys(("2x2-ortega", "2x2-cll", "2x2-eg1", "2x2-eg2", "2x2-leg1"), 2), **dict.fromkeys(("4x4-edges", "4x4-three", "4x4-ll"), 4)}
 OTHERS = {"pyra": pyra.parse, "pyra-l4e": pyra.parse, "skewb": skewb.parse, "megaminx": mega.parse, "square1": sq1.parse, "square1-ori": sq1.parse, "square1-layer": sq1.parse, "fto": fto.parse}
 NUMBER = re.compile(r"^\s*\d+\s*[.)](\s+|$)")

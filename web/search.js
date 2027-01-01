@@ -99,6 +99,12 @@ const common = (event, data, name = c => c.name, extra = () => []) => async () =
     { names: [c.name, ...c.also || [], ...extra(c)], words: words(EVENT[event], c.set, c.group), algs: D.algs(c).map(a => a.then ? a.then[1] : a.alg).filter(Boolean) }));
 };
 const SHORT = { coll: 'COLL', wv: 'WV', sv: 'SV', zbll: 'ZBLL', vls: 'VLS', hls: 'HLS', ell: 'ELL', cmll: 'CMLL', eo4a: 'EO4a' };
+/** The cases you made. They change, so they are asked for every time. */
+async function casesOwn() {
+  const [cases, states] = await Promise.all([api('/api/own-cases'), api('/api/sets/states')]);
+  return () => cases.map(c => caseEntry('sets', c.id, c.name, `3x3 Your own cases, ${c.group}`, async () => (await import('./sets.js')).openSetCase('own', '', c.id),
+    { names: [c.name], words: words('3x3', 'own', c.group), algs: [...c.algs, ...states[c.id]?.custom_algs || []] }));
+}
 /** The extra 3x3 sets, by name only: the pictures and clues come when a case is opened. */
 async function casesSets() {
   const [{ cases }, states, text, data] = await Promise.all([api('/api/sets/names'), api('/api/sets/states'), import('./sets-text.js'), import('./sets-data.js')]);
@@ -162,6 +168,7 @@ function build() {
   redraw();
 }
 function load() {
+  casesOwn().then(x => { loaded['case:own'] = x; build(); }, () => { failed = true; redraw(); });      // apart from the rest, which may still be on its way from last time
   return busy ||= (async () => {
     failed = false;
     await fetchSources(SOURCES_LESSONS, 'lesson:'); build();

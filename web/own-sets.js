@@ -1,7 +1,7 @@
 // Your own sets: a name and some cases of one library, to practise, to take an exam on, to use in the timer and to give to a friend
 // as a small file. In the 3x3 a set may mix OLL, PLL and F2L, so a case is written "oll:21" there.
 import { cut } from './html.js';
-import { $, S, api, put, cancelTimers, esc, head, stateOf, toast } from './core.js';
+import { $, S, api, post, put, cancelTimers, esc, head, stateOf, toast } from './core.js';
 import { ask } from './dialog.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -13,13 +13,16 @@ import { keepChoice, choiceOf } from './case-choice.js';
 import { CASES, pickCases, three } from './timer-events.js';
 import { EVENT } from './progress.js';
 import { PACKS, infoOf } from './sets-text.js';
+import { loadNotes } from './case-notes.js';
+import { countCases, editCase, manyCases } from './own-cases.js';
 
 const THREE = ['oll', 'pll', 'f2l'], EVENTS = ['oh', 'two', 'four', 'five', 'six', 'seven', 'pyra', 'skewb', 'mega', 'sq', 'fto'], HUGE = ['1lll'], BIG = ['four', 'five', 'six', 'seven'];
 const packOf = src => src.startsWith('sets:') ? src.slice(5) : '';
 export const srcName = src => src === '333' ? '3x3: OLL, PLL and F2L' : packOf(src) ? `3x3: ${infoOf(packOf(src))?.name || packOf(src)}` : EVENT[src]?.name || src;
 /** Does this version have the library a set is made of? 1LLL has too many cases to choose from, but its own panel can add one. */
-const there = src => src === '333' || EVENTS.includes(src) || Object.hasOwn(PACKS, packOf(src));
-const SOURCES = () => ['333', ...Object.keys(PACKS).filter(p => !HUGE.includes(p)).map(p => `sets:${p}`), ...EVENTS];
+const there = src => src === '333' || EVENTS.includes(src) || packOf(src) === 'own' || Object.hasOwn(PACKS, packOf(src));
+let made = 0;                                                   // how many cases you made yourself
+const SOURCES = () => ['333', ...made ? ['sets:own'] : [], ...Object.keys(PACKS).filter(p => !HUGE.includes(p)).map(p => `sets:${p}`), ...EVENTS];
 
 // ---------- where the cases come from ----------
 /** The cases of a library: { all: [{ id, name, group, pic }], status: id => status, D, look }. */
@@ -91,16 +94,40 @@ async function change(set) {
   await put('/api/own-sets', { ...set, cases: ids }); toast('Set saved'); return true;
 }
 /** A set as a file, and back. */
-export const fileOf = set => JSON.stringify({ kind: 'cubing-atlas-set', version: 1, name: set.name, src: set.src, cases: set.cases });
+export const fileOf = (set, more = {}) => JSON.stringify({ kind: 'cubing-atlas-set', version: 1, name: set.name, src: set.src, cases: set.cases, ...more });
 export function readFile(text) {
   let x = null; try { x = JSON.parse(text); } catch { /* not one of ours */ }
   if (x?.kind !== 'cubing-atlas-set' || !Array.isArray(x.cases)) throw new Error('This file is not a set of cases.');
-  return { name: cut(x.name || '', 60), src: x.src, cases: x.cases };
+  return { name: cut(x.name || '', 60), src: x.src, cases: x.cases, ...Object.fromEntries(['own', 'algs', 'notes'].filter(k => x[k] && typeof x[k] === 'object').map(k => [k, x[k]])) };
 }
-function send(set) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([fileOf(set)], { type: 'application/json' }));
+const algsWord = n => `${n} ${n === 1 ? 'alg' : 'algs'}`, notesWord = n => `${n} ${n === 1 ? 'note' : 'notes'}`;
+async function send(set) {
+  const more = await api(`/api/own-sets/${set.id}/more`), nAlgs = Object.values(more.algs).flat().length, nNotes = more.notes.length, give = { ...more.own.length ? { own: more.own } : {} };
+  if (nAlgs || nNotes) {
+    const box = (key, n, words) => n ? `<label class="askcheck"><input type="checkbox" data-give="${key}"> <span>${words}</span></label>` : '';
+    const answer = ask({ title: 'Save as a file', body: `What goes along with the cases?${box('algs', nAlgs, `The algs you added (${nAlgs})`)}${box('notes', nNotes, `Your notes (${nNotes})`)}`, actions: [{ label: 'Save', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
+    const boxes = [...[...document.querySelectorAll('dialog.ask')].at(-1).querySelectorAll('[data-give]')]; if (!await answer) return;
+    boxes.filter(b => b.checked).forEach(b => { give[b.dataset.give] = more[b.dataset.give]; });
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([fileOf(set, give)], { type: 'application/json' }));
   a.download = `cubing-atlas-set-${set.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'cases'}.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Saved to your downloads. Your friend opens it on this page. Your own algs and notes are not in the file.');
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Saved to your downloads. Your friend opens it on this page.');
+}
+/** Opens a set from the text of a file. Algs and notes in it come in only when you say so. */
+async function bring(text) {
+  const x = readFile(text), nAlgs = Object.values(x.algs || {}).flat().length, nNotes = Array.isArray(x.notes) ? x.notes.length : 0;
+  let extras = false;
+  if (nAlgs || nNotes) {
+    const say = await ask({ title: 'This file holds more than the cases', body: `${[nAlgs && algsWord(nAlgs), nNotes && notesWord(nNotes)].filter(Boolean).join(' and ')} of the person who made it. Add them to your cases? Every alg is checked first, and a note of yours is never replaced.`, actions: [{ label: 'Add them', value: 'yes', kind: 'primary' }, { label: 'Only the cases', value: 'no' }, { label: 'Cancel', value: null }] });
+    if (!say) return false; extras = say === 'yes';
+  }
+  const got = await post('/api/own-sets/open', { ...x, extras }), said = [], m = got.made, lost = Math.max(got.left_out, m.bad);
+  if (lost) said.push(`${lost} of its cases could not be read and were left out.`);
+  if (m.kept) said.push(`${m.kept} of its cases you have already, in another form. Yours stay as they are.`);
+  if (got.wrong_algs) said.push(`${got.wrong_algs} of its algs do not do their case and were left out.`);
+  if (got.notes && nNotes) await loadNotes();
+  if (got.algs && x.src === '333') S.user = await api('/api/state');
+  toast(said.join(' ') || 'The set is here'); return true;
 }
 
 const SRC = { oll: '333', pll: '333', f2l: '333' };
@@ -130,7 +157,7 @@ export async function renderOwnSets(arg = '') {
   const [what, id] = String(arg).split(':');
   $('#view').innerHTML = `<div class="page">${head('Your own sets', what === 'exam' ? '<button data-do="back">All your sets</button>' : '<button data-go="practice">3x3 practice</button>')}<div id="osets"></div></div>`;
   $('#view').onclick = e => { const b = e.target.closest('[data-go]'); if (b) switchTab(b.dataset.go); if (e.target.closest('[data-do="back"]')) switchTab('ownsets'); };
-  await load(); if (gone()) return;
+  [, made] = await Promise.all([load(), countCases()]); if (gone()) return;
   const el = $('#osets'), set = mine.find(s => s.id === id);
   if (what === 'exam' && set) { const x = await examFor(set); if (gone()) return; el.className = 'panel drill ftask'; return renderExam(el, x); }
   const draw = () => {
@@ -138,17 +165,19 @@ export async function renderOwnSets(arg = '') {
       <div class="row osnew"><select data-src aria-label="Where the cases come from">${SOURCES().map(s => `<option value="${s}">${esc(srcName(s))}</option>`).join('')}</select><button class="primary" data-do="new">New set</button><button data-do="open">Open a set from a file</button><input type="file" accept=".json,application/json" hidden></div>
       ${mine.length ? mine.map(s => `<section class="panel oset" data-set="${esc(s.id)}"><div><b data-raw>${esc(s.name)}</b> <span class="muted">${esc(srcName(s.src))}</span><span class="muted">, ${s.cases.length} ${s.cases.length === 1 ? 'case' : 'cases'}</span></div>
         <div class="row">${there(s.src) ? '<button class="primary" data-do="drill">Practise</button><button data-do="exam">Set exam</button><button data-do="timer">Use in the timer</button><button data-do="change">Change the cases</button>' : '<span class="muted">This version of the app does not have these cases.</span>'}<button class="ghost" data-do="name">Rename</button><button class="ghost" data-do="send">Save as a file</button><button class="ghost" data-do="delete">Delete</button></div></section>`).join('')
-        : '<p class="muted">You have no sets yet. You can also add a case from its own panel, with the button "Add to a set".</p>'}`;
+        : '<p class="muted">You have no sets yet. You can also add a case from its own panel, with the button "Add to a set".</p>'}
+      <h3>Your own cases</h3><p>Is a case or an alg set not in the app? Make the cases yourself for the 3x3. The cube of the app checks every alg, and the cases then drill and come back in reviews like all others.</p>
+      <div class="row osown"><button data-do="case">New case</button><button data-do="many">Several at once</button>${made ? `<button class="ghost" data-do="cases">Open the cases (${made})</button>` : ''}</div>`;
   };
   draw();
-  const again = async () => { await load(); if (!gone()) draw(); };
+  const again = async () => { [, made] = await Promise.all([load(), countCases()]); if (!gone()) draw(); };
   el.onchange = async e => {
     if (e.target.type !== 'file') return; const f = e.target.files[0]; if (!f) return;
     try {
-      if (f.size > 200000) throw new Error('This file is not a set of cases.');
-      const got = await put('/api/own-sets', readFile(await f.text()));
-      toast(got.left_out ? `${got.left_out} of its cases are not in this version of the app and were left out.` : 'The set is here'); await again();
-    } catch (err) { toast(err.message); e.target.value = ''; }
+      if (f.size > 2000000) throw new Error('This file is not a set of cases.');
+      if (await bring(await f.text())) await again();
+    } catch (err) { toast(err.message); }
+    e.target.value = '';
   };
   el.onclick = async e => {
     const b = e.target.closest('[data-do]'), what = b?.dataset.do; if (!what) return;
@@ -159,7 +188,9 @@ export async function renderOwnSets(arg = '') {
       if (what === 'drill') return await practise(s);
       if (what === 'exam') return switchTab('ownsets', `exam:${s.id}`);
       if (what === 'timer') return await useInTimer(s);
-      if (what === 'send') return send(s);
+      if (what === 'send') return await send(s);
+      if (what === 'case' || what === 'many') { if (await (what === 'case' ? editCase() : manyCases())) await again(); return; }
+      if (what === 'cases') return switchTab('sets', 'pack:own');
       if (what === 'change') { if (await change(s)) await again(); return; }
       if (what === 'name') { const name = await askName(s.name); if (name) { await put('/api/own-sets', { ...s, name: cut(name, 60) }); await again(); } return; }
       if (what === 'delete' && await ask({ title: 'Delete this set?', body: `<span data-raw>${esc(s.name)}</span><br>The cases and what you know of them stay.`, actions: [{ label: 'Delete', value: true, kind: 'danger' }, { label: 'Keep it', value: null }] })) { await api(`/api/own-sets/${s.id}`, { method: 'DELETE' }); await again(); }

@@ -31,7 +31,7 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `web/features.js`: "What can it do?", every feature on one page with a button; a new feature needs a line there. `web/openers.js`: how such buttons open things.
 - `web/news.js`, `news-rules.js`: "What is new". Every release needs its list at the top of `NEWS`, under the number in `version.py`.
 - `web/neutral-*.js`, `app/neutral_api.py`, `pipeline/neutral.py`: the colour neutrality course.
-- `web/keys.js`, `keys-page.js`: your own keys. `web/own-sets.js`, `app/own_sets_api.py`: your own sets of cases. `web/alg-trial.js`, `trial-rules.js`: which of two algs is faster for you. `web/last-turn.js`, `last-turn-rules.js`: the turn after a PLL.
+- `web/keys.js`, `keys-page.js`: your own keys. `web/own-sets.js`, `app/own_sets_api.py`: your own sets of cases. `pipeline/own_cases.py`, `app/own_cases_api.py`, `web/own-cases.js`: cases you make yourself; they are the pack `own` of More sets (`sets.own` gives them), and every alg is checked before it is stored. `web/alg-trial.js`, `trial-rules.js`: which of two algs is faster for you. `web/last-turn.js`, `last-turn-rules.js`: the turn after a PLL.
 - `pipeline/left_hand.py`, `app/left_api.py`, `web/left-hand.js`: left-hand algs for OLL and PLL, mirrored from the library and checked while the app runs; nothing is stored in a data file.
 - `app/summary_api.py`, `web/summary.js`: a summary of some weeks of practice in sentences, to copy.
 - `web/lesson-sheet.js`: a lesson on paper; the Print button comes with `doneBox` of `lesson-parts.js`.

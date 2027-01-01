@@ -22,6 +22,8 @@ SD.activeIndex = c => one(c) ? Math.max(0, SD.algs(c).findIndex(a => a.alg === s
 SD.use = async (id, i) => one(SD.by[id]) ? store.setItem(choice(id), SD.algs(SD.by[id])[i].alg) : both.use(id, i);
 const SLOT = ['wv', 'sv', 'cls', 'vls', 'hls', 'zbls', 'sbls'];
 export const isSlot = pack => SLOT.includes(pack);
+/** Seen from the front right corner: a last slot, or a case of your own whose first two layers are not done. */
+export const fromCorner = c => c?.set === 'own' ? !c.flat : isSlot(c?.set);
 const fetched = new Map();
 let here = { pack: '', group: '' };
 /** Which pack, or part of one, the pages are about. With `ids`, only those cases of it. */
@@ -34,7 +36,7 @@ SD.load = async () => {
     // a round of reviews may mix packs, written "cmll+eo4a": each is asked for its own cases
     const get = ids ? Promise.all(pack.split('+').map(p => post('/api/sets/cases', { pack: p, ids }))).then(all => ({ cases: all.flatMap(x => x.cases) })) : fetched.get(key) || api(`/api/sets/cases?pack=${encodeURIComponent(pack)}&group=${encodeURIComponent(group)}`);
     const [{ cases: list }, states] = await Promise.all([get, api('/api/sets/states')]);
-    if (!ids) fetched.set(key, { cases: list });
+    if (!ids && pack !== 'own') fetched.set(key, { cases: list });
     if (here.pack !== pack || here.group !== group || here.ids !== ids) return SD;      // another pack was opened meanwhile
     SD.cases = list; SD.states = states; list.forEach(c => { SD.by[c.id] = c; });
   }
@@ -43,7 +45,7 @@ SD.load = async () => {
 
 // The back and left stickers of the top layer, folded out behind the cube.
 const ALL_ROUND = { turn: 0, flaps: [2, 3].flatMap(face => [0, 1, 2].map(col => [face, col])) };
-export const picOf = (c, size) => isSlot(c.set) ? f2lCorner(c.pic.view, c.pic.full, ALL_ROUND, size) : topSvg(c.pic.view, c.pic.bl, size, 1);
+export const picOf = (c, size) => fromCorner(c) ? f2lCorner(c.pic.view, c.pic.full, ALL_ROUND, size) : topSvg(c.pic.view, c.pic.bl, size, 1);
 /** For a quiz that turned the top by `t`. Where the words do not say how to hold the case, one turn of the top brings the alg and the picture together. */
 const loose = c => !/^(Hold|Start)/.test(c.hold || '');
 export const answerOf = D => ({ extra: (c, t) => loose(c) && typeof t !== 'object' ? `<p><b>${topFirst(undone(t), D.active(c).turn)}</b></p>` : '',

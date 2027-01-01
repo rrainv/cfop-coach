@@ -14,14 +14,14 @@ import { fmt } from './clock-text.js';
 export const GROUPS = [
   ['Events', [['3x3', '3x3 (full solve)'], ['3x3-oh', 'One-handed'], ['2x2', '2x2'], ['4x4', '4x4'], ['5x5', '5x5'], ['6x6', '6x6'], ['7x7', '7x7'], ['3bld', '3BLD (memo + exec)'], ['4bld', '4BLD (memo + exec)'], ['5bld', '5BLD (memo + exec)'],
     ['pyra', 'Pyraminx'], ['skewb', 'Skewb'], ['megaminx', 'Megaminx'], ['square1', 'Square-1'], ['fto', 'FTO']]],
-  ['Cases', [['f2l', 'F2L (single pair)'], ['oll', 'OLL'], ['pll', 'PLL'], ['ll', 'OLL and PLL'], ['coll', 'COLL'], ['zbll', 'ZBLL'], ['hls', 'HLS'], ['cmll', 'CMLL'], ['2x2-ortega', '2x2 Ortega'], ['2x2-cll', '2x2 CLL'], ['2x2-eg1', '2x2 EG-1'], ['2x2-eg2', '2x2 EG-2'], ['2x2-leg1', '2x2 LEG-1'], ['pyra-l4e', 'Pyraminx L4E'], ['square1-ori', 'Square-1 orientation'], ['square1-layer', 'Square-1 one layer']]],
+  ['Cases', [['f2l', 'F2L (single pair)'], ['oll', 'OLL'], ['pll', 'PLL'], ['ll', 'OLL and PLL'], ['coll', 'COLL'], ['zbll', 'ZBLL'], ['hls', 'HLS'], ['cmll', 'CMLL'], ['own', 'Your own cases'], ['2x2-ortega', '2x2 Ortega'], ['2x2-cll', '2x2 CLL'], ['2x2-eg1', '2x2 EG-1'], ['2x2-eg2', '2x2 EG-2'], ['2x2-leg1', '2x2 LEG-1'], ['pyra-l4e', 'Pyraminx L4E'], ['square1-ori', 'Square-1 orientation'], ['square1-layer', 'Square-1 one layer']]],
   ['A part of the solve', [['easycross', 'Easy cross'], ['lsll', 'Last pair and last layer'], ['corners', 'Corners only'], ['edges', 'Edges only'], ['rug', 'Only R and U'], ['lse', 'Last six edges (Roux)'], ['4x4-edges', '4x4 with the centres done'], ['4x4-three', '4x4 from the 3x3 step on'], ['4x4-ll', '4x4 last layer']]],
   ['Several puzzles', [['relay', 'Relay']]]];
 export const LABEL = Object.fromEntries(GROUPS.flatMap(g => g[1]));
 export const optionsHtml = now => GROUPS.map(([name, list]) => `<optgroup label="${name}">${list.map(([k, v]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${v}</option>`).join('')}</optgroup>`).join('');
 
 // how the cube is held for the scramble, where it is not white on top
-const YELLOW = ['oll', 'pll', 'll', 'f2l', 'coll', 'zbll', 'hls', 'cmll', 'lsll', 'rug', 'lse', '4x4-ll', '2x2-ortega', '2x2-cll', '2x2-eg1', '2x2-eg2', '2x2-leg1'];
+const YELLOW = ['oll', 'pll', 'll', 'f2l', 'coll', 'zbll', 'hls', 'cmll', 'own', 'lsll', 'rug', 'lse', '4x4-ll', '2x2-ortega', '2x2-cll', '2x2-eg1', '2x2-eg2', '2x2-leg1'];
 export const isPart = ev => GROUPS[2][1].some(x => x[0] === ev);
 const SAY = { easycross: 'White cross, on top while you scramble', lsll: 'Scramble with yellow on top and green in front. The cross and three pairs stay solved.', corners: 'The edges stay solved', edges: 'The corners stay solved',
   rug: 'Yellow on top, green in front. Solve it with R and U alone.', lse: 'Yellow on top, green in front. Solve it with M and U alone.', '4x4-edges': 'The centres stay solved', '4x4-three': 'Centres and edges are done. There may be parity.', '4x4-ll': 'Scramble with yellow on top and green in front. Only the last layer is open, and there may be parity.' };
@@ -40,16 +40,21 @@ const extra = pack => fetched(`/api/sets/cases?pack=${pack}`, 'sets', l => l), t
 const sq = set => fetched('/api/sq/cases', 'sq', l => l.filter(c => c.set === set), async () => { const m = await import('./sq-data.js'); return c => m.picOf(c, 54); });
 // HLS starts with a pair still to put in, so it is drawn as its library draws it, from the front corner
 const slot = pack => fetched(`/api/sets/cases?pack=${pack}`, 'sets', l => l, async () => { const m = await import('./sets-data.js'); return c => m.picOf(c, 54); });
+/** The cases you made yourself. They change, so they are asked for each time. */
+const ownCases = { list: [], states: {}, async load() {
+  const [packs, m] = await Promise.all([api('/api/own-cases'), import('./sets-data.js')]); ownCases.draw = m.picOf;
+  [ownCases.list, ownCases.states] = packs.length ? await Promise.all([api('/api/sets/cases?pack=own').then(x => x.cases), api('/api/sets/states')]) : [[], {}];
+}, all: () => ownCases.list.map(c => ({ id: c.id, name: c.name, group: c.group, weight: 1, pic: (px = 54) => ownCases.draw(c, px) })), status: id => ownCases.states[id]?.status || 'unseen' };
 /** For each choice of cases: [key, words, where the cases come from]. OLL and PLL together have two of them. */
 export const CASES = { oll: [['oll', 'Cases', three('oll')]], pll: [['pll', 'Cases', three('pll')]], f2l: [['f2l', 'Cases', three('f2l')]], ll: [['ll-oll', 'OLL cases', three('oll')], ['ll-pll', 'PLL cases', three('pll')]],
-  coll: [['coll', 'Cases', extra('coll')]], zbll: [['zbll', 'Cases', extra('zbll')]], hls: [['hls', 'Cases', slot('hls')]], cmll: [['cmll', 'Cases', extra('cmll')]],
+  coll: [['coll', 'Cases', extra('coll')]], zbll: [['zbll', 'Cases', extra('zbll')]], hls: [['hls', 'Cases', slot('hls')]], cmll: [['cmll', 'Cases', extra('cmll')]], own: [['own', 'Cases', ownCases]],
   ...Object.fromEntries(['ortega', 'cll', 'eg1', 'eg2', 'leg1'].map(s => [`2x2-${s}`, [[`2x2-${s}`, 'Cases', two(s)]]])),
   'pyra-l4e': [['pyra-l4e', 'Cases', fetched('/api/pyra/cases', 'pyra', l => l.filter(c => c.set === 'l4e'), async () => { const m = await import('./pyra-data.js'); return c => m.picOf(c, 54, 'flat'); })]],
   'square1-ori': [['square1-ori', 'Cases', sq('ori')]], 'square1-layer': [['square1-layer', 'Cases', sq('layer')]] };
-const last = {}, NO_ODDS = ['square1-layer'];              // sets without known odds: their cases come equally often
+const last = {}, NO_ODDS = ['square1-layer', 'own'];              // sets without known odds: their cases come equally often
 async function caseScramble(ev) {
   const got = [];
-  for (const [key, , from] of CASES[ev]) { await from.load?.(); const all = from.all(), x = take(store, key, all, last[key]); last[key] = x.id; got.push({ ...x, name: all.find(c => c.id === x.id).name }); }
+  for (const [key, , from] of CASES[ev]) { await from.load?.(); const all = from.all(); if (!all.length) throw new Error('You have not made a case yet. More sets has a button for it.'); const x = take(store, key, all, last[key]); last[key] = x.id; got.push({ ...x, name: all.find(c => c.id === x.id).name }); }
   const [a, b] = got, one = encodeURIComponent(a.id);
   const r = await api(ev === 'll' ? `/api/scramble?event=ll&oll=${one}&pll=${encodeURIComponent(b.id)}` : ['oll', 'pll', 'f2l'].includes(ev) ? `/api/scramble?event=${ev}&case=${one}` : `/api/${ev.startsWith('2x2') ? 'two' : ev.startsWith('pyra') ? 'pyra' : ev.startsWith('square1-') ? 'sq' : 'sets'}/drill?case=${one}`);
   const round = got.filter(x => x.how === 'once').map(x => `${x.of - x.left.length} of ${x.of}`).join(' and ');

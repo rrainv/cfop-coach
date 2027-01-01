@@ -102,7 +102,8 @@ export const PAGE_GUIDES = {
   ownsets: { tab: 'ownsets', titles: ['Your own sets'], name: 'Your own sets', about: 'Cases you put together yourself.', steps: [
     step('make', 'look', ['#osets [data-do="new"]'], 'Make a set', 'Choose where the cases come from and press New set. Give it a name, then pick the cases.'),
     step('use', 'speak', ['.oset', '#osets'], 'What to do with it', 'Practise it, take an exam over it, or let the timer mix only these cases.'),
-    step('share', 'speak', ['#osets [data-do="open"]'], 'For a friend', 'A set can be saved as a file. Your friend opens it here.') ] },
+    step('share', 'speak', ['#osets [data-do="open"]'], 'For a friend', 'A set can be saved as a file. Your friend opens it here.'),
+    step('case', 'speak', ['#osets [data-do="case"]'], 'A case the app does not have', 'Make it here with a name and your algs. The cube of the app checks every alg, and the case then drills like all others.') ] },
   thread: { tab: 'thread', titles: ['Pick up the thread'], name: 'Pick up the thread', about: 'The next move from the middle of an alg.', steps: [
     step('set', 'look', ['#thset'], 'What is asked', 'Choose the set. You are asked about the cases you know or are learning.'),
     step('next', 'speak', ['#thopt'], 'The next move', 'The cube stands in the middle of an alg. Say what your hands do next. This helps when you lose your place in a solve.') ] },

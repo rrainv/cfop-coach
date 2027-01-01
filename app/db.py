@@ -49,6 +49,7 @@ CREATE INDEX IF NOT EXISTS tries_skill ON tries(event, skill, id);
 CREATE TABLE IF NOT EXISTS bld_words(pair TEXT PRIMARY KEY, word TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS notes(stage TEXT NOT NULL, case_id TEXT NOT NULL, alg TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, ts TEXT, PRIMARY KEY(stage, case_id, alg));
 CREATE TABLE IF NOT EXISTS own_sets(id TEXT PRIMARY KEY, name TEXT NOT NULL, src TEXT NOT NULL, cases TEXT NOT NULL, ts TEXT);
+CREATE TABLE IF NOT EXISTS own_cases(id TEXT PRIMARY KEY, name TEXT NOT NULL, grp TEXT NOT NULL DEFAULT '', setup TEXT NOT NULL, goal TEXT NOT NULL, clue TEXT NOT NULL DEFAULT '', algs TEXT NOT NULL, ts TEXT);
 CREATE TABLE IF NOT EXISTS bld_defaults(pair TEXT PRIMARY KEY, word TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS bld_ideas(pair TEXT PRIMARY KEY, words TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS milestones(stage TEXT NOT NULL, case_id TEXT NOT NULL, ts TEXT NOT NULL, PRIMARY KEY(stage, case_id));
@@ -166,10 +167,10 @@ class LockedConnection:
                     try:
                         self._con.commit()
                     except BaseException:
-                        self._con.rollback()
+                        self._con.rollback(); self._swaps += 1
                         raise
                 else:
-                    self._con.rollback()
+                    self._con.rollback(); self._swaps += 1          # so that version() tells what was read inside from what there is now
         finally:
             self._lock.release()
 

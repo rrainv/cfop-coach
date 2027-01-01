@@ -936,7 +936,7 @@ p.keep{margin:0 0 14px}p.keep .muted{margin-right:8px}.exlevel{margin:16px 0 8px
 /* your own keys (keys-page.js) */
 .keyrow>span:first-child{flex:1 1 0;min-width:0}.keyrow .row{flex-wrap:nowrap}.keyrow [data-takekey]{width:150px;white-space:nowrap;font-family:var(--mono)}.keynote{min-height:1.5em;margin:8px 0}.keylist td:first-child{width:150px;white-space:nowrap}
 /* your own sets (own-sets.js) */
-.osnew{margin:12px 0 16px}.oset{display:grid;gap:10px;margin-bottom:12px}.cpick [data-own]{max-width:220px}
+.osnew{margin:12px 0 16px}.osown{margin:10px 0 24px}.ocgrid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:20px}.ocfields{display:grid;gap:12px;align-content:start}.ocfields label,label.ocfields{display:grid;gap:5px}.ocfields label>span:first-child,label.ocfields>span{font-size:13px}.ocfields .muted{font-size:13px;min-height:1.4em}.ocfields :is(input,textarea,select){width:100%}.ocgap{margin-top:12px}.ocfields textarea{resize:vertical;font-family:inherit}.ocpic [data-pic]{height:200px;display:grid;place-items:center}.ocpic [data-facts]{font-size:13px;min-height:4.2em;overflow-wrap:anywhere}dialog.ask .ocsay{min-height:2.8em;margin:12px 0 0;overflow-wrap:anywhere}dialog.ocase .row{margin-top:6px}.oclist{max-height:40vh;overflow:auto;padding-left:18px}.oclist li{margin:6px 0}@media(max-width:640px){.ocgrid{grid-template-columns:minmax(0,1fr)}}.oset{display:grid;gap:10px;margin-bottom:12px}.cpick [data-own]{max-width:220px}
 /* the plan you make yourself (inspect-own.js) */
 .ownword{min-height:1.5em}
 /* solver for the first steps (first-steps.js) */

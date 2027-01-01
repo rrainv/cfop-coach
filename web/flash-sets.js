@@ -17,9 +17,9 @@ export const FLASH_SETS = {
   parts: set => { const { p } = at(set); return p && large(p) ? p.parts.map((x, i) => [`${p.id}.${i}`, `${x.name} (${x.count})`]).filter((x, i) => p.parts[i].count > 1) : []; },
   sets: () => list.flatMap(p => large(p) ? p.parts.map((x, i) => [`${p.id}.${i}`, `${infoOf(p.id).name}: ${x.name}`]) : [[p.id, infoOf(p.id).name]]),
   load: async set => {
-    if (!list.length) list = (await api('/api/sets/packs')).packs;
+    list = (await api('/api/sets/packs')).packs;           // each time: your own cases change
     const { pack, p, part } = at(set); if (!p) return;
-    const [got, now] = await Promise.all([cases[set] || api(`/api/sets/cases?pack=${encodeURIComponent(pack)}&group=${encodeURIComponent(part)}`).then(x => x.cases), api('/api/sets/states')]);
+    const [got, now] = await Promise.all([pack !== 'own' && cases[set] || api(`/api/sets/cases?pack=${encodeURIComponent(pack)}&group=${encodeURIComponent(part)}`).then(x => x.cases), api('/api/sets/states')]);
     cases[set] = got; states = now;
   },
   cases: set => cases[set] || [],
