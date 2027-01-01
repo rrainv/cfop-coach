@@ -19,7 +19,7 @@ let drop = () => {};                                    // forgets the cards of 
 /** `p`: { event, title, data, sets: [[id, name, about]], views: [[id, words]], place: { label, options: [[value, words]], of: c => value }, pic: (c, size, view),
  *  angle: (net, size), name, algHtml, player: (host, { setup, alg, ... }), odds: c => words, terms: [[word, sets, meaning]] for the words of the clues (or nothing), setupNote, example, credit, ownExample }.
  *  Where an event needs it: home (the view it starts with), copy: a => what Copy gives, full: c => the name with its set, search: c => the name to search in, look: c => heading of the clue, sides: { title, label: (angle, i) }, others: c => heading of
- *  its group, more: c => [heading, cases], tag: (c, alg) => a remark on an alg, extra: () => html in the head, body: () => what else goes along with an alg of your own, place.fits: (c, value) for choices that overlap, count: n => how long an alg is in words, find: the words of the button to the finder. `options` can be a function, for a list that is read from the cases. */
+ *  its group, more: c => [heading, cases], tag: (c, alg) => a remark on an alg, extra: () => html before the search field, body: () => what else goes along with an alg of your own, place.fits: (c, value) for choices that overlap, count: n => how long an alg is in words, find: the words of the button to the finder. `options` can be a function, for a list that is read from the cases. */
 export function libraryOf(p) {
   const D = p.data, textOf = p.copy || (a => a.alg), home = p.home || p.views[0][0], full = p.full || (c => c.name), F = { q: '', place: '', status: '' }, setKey = `${p.event}Set`, viewKey = `${p.event}View`;
   // the set you chose; until you choose, the one you are learning. That guess never narrows a search.
@@ -54,10 +54,10 @@ export function libraryOf(p) {
     const gen = S.gen; thumbs.clear();
     $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1></div></div>`;                // where the title will be once the cases are here
     await D.load(); if (gen !== S.gen) return;
-    $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1><span class="muted" id="tcount"></span><div class="grow"></div>${p.extra?.() || ''}<button class="ghost" data-printsheet>Print</button><button class="ghost" id="tfind">${p.find || 'Find by colours'}</button>
+    $('#view').innerHTML = `<div class="bar"><div class="head"><h1>${p.title}</h1><span class="muted" id="tcount"></span><div class="grow"></div><button class="ghost" data-printsheet>Print</button><button class="ghost" id="tfind">${p.find || 'Find by colours'}</button>
         <div class="seg" id="tview">${p.views.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div><button class="ghost" id="tdrillall"></button><button class="primary" id="tdrill"></button></div>
       <div class="filters"><div class="seg wrapseg" id="tset">${[['', 'All'], ...p.sets].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>
-        <input type="search" id="q" placeholder="Search" title="A name or moves, such as ${esc(p.example)}. Press / to jump here" value="${esc(F.q)}">
+        ${p.extra?.() || ''}<input type="search" id="q" placeholder="Search" title="A name or moves, such as ${esc(p.example)}. Press / to jump here" value="${esc(F.q)}">
         <select id="tplace" aria-label="${p.place.label}"><option value="">${p.place.any}</option>${(p.place.options.call ? p.place.options() : p.place.options).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
         <select id="tstatus" aria-label="Status"><option value="">Any status</option>${STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select></div></div><div id="tlist"></div>`;
     $('#tplace').value = F.place; $('#tstatus').value = F.status;
