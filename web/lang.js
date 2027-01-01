@@ -84,6 +84,11 @@ export function t(text) {
     const each = parts.length > 1 ? parts.map(p => words.has(p.replace(NUM, '#')) ? t(p) : named(p)) : [null];
     if (each.every(p => p !== null)) to = each.join(' ');
   }
+  // a puzzle with black where others have yellow says so in its texts, and every form of the word goes the same way
+  if (to === null && /\bblack\b/i.test(core)) {
+    const usual = core.replaceAll('black', 'yellow').replaceAll('Black', 'Yellow'), said = t(usual);
+    missing.delete(usual.replace(NUM, '#')); if (said !== usual) to = said.replaceAll('жёлт', 'чёрн').replaceAll('Жёлт', 'Чёрн');
+  }
   if (to === null) { if (!made.has(text)) missing.add(key); } else made.add(to);
   const out = to === null ? text : text.replace(/^(\s*)[\s\S]*?(\s*)$/, (_, a, b) => a + to + b);
   if (known.size > 20000) { known.clear(); made.clear(); }

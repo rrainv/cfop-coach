@@ -311,3 +311,11 @@ def test_a_sentence_put_into_an_element_that_is_there_is_seen_whole():
     """The glossary marks a word in it at once, so the page tells of three new parts. The sentence around them has to be looked up, not the parts."""
     code = (LANG.parent / "lang.js").read_text("utf-8")
     assert "m.addedNodes.length > 1 && m.target.isConnected && !m.target.closest(SKIP)) sentence(m.target)" in code
+
+
+def test_a_puzzle_with_black_where_others_have_yellow():
+    """Square-1 and Megaminx may be black there, and then the texts say so. The list only has the yellow ones."""
+    got = node(START + "L.useWords({ 'Yellow on top, red in front.': 'Жёлтый сверху, красный спереди.', 'White on top, or yellow below.': 'Белый сверху или снизу жёлтый.', 'A black line.': 'Чёрная линия.' }); "
+               "console.log(JSON.stringify([data.map(L.t), [...L.missing]])); process.exit(0)",
+               ["Black on top, red in front.", "White on top, or black below.", "A black line.", "A black box."])
+    assert got == [["Чёрный сверху, красный спереди.", "Белый сверху или снизу чёрный.", "Чёрная линия.", "A black box."], ["A black box."]]
