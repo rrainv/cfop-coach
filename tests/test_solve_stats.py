@@ -201,3 +201,12 @@ def test_quick_with_50000_solves():
         console.log(JSON.stringify(out));""")
     print(ms)
     assert ms["averages"] + ms["rest"] < 3000
+
+
+def test_one_odd_time_does_not_flatten_the_graph():
+    """It stands at the edge as an arrow with its time. Steady progress and a short session keep their whole range."""
+    got = node("""const { scaleOf, trendChart } = await import(web + '/charts.js');
+        const usual = [13000, 13200, 13400, 13600, 13800, 14000, 14200, 14400, 14600, 12800, 15100, 13900], odd = [...usual, 300, 61000, null];
+        const svg = trendChart({ times: odd, ao5: [], ao12: [], ao100: [], pbs: [] }), progress = Array.from({ length: 40 }, (_, i) => 60000 - i * 1000);
+        console.log(JSON.stringify([scaleOf(odd), scaleOf(usual), scaleOf(progress), scaleOf([9000, 60000]), scaleOf([]), svg.split('class="offscale"').length - 1, svg.includes('<title>61.00</title>'), svg.includes('NaN')]));""")
+    assert got[:4] == [[12800, 15100], [12800, 15100], [21000, 60000], [9000, 60000]] and got[5:] == [2, True, False]
