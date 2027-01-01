@@ -21,6 +21,8 @@ from pipeline import big_cases, bld_library, fto_cases, normal, oh_cases, sets, 
 from pipeline.paths import bundle_root
 
 VERSION = 2                                      # the settings row "alg_lists": 2 once the places are moved
+LISTS = 3                                        # what stands in that row in the end. A version compares only the markers it knows, so it has to grow whenever
+                                                 # a list changes: an older copy then refuses to add this backup to its own data
 LLL = "sets:1lll-"
 # (settings row, its value): the 3x3 but 1LLL with the F2L choices, then 1LLL, then the one-handed choices, then the new order,
 # then the longer lists of the 5x5 to 7x7, then the 3-style algs of twelve more buffers, then a second alg where there was one, then the FTO whole tops
@@ -217,6 +219,7 @@ def mark_done(con) -> None:
     """For a new database: it has no choice from before. The caller holds the transaction."""
     for name, version in MARKERS:
         _mark(con, name, version)
+    _mark(con, "alg_lists", LISTS)
 
 
 def run(con, cases: dict) -> None:
@@ -235,3 +238,6 @@ def run(con, cases: dict) -> None:
             with con:
                 step()
                 _mark(con, name, version)
+    if not _done(con, "alg_lists", LISTS):
+        with con:
+            _mark(con, "alg_lists", LISTS)

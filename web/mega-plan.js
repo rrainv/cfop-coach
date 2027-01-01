@@ -23,9 +23,9 @@ function stages() {
     of('cp-5', 'Corners home: all five', 'Eight cases. The last four are rare.', both('cp', 'All five corners'), 'corners-home'),
     of('pair-top', 'Pairs: both on top', 'Thirty cases. Compare them with what you do now.', both('pair', 'Both on top'), 'pairs'),
     of('pair-slot', 'Pairs: a piece in the slot', 'Seventeen cases that are easy to do in too many moves.', c => c.set === 'pair' && c.group !== 'Both on top', 'pairs'),
-    ...['Right hand, pair joined', 'Left hand, pair joined', 'Right hand, pair apart', 'Left hand, pair apart'].map((g, i) => of(`keep-${i}`, `Pair, edges up: ${g[0].toLowerCase()}${g.slice(1)}`, 'An extra set. The last pair and the edges of the top in one alg.', both('keep', g), 'pair-and-edges')),
     ...[['Two edges side by side', 'near'], ['Two edges apart', 'apart'], ['Four edges', 'four']].flatMap(([g, id]) => ['two', 'three', 'four', 'five'].map(n => of(`top-${id}-${n}`, `Top in one: ${g.toLowerCase()}, ${n} corners`, 'An extra set. Edges and corners go up with one alg.', both('top', `${g}, ${n} corners`), 'top-in-one'))),
-    ...LAST.map(([id, g]) => of(`last-${id}`, `Home in one: ${g.toLowerCase()}`, 'An extra set. Edges and corners go home with one alg.', both('last', g), 'home-in-one'))];
+    ...LAST.map(([id, g]) => of(`last-${id}`, `Home in one: ${g.toLowerCase()}`, 'An extra set. Edges and corners go home with one alg.', both('last', g), 'home-in-one')),
+    ...['Right hand, pair joined', 'Left hand, pair joined', 'Right hand, pair apart', 'Left hand, pair apart'].map((g, i) => of(`keep-${i}`, `Pair, edges up: ${g[0].toLowerCase()}${g.slice(1)}`, 'An extra set. The last pair and the edges of the top in one alg.', both('keep', g), 'pair-and-edges'))];
 }
 const plan = planOf({ event: 'mega', title: 'Megaminx study plan', key: 'megaPlan', stages, state: MG.state, due: MG.due, known: MG.known, name: i => MG.by[i].name, touched: () => Object.keys(MG.states).length > 0,
   row: i => { const c = MG.by[i]; return `${picOf(c, 48)}<b>${esc(c.name)}</b><span class="body">${algHtml(MG.active(c))}</span>`; },

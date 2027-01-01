@@ -77,3 +77,20 @@ def test_an_alg_of_your_own_may_be_held_another_way():
                 saved = fto_cases.as_held(cid, typed)
                 assert saved and fto_cases.check(cid, saved), (cid, typed)
     assert fto_cases.as_held("whole-2", "R U R'") is None
+
+
+def test_version_0_14_0_refuses_to_add_a_backup_with_the_new_lists():
+    """It compares only the markers it knows, and 2 is what it has in the first one. The steps before run once all the same."""
+    def marker():
+        return main.con.execute("SELECT value FROM settings WHERE key='alg_lists'").fetchone()["value"]
+    alg_moves.run(main.con, main.CASES)
+    assert marker() == "3"
+    with main.con:
+        main.con.execute("UPDATE settings SET value='2' WHERE key='alg_lists'")
+    calls, real = [], alg_moves.move_rows
+    alg_moves.move_rows = lambda *a: calls.append(a)
+    try:
+        alg_moves.run(main.con, main.CASES)
+    finally:
+        alg_moves.move_rows = real
+    assert marker() == "3" and not calls
