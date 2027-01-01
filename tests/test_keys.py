@@ -7,7 +7,7 @@ from tests.test_player import node, pytestmark  # noqa: F401  (needs node)
 WEB = Path(__file__).resolve().parent.parent / "web"
 STUB = """globalThis.sent = []; globalThis.fetch = async (u, o) => { sent.push(o?.body || u); return { ok: true, status: 200, json: async () => ({}) }; };
   const heard = [], listeners = {}, view = { now: {}, querySelector: s => view.now[s] || null };
-  globalThis.document = { body: { dispatchEvent: e => heard.push([e.type, e.key, e.code]) }, querySelector: s => s === '#view' ? view : s === '#view [data-ownkeys]' ? view.now['[data-ownkeys]'] || null : null,
+  globalThis.document = { body: { dispatchEvent: e => heard.push([e.type, e.key, e.code]) }, querySelector: s => s === '#view' ? view : s === '#view [data-ownkeys="page"]' ? view.now['[data-ownkeys]'] || null : null,
     querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} } };
   globalThis.addEventListener = (t, f) => { listeners[t] = f; }; globalThis.MutationObserver = class { observe() {} };
   globalThis.KeyboardEvent = class { constructor(type, o) { Object.assign(this, { type }, o); } };
@@ -49,8 +49,8 @@ def test_a_key_may_press_a_button_that_has_no_usual_key():
 
 def test_taken_and_needed_keys_are_refused():
     got = node(STUB + """const r = (id, key) => k.refused(id, key); const out = [r('dnf', 'n'), r('dnf', 'escape'), r('dnf', 'f5'), r('dnf', ' '), r('dnf', '/'), r('dnf', 'h'), r('space', 'h'), r('dnf', 'q'), r('dnf', 'insert')];
-      k.setKey('next', 'm'); out.push(r('dnf', 'n'), r('dnf', 'm')); console.log(JSON.stringify(out.map(Boolean)))""", None)
-    assert got == [True, True, True, True, True, False, True, False, False, False, True]
+      k.setKey('next', 'm'); out.push(r('dnf', 'n'), r('dnf', 'm'), r('help', 'a'), r('dnf', 'a')); console.log(JSON.stringify(out.map(Boolean)))""", None)
+    assert got == [True, True, True, True, True, False, True, False, False, False, True, True, False]
 
 
 def test_every_change_is_saved_and_only_changes_are():

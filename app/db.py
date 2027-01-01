@@ -190,7 +190,41 @@ def connect_or_begin(path: str | Path) -> tuple[LockedConnection, Path | None]:
         return connect(path), aside
 
 
-def connect(path: str | Path) -> LockedConnection:
+def _sound(raw: sqlite3.Connection) -> bool:
+    """A page that belongs to nothing is only wasted room, and no reason to touch the file."""
+    said = [r[0] for r in raw.execute("PRAGMA quick_check(50)")]
+    return all(line == "ok" or line.startswith("***") or line.endswith("never used") for text in said for line in text.splitlines())
+
+
+def _written_anew(raw: sqlite3.Connection, path: Path) -> Path:
+    """Every row of every table in a new file next to the old one. What is wrong with an index stays behind, for the indexes are
+    built again. Raises sqlite3.DatabaseError when a row cannot be read."""
+    new = path.with_name(path.name + ".new")
+    new.unlink(missing_ok=True)
+    fresh = sqlite3.connect(str(new))
+    try:
+        parts = raw.execute("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'").fetchall()
+        for _, name, sql in [x for x in parts if x[0] == "table"]:
+            fresh.execute(sql)
+            rows = raw.execute(f'SELECT * FROM "{name}" NOT INDEXED')
+            fresh.executemany(f'INSERT INTO "{name}" VALUES({",".join("?" * len(rows.description))})', (tuple(r) for r in rows))
+        for _, _, sql in [x for x in parts if x[0] != "table"]:
+            fresh.execute(sql)
+        if raw.execute("SELECT 1 FROM sqlite_master WHERE name='sqlite_sequence'").fetchone():
+            fresh.execute("DELETE FROM sqlite_sequence")
+            fresh.executemany("INSERT INTO sqlite_sequence VALUES(?,?)", [tuple(r) for r in raw.execute("SELECT name, seq FROM sqlite_sequence")])
+        fresh.commit()
+        if not _sound(fresh):
+            raise sqlite3.DatabaseError("the database could not be repaired")
+    except BaseException:
+        fresh.close()
+        new.unlink(missing_ok=True)
+        raise
+    fresh.close()
+    return new
+
+
+def _open(path: str | Path) -> sqlite3.Connection:
     raw = sqlite3.connect(str(path), check_same_thread=False)
     try:
         raw.row_factory = sqlite3.Row
@@ -198,15 +232,39 @@ def connect(path: str | Path) -> LockedConnection:
         raw.executescript(SCHEMA)
         if "angle" not in {r[1] for r in raw.execute("PRAGMA table_info(review_log)")}:
             raw.execute("ALTER TABLE review_log ADD COLUMN angle INTEGER")     # the angle a recognition answer was shown at
-        # a bad page inside a table shows only once it is read: then the app would open without its data, or not at all
-        found = raw.execute("PRAGMA quick_check(1)").fetchone()[0]
-        if found != "ok":
-            raise sqlite3.DatabaseError(found)
     except sqlite3.Error:
         raw.close()                                      # or Windows keeps the file locked
         raise
+    return raw
+
+
+def connect(path: str | Path) -> LockedConnection:
+    """Opens the database. When something in it is wrong but every row can be read, it is written anew and the old file is kept as
+    `.before-repair-…`. Raises sqlite3.DatabaseError when a part cannot be read."""
+    raw, path = _open(path), Path(path)
+    try:
+        # a bad page inside a table shows only once it is read: then the app would open without its data, or not at all
+        new = None if _sound(raw) else _written_anew(raw, path)
+    except (sqlite3.OperationalError, OSError):
+        new = None                                       # no room for a second file: everything that is asked for may still be readable
+    except sqlite3.Error:
+        raw.close()
+        raise
+    if new:
+        raw.close()
+        old = path.with_name(f"{path.name}.before-repair-{time.strftime('%Y%m%d-%H%M%S')}")
+        try:
+            path.rename(old)
+            try:
+                new.rename(path)
+            except OSError:
+                old.rename(path)
+                raise
+        except OSError:
+            new.unlink(missing_ok=True)                  # something else holds the file: go on with it as it is
+        raw = _open(path)
     con = LockedConnection(raw)
-    con.path = Path(path)
+    con.path = path
     return con
 
 

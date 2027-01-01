@@ -112,6 +112,7 @@ function top(host, out, b) {
     if (x.dataset.i) { d.at = +x.dataset.i; draw(); } else if (x.dataset.c) put(x.dataset.c); else if ('back' in x.dataset) back(); else if ('clear' in x.dataset) { delete drafts[`${b.event}t`]; return top(host, out, b); }
     host.focus({ preventScroll: true });
   };
+  host.setAttribute?.('data-ownkeys', '');            // letters paint here
   host.onkeydown = e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toUpperCase(); if ('GOBR'.includes(k)) { e.preventDefault(); put(k); host.focus({ preventScroll: true }); } else if (e.key === 'Backspace') { e.preventDefault(); back(); host.focus({ preventScroll: true }); } };
   draw();
 }

@@ -151,9 +151,13 @@ def _untouched(data: dict) -> bool:
         return False
     if any(r["key"] not in QUIET and not r["key"].startswith("alg_lists") for r in data["settings"]):
         return False
-    return all(
-        r["status"] == "unseen" and not r["reps"] and r["custom_algs"] == "[]" and not r["active_alg"] and r["comfort"] == 3
-        for r in data["case_state"])
+    return all(_blank(r) for r in data["case_state"])
+
+
+def _blank(r: dict) -> bool:
+    """A case nothing was ever done with. The app adds such a row for every case it knows by itself."""
+    return (r.get("status") == "unseen" and not r.get("reps") and r.get("custom_algs") == "[]" and not r.get("active_alg")
+            and r.get("comfort") == 3)
 
 
 def _content(data: dict) -> dict:
@@ -162,6 +166,7 @@ def _content(data: dict) -> dict:
     out.pop("exported", None)
     out.pop("profile", None)
     out["settings"] = [r for r in out.get("settings") or [] if r.get("key") != "restored"]
+    out["case_state"] = [r for r in out.get("case_state") or [] if not _blank(r)]
     return out
 
 
@@ -534,6 +539,12 @@ class Backups:
                 if re.fullmatch(r"[A-Za-z0-9_-]+-[0-9]{14}-[0-9a-f]{4}(\.db|\.db-wal|\.db-shm|\.name)", f.name):
                     _delete(f, failed)
             _drop_if_empty(removed)
+        aside = re.compile(r"(%s|[A-Za-z0-9_-]{1,64}\.db)\.(broken|before-repair)-[0-9]{8}-[0-9]{6}(-wal|-shm)?" % re.escape(p.main_path.name))
+        for folder in (p.main_path.parent, p.folder):            # databases that were damaged once
+            if not _is_link(folder):
+                for f in _inside(folder):
+                    if aside.fullmatch(f.name) and (folder == p.folder or f.name.startswith(p.main_path.name + ".")):
+                        _delete(f, failed)
         ours = re.compile(re.escape(self._beside("before-reset-").name) + r"[0-9]{8}-[0-9]{6}(-[0-9a-f]{4})?")
         db = r"(\.db|\.db-wal|\.db-shm|\.name)"
         main, listing = re.escape(p.main_path.name), re.escape(p.listing.name)

@@ -46,6 +46,7 @@ export function mountOwnCube(el, done) {
     else if ('go' in b.dataset) check();
   };
   el.tabIndex = -1;
+  el.setAttribute?.('data-ownkeys', '');            // letters paint here
   el.onkeydown = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toUpperCase();

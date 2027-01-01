@@ -17,6 +17,8 @@ import { PACKS, infoOf } from './sets-text.js';
 const THREE = ['oll', 'pll', 'f2l'], EVENTS = ['oh', 'two', 'four', 'five', 'six', 'seven', 'pyra', 'skewb', 'mega', 'sq', 'fto'], HUGE = ['1lll'], BIG = ['four', 'five', 'six', 'seven'];
 const packOf = src => src.startsWith('sets:') ? src.slice(5) : '';
 export const srcName = src => src === '333' ? '3x3: OLL, PLL and F2L' : packOf(src) ? `3x3: ${infoOf(packOf(src))?.name || packOf(src)}` : EVENT[src]?.name || src;
+/** Does this version have the library a set is made of? 1LLL has too many cases to choose from, but its own panel can add one. */
+const there = src => src === '333' || EVENTS.includes(src) || Object.hasOwn(PACKS, packOf(src));
 const SOURCES = () => ['333', ...Object.keys(PACKS).filter(p => !HUGE.includes(p)).map(p => `sets:${p}`), ...EVENTS];
 
 // ---------- where the cases come from ----------
@@ -69,13 +71,13 @@ async function examFor(set) {
   const id = s => `own:${set.id}${s ? `:${s}` : ''}`;
   if (set.src === '333') {
     const parts = THREE.filter(st => set.cases.some(x => x.startsWith(`${st}:`))), stage = s => s.split(':')[2], slot = (st, c) => st === 'f2l' ? slotOf(c, slotNow()) : undefined, turned = () => Math.floor(Math.random() * 4);
-    return { event: 'own', sets: parts.map(st => [id(st), parts.length > 1 ? `${set.name}: ${st.toUpperCase()}` : set.name]), cases: s => S.data.stages[stage(s)].filter(c => set.cases.includes(`${stage(s)}:${c.id}`)), stage, state: stateOf, name: c => `${c.stage.toUpperCase()} ${c.id}`,
+    return { event: 'own', wait: id(), sets: parts.map(st => [id(st), parts.length > 1 ? `${set.name}: ${st.toUpperCase()}` : set.name]), cases: s => S.data.stages[stage(s)].filter(c => set.cases.includes(`${stage(s)}:${c.id}`)), stage, state: stateOf, name: c => `${c.stage.toUpperCase()} ${c.id}`,
       keep: (st, states) => { for (const [k, v] of Object.entries(states)) S.user[`${st}:${k}`] = v; }, moves: c => { const a = activeAlg(c.stage, c, slot(c.stage, c)); return a.stm || a.alg.split(' ').length; },
       pic: (c, size) => { const s = slot(c.stage, c), big = size > 100; return practiceDiagram(c.stage, c, activeAlg(c.stage, c, s), size, big ? turned() : 0, big ? turned() : 0, s); }, open: openCase,
       drill: (st, ids) => startDrill(ids.map(x => pick(st, x, 'from the exam')), ['Back to the exam', () => switchTab('ownsets', `exam:${set.id}`)]) };
   }
   const pack = packOf(set.src), { D, look } = await library(set.src, pack ? set.cases : null), at = pack ? 'sets' : set.src;
-  return { event: 'own', sets: [[id(), set.name]], cases: () => D.cases.filter(c => set.cases.includes(c.id)), stage: () => at, state: (st, x) => D.state(x), keep: (st, states) => Object.assign(D.states, states), name: c => c.name,
+  return { event: 'own', wait: id(), sets: [[id(), set.name]], cases: () => D.cases.filter(c => set.cases.includes(c.id)), stage: () => at, state: (st, x) => D.state(x), keep: (st, states) => Object.assign(D.states, states), name: c => c.name,
     moves: c => D.active(c).moves || D.active(c).alg.split(' ').length, pic: (c, size) => look.picOf(c, size, BIG.includes(set.src) ? 'flat' : undefined),
     open: async (st, x) => pack ? (await import('./sets.js')).openSetCase(pack, '', x) : switchTab(set.src, `case:${x}`), drill: (st, ids) => practise({ ...set, cases: ids }) };
 }
@@ -83,7 +85,7 @@ async function examFor(set) {
 // ---------- making and changing ----------
 const askName = (was = '') => ask({ title: was ? 'Name of this set' : 'Name of the new set', input: was, actions: [{ label: 'Go on', value: true, kind: 'primary' }, { label: 'Cancel', value: null }] });
 async function change(set) {
-  const lib = await library(set.src), ids = await pickCases({ all: lib.all, on: set.cases, status: lib.status, none: true, title: set.name, yes: set.id ? 'Save the set' : 'Make the set' });
+  const lib = await library(set.src, HUGE.includes(packOf(set.src)) ? set.cases : null), ids = await pickCases({ all: lib.all, on: set.cases, status: lib.status, none: true, title: set.name, yes: set.id ? 'Save the set' : 'Make the set' });
   if (!ids) return false;
   await put('/api/own-sets', { ...set, cases: ids }); toast('Set saved'); return true;
 }
@@ -134,7 +136,7 @@ export async function renderOwnSets(arg = '') {
     el.innerHTML = `<p>Put the cases you care about into a set with a name: the ones you mix up, the ones for this week, or what a friend should learn. A set changes nothing in your plan.</p>
       <div class="row osnew"><select data-src aria-label="Where the cases come from">${SOURCES().map(s => `<option value="${s}">${esc(srcName(s))}</option>`).join('')}</select><button class="primary" data-do="new">New set</button><button data-do="open">Open a set from a file</button><input type="file" accept=".json,application/json" hidden></div>
       ${mine.length ? mine.map(s => `<section class="panel oset" data-set="${esc(s.id)}"><div><b data-raw>${esc(s.name)}</b> <span class="muted">${esc(srcName(s.src))}</span><span class="muted">, ${s.cases.length} ${s.cases.length === 1 ? 'case' : 'cases'}</span></div>
-        <div class="row">${SOURCES().includes(s.src) ? '<button class="primary" data-do="drill">Practise</button><button data-do="exam">Set exam</button><button data-do="timer">Use in the timer</button><button data-do="change">Change the cases</button>' : '<span class="muted">This version of the app does not have these cases.</span>'}<button class="ghost" data-do="name">Rename</button><button class="ghost" data-do="send">Save as a file</button><button class="ghost" data-do="delete">Delete</button></div></section>`).join('')
+        <div class="row">${there(s.src) ? '<button class="primary" data-do="drill">Practise</button><button data-do="exam">Set exam</button><button data-do="timer">Use in the timer</button><button data-do="change">Change the cases</button>' : '<span class="muted">This version of the app does not have these cases.</span>'}<button class="ghost" data-do="name">Rename</button><button class="ghost" data-do="send">Save as a file</button><button class="ghost" data-do="delete">Delete</button></div></section>`).join('')
         : '<p class="muted">You have no sets yet. You can also add a case from its own panel, with the button "Add to a set".</p>'}`;
   };
   draw();

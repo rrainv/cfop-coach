@@ -57,6 +57,7 @@ export async function ownPlan(el, { colours, seg, setCross, colour }, redraw, ge
     const check = async moves => {
       if (done) return; const said = t.ask.map((a, i) => $(`[data-where="${i}"]`).value);
       if (moves === null ? false : !moves.trim()) { $('#ownsay').textContent = 'Write down the moves you planned.'; return; }
+      if (moves !== null && said.some(v => !v)) { $('#ownsay').textContent = 'Choose where each piece ends.'; return; }
       done = true; let r;
       try { r = await post('/api/inspect/own', { scramble: t.scramble, color: t.color, moves: moves || '', edges: t.edges.map(e => e.colours), ask: t.ask.map(a => a.colours) }); }
       catch (err) { done = false; $('#ownsay').textContent = err.message; return; }

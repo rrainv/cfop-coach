@@ -140,7 +140,7 @@ function showSetting(where) {
 export async function openSetting(where, name) { await switchTab('settings', tabOf(name)); showSetting(where); }
 
 // ---------- what the tabs do ----------
-const langHtml = () => { const now = langNow(); return `<div class="field"><span>Language<small>${LANGS.find(l => l[0] === now)[2] || 'Another language is new here: it covers menus, buttons and settings. Lessons stay English'}</small></span><select id="lang" data-raw aria-label="Language">${LANGS.map(([k, name]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${name}</option>`).join('')}</select></div>`; };
+const langHtml = () => { const now = langNow(); return `<div class="field"><span>Language<small>${LANGS.find(l => l[0] === now)[2] || 'Russian covers the menus, the lessons and the hints. Names of cases and algs stay English'}</small></span><select id="lang" data-raw aria-label="Language">${LANGS.map(([k, name]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${name}</option>`).join('')}</select></div>`; };
 function wireLook() {
   $('#setpanel').querySelectorAll('[data-seg]:not(#iconstyles)').forEach(seg => seg.onclick = e => {
     const v = e.target.dataset.v; if (!v) return;

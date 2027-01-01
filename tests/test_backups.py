@@ -419,6 +419,16 @@ def test_reset_leaves_nothing_of_its_own(fresh):
     assert all(x.name.startswith("user.db") for x in fresh.parent.iterdir()), list(fresh.parent.iterdir())
 
 
+def test_reset_takes_databases_that_were_put_aside_too(fresh):
+    ours = [fresh.parent / f"{fresh.name}.{end}" for end in ("broken-20261201-100000", "broken-20261201-100000-wal", "before-repair-20261201-100000")]
+    not_ours = [fresh.parent / n for n in (f"{fresh.name}.broken-mine", "notes.db.broken-20261201-100000")]
+    for f in ours + not_ours:
+        f.write_bytes(b"x")
+    solve(1000)
+    assert reset(keep=False).status_code == 200
+    assert [f.exists() for f in ours + not_ours] == [False] * 3 + [True] * 2
+
+
 def test_reset_refuses(fresh):
     solve(1000)
     for body in ({}, {"phrase": "delete"}, {"phrase": 1}, {"phrase": "DELETE  EVERYTHING"}, {"phrase": "DELETE EVERYTHING", "keep": "false"},

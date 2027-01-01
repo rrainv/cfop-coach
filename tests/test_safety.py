@@ -53,12 +53,60 @@ def test_a_database_with_one_bad_page_is_put_aside_too(tmp_path):
     con.close()
 
 
+def _filled(path):
+    """A database with 400 solves: (its bytes, the size of a page, the root page of a name)."""
+    con = db.connect(path)
+    with con:
+        for i in range(400):
+            con.execute("INSERT INTO solves(event,scramble,time_ms,ts) VALUES('3x3',?,1000,?)", ("R U " * 20, f"2026-12-01T10:00:{i}"))
+    roots = {r["name"]: r["rootpage"] for r in con.execute("SELECT name,rootpage FROM sqlite_master")}
+    con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    con.close()
+    data = bytearray(path.read_bytes())
+    return data, int.from_bytes(data[16:18], "big"), roots
+
+
+def _solves(con):
+    return con.execute("SELECT COUNT(*) n FROM solves").fetchone()["n"]
+
+
+def test_a_page_that_belongs_to_nothing_costs_no_data(tmp_path):
+    path = tmp_path / "user.db"
+    data, size, _ = _filled(path)
+    pages = int.from_bytes(data[28:32], "big") + 1
+    data[28:32] = pages.to_bytes(4, "big")
+    path.write_bytes(data + bytes(size))
+    con, aside = db.connect_or_begin(path)
+    assert aside is None and _solves(con) == 400
+    con.close()
+    assert [p.name for p in tmp_path.iterdir() if "repair" in p.name] == []
+
+
+def test_a_damaged_index_is_repaired_and_every_solve_stays(tmp_path):
+    path = tmp_path / "user.db"
+    data, size, roots = _filled(path)
+    at = (roots["solves_ts"] - 1) * size
+    data[at:at + size] = b"\xaa" * size
+    path.write_bytes(data)
+    con, aside = db.connect_or_begin(path)
+    assert aside is None and _solves(con) == 400 and con.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+    con.close()
+    assert len([p for p in tmp_path.iterdir() if "before-repair" in p.name]) == 1
+
+
 @pytest.mark.parametrize("data", ["[" * 100_000, "9" * 320, "No.;Time;Comment\n1;12.3;" + "x" * 140_000, '{"session1":[[[0,1e16],"R","",1700000000]]}'])
 def test_an_odd_list_of_times_gives_no_bare_error_and_leaves_a_backup_that_can_be_restored(client, before, data):
     assert client.post("/api/import/cstimer", json={"data": data, "session": "odd"}).status_code in (200, 422)
     now = client.get("/api/export").json()
     assert len(now["solves"]) == len(before["solves"])
     assert client.post("/api/import/backup", json=now).status_code == 200
+
+
+def test_half_an_emoji_inside_a_cstimer_export_does_no_harm(client, before):
+    inner = '{"1":{"name":"abc\\ud83d","opt":{}}}'
+    data = {"session1": [[[0, 9000], "R", "", 1700000000]], "properties": {"sessionData": inner}}
+    assert client.post("/api/import/cstimer", json={"data": data}).status_code == 200
+    assert any(s["session"] == "cs:abc" for s in client.get("/api/export").json()["solves"])
 
 
 def test_a_time_no_backup_would_take_is_not_saved(client):

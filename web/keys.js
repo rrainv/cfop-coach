@@ -52,6 +52,7 @@ export function route(key, place, own) {
 export function refused(id, key, own = mine()) {
   if (!(key.length === 1 && key >= ' ' || ['delete', 'backspace', 'insert'].includes(key))) return 'This key is needed for something else. Choose a letter, a digit or a sign.';
   if (key === ' ' && id !== 'space') return 'Space belongs to the clock.';
+  if ('asdf'.includes(key) && ACTIONS[id][0] !== 'timer') return 'A, S, D and F answer the questions of a quiz.';
   const place = ACTIONS[id][0], meets = x => x !== id && (place === 'all' || ACTIONS[x][0] === 'all' || ACTIONS[x][0] === place);
   const other = Object.keys(ACTIONS).find(x => meets(x) && keyOf(x, own) === key);
   return other ? `${keyName(key)} is taken: ${ACTIONS[other][2]}.` : '';
@@ -66,7 +67,7 @@ export function usualKeys() { kept = {}; store.removeItem('keys'); }
 const typing = e => e.target?.matches?.('input,select,textarea,[contenteditable],[data-takekey]');
 const passed = new WeakSet();
 function hear(e) {
-  if (passed.has(e) || e.ctrlKey || e.metaKey || e.altKey || typing(e) || blocked() || document.querySelector('#view [data-ownkeys]')) return;
+  if (passed.has(e) || e.ctrlKey || e.metaKey || e.altKey || typing(e) || blocked() || document.querySelector('#view [data-ownkeys="page"]') || e.target?.closest?.('[data-ownkeys]')) return;
   const view = document.querySelector('#view'), place = view?.querySelector('#tNew') ? 'timer' : 'drill', key = pressed(e), way = route(key, place);
   if (!way || way.to === String(e.key).toLowerCase()) return;
   const runs = view?.querySelector('.clock.run');

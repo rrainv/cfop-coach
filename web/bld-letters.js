@@ -39,6 +39,7 @@ export async function mountLetters(el, { ms, fields, buffers }) {
   };
   const choose = e => { const g = e.target.closest('[data-i]'); if (g) { at[kind] = +g.dataset.i; draw(true); } };
   box.onclick = choose;
+  box.setAttribute?.('data-ownkeys', '');            // letters are typed here
   box.onkeydown = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return choose(e); }

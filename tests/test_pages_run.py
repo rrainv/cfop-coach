@@ -223,6 +223,7 @@ def test_the_trainers_for_the_start_of_a_solve_work_on_the_page(ran):
     assert "Wrong. There are" in o["count"] and "bad edges" in o["count"]
     assert "not moves" in o["refused"] and "is the shortest" in o["shortest"] and "after 2 moves" in o["moves"]
     assert o["ownNoMoves"] and "Covered" in o["ownCovered"] and "plan this trainer reads" in o["ownRefused"]
+    assert o["ownEarly"][0] == "Choose where each piece ends." and not o["ownEarly"][1] and not o["ownEarly"][2]     # Enter too early judges nothing
     assert "does not get there yet" in o["own"] and o["own"].count("wrong. After your moves") == 2 and "Shortest" in o["own"] and o["ownKept"] == '{"one":"","two":"","cross":"","corner":"","pair":"0"}'
     assert "Covered" in o["covered"] and o["asked"] and o["answer"].count("wrong. It ends") == 2
     assert "7. Fixing them" in o["lesson"]

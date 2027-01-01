@@ -183,7 +183,7 @@ export const LESSONS = dressed('mega', [
   { id: 'next', level: 'Getting faster', title: 'What to learn next', about: 'Which cases save the most.', text: [
     'First all sixteen cases for the corners up, because you need that step in almost every solve. Then the corners home. That gives you a last layer with four looks and no repeats.',
     'After that, go through the pairs with a piece in the slot. They are the ones where the way you find by thinking is often much longer.',
-    'Some cubers go on and turn edges and corners up in one alg. That is the next lesson. The one after it brings them home in one. With both the last layer is two algs.'],
+    'Some cubers go on and turn edges and corners up in one alg, and others bring them home in one. Each has a lesson under Extra sets. With both the last layer is two algs.'],
     doit: [['plan', 'Open your plan', 'Choose what to learn next.']] },
   { id: 'pair-and-edges', level: 'Extra sets', title: 'The last pair and the edges in one alg', about: '60 cases that take the edges up out of the last layer.', text: [
     'After the last pair the edges of the top are wrong in 15 of 16 solves, and turning them up is a step of its own. But they can be turned while the pair goes in. The pair and the edges take about 10 moves one after the other, and about 7 in one alg.',

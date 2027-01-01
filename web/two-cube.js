@@ -38,6 +38,7 @@ export function mountTwoCube(el, done) {
     else if (b && 'solve' in b.dataset) { b.disabled = true; say = await done(Object.fromEntries(ORDER.map(f => [f, faces[f].join('')]))) || ''; if (el.isConnected) draw(); }
   };
   el.tabIndex = -1;
+  el.setAttribute?.('data-ownkeys', '');            // letters paint here
   el.onkeydown = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toUpperCase();

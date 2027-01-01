@@ -84,6 +84,11 @@ def parse_text(text: str) -> list[dict]:
     return out
 
 
+def _whole(text: str) -> str:
+    """Without half an emoji, which the database cannot hold."""
+    return text.encode("utf-8", "ignore").decode("utf-8")
+
+
 def parse_json(data: dict) -> list[dict]:
     """-> [{'name', 'event', 'solves': [...]}] for every sessionN in a csTimer export."""
     props = {}
@@ -111,8 +116,8 @@ def parse_json(data: dict) -> list[dict]:
             if not 0 <= t < LONGEST:
                 continue
             penalty = "DNF" if pen == -1 or t == 0 else "+2" if pen == 2000 else ""      # no time is never a best
-            solves.append({"time_ms": t, "penalty": penalty, "scramble": scramble if isinstance(scramble, str) and scramble else None,
-                           "note": (s[2] if len(s) > 2 and isinstance(s[2], str) else ""),
+            solves.append({"time_ms": t, "penalty": penalty, "scramble": _whole(scramble) if isinstance(scramble, str) and scramble else None,
+                           "note": _whole(s[2]) if len(s) > 2 and isinstance(s[2], str) else "",
                            "ts": s[3] if len(s) > 3 else None})
-        sessions.append({"name": str(meta.get("name", n)), "event": SCR_EVENT.get(scr, "free"), "solves": solves})
+        sessions.append({"name": _whole(str(meta.get("name", n))), "event": SCR_EVENT.get(scr, "free"), "solves": solves})
     return sessions

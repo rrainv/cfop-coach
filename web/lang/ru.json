@@ -19852,7 +19852,6 @@
 "Practice: {}": "Практика: {}",
 "No setting has that name": "Настройки с таким названием нет",
 "Clear the search": "Очистить поиск",
-"Another language is new here: it covers menus, buttons and settings.": "Другой язык здесь новинка: он охватывает меню, кнопки и настройки.",
 "Name for {}": "Название для {}",
 "In 3 of your algs: {}": "В 3 [твоём алгоритме|твоих алгоритмах|твоих алгоритмах]: {}",
 "Add {}, {}": "Добавить {}, {}",
@@ -24465,5 +24464,9 @@
 "White on the right, corners 2": "Белый справа, углы 2",
 "Twisted corner, one alg: white in front": "Повёрнутый угол, один алгоритм: белый спереди",
 "Twisted corner, one alg: white on the right": "Повёрнутый угол, один алгоритм: белый справа",
-"Name for r U R' U'": "Название для r U R' U'"
+"Name for r U R' U'": "Название для r U R' U'",
+"Some cubers go on and turn edges and corners up in one alg, and others bring them home in one. Each has a lesson under Extra sets. With both the last layer is two algs.": "Некоторые идут дальше и ставят рёбра и углы вверх одним алгоритмом, а другие одним алгоритмом приводят их домой. Для каждого есть урок в дополнительных наборах. С обоими последний слой это два алгоритма.",
+"Choose where each piece ends.": "Выбери, где окажется каждая деталь.",
+"A, S, D and F answer the questions of a quiz.": "A, S, D и F отвечают на вопросы викторины.",
+"Russian covers the menus, the lessons and the hints. Names of cases and algs stay English": "Русский охватывает меню, уроки и подсказки. Названия случаев и алгоритмов остаются на английском"
 }

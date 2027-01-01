@@ -30,8 +30,10 @@ export async function run(app, store) {
   store.setItem('planWay', 'own'); store.setItem('ownLevel', 'pair'); await app.switchTab('cross'); await wait(400);
   await $('#ownnew').onclick(); await wait(300);
   out.ownNoMoves = !$('#owntask').innerHTML.includes('Shortest'); $('#owncover').onclick(); out.ownCovered = $('#ownnet').innerHTML;
+  $('#ownmoves').value = 'R'; for (const i of [0, 1, 2]) $(`[data-where="${i}"]`).value = ''; await $('#ownform').onsubmit(event); await wait(200); out.ownEarly = [$('#ownsay').textContent, $('#ownform').hidden, store.getItem('ownPlans')];
+  for (const i of [0, 1, 2]) $(`[data-where="${i}"]`).value = 'nowhere';
   $('#ownmoves').value = 'M'; await $('#ownform').onsubmit(event); await wait(200); out.ownRefused = $('#ownsay').textContent;
-  $('#ownmoves').value = "R R'"; document.querySelectorAll('[data-where]').forEach(s => { s.value = 'nowhere'; }); await $('#ownform').onsubmit(event); await wait(200);
+  $('#ownmoves').value = "R R'"; await $('#ownform').onsubmit(event); await wait(200);
   out.own = $('#ownres').innerHTML; out.ownKept = store.getItem('ownPlans');
   store.setItem('crossPage', 'lesson'); await app.switchTab('cross'); await wait(300);
   out.lesson = $('#opbody').innerHTML;

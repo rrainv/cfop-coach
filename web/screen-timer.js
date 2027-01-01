@@ -17,7 +17,7 @@ const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch((
 
 /** opts: { scramble: async()=>({scramble,extra}), inspection, calls, running }. Returns { destroy(), key(event), turn(move), state() }. */
 export function mountScreen(root, opts) {
-  root.innerHTML = `<div class="screencube" data-ownkeys>
+  root.innerHTML = `<div class="screencube" data-ownkeys="page">
     <label class="tinsp"><input type="checkbox" data-insp ${opts.inspection ? 'checked' : ''}> 15 s inspection</label>
     <div class="scr alg" data-scr>…</div>
     <div class="clock" data-clock role="timer">${fmt(0)}</div>
@@ -58,7 +58,7 @@ export function mountScreen(root, opts) {
   async function next() {
     const mine = ++wanted; set('loading'); solve = null; now = null; stopClock(); $('[data-result]').innerHTML = ''; paint();
     try { const got = await opts.scramble(); if (dead || mine !== wanted) return; now = got; }
-    catch (e) { if (!dead && mine === wanted) $('[data-scr]').textContent = e.message; return; }
+    catch (e) { if (!dead && mine === wanted) { set('done'); $('[data-scr]').textContent = e.message; } return; }            // you can ask for the next one
     $('[data-scr]').textContent = now.scramble; reset();
   }
   function inspect() {

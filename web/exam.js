@@ -86,7 +86,7 @@ export function renderExam(el, x) {
       if (!tries.length) return setup();
       const said = judge(tries), exam = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, set: from, title: x.sets.find(s => s[0] === from)[1], stage, asked: cases.length, list: tries.map((t, i) => ({ ...t, how: said[i] })) };
       exam.list.sort((a, b) => RANK[a.how] - RANK[b.how] || (b.ms || 0) - (a.ms || 0));
-      waiting.set(x.event, exam); check(exam);
+      waiting.set(x.wait || x.event, exam); check(exam);
     };
     const press = (b, f) => { b.onclick = e => { if (e.detail) b.blur(); f(); }; };
     press(go, () => next(false)); press(wrong, () => next(true)); press(q('[data-end]'), end);
@@ -111,12 +111,12 @@ export function renderExam(el, x) {
       el.querySelector('[data-count]').textContent = count();
     }; });
     el.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => x.open(stage, list[+b.dataset.open].c.id); });
-    el.querySelector('[data-drop]').onclick = () => { if (saving) return; waiting.delete(x.event); setup(); };
+    el.querySelector('[data-drop]').onclick = () => { if (saving) return; waiting.delete(x.wait || x.event); setup(); };
     el.querySelector('[data-save]').onclick = async e => {
       if (saving) return; saving = true; const b = e.currentTarget; b.disabled = true;
       try {
         const out = await post('/api/exam', { id: exam.id, stage, set: exam.set, results: list.map(t => ({ case: String(t.c.id), how: t.how, ms: t.ms })) });
-        if (waiting.get(x.event) === exam) waiting.delete(x.event);
+        if (waiting.get(x.wait || x.event) === exam) waiting.delete(x.wait || x.event);
         list.forEach(t => { t.how = out.how[t.c.id] || t.how; }); x.keep(stage, out.states); if (!gone()) saved(exam, out, time);
       } catch (err) { saving = false; b.disabled = false; toast(`That was not saved: ${err.message}`); }
     };
@@ -131,5 +131,5 @@ export function renderExam(el, x) {
     const d = el.querySelector('[data-drill]'); if (d) d.onclick = () => x.drill(exam.stage, bad.map(t => t.c.id));
     el.querySelector('[data-again]').onclick = setup;
   };
-  const left = waiting.get(x.event); left ? check(left) : setup();
+  const left = waiting.get(x.wait || x.event); left ? check(left) : setup();
 }

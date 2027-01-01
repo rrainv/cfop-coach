@@ -86,7 +86,7 @@ h1{font:600 26px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif
 h2{font-size:16px;font-weight:600;margin:28px 0 10px}
 h3{font-size:14px;font-weight:600;margin:24px 0 8px}
 #view>h3,#view>.page>h3,.today>h3{font-size:16px;margin:32px 0 12px}
-.head .grow{min-width:8px}.head label{color:var(--muted)}.head label select{color:var(--fg);max-width:170px}
+.head .grow{min-width:8px}.headacts{display:flex;flex-wrap:wrap;gap:4px 12px;margin-left:auto}.head label{color:var(--muted)}.head label select{color:var(--fg);max-width:170px}
 .timer>.muted:empty:not(.rwhy,#rMat),#tExtra:empty,.tstats:empty,.tlist:empty{display:none}
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);margin:-24px -28px 8px;padding:22px 28px 2px;border-bottom:1px solid var(--line)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
@@ -183,8 +183,8 @@ p .ref:not(.trig),li .ref:not(.trig){display:inline;padding:0;background:none;fo
 @media (min-width:1600px){.timer{--slim:260px;--wide:380px}}
 .timer:not(:has(>.tcol)){grid-template-columns:minmax(0,1fr)}
 .wide-left{--wl:var(--wide)}.wide-right{--wr:var(--wide)}.tpanel+.tpanel:not(:has(>#tNext,>#tList)){margin-top:18px}
-.no-left:not(.arranging)>.tleft,.no-right:not(.arranging)>.tright{display:none}.no-left:not(.arranging){--wl:0px}.no-right:not(.arranging){--wr:0px}
-@media (min-width:940px) and (max-width:1239px){.no-left.no-right:not(.arranging){grid-template-columns:minmax(0,1fr)}}
+.no-left:not(.arranging)>.tleft:not(:has(.tfilm)),.no-right:not(.arranging)>.tright:not(:has(.tfilm)){display:none}.no-left:not(.arranging):not(:has(>.tleft .tfilm)){--wl:0px}.no-right:not(.arranging):not(:has(>.tright .tfilm)){--wr:0px}
+@media (min-width:940px) and (max-width:1239px){.no-left.no-right:not(.arranging):not(:has(.tfilm)){grid-template-columns:minmax(0,1fr)}}
 .tarrange{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;width:max-content;max-width:calc(92*var(--vw,1vw));box-shadow:0 10px 30px #0008;border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--surface);text-align:left}.tarrange .grow{flex:1}
 .arranging>.tmid{pointer-events:none;opacity:.45}.arranging>:is(.tleft,.tright){position:relative;min-height:140px}.arranging .tpanel{border:1px dashed var(--line);border-radius:10px;padding:8px;margin:0 0 12px}.arranging .tpanel>:not(.tphead){pointer-events:none}.tphead{display:flex;gap:4px;align-items:center;margin:-2px 0 8px;cursor:grab;touch-action:none;user-select:none}.tphead b{flex:1;text-align:left;font-size:13px}.tphead button{min-width:26px;padding:2px 6px}.dragged{opacity:.5}.tdrop{position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--fg);pointer-events:none}
 /* What one way of timing has and another has not keeps its place, unseen: the clock and the field you type in are one box, and nothing around them moves. */
