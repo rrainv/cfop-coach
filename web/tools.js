@@ -77,7 +77,7 @@ export const TOOLS = {
     el.innerHTML = '<button data-show>Show the shortest solution</button>';
     el.firstChild.onclick = async e => { const r = await shown(e.currentTarget, two(cur)); if (r) el.innerHTML = `<p class="muted">${r.moves} moves. White top, green front.</p><div class="sols">${r.solutions.slice(0, 6).map(s => `<div>${esc(s)}</div>`).join('')}</div>`; }; } },
   picture: { label: 'Picture', async render(el, cur) {
-    el.innerHTML = `${netSvg(await get(`/api/tools/draw?scramble=${q(cur.scramble)}&top=${cur.top}`))}<div class="muted">${{ W: 'White top, green front', BLD: 'Held the way you memorise' }[cur.top] || 'Yellow top, green front'}</div>`; } },
+    el.innerHTML = `${netSvg(await get(`/api/tools/draw?scramble=${q(cur.scramble)}&top=${cur.top}`))}<div class="muted">${{ W: 'White top, green front', BLD: 'Scramble with white on top and green in front. Then hold it as in this picture, the way you memorise.' }[cur.top] || 'Yellow top, green front'}</div>`; } },
   cross: { label: 'Cross', async render(el, cur) {
     const color = crossColour(), r = await get(`/api/tools/cross?scramble=${q(cur.scramble)}&color=${color}&held=${cur.top === 'Y' ? 'Y' : 'W'}`);
     el.innerHTML = `${coloursHtml(color, r.all)}

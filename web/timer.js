@@ -73,7 +73,7 @@ export function mountTimer(root, opts) {
   // The clock does not jump when the next scramble has a line less or a hint is shorter: the places for them only grow
   const holdScr = steady($('#tScr'), heights[`${opts.event} ${size} ${opts.heightKey || ''}`] ||= {}, () => longest(st.cur?.scramble)), holdSay = steady(root.querySelector('.tsay')), holdLast = steady($('#tLast'));
   const setHint = () => { hint.textContent = ({
-    idle: by === 'mat' ? 'Start with the Stackmat. Space works too.' : `Hold Space until green, release to start. ${names.length ? `Press Space after each ${opts.steps.strip ? 'puzzle' : 'step'}${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
+    idle: by === 'mat' ? 'Start with the Stackmat. Space works too.' : `${$('#tInsp').checked ? 'Press Space and look at the puzzle for 15 seconds. Then hold' : 'Hold'} Space until green, release to start. ${names.length ? `Press Space after each ${opts.steps.strip ? 'puzzle' : 'step'}${opts.steps.kind ? ', twice if there is nothing to do for the next one' : ''}.` : 'Press Space to stop.'}`,
     arming: 'Keep holding…', ready: 'Release to start', inspecting: 'Inspection. Hold Space and release to start',
     running: more() ? `${names[st.splits.length]}. Press Space when it is done` : st.mat ? `${names.length ? `${names.at(-1)}. ` : ''}Stop with the Stackmat` : names.length ? `${names.at(-1)}. Press Space to stop` : 'Press Space to stop', done: ''
   })[st.state] || ''; holdSay(); };
@@ -293,7 +293,7 @@ export function mountTimer(root, opts) {
   };
   const ku = e => { if (e.code !== 'Space') return; up(); if (!blocked() && !ownSpace(e)) e.preventDefault(); };       // preventing it would stop a button being pressed
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
-  $('#tInsp').onchange = e => store.setItem(`inspect:${opts.event}`, e.target.checked ? '1' : '0');
+  $('#tInsp').onchange = e => { store.setItem(`inspect:${opts.event}`, e.target.checked ? '1' : '0'); setHint(); };
   clock.addEventListener('pointerdown', e => { e.preventDefault(); down(); }); clock.addEventListener('pointerup', up);
 
   $('#tPlus').onclick = () => penal(st.last?.penalty === '+2' ? '' : '+2');

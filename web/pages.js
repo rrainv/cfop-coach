@@ -93,7 +93,7 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
   if (ev === '3bld') $('#tmount').addEventListener('click', async e => { const b = e.target.closest('[data-why]'); if (!b?.closest('#twhy')) return; b.disabled = true; const ctx = await bldContext(); if (b.isConnected) mountFinder($('#twhy'), { ctx, scramble: b.dataset.why }); });
   const more = timerMore(ev, cur), inspects = store.getItem(`inspect:${ev}`);       // what you chose last for this event
   const film = filmPanel();
-  S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, watch: film.watch, below, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), session: cur, event: ev, steps, lookBack: ['3x3', '3x3-oh'].includes(ev), inspection: inspects ? inspects === '1' : ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', 'relay', ...BIG].includes(ev), warm,
+  S.mounted = mountTimer($('#tmount'), { ...why, ...more.opts, watch: film.watch, below, how: stepSelect(ev, steps && (steps.kind || 'memo')), ...timerPrefs(), session: cur, event: ev, steps, lookBack: ['3x3', '3x3-oh'].includes(ev), inspection: inspects ? inspects === '1' : store.getItem('level') !== 'new' && ['3x3', '3x3-oh', '2x2', 'pyra', 'skewb', 'megaminx', 'square1', 'fto', 'relay', ...BIG].includes(ev), warm,
     ...mix ? { heightKey: mixName(mix), done: x => relayResult(x, cur) } : {},
     top: ev === '3bld' ? 'BLD' : heldTop(ev), first: waitingHtml(ev), solved: x => caseSolved(ev, x), tools: timerTools(ev),
     scramble: async () => {

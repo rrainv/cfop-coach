@@ -8,7 +8,7 @@ import { mountTools } from './tools.js';
 import { $, esc, api, put, post, S, startTimer, cancelTimers, onViewKey, head, toast } from './core.js';
 import { label } from './browse.js';
 import { switchTab, markTab } from './app.js';
-import { bldTrain } from './bld-trace.js';
+import { bldTrain, hold } from './bld-trace.js';
 import { bldCourse, bldCheckup, bldStuck } from './bld-course.js';
 import { showMemo, forgetWords } from './bld-suggest.js';
 import { movesTable } from './bld-solve.js';
@@ -81,7 +81,7 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
       <div class="row" style="margin-top:4px"><label>Corners <input id="bcs" class="alg" style="width:22em" maxlength="24" value="${esc(cfg.bld_corner_scheme)}"></label><label>Edges <input id="bes" class="alg" style="width:22em" maxlength="24" value="${esc(cfg.bld_edge_scheme)}"></label>
         <button id="bsave">Save lettering</button><button id="breset">Reset to Speffz</button></div><div id="bmsg" class="muted"></div></details>
     <div id="bldbody"></div></div>`;
-  const save = async obj => { try { await put('/api/settings', obj); renderBld(sub); } catch (e) { $('#bmsg').textContent = '✗ ' + e.message; $('#bsetup').open = true; } };
+  const save = async obj => { try { if (obj.bld_method) store.removeItem('bldMoves'); await put('/api/settings', obj); renderBld(sub); } catch (e) { $('#bmsg').textContent = '✗ ' + e.message; $('#bsetup').open = true; } };
   document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { const m = ms.methods[b.dataset.preset]; save({ bld_corner_buffer: user('corner', m.corner), bld_edge_buffer: user('edge', m.edge), bld_method: b.dataset.preset }); });
   $('#bcb').onchange = e => save({ bld_corner_buffer: e.target.value, bld_method: 'custom' }); $('#beb').onchange = e => save({ bld_edge_buffer: e.target.value, bld_method: 'custom' });
   // opposite colours cannot be top and front at once: the other one then takes the colour that was given up, or the next that fits
@@ -98,7 +98,7 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
     const place = (scheme, buffer) => Math.max(0, scheme.indexOf(buffer));
     mountLetters($('#bnetbox'), { ms, fields: { corner: $('#bcs'), edge: $('#bes') }, buffers: { corner: place(cfg.bld_corner_scheme, cfg.bld_corner_buffer), edge: place(cfg.bld_edge_scheme, cfg.bld_edge_buffer) } }).catch(e => { net = false; $('#bmsg').textContent = e.message; }); };
   const ctx = contextOf(ms);
-  ctx.use = async m => { const b = ms.methods[m]; await put('/api/settings', { bld_corner_buffer: user('corner', b.corner), bld_edge_buffer: user('edge', b.edge), bld_method: m }); };
+  ctx.use = async m => { const b = ms.methods[m]; store.removeItem('bldMoves'); await put('/api/settings', { bld_corner_buffer: user('corner', b.corner), bld_edge_buffer: user('edge', b.edge), bld_method: m }); };
   ctx.reload = id => renderBld('course', id);
   if (['library', 'plan', 'algs', 'timed'].includes(sub)) {
     await bldData(true); if (gen !== S.gen) return;
@@ -109,7 +109,7 @@ export async function renderBld(arg = S.bldSub || 'library', id) {
     $('#bldbody').insertAdjacentHTML('beforebegin', `<div class="seg twomodes" id="bpr">${[['algs', 'Algs'], ['timed', 'Against the clock'], ['train', 'Tracing']].map(([k, l]) => `<button data-v="${k}" class="${k === sub ? 'on' : ''}">${l}</button>`).join('')}</div>`);
     $('#bpr').onclick = e => { const v = e.target.dataset.v; if (v && v !== sub) switchTab('bld', v); };
   }
-  if (sub === 'algs') mountAlgs($('#bldbody'), ctx); else if (sub === 'timed') mountTimed($('#bldbody'), ctx).catch(e => { if (gen === S.gen) $('#bldbody').innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }); else if (sub === 'course') bldCourse(ctx, id); else if (sub === 'checkup') bldCheckup(ctx); else if (sub === 'stuck') bldStuck(); else if (sub === 'memo') bldMemo(); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
+  if (sub === 'algs') mountAlgs($('#bldbody'), ctx); else if (sub === 'timed') mountTimed($('#bldbody'), ctx).catch(e => { if (gen === S.gen) $('#bldbody').innerHTML = `<p>That did not work: ${esc(e.message)}</p>`; }); else if (sub === 'course') bldCourse(ctx, id); else if (sub === 'checkup') bldCheckup(ctx); else if (sub === 'stuck') bldStuck(); else if (sub === 'memo') bldMemo(ctx); else if (sub === 'train') bldTrain(ctx); else if (sub === 'moves') bldMoves(ctx); else if (sub === 'comm') bldComm(cfg, ms.names); else bldPairTabs();
 }
 // letter pairs: drill the ones that are due, or write and import words for any pair
 function bldPairTabs(view = store.getItem('bldPairs') || 'drill') {
@@ -119,12 +119,13 @@ function bldPairTabs(view = store.getItem('bldPairs') || 'drill') {
   $('#pv').onclick = e => { const v = e.target.dataset.v; if (v) { store.setItem('bldPairs', v); cancelTimers(); renderBld('pairs'); } };
   if (view === 'words') bldWords(); else { const go = S.cardsGo; S.cardsGo = false; import('./bld-cards.js').then(m => $('#pairsbody') && m.mountCards($('#pairsbody'), { go })).catch(e => toast(e.message)); }
 }
-async function bldMemo() {
+async function bldMemo(ctx) {
   const body = $('#bldbody'), gen = S.gen; body.innerHTML = '<p class="muted center">Preparing a scramble…</p>';
   let sc;
-  try { sc = await api(bldScrambleUrl()); } catch (e) { if (gen === S.gen) { body.innerHTML = '<div id="mcond"></div>'; mountConditions($('#mcond'), bldMemo); body.insertAdjacentHTML('beforeend', `<p class="bad center">${esc(e.message)}</p>`); } return; }
+  try { sc = await api(bldScrambleUrl()); } catch (e) { if (gen === S.gen) { body.innerHTML = '<div id="mcond"></div>'; mountConditions($('#mcond'), () => bldMemo(ctx)); body.insertAdjacentHTML('beforeend', `<p class="bad center">${esc(e.message)}</p>`); } return; }
   if (gen !== S.gen) return;
   body.innerHTML = `<div id="mcond"></div><div class="timer"><div class="scr alg" id="mscr">${esc(sc.scramble)}</div>${sc.random_state ? '' : '<div class="muted">A scramble of random moves</div>'}
+    <p class="muted">${hold(ctx)}</p>
     <div class="clock" id="mclock" style="font-size:56px">0.00</div>
     <div class="row center" id="mphase"><button class="primary" id="mdone">Start memorising (Space)</button><button class="ghost" id="mnew">New scramble</button></div>
     <div id="mcheck" hidden class="panel" style="text-align:left"><div class="field">Corners <input id="mc" style="width:70%" autocomplete="off"></div><div class="field">Edges <input id="me" style="width:70%" autocomplete="off"></div>
@@ -174,22 +175,22 @@ async function bldMemo() {
 }
 const MOVE_NOTES = {
   m2: 'M2 edges: set the target up to UB, do M2, undo the setup. UB itself is just M2. The other five stickers in the middle slice (BU, UF, FU, DB, BD) have their own sequences. When a UF or DB sticker is the second letter of a pair, use the other one of those two (they have just traded places).',
-  op: 'Old Pochmann: set the target up to the swap spot, do the T permutation (edges, target D) or the Y permutation without its first and last F move (corners, target V), then undo the setup.' };
-async function bldMoves(method = store.getItem('bldMoves') || 'm2') {
-  const body = $('#bldbody'), gen = S.gen;
+  op: 'Old Pochmann: set the target up to the swap spot, do the T permutation (edges, target {ET}) or the Y permutation without its first and last F move (corners, target {CT}), then undo the setup.' };
+async function bldMoves(ctx, method = store.getItem('bldMoves') || ctx.method || 'op') {
+  const body = $('#bldbody'), gen = S.gen, note = MOVE_NOTES[method].replace('{ET}', esc(ctx.scheme.edge[3])).replace('{CT}', esc(ctx.scheme.corner[21]));
   const t = await api('/api/bld/table?method=' + method); if (gen !== S.gen) return;
   const rows = kind => t[kind].map(r => `<tr data-row data-kind="${kind}" data-letter="${esc(r.letter)}" data-setup="${esc(r.setup)}"><th>${esc(r.letter)}</th><td class="muted">${esc(r.piece)}</td><td class="alg setup">${r.setup ? `<span class="muted">${r.mine ? 'your setup' : 'setup'}</span> ${esc(r.setup)}` : ''}</td><td class="alg">${esc(r.alg)}</td><td>${r.editable ? `<button class="ghost" data-edit>Change</button>${r.mine ? '<button class="ghost" data-default>Use default</button>' : ''}` : ''}</td></tr>`).join('');
   const all = [...t.edge.map(r => ({ ...r, kind: 'Edge' })), ...(method === 'op' ? t.corner.map(r => ({ ...r, kind: 'Corner' })) : [])];
   body.innerHTML = `<div class="row" style="justify-content:space-between"><div class="seg" id="mm">${[['m2', 'M2 edges'], ['op', 'Old Pochmann']].map(([k, l]) => `<button data-v="${k}" class="${k === method ? 'on' : ''}">${l}</button>`).join('')}</div><button class="primary" id="mquiz">Practise setups</button></div>
-    <p class="muted">${MOVE_NOTES[method]} Buffers: corners ${esc(t.buffers.corner)}, edges ${esc(t.buffers.edge)}. White top, green front. Every sequence here has been run on a simulated cube.</p>
+    <p class="muted">${note} Buffers: corners ${esc(t.buffers.corner)}, edges ${esc(t.buffers.edge)}. White top, green front. Every sequence here has been run on a simulated cube.</p>
     <div id="mq"></div>
     <h3>Edges</h3><table class="table moves">${rows('edge')}</table>
     <h3>Corners (Old Pochmann)</h3><table class="table moves">${rows('corner')}</table>
     <h3>Parity (odd number of letters)</h3><p class="alg">${esc(t.parity)}</p>`;
-  $('#mm').onclick = e => { const v = e.target.dataset.v; if (v) { store.setItem('bldMoves', v); bldMoves(v); } };
+  $('#mm').onclick = e => { const v = e.target.dataset.v; if (v) { store.setItem('bldMoves', v); bldMoves(ctx, v); } };
   const saveSetup = async (row, setup) => {
     try { await api('/api/bld/setup', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: row.dataset.kind, letter: row.dataset.letter, setup }) });
-      const at = scrollY; await bldMoves(method); scrollTo(0, at); }
+      const at = scrollY; await bldMoves(ctx, method); scrollTo(0, at); }
     catch (e) { row.querySelector('.setuperr').textContent = e.message; }
   };
   body.onclick = e => {
@@ -201,7 +202,7 @@ async function bldMoves(method = store.getItem('bldMoves') || 'm2') {
       cell.innerHTML = `<input class="alg" value="${esc(row.dataset.setup)}" aria-label="Your setup for ${esc(row.dataset.letter)}" placeholder="e.g. L2 D' L2"><button>Save</button><div class="bad setuperr" role="alert"></div>`;
       const input = cell.querySelector('input');
       cell.querySelector('button').onclick = () => saveSetup(row, input.value);
-      input.onkeydown = k => { if (k.key === 'Enter') saveSetup(row, input.value); else if (k.key === 'Escape') bldMoves(method); };
+      input.onkeydown = k => { if (k.key === 'Enter') saveSetup(row, input.value); else if (k.key === 'Escape') bldMoves(ctx, method); };
       input.focus();
     }
   };

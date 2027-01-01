@@ -140,3 +140,26 @@ def test_the_endpoint_speaks_your_letters(client):
         assert client.post("/api/bld/wrong", json=body).status_code == 409
     finally:
         client.put("/api/settings", json={k: before[k] for k in ("bld_edge_buffer", "bld_corner_buffer")})
+
+
+def test_the_lesson_about_mistakes_says_what_is_really_left():
+    """Lesson "What went wrong?" and its round name a mistake for a picture. Each of them, on many scrambles."""
+    shape = lambda ps: (sum(sum(map(bool, p)) == 2 for p in ps), sum(all(p) for p in ps))
+    for method in ("op", "m2"):
+        seen = {}
+        for seed in range(25):
+            scr, e, c, _ = memo(seed, method)
+            for s in find.slips(bld_cube(scr), e, c, method):
+                off = s["left"] != s["wrong"]                        # a middle layer has to be turned back first
+                seen.setdefault((s["kind"], s["part"]), set()).add((*shape(s["wrong"]), off))
+        for part in ("edge", "corner"):
+            three, two = ((3, 0), (2, 0)) if part == "edge" else ((0, 3), (0, 2))
+            assert (*three, False) in seen["order", part] and {(*two, False)} == seen["sticker", part]
+        assert seen["skip", "corner"] == {(2, 2, False)}
+        assert (4, 4, False) in seen["undo", "corner"] and seen["undoway", "corner"] == {(4, 4, False)}
+        if method == "op":
+            assert seen["skip", "edge"] == seen["parity", "parity"] == {(2, 2, False)}
+        else:
+            assert seen["parity", "parity"] == {(3, 0, True)}
+            assert len({x[0] for x in seen["skip", "edge"]}) > 3             # three edges too, but mostly another number
+            assert all(off and not corners for edges, corners, off in seen["skip", "edge"])

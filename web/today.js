@@ -75,7 +75,9 @@ export async function renderToday() {
   const measured = p.skills.some(s => s.confidence !== 'none'), checked = p.skills.some(s => s.attempts), level = store.getItem('level'), guide = LEVEL[level];
   const firsts = review.filter(i => i.kind === 'new' && i.stage !== 'cross');
   // someone who just set up starts with a guide or their first cases; there is nothing to weigh yet
-  const starting = sug.on && !measured && !p.solves && !Object.values(S.user).some(s => s.reps) && (guide || firsts.length);
+  // (a beginner keeps the steps after the first timed solves too; a dozen of them without the lessons, and the cube is solved without us)
+  const learning = level === 'new' && p.solves < 12 && !FIRST.every(has);
+  const starting = sug.on && !measured && (!p.solves || learning) && !Object.values(S.user).some(s => s.reps) && (guide || firsts.length);
   const withAtlas = starting && level !== 'new' && leftAt('first-case') !== 'done' && fitsFirst(firsts);
   const offer = `<div class="panel tcard lead gofer"><div class="tshow">${shown() ? atlas('speak', true) : picture({ cases: firsts.map(i => `${i.stage}:${i.case_id}`) }, true)}</div><div class="ttext"><h2>Your first case</h2>
     <p>Atlas shows you the first one, step by step, on your own cube or on the screen. It takes about five minutes.</p>

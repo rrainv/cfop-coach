@@ -140,10 +140,16 @@ const asks = (list, slip) => (host, ctx, how) => { let bag = []; return several(
   }; });
 }); };
 // the first answer is the right one; they are shown in another order each time
+const SWAPPED = 'Two edges and two corners are wrong. Everything else is right.';
+const FIRST_AFTER = {
+  op: [[SWAPPED, ['The parity, or a letter you left out', 'Two letters in the wrong order', 'A turned piece you did not see'], 'Every swap of Old Pochmann moves two edges and two corners, and so does the parity. Whichever is missing, these four are left.']],
+  m2: [[SWAPPED, ['A corner letter you left out', 'The parity', 'A wrong edge letter'], 'The swap for a corner moves two edges as well. When the parity is missing, the middle layer is off instead.'],
+    ['The middle layer is off. You turn it back, and three edges are wrong.', ['The parity, or an edge letter you left out', 'A wrong corner letter', 'A twisted corner you did not see'], 'Leaving the parity out, or doing it without need, leaves exactly this. An edge letter you left out moves the middle layer too, but mostly with another number of edges wrong.']],
+  other: [[SWAPPED, ['The parity', 'One wrong letter', 'A turned piece you did not see'], 'The parity swaps two edges and two corners. Leaving it out, or doing it without need, leaves exactly these four.']] };
+export const after = method => [...FIRST_AFTER[method] || FIRST_AFTER.other, ...AFTER];
 export const AFTER = [
-  ['Two edges and two corners are swapped. Everything else is right.', ['The parity', 'A wrong word for one pair', 'A turned piece you did not see'], 'The parity swaps two edges and two corners. Leaving it out, or doing it without need, leaves exactly these four.'],
   ['Three corners are in the wrong place, and all edges are right.', ['One letter, or the order of two', 'The parity', 'A setup that was not undone'], 'One wrong letter sends one piece astray and leaves a circle of three. Two letters in the wrong order do the same.'],
-  ['Nearly every piece is wrong.', ['A setup that was not undone', 'One wrong letter', 'A twisted corner you did not see'], 'After a setup that stays, all the following letters work on another cube than you think.'],
+  ['Four edges and four corners are wrong.', ['A setup that was not undone', 'One wrong letter', 'A twisted corner you did not see'], 'One turn of a setup that stays moves a whole side: four edges and four corners. Two turns leave even more wrong.'],
   ['Two corners are in their places, but twisted. Everything else is right.', ['The wrong sticker, or a twist you did not see', 'Two letters in the wrong order', 'The parity'], 'The place was right and the side was not. That is a sticker mistake or a turned piece without letters.'],
   ['Two edges are flipped, everything else is right.', ['The wrong sticker, or a flip you did not see', 'The parity', 'A setup that was not undone'], 'Each edge has two stickers. With the other one the piece arrives the wrong way round, and the buffer\u2019s piece turns with it.'],
   ['You say the letters again, and they are other letters than those you find on the scramble.', ['Tracing or memory', 'Your hands', 'The parity'], 'The letters were wrong before your hands did anything.'],
@@ -203,7 +209,7 @@ export const ROUNDS = {
   letters: { run: letters }, setups: { run: setups(['edge', 'corner']), not: usual }, hands: { run: (host, ctx, how) => mountHands(host, { ctx, ...how }), not: usual },
   edges: { run: tracing(['edge-first']) }, corners: { run: tracing(['corner-first']) }, new: { run: tracing(['edge-new', 'corner-new']) }, turned: { run: tracing(['corner-turned', 'edge-turned']) }, whole: { run: whole },
   mixed: { run: tracing(['corner-mixed', 'edge-mixed']) }, 'twist-ways': { run: howMany },
-  after: { run: asks(AFTER, 'what') }, pace: { run: asks(RATES, 'rate') },
+  after: { run: (host, ctx, how) => asks(after(ctx.method), 'what')(host, ctx, how) }, pace: { run: asks(RATES, 'rate') },
   once: { run: (host, ctx, how) => mountPace(host, how, { size: 4, mode: 'once' }) }, steady: { run: (host, ctx, how) => mountPace(host, how, { size: 5, mode: 'steady' }) },
   words: { run: recall(4, 2), warmUp: true }, places: { run: recall(6, 4), warmUp: true }, recall: { run: recall('whole', 6), warmUp: true },
   blind: { run: (host, ctx, how) => mountBlind(host, { ctx, done: how.done, next: how.next, fresh: how.fresh }) },

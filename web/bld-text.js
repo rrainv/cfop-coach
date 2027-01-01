@@ -72,9 +72,11 @@ export const LESSONS = [
   { id: 'whole', level: 'Put it together', title: 'A whole scramble, odd or even', about: 'All edges, all corners, and what an odd number of letters means.',
     goal: 'Trace every scramble to the end, and know whether there is parity.', key: 'Edges and corners are both even or both odd. If they are not, a letter is missing.', bar: {}, tasks: ['whole'], text: {
     all: ['Now a full scramble: all the edges, then all the corners, with everything that comes up on the way.',
+      'A scramble can end with Fw or Uw. The small w means that two layers turn together, so other centres come to the top and the front. Turn the whole cube back to the way you hold it before you trace.',
       'Count your letters, including the two for each flipped or twisted piece. The edges and the corners are always both even or both odd. If one is odd and the other even, a letter is missing or there is one too many. That makes the count a free check.'],
     op: ['Both odd is called parity. After the edges, two pieces are still swapped, and one extra algorithm between the edges and the corners puts them right: {parity}'],
-    m2: ['Both odd is called parity. After the edges, the middle layer is still off, and one extra algorithm between the edges and the corners puts it right: {parity}'] } },
+    m2: ['Both odd is called parity. After the edges, the middle layer is still off, and one extra algorithm between the edges and the corners puts it right: {parity}'],
+    other: ['Both odd is called parity. Then two edges and two corners are left over to swap, and one extra algorithm does that. It belongs to your buffers, so learn the one that goes with them.'] } },
   { id: 'words', level: 'Memorising', title: 'Letters into pictures', about: 'Two letters make a word, two words make a scene.',
     goal: 'Keep eight letters as two small scenes.', key: 'Two letters are one word. Two words are one scene in which the first does something to the second.', bar: {}, show: 'recall', sizes: [2, 4], did: 'Recalled', text: {
     all: ['Twenty loose letters are hard to keep. Ten things you can see are not. So take the letters two at a time and turn each pair into a word for something you can picture.',
@@ -118,12 +120,13 @@ export const LESSONS = [
       'Keep hold of the cube the way you memorised it. If you lose track of which side is on top, do not guess: open your eyes, look at what is left, and take a new scramble.'] } },
   { id: 'full', level: 'Eyes closed', title: 'A full solve', about: 'Corners in, edges in, edges out, corners out.',
     goal: 'Solve a whole cube with your eyes closed, more often than not.', key: 'Corners in, edges in, edges out, parity if it is odd, corners out.', bar: { need: 3, of: 5, check: 1 }, show: 'solve', pieces: '',
-    slips: ['Edges and corners are both a little off after an odd number of letters: the parity algorithm was left out or done twice.',
-      'Only two or three pieces are wrong: tap them, and the app looks for the letter.'], text: {
+    slips: ['The number of letters was odd, and the parity algorithm was left out.',
+      'Three pieces of one kind are wrong: one letter was wrong, or two were done in the wrong order.'], text: {
     all: ['Memorise the corners, then the edges, and go over both once more. Then close your eyes and solve the edges first, while they are fresh. The corners come last.',
-      'Before the corners, stop for a moment and ask whether the number of edge letters was odd. If it was, do the parity algorithm now: {parity}',
-      'It is normal that the first ones fail, and often it is a single letter. Then tap the pieces that are wrong, and the app looks for the letter it was.',
-      'The Timer has 3BLD as well, for when you want to keep your times. It can find the mistake in the same way.'] } },
+      'Before the corners, stop for a moment and ask whether the number of edge letters was odd. If it was, do the parity algorithm now.',
+      'It is normal that the first ones fail, and often it is a single letter. The Timer has 3BLD as well, for when you want to keep your times.'],
+    op: ['The parity algorithm: {parity}', 'After a miss, tap the pieces that are wrong, and the app looks for the letter it was. The Timer can do that too.'],
+    m2: ['The parity algorithm: {parity}', 'After a miss, tap the pieces that are wrong, and the app looks for the letter it was. The Timer can do that too.'] } },
   { id: 'commented', level: 'Surer and faster', title: 'One whole solve, every reason', about: 'From the scramble to the last turn, with the reason for each letter.',
     goal: 'Follow a whole solve and know at every letter why it is that one.', key: 'Cover the reasons first and say your own. Then compare.', show: 'commented', text: {
     all: ['The exercises take a solve apart. Here it is in one piece: every letter with its reason, the parity, and then the moves for each letter.',
@@ -132,12 +135,14 @@ export const LESSONS = [
   { id: 'after', level: 'Surer and faster', title: 'What went wrong?', about: 'What is left on the cube tells you what the mistake was.',
     goal: 'Look at a failed solve and say what the mistake was.', key: 'Do not scramble yet. The pieces that are left tell you which kind of mistake it was.', bar: {}, text: {
     all: ['A miss is worth more than a success, but only if you know what it was. Most people scramble at once and throw it away.',
-      ['Two edges and two corners are wrong: the parity was left out, or done without need.',
-        'Three pieces of one kind are wrong, everything else is right: one wrong letter, or two letters done in the wrong order.',
+      ['Three pieces of one kind are wrong, everything else is right: one wrong letter, or two letters done in the wrong order.',
         'Two pieces are only turned: a wrong sticker of the right piece, or a turned piece you did not see.',
-        'Nearly everything is wrong: a setup was not undone, or it was undone the wrong way. From then on every letter worked on another cube.'],
+        'Four edges and four corners are wrong, or more: one turn of a setup was not undone, or it was undone the wrong way.'],
       'Then ask where it happened. Say the letters again from memory and trace the scramble once more. If the two are different, you traced or remembered it wrong. If they are the same, your hands did it.',
-      'Write one word for each miss: trace, memory or hands. After ten misses the most common word is what you practise next.'] } },
+      'Write one word for each miss: trace, memory or hands. After ten misses the most common word is what you practise next.'],
+    op: ['With Old Pochmann one more picture is common: two edges and two corners are wrong. Then the parity was left out or done without need, or a letter was left out. It does not matter which letter, because every swap moves two edges and two corners.'],
+    m2: ['With M2 there are two more pictures. Two edges and two corners are wrong: a corner letter was left out.', 'The middle layer is off: turn it back first. If three edges are wrong then, check the parity first: it was left out, or done without need. Any other number of edges means that an edge letter was left out.'],
+    other: ['One more picture is common: two edges and two corners are wrong. Then the parity was left out, or done without need.'] } },
   { id: 'once', level: 'Surer and faster', title: 'A quicker memo', about: 'See each pair once, make the picture, go on.',
     goal: 'Keep eight letters that you saw for three seconds a pair.', key: 'Take the first picture that comes. A plain picture now is better than a perfect one later.', bar: { need: 3, of: 5 }, text: {
     all: ['A slow memo is rarely slow reading. The time goes into choosing between two words, and into going back because you do not trust the first look.',

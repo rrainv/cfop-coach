@@ -90,9 +90,11 @@ export async function renderStep(host, stage) {
   const gen = S.gen; let r; host.innerHTML = '<p class="muted">One moment</p>';
   try { r = await api(`/api/beginner/practice?stage=${stage}${store.getItem('routeGentle') === '1' ? '&gentle=1' : ''}`); } catch (e) { if (gen === S.gen) failed(host, e, () => renderStep(host, stage)); return; }
   if (gen !== S.gen || !host.isConnected) return;
-  host.innerHTML = `<p>Take a solved cube with yellow on top and green in front, and scramble it:</p><div class="scrline alg">${esc(r.setup)}</div><div data-cube></div><p>Now do this step, without looking anything up.</p><p class="row center" data-ask><button class="primary" data-ok>It worked</button><button data-how>Show me how</button></p><div data-out></div>`;
+  const own = stage === 'cross' ? 'No solved cube? Take yours as it is, mixed in any way, and make the cross on it. "Show me how" does not fit your cube then.' : 'No solved cube? Do the steps before this one on yours first, and go on with this one. "Show me how" does not fit your cube then.';
+  host.innerHTML = `<p>Take a solved cube with yellow on top and green in front, and scramble it:</p><div class="scrline alg">${esc(r.setup)}</div><p class="muted">${own} <button class="ghost sm" data-to="route:solve">Solve it together</button> <button class="ghost sm" data-to="guide:moves">How moves are written</button></p><div data-cube></div><p>Now do this step, without looking anything up.</p><p class="row center" data-ask><button class="primary" data-ok>It worked</button><button data-how>Show me how</button></p><div data-out></div>`;
   const q = s => host.querySelector(s), end = (ok, help) => { q('[data-ask]').innerHTML = '<button class="primary" data-next>Next</button>'; judged(host, ok, help); };
   mountPlayer(q('[data-cube]'), { setup: r.setup, alg: '', bare: true, size: 170 });
+  host.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => import('./app.js').then(m => m.switchTab('lessons', b.dataset.to)); });
   q('[data-ok]').onclick = () => end(true);
   q('[data-how]').onclick = () => {
     let setup = r.setup; const box = q('[data-out]');

@@ -32,8 +32,9 @@ function withAfter(el, setup, alg, { size = 230, below = false } = {}) {
   fig.lastChild.textContent = below ? 'Afterwards, seen from below' : 'Afterwards';
 }
 const SIDE = { R: 'right side', L: 'left side', U: 'top', D: 'bottom', F: 'front', B: 'back' };
+const WHOLE = { y: 'turn the whole cube so that the right side comes to the front', "y'": 'turn the whole cube so that the left side comes to the front', y2: 'turn the whole cube so that the back comes to the front' };
 /** Moves in words, for people who have only just met the letters. */
-const inWords = alg => alg === 'z2' ? 'z2: turn the whole cube over, like a wheel seen from the front. The front stays in front.' : alg.split(' ').map(m => `${m}: ${m[0] === 'y' ? 'turn the whole cube, with the top staying on top' : `the ${SIDE[m[0]]}, ${m[1] === '2' ? 'a half turn' : m[1] === "'" ? 'a quarter turn anticlockwise' : 'a quarter turn clockwise'}`}`).join('. ') + '. As if you were looking straight at that side.';
+const inWords = alg => alg === 'z2' ? 'z2: turn the whole cube over, like a wheel seen from the front. The front stays in front.' : alg.split(' ').map(m => `${m}: ${m[0] === 'y' ? WHOLE[m] : `the ${SIDE[m[0]]}, ${m[1] === '2' ? 'a half turn' : m[1] === "'" ? 'a quarter turn anticlockwise' : 'a quarter turn clockwise'}`}`).join('. ') + '. As if you were looking straight at that side.';
 const goalPicture = (el, l, size) => mountPlayer(el, { setup: l.stage === 'cross' ? 'z2' : '', alg: '', bare: true, size, below: l.below, paint: only(l.stage) });
 
 // the lessons that are not about one step of the first solve: what is finished on their picture
