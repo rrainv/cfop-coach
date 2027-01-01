@@ -85,7 +85,7 @@ function renderModal() {
         <button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
       ${trialButton(algs)}<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
         <div id="algprev"></div><div class="bad" id="algmsg"></div></details>
-      ${stage === 'f2l' ? '<div id="mhand"></div>' : '<div id="mkin"></div>'}`],
+      ${stage === 'f2l' ? '<div id="mhand"></div>' : '<div id="mleft"></div><div id="mkin"></div>'}`],
     ['you', 'You', `${times.length > 1 ? `<div class="yalg"><h3>Your times</h3><span class="muted">The last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}.</span></div>${twoLines(recog, st.telemetry?.exec_ms) || spark(times)}` : '<p class="muted">Drill this case a few times, and your times for it show here.</p>'}
       ${stage === 'f2l' ? '' : '<p class="muted" id="mmet"></p>'}
       <h3>Practise it another way</h3>
@@ -102,7 +102,7 @@ function renderModal() {
   $('#mlast')?.addEventListener('click', () => { closeModal(false); switchTab('lastturn'); });
   $('#mtype').onclick = () => { closeModal(false); switchTab('type', `333:${stage}:${id}`); };
   if (stage !== 'f2l') import('./met-cases.js').then(m => m.metLine(stage, id)).then(text => { const p = $('#mmet'); if (p && S.modalKey?.[1] === id) p.textContent = text; }).catch(() => {});
-  if (stage !== 'f2l') { mountAngles($('#mangles'), stage, c); mountKin($('#mkin'), stage, c, act, { open: to => openCase(stage, to, true), changed: () => { renderModal(); refresh(); } }); }
+  if (stage !== 'f2l') { mountAngles($('#mangles'), stage, c); import('./left-hand.js').then(m => $('#mleft') && m.mountLeft($('#mleft'), stage, c, () => { renderModal(); refresh(); })).catch(() => {}); mountKin($('#mkin'), stage, c, act, { open: to => openCase(stage, to, true), changed: () => { renderModal(); refresh(); } }); }
   $('#msetup').onclick = e => copyText(setupOf(stage, c), e.target);
   $('#mprev').onclick = () => stepCase(-1); $('#mnext').onclick = () => stepCase(1);
   $('#mst').onchange = async e => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { status: e.target.value }); renderModal(); refresh(); };

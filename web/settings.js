@@ -14,6 +14,7 @@ import { enter } from './motion.js';
 import { setOffers } from './atlas-prefs.js';
 import { PALETTES, FACE_NAMES, coloursNow, setColours, setScheme } from './colours.js';
 import { SCHEMES, schemeOf } from './schemes.js';
+import { leftHtml, wireLeft } from './left-hand.js';
 import { LANGS, langNow, setLang, t } from './lang.js';
 import { themeHtml, wireTheme } from './theme.js';
 import { iconPicker, wireIconPicker } from './icon-style.js';
@@ -65,7 +66,7 @@ const TABS = {
       <h3>Other puzzles</h3><p class="muted">Some are sold with another colour on one side. The pictures, the clues and the lessons follow what you choose.</p>
       ${Object.entries(SCHEMES).map(([ev, s]) => `<div class="field">${s.label}<div class="seg" data-seg="${ev}-scheme">${Object.keys(s.of).map(c => `<button data-v="${c}" class="${c === schemeOf(ev) ? 'on' : ''}">${label(c)}</button>`).join('')}</div></div>`).join('')}`; }, wireLook],
   events: ['My events', 'Which events the menu shows, and in what order. The others wait under More events and stay in Search.', () => '<div id="myevents"></div>', () => mountMyEvents($('#myevents'))],
-  practice: ['Practice', 'What the daily queue asks of you.', () => `${fieldsHtml(PRACTICE)}<h3>Times</h3><p class="muted">In seconds. Used to rank which case saves you the most time.</p>${fieldsHtml(TIMES)}`],
+  practice: ['Practice', 'What the daily queue asks of you.', () => `${fieldsHtml(PRACTICE)}<h3>Times</h3><p class="muted">In seconds. Used to rank which case saves you the most time.</p>${fieldsHtml(TIMES)}${leftHtml()}`, () => wireLeft($('#setpanel'))],
   timer: ['Timer', 'How the timer starts, stops and counts.', () => fieldsHtml(TIMER)],
   keys: ['Keys', 'Choose your own keys. Click a key, then press the one you want.', keysHtml, () => wireKeys($('#setpanel'))],
   triggers: ['Triggers', 'Move groups that are highlighted in every alg, including your own. The longest match wins.', () => `<div id="trows">${triggers().map(triggerRow).join('')}</div>

@@ -17,6 +17,7 @@ export const NEWS = [['0.15.0', [
     ['The last turn: know the turn after a PLL before its alg begins.', to('lastturn')],
     ['Your own sets of cases, for practice, the exam and the timer.', to('ownsets')],
     ['Mark what you already know in one go.', to('known')],
+    ['A left-handed solver gets left-hand algs for OLL and PLL in one go.', () => openSetting('#lefthand', 'Practice')],
     ['Your own keys for the timer and the drills.', () => openSetting('#ownkeys', 'Keys')],
   ]],
   ['Timer and statistics', [

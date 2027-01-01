@@ -31,6 +31,7 @@ multi-blind, 4x4 and 5x5 blindfolded, one-handed, 2x2, 4x4 to 7x7, Pyraminx, Ske
 - `web/news.js`, `news-rules.js`: "What is new". Every release needs its list at the top of `NEWS`, under the number in `version.py`.
 - `web/neutral-*.js`, `app/neutral_api.py`, `pipeline/neutral.py`: the colour neutrality course.
 - `web/keys.js`, `keys-page.js`: your own keys. `web/own-sets.js`, `app/own_sets_api.py`: your own sets of cases. `web/alg-trial.js`, `trial-rules.js`: which of two algs is faster for you. `web/last-turn.js`, `last-turn-rules.js`: the turn after a PLL.
+- `pipeline/left_hand.py`, `app/left_api.py`, `web/left-hand.js`: left-hand algs for OLL and PLL, mirrored from the library and checked while the app runs; nothing is stored in a data file.
 - `web/learn-page.js`: "Learn next" and algs to practise without scrambling. `web/mark-known.js`: many OLL and PLL cases marked as known in one go.
 - `web/first-steps.js`, `app/first_steps_api.py`, `pipeline/first_steps.py`: the solver for cross, pairs, EOCross and Roux blocks. `web/inspect-own.js`, `pipeline/inspect_own.py`: the inspection trainer. `pipeline/mega_insert.py`: a Megaminx set.
 - `web/film.js`, `film-record.js`: filming a solve. `web/screen-timer.js`, `screen-rules.js`: timed solves on the screen. `web/sittings.js`, `sitting-rules.js`: how a sitting goes.
