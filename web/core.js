@@ -1,5 +1,6 @@
 // Shared state and small helpers used by every screen.
-import { blocked } from './dialog.js';
+import { blocked, keyed, pressesButton } from './dialog.js';
+export { keyed };
 import { request } from './net.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -39,7 +40,7 @@ export const failed = (host, e, again) => {
 };
 // quiet behind dialogs; the returned function removes the handler, for a screen that redraws itself
 export const onViewKey = fn => {
-  const handler = e => { if (!blocked()) fn(e); };
+  const handler = e => { if (!blocked() && !pressesButton(e)) fn(e); };
   document.addEventListener('keydown', handler, { signal: S.scope.signal });
   return () => document.removeEventListener('keydown', handler);
 };

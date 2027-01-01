@@ -166,10 +166,17 @@ function initWindowChrome() {
   $('#tb-grip').onmousedown = e => { if (e.button === 0) window.pywebview.api.resize_top(); };
 }
 window.addEventListener('pywebviewready', initWindowChrome);
+// a menu whose button stands at the left edge opens to the right, or it would lie under the menu of the app
+document.addEventListener('toggle', e => {
+  const box = e.target.matches?.('details.menu[open]') && e.target.querySelector('.menu-body'); if (!box) return;
+  box.classList.remove('tostart'); box.classList.toggle('tostart', box.getBoundingClientRect().left < $('#main').getBoundingClientRect().left);
+}, true);
 document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   const typing = e.target.matches?.('input,select,textarea');
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); return openSearch(); }
+  const undo = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && !typing && e.code === 'KeyZ' && document.querySelector('#toast:not([hidden]) [data-undo],#sundo [data-act="undo"]');
+  if (undo) { e.preventDefault(); return undo.click(); }
   if (!modal.hidden && !typing && box.querySelector('#mnext') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepCase(e.key === 'ArrowLeft' ? -1 : 1); }
   else if (!modal.hidden && !typing && box.querySelector('[data-step]') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); box.querySelector(`[data-step="${e.key === 'ArrowLeft' ? -1 : 1}"]`).click(); }
   else if (!modal.hidden && !typing && box.querySelector('.cmpc') && ['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(e.key)) {

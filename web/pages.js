@@ -17,7 +17,7 @@ import { trendChart } from './charts.js';
 import { histogram, records, trend, spread } from './solve-stats.js';
 import { histogramSvg, trendSvg, short } from './solve-charts.js';
 import { cut } from './html.js';
-import { $, esc, api, S, cancelTimers, chooseSession, head } from './core.js';
+import { $, esc, api, S, cancelTimers, chooseSession, head, keyed } from './core.js';
 import { SLOTS, recognition } from './cases.js';
 import { label } from './browse.js';
 import { openCase } from './modal.js';
@@ -69,7 +69,7 @@ const timerTools = ev => ev === 'relay' ? ['metronome'] : ev === 'fto' ? ['pictu
   : ev.startsWith('2x2') ? ['picture2'] : ev === 'pyra' ? ['pictureP', 'shortP'] : ev.startsWith('pyra') ? ['pictureP'] : ev === 'skewb' ? ['pictureK', 'shortK'] : ev === '3bld' ? ['picture', 'memo'] : ['3x3', '3x3-oh', 'easycross'].includes(ev) ? ['picture', 'cross', 'pairs', 'metronome']
   : ev === 'f2l' || isPart(ev) ? ['picture', 'metronome'] : ['picture'];
 export function renderTimer(ev = S.timerEvent || '3x3') {
-  S.timerEvent = ev; cancelTimers();
+  const was = document.activeElement?.id; S.timerEvent = ev; cancelTimers();
   S.timerSession = S.timerSession || {}; S.warm = S.warm || {};
   if (S.timerSession[ev] === 'warm-up') { delete S.timerSession[ev]; S.warm[ev] = true; }        // warm-up is never kept as your session
   if (ev === '3x3' && screenAsked(S)) return renderScreen();
@@ -101,7 +101,10 @@ export function renderTimer(ev = S.timerEvent || '3x3') {
       let r = await api(bldScrambleUrl()); if (!r.random_state && !bldScrambleUrl().split('?')[1]) r = await officialScramble(ev);       // with conditions only the server can choose
       return { scramble: r.scramble, extra: { case: null, oll: null, pll: null, random_state: r.random_state }, html: r.random_state ? '' : '<span class="pill">random moves</span>' };
     } });
-  S.mounted = film.attach($('#tmount'), more.attach($('#tmount'), S.mounted)); if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
+  S.mounted = film.attach($('#tmount'), more.attach($('#tmount'), S.mounted));
+  // with the keyboard you stay in the list you were choosing from, and a page you open begins at the clock
+  if (keyed()) { const to = ['tev', 'tsess', 'tsteps'].includes(was) ? '#' + was : '#tClock', lost = !document.activeElement || document.activeElement === document.body || document.activeElement.closest('#tabs'); if (lost) $(to)?.focus({ preventScroll: true }); }
+  if (ev === '3bld') mountConditions($('#tcond'), () => renderTimer(ev));
   if (choice) wireChoice($('#tmount'), ev, () => renderTimer(ev));
   if ($('#tsteps')) $('#tsteps').onchange = e => { chooseSteps(store, ev, cur, e.target.value); renderTimer(ev); };
 }

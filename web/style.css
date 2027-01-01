@@ -77,6 +77,7 @@ input[type=color]{width:34px;height:30px;padding:2px;cursor:pointer}
 .menu>summary::after{content:"";display:inline-block;width:5px;height:5px;margin-left:9px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform var(--t-fast) var(--ease)}.menu[open]>summary::after{transform:rotate(225deg)}
 .menu>summary.primary{background:var(--solid);color:var(--on-solid);font-weight:600}
 .menu-body{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px #0006;animation:pop var(--t-fast) var(--ease)}
+.menu-body.tostart{right:auto;left:0}#sbar.marked{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
 .menu-body>button:not(.lchip){display:block;width:100%;text-align:left}.menu-body>button{background:none}.menu-body>button:hover{background:var(--raised)}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}}
 
@@ -347,7 +348,7 @@ a.button{display:inline-block;background:var(--raised);border-radius:6px;padding
 .why{font-size:12px;margin-top:2px}
 
 /* ---------- first start ---------- */
-.welcoming #app{grid-template-columns:0 minmax(0,1fr)}.welcoming #tabs{visibility:hidden}
+.welcoming #app{grid-template-columns:0 minmax(0,1fr)}.welcoming #tabs,.welcoming #tabs .event.open .evbody{visibility:hidden}
 .welcome{max-width:760px;margin:0 auto;padding-top:clamp(8px,6vh,64px)}
 .welcome h1{outline:none}.hello{display:flex;align-items:center;gap:18px;margin-bottom:26px;font:600 24px/1.2 "Segoe UI Variable Display","Segoe UI",sans-serif;--logo-g:var(--bg)}.hello svg{height:132px;width:82px}
 .plate{display:flex;gap:24px;align-items:center;margin-bottom:18px;--logo-g:var(--bg)}.plate svg{height:230px;width:136px;flex:none}.plate h3{margin:0 0 6px;font-size:18px}

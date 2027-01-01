@@ -1,6 +1,6 @@
 // Every solve of a session, and the tools for sessions.
 import { cut } from './html.js';
-import { $, esc, api, post, put, S, cancelTimers, chooseSession, head, toast } from './core.js';
+import { $, esc, api, post, put, S, cancelTimers, keyed, chooseSession, head, toast } from './core.js';
 import { ask } from './dialog.js';
 import { fmt, plainTime, single } from './clock-text.js';
 import { nameOf, own, readKey } from './own-averages.js';
@@ -38,7 +38,7 @@ export async function renderSolves(arg) {
   const gen = S.gen;
   let data = null, asked = 0, typing = 0;
 
-  const counts = await api('/api/solve-list/events').catch(() => ({}));
+  const was = document.activeElement?.id, counts = await api('/api/solve-list/events').catch(() => ({}));
   if (gen !== S.gen) return;
   $('#view').innerHTML = `${head('All solves', `<label>Event <select id="sev">${eventOptions(events, view.event, counts)}</select></label>
       <label>Session <select id="sses"></select></label>${NO_TIMER.includes(view.event) ? '' : '<button id="stimer" class="ghost">Timer</button>'}`)}
@@ -58,7 +58,7 @@ export async function renderSolves(arg) {
     </div>
     <div id="sundo"></div><div id="sbar" class="row" style="margin:8px 0"></div><div id="slist" class="muted">loading…</div>
     <div id="strashed" hidden></div>`;
-  const root = $('#view');
+  const root = $('#view'); if (was === 'sev' && keyed()) $('#sev').focus({ preventScroll: true });
   const fill = () => { const f = view.filters; $('#fpen').value = f.penalty; $('#ftext').value = f.text; $('#ffrom').value = f.from; $('#fto').value = f.to; $('#funder').value = f.under; $('#fover').value = f.over; $('#fodd').value = f.odd; };
   fill();
 
@@ -91,9 +91,17 @@ export async function renderSolves(arg) {
 
   // ---- drawing ----
   function draw() {
+    const on = keyed() && document.activeElement, row = on && $('#slist')?.contains(on) ? on.closest('tr[data-row]') || on.closest('tr')?.previousElementSibling : null;
+    const at = row ? [...$('#slist').querySelectorAll('tr[data-row]')].indexOf(row) : on && $('#sbar,#sundo') && on.closest('#sbar,#sundo') ? 0 : -1, act = row && ['act', 'pen'].find(k => on.dataset[k] !== undefined), what = act && on.dataset[act];
+    paint();
+    if (at < 0 || document.activeElement !== document.body) return;              // the redraw keeps the keyboard where it was: on the same button, the same solve or the one now in its place
+    const rows = [...$('#slist').querySelectorAll('tr[data-row]')], same = rows.find(x => x.dataset.row === row?.dataset.row) || rows[Math.min(at, rows.length - 1)];
+    ((act && [...$('#slist').querySelectorAll(`[data-detail] [data-${act}]`)].find(b => b.dataset[act] === what)) || same?.querySelector('[data-toggle]'))?.focus({ preventScroll: true });
+  }
+  function paint() {
     const r = data, f = view.filters, narrowed = filtered(f), trim = readKey(view.record)?.trim || 0;
     $('#sundo').innerHTML = undo && undo.event === view.event ? `<div class="panel row" style="margin-bottom:8px"><span>${solves(undo.rows.length)} moved to the trash.</span><button data-act="undo">Undo</button><div class="grow"></div><button class="ghost sm" data-act="noundo">Close</button></div>` : '';
-    const n = view.marked.size;
+    const n = view.marked.size; $('#sbar').classList.toggle('marked', n > 0);
     $('#sbar').innerHTML = `<span class="muted">${view.record ? `${view.record === 'single' ? 'Best single' : 'Best ' + nameOf(view.record)}: ${solves(r.matching)}. ${!trim || r.rows.length < r.matching ? '' : ' Times in brackets are left out of the average.'}` : narrowed ? `${r.matching} of ${solves(r.total)} shown` : ''}</span>
       ${view.record && view.record !== 'single' ? '<button class="sm" data-act="sheet">Copy these solves</button>' : ''}${view.record ? '<button class="sm" data-act="all">Show all solves</button>' : ''}<div class="grow"></div>
       ${n ? `<b>${n} marked</b><button class="sm" data-act="move">Move to…</button><button class="sm danger" data-act="delete">Delete</button><button class="sm ghost" data-act="unmark">Unmark</button>` : ''}

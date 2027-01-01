@@ -22,8 +22,8 @@ export function timerKeys(timer, root, opts) {
     const putBack = newest && still() ? timer.forget(x.id) : () => {};
     await timer.refresh();
     const box = document.querySelector('#toast');
-    box.setAttribute('role', 'status'); box.innerHTML = 'Solve deleted. <button class="sm" data-undo>Undo</button>'; box.hidden = false;
-    clearTimeout(toast.t); toast.t = setTimeout(() => { box.hidden = true; }, 8000);
+    box.setAttribute('role', 'status'); box.innerHTML = 'Solve deleted. <button class="sm" data-undo title="Ctrl+Z">Undo</button>'; box.hidden = false;
+    clearTimeout(toast.t); const away = () => { if (box.contains(document.activeElement)) toast.t = setTimeout(away, 2000); else box.hidden = true; }; toast.t = setTimeout(away, 8000);
     box.querySelector('[data-undo]').onclick = async () => {
       try { await post('/api/solve-list/restore', { rows: gone }); } catch (e) { return toast('Not restored: ' + e.message); }
       if (newest && !timer.last() && still()) { timer.setLast(x); putBack(); }

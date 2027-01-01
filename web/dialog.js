@@ -30,3 +30,11 @@ export function ask({ title, body = '', input, phrase, check, actions = [{ label
 }
 /** Is any dialog on top of the page? Page shortcuts stay quiet while one is. */
 export const blocked = () => !!document.querySelector('dialog[open], .modal:not([hidden]), .timer.arranging');
+
+// How you got to where you are: with the keyboard or with the mouse. A clicked button keeps the focus, and the next Space is still meant for the drill.
+let byKeys = false, tabbed = false;
+globalThis.addEventListener?.('pointerdown', () => { byKeys = tabbed = false; }, true);
+globalThis.addEventListener?.('keydown', e => { byKeys = true; if (e.key === 'Tab') tabbed = true; }, true);
+export const keyed = () => byKeys;
+/** Space or Enter on a button you went to with Tab: they press it and do nothing else. */
+export const pressesButton = e => tabbed && (e.key === ' ' || e.key === 'Enter') && !!e.target.closest?.('button,summary,a[href]');
