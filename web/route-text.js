@@ -57,7 +57,7 @@ export const FIRST = [
     'Look only at the yellow edges on top. They make a dot, an L or a line. If the cross is already there, skip this step.',
     "You know the middle of this alg already: it is the four moves from the corners, with F before and F' after."],
     cases: [
-      { t: 'A line', p: 'Hold it from left to right. Once is enough.', ...from(CROSS, { ends: 'done' }) },
+      { t: 'A line', p: 'Hold it from left to right. Once is enough.', ...from(CROSS, { ends: 'done', lib: 'oll:45' }) },
       { t: 'An L', p: 'Hold it at the back and left. You get a line, so do it once more.', setup: undo(`${CROSS} ${CROSS}`), alg: CROSS, ends: 'line' },
       { t: 'Only a dot', p: 'Do it from anywhere. You get an L.', setup: `${undo(CROSS)} ${undo(CROSS)} y2 ${undo(CROSS)}`, alg: CROSS, ends: 'ell' }],
     slips: ['You see one or three yellow edges: a piece below is not finished, or the cube was put together wrong. Check the two layers below first.'] },
@@ -66,24 +66,24 @@ export const FIRST = [
     'Only one corner decides how you hold the cube: the one at the back right. With one yellow corner on top, put that one there. With none or two, turn the whole cube until the back right corner shows yellow on the right side.',
     'Then do the Anti-Sune and count again. You can follow it along: none becomes two, two becomes one, and one finishes the top, sometimes after one more round. So it takes four rounds at most.'],
     cases: [
-      { t: 'The last round', p: 'One yellow corner, held at the back right. When the front left corner also shows yellow in front, this round finishes the top.', ...from(ANTI, { ends: 'done' }) },
+      { t: 'The last round', p: 'One yellow corner, held at the back right. When the front left corner also shows yellow in front, this round finishes the top.', ...from(ANTI, { ends: 'done', lib: 'oll:26' }) },
       { t: 'No yellow corner', p: 'The back right corner shows yellow on the right side. Do it once, and you have two.', setup: `${undo(ANTI)} ${undo(ANTI)} y`, alg: ANTI, ends: 'round' },
       { t: 'Two yellow corners', p: 'Again, the back right corner shows yellow on the right side. Do it once, and you have one.', setup: `${undo(ANTI)} ${undo(ANTI)} ${undo(ANTI)} y2`, alg: ANTI, ends: 'round' }],
     slips: ['It takes more than four rounds: look at the back right corner before every round. Turn the whole cube to get it there, not the top layer.', 'The layers below are broken afterwards: the alg was not finished. Always do all seven moves before you count.'] },
   { id: 'last-corners', stage: 'last-corners', title: 'The last corners', about: 'Look for headlights. One alg.', goal: 'On every side, the two top corners have the same colour. Only edges are left.', text: [
     'Look at the top row of each side. Two corners of the same colour on one side are called headlights. If every side has them, skip this step.'],
     cases: [
-      { t: 'Headlights on one side', p: 'Hold them on the right, and do this. It is called the Ab perm.', ...from(AB, { ends: 'done' }) },
+      { t: 'Headlights on one side', p: 'Hold them on the right, and do this. It is called the Ab perm.', ...from(AB, { ends: 'done', lib: 'pll:Ab' }) },
       { t: 'No headlights', p: 'Do the same moves from anywhere. Then one side has them.', setup: undo(`${AB} y' ${AB}`), alg: AB, ends: 'headlights' }],
     slips: ['The bottom is broken afterwards: a B turn went the wrong way or only once. B2 is a half turn, so its direction does not matter, but F and F\' do.'] },
   { id: 'last-edges', stage: 'last-edges', title: 'The last edges', about: 'U, H or Z, and the cube is solved.', goal: 'Turn the top until everything lines up.', text: [
     'If one side is completely finished, hold it at the back. The three other edges only have to go round, one way or the other. If no side is finished, the edges swap in twos.',
     'For the easiest version, learn only the first alg. Hold the finished side at the back, or any side if there is none, and repeat it. It takes three rounds at most.'],
     cases: [
-      { t: 'The edge in front belongs on the right', p: 'With the finished side at the back. This is the Ua perm.', ...from(UA, { ends: 'done' }) },
-      { t: 'The edge in front belongs on the left', p: 'The Ub perm. It is the first one undone.', ...from(UB, { ends: 'done' }) },
-      { t: 'Every edge belongs on the opposite side', p: 'The H perm. Hold it any way you like. M is the layer between left and right, and it turns the way L does.', ...from(H, { ends: 'done' }) },
-      { t: 'Every edge belongs next door', p: 'The Z perm. Hold it so that the edge in front belongs on the right.', ...from(Z, { ends: 'done' }) }],
+      { t: 'The edge in front belongs on the right', p: 'With the finished side at the back. This is the Ua perm.', ...from(UA, { ends: 'done', lib: 'pll:Ua' }) },
+      { t: 'The edge in front belongs on the left', p: 'The Ub perm. It is the first one undone.', ...from(UB, { ends: 'done', lib: 'pll:Ub' }) },
+      { t: 'Every edge belongs on the opposite side', p: 'The H perm. Hold it any way you like. M is the layer between left and right, and it turns the way L does.', ...from(H, { ends: 'done', lib: 'pll:H' }) },
+      { t: 'Every edge belongs next door', p: 'The Z perm. Hold it so that the edge in front belongs on the right.', ...from(Z, { ends: 'done', lib: 'pll:Z' }) }],
     slips: ['Two edges are swapped and everything else is right: turning can not cause that. The cube was put together wrong once.'] },
 ];
 export const THEN = [

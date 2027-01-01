@@ -26449,5 +26449,8 @@
 "The parity, or an edge letter you left out": "Паритет или пропущенная буква ребра",
 "The parity algorithm:": "Алгоритм паритета:",
 "No solved cube? Take yours as it is, mixed in any way, and make the cross on it. \"Show me how\" does not fit your cube then.": "Нет собранного куба? Возьми свой как есть, в любом состоянии, и собери на нём крест. Кнопка «Показать как» тогда к твоему кубу не подходит.",
-"No solved cube? Do the steps before this one on yours first, and go on with this one. \"Show me how\" does not fit your cube then.": "Нет собранного куба? Сначала сделай на своём предыдущие шаги, а потом этот. Кнопка «Показать как» тогда к твоему кубу не подходит."
+"No solved cube? Do the steps before this one on yours first, and go on with this one. \"Show me how\" does not fit your cube then.": "Нет собранного куба? Сначала сделай на своём предыдущие шаги, а потом этот. Кнопка «Показать как» тогда к твоему кубу не подходит.",
+"In the library: {}": "В библиотеке: {}",
+"Marked as known": "Отмечено как выученное",
+"I know this alg by heart": "Знаю этот алгоритм наизусть"
 }

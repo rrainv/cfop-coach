@@ -977,3 +977,4 @@ body:has(.timer.big) #app, body:has(.timer.big) #tabs * { visibility: hidden !im
 .dsans button .muted { font-size: 12px; }
 /* the unfolded FTO is two squares side by side: it gets the width of two pictures */
 .kinds:has(.ftonet){grid-template-columns:repeat(auto-fit,minmax(186px,1fr))}.case-card:has(.ftonet){grid-template-columns:minmax(0,1fr)}.case-card:has(.ftonet) .fig{grid-row:auto;justify-self:center}.case-card .ftonet{width:230px;max-width:100%;height:auto}
+.inlib{min-height:66px;align-items:center;margin:10px 0 0}

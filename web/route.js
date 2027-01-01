@@ -1,10 +1,11 @@
 // From a mixed-up cube to CFOP: the lessons, practice for one step, and solving your own cube along with the app.
-import { $, esc, api, post, S, cancelTimers, head, onViewKey } from './core.js';
+import { $, esc, api, post, put, S, cancelTimers, head, onViewKey, toast } from './core.js';
 import { FIRST, THEN, LESSONS, SHEET } from './route-text.js';
 import { NEUTRAL } from './neutral-text.js';
 import { mountPlayer } from './cube3d.js';
 import { STAGES, only } from './step-paint.js';
 import { chunksHtml } from './cases.js';
+import { openCase } from './modal.js';
 import { mountOwnCube } from './own-cube.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
@@ -105,7 +106,7 @@ function renderLesson(l) {
     ${l.goal ? `<div class="rtop"><div><p>${esc(l.about)}</p>${textHtml(l.text)}</div>
       <figure class="panel"><div id="rgoal"></div><figcaption><b>When this step is done</b><br>${esc(l.goal)}</figcaption></figure></div>` : introHtml({ ...l, text: [l.about, ...l.text] })}
     ${l.sheet ? sheet() : ''}
-    ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div></section>`).join('')}
+    ${(l.cases || []).map((c, i) => `<section class="gstep"><h2>${esc(c.t)}</h2><p>${esc(c.p)}</p><div data-case="${i}"></div>${c.lib ? `<p class="row inlib" data-lib="${c.lib}"></p>` : ''}</section>`).join('')}
     ${partsHtml(l)}
     ${l.links ? `<p class="row">${l.links.map(([to, t]) => `<button data-to="${to}">${esc(t)}</button>`).join('')}</p>` : ''}
     <p class="row rfoot">${doneBox('333', l.id)}<span class="grow"></span>
@@ -114,8 +115,19 @@ function renderLesson(l) {
   $('#view').querySelectorAll('[data-case]').forEach(el => { const c = l.cases[+el.dataset.case], stage = l.stage || c.stage; mountPlayer(el, { ...c, size: 190, paint: c.keep ? onlyPair(c.keep) : stage ? only(stage) : s => s, below: false }); });
   $('#rback').onclick = () => list === NEUTRAL ? go('lessons') : route();
   if (next) $('#rnext').onclick = () => route(next.id);
+  $('#view').querySelectorAll('[data-lib]').forEach(inLibrary);
   $('#view').onclick = e => { const b = e.target.closest('[data-to],[data-go]'), to = b?.dataset.to || b?.dataset.go; if (to) open(to); };
   return courseLesson(COURSE, l);
+}
+/** An alg of the first solve is a case of the library too. Only you say that you know it, and then the study plan leaves it out. */
+function inLibrary(el) {
+  const key = el.dataset.lib, [stage, id] = key.split(':'), name = `${stage.toUpperCase()} ${id}`, known = ['comfortable', 'mastered'].includes(S.user[key]?.status);
+  el.innerHTML = `<span class="muted">In the library: ${name}</span><button class="ghost sm" data-open>Open the case</button>${known ? '<span class="muted">Marked as known</span>' : '<button class="ghost sm" data-know>I know this alg by heart</button>'}`;
+  el.querySelector('[data-open]').onclick = () => openCase(stage, id);
+  const b = el.querySelector('[data-know]'); if (b) b.onclick = async () => {
+    b.disabled = true;
+    try { S.user[key] = await put(`/api/state/${stage}/${id}`, { status: 'comfortable' }); inLibrary(el); el.querySelector('[data-open]').focus({ preventScroll: true }); } catch (e) { b.disabled = false; toast(e.message); }
+  };
 }
 const sheet = () => `<div class="wide"><table class="table"><tr><th>Step</th><th>When</th><th>Moves</th></tr>${SHEET.map(([n, w, a, extra]) => `<tr><td>${esc(n)}</td><td class="muted">${esc(w)}${extra ? '. You can do without it' : ''}</td><td>${chunksHtml({ alg: a })}</td></tr>`).join('')}</table></div>`;
 
