@@ -921,7 +921,7 @@ i.swatch { display: inline-block; width: .8em; height: .8em; border-radius: 2px;
 .nctimes { max-width: 420px; }
 .ncbest{position:relative}.ncover{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--raised);text-align:left}
 .tcol:has(.clock.run) .ncover{display:none}
-.keep{margin:0 0 14px}.keep .muted{margin-right:8px}.exlevel{margin:16px 0 8px;font-size:14px}
+p.keep{margin:0 0 14px}p.keep .muted{margin-right:8px}.exlevel{margin:16px 0 8px;font-size:14px}
 .pwhere{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 12px;align-items:baseline;font-size:14px}.pwhere>div{display:flex;gap:8px}.pwhere dt{color:var(--muted)}.pwhere dd{margin:0}
 .exmemo{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}.exmemo>div{min-width:92px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;text-align:center}.exmemo b{display:block;font-size:20px;letter-spacing:2px}.exmemo span{display:block;min-height:1.3em;color:var(--muted);font-size:13px}.shots dt{font-weight:600}
 .gstep .habit{border-left:3px solid var(--bad);padding:2px 0 2px 16px;margin-top:16px}.habit h3{margin:0 0 4px;font-size:14px}.habit p{margin:0 0 8px}.habit .pwhere{margin-bottom:6px}.habit summary{cursor:pointer;color:var(--muted);font-size:13px;padding:3px 0;width:max-content}
