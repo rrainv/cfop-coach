@@ -91,7 +91,7 @@ def numbers(event: str):
     if event not in TIMER:
         raise HTTPException(422, "no such event")
     from . import steps
-    every = _main().con.execute("SELECT time_ms,penalty,splits,extra,ts FROM solves WHERE event=? AND session!='warm-up' ORDER BY id DESC LIMIT ?", (TIMER[event], steps.RECENT)).fetchall()
+    every = _main().con.execute("SELECT time_ms,penalty,splits,extra,ts FROM solves WHERE event=? AND session NOT IN ('warm-up','on-screen cube') ORDER BY id DESC LIMIT ?", (TIMER[event], steps.RECENT)).fetchall()
     rows = every[:2 * LATELY]
 
     def summed(part: list) -> dict | None:
@@ -120,7 +120,7 @@ def _cold(rows: list) -> float | None:
 def step_times(event: str) -> dict | None:
     """The same for one event of the timer, for Today."""
     from . import steps
-    rows = _main().con.execute("SELECT time_ms,penalty,splits,extra FROM solves WHERE event=? AND session!='warm-up' ORDER BY id DESC LIMIT ?", (event, steps.RECENT)).fetchall()
+    rows = _main().con.execute("SELECT time_ms,penalty,splits,extra FROM solves WHERE event=? AND session NOT IN ('warm-up','on-screen cube') ORDER BY id DESC LIMIT ?", (event, steps.RECENT)).fetchall()
     return _steps(rows, event)
 
 

@@ -72,7 +72,7 @@ export async function renderSolves(arg) {
     if (document.activeElement !== $('#sgoal')) $('#sgoal').value = r.info.goal_ms ? plainTime(r.info.goal_ms) : '';
     if (document.activeElement !== $('#snote')) $('#snote').value = r.info.note;
     $('#sren').disabled = $('#smerge').disabled = !r.total && !r.info.note && !r.info.goal_ms;
-    if (view.event === 'relay' || view.session === 'warm-up') $('#sren').disabled = true;      // the name of a relay is its mix, and warm-up goes by its name
+    if (view.event === 'relay' || view.session === 'warm-up' || view.session === 'on-screen cube') $('#sren').disabled = true;      // the name of a relay is its mix, and warm-up goes by its name
     root.querySelectorAll('[data-export]').forEach(b => { b.disabled = !r.total; });
     draw();
   }

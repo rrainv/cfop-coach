@@ -446,3 +446,17 @@ def test_a_guide_waits_goes_on_where_you_left_it_and_counts_a_case_only_if_you_d
     assert g["liveWaits"] and g["liveStays"] and g["liveGoesOn"] and g["liveEnd"] == ["done", 1, False] and g["liveLeft"] == [None, 2, False]
     assert g["notDone"] == [0, ""] and g["already"] == [0, "in 10 minutes"] and g["offline"] == ""
     assert g["once"] == [1, "45", 3, "in 10 minutes"] and g["looked"] == 2 and g["leftAlone"] == 2
+
+
+def test_a_solve_is_filmed_only_after_the_switch_and_the_camera_is_closed_on_leaving(ran):
+    """Catches a camera opened without a click, sound asked for, no clip after a solve, or a camera left on."""
+    f = ran["film"]
+    assert f["beforeClick"] == 0 and f["opened"] == [1, False, True, False]
+    assert f["clip"] == [False, False] and f["closed"] == [True, True]
+
+
+def test_a_solve_on_the_cube_on_the_screen_is_saved_with_its_moves(ran):
+    """Catches a clock started by a turn of the whole cube, a solve that never stops, or a given up one that is saved."""
+    s = ran["screen"]
+    assert (s["rotation"], s["first"]) == ("ready", "running")
+    assert s["saved"] == [1, True, True, True] and s["shown"] and s["givenUp"] == ["ready", 1]

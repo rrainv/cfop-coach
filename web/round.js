@@ -251,7 +251,7 @@ export function mountRound(root) {
 
   // ---------- the result ----------
   async function practice(event) {
-    const sessions = (await api('/api/sessions?event=' + event)).sessions.filter(s => s.name !== SESSION && s.name !== 'warm-up' && s.count);     // latest used first
+    const sessions = (await api('/api/sessions?event=' + event)).sessions.filter(s => s.name !== SESSION && s.name !== 'warm-up' && s.name !== 'on-screen cube' && s.count);     // latest used first
     if (!sessions.length) return null;
     const rows = (await api(`/api/solves?event=${event}&session=${encodeURIComponent(sessions[0].name)}&limit=80`)).solves;
     return usual(rows);

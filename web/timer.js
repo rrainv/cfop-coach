@@ -105,7 +105,7 @@ export function mountTimer(root, opts) {
   const stopLoop = () => cancelAnimationFrame(st.raf);
 
   function startRun() { hush(); $('#tMissed').innerHTML = ''; $('#tLast').textContent = '';
-    wanted++; stopLoop(); st.state = 'running'; st.t0 = performance.now(); st.splits = []; st.result = null; clock.className = 'clock run'; setHint(); strip();
+    wanted++; stopLoop(); st.state = 'running'; st.t0 = performance.now(); st.splits = []; st.result = null; clock.className = 'clock run'; setHint(); strip(); opts.watch?.('run');
     loop(() => { clock.textContent = running(performance.now() - st.t0, opts.running); });
   }
   function startInspection() {
@@ -128,6 +128,7 @@ export function mountTimer(root, opts) {
     let penalty = '';
     if (st.insp0) { const over = (st.t0 - st.insp0) / 1000 - 15; penalty = over > 2 ? 'DNF' : over > 0 ? '+2' : ''; }
     total = Math.floor(total + 1e-6);                          // whole thousandths, as a Stackmat gives them, and never rounded up
+    opts.watch?.('stop', { t0: st.t0, total });
     st.insp0 = 0; clock.textContent = single(total); clock.className = 'clock'; settle(clock);
     st.splits.push(total);
     const at = st.splits.map(Math.round), splits = names.length && whole ? at.map((v, i) => i ? v - at[i - 1] : v) : [];
@@ -240,7 +241,7 @@ export function mountTimer(root, opts) {
     if (st.state === 'ready') { startRun(); pulse(clock); }
     else if (st.state === 'arming') { st.state = st.prev; clock.className = 'clock' + (st.prev === 'inspecting' ? ' insp' : ''); setHint(); sayCall(); }
   };
-  const abort = () => { if (st.mat) { st.mat = false; left = true; } stopLoop(); dropLast(); st.state = 'idle'; st.insp0 = 0; st.splits = []; st.result = null; clock.textContent = zero(); clock.className = 'clock'; setHint(); strip(); };
+  const abort = () => { opts.watch?.('cancel'); if (st.mat) { st.mat = false; left = true; } stopLoop(); dropLast(); st.state = 'idle'; st.insp0 = 0; st.splits = []; st.result = null; clock.textContent = zero(); clock.className = 'clock'; setHint(); strip(); };
   // --- a Stackmat: it starts and stops by itself, and its time is the one that is saved ---
   let left = false;                                        // a run you gave up here: the mat goes on, and is not listened to before it is back at zero
   const open = () => st.state === 'idle' || st.state === 'inspecting' || st.state === 'arming' || st.state === 'ready';
