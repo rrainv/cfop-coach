@@ -78,6 +78,7 @@ function tasksFor(left, events, rounds, tipped) {
     if (has(['fmc'])) add('pens', 'Pack pens for fewest moves. Ask the organisers what else you may have on the table, such as a watch or cubes.');
     add('schedule', 'Save or print the schedule: your events, when they are and where.');
   } else if (left === 1) {
+    add('judge', 'You will judge other people there as well. Practise it for five minutes.', { tab: 'judging', label: 'Be the judge' });
     add('short', 'Only a short warm-up today. No long sessions and nothing new.', { tab: 'timer', label: 'Open the timer' });
     add('when', 'Read the schedule once more, and plan when to leave.');
     add('sleep', 'Go to bed on time.');
