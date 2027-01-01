@@ -50,5 +50,5 @@ export async function figState(f) {
 }
 export async function drawPuzzle(el, f) {
   const { P, s } = await figState(f); if (!el.isConnected) return;
-  P.draw(el, s, f.cam ? { yaw: f.cam[0], tilt: f.cam[1] } : P.cam, null);
+  P.draw(el, s, f.cam ? { yaw: f.cam[0], tilt: f.cam[1], two: f.z === 'two' } : { ...P.cam, two: f.z === 'two' }, null);
 }

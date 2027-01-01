@@ -18,8 +18,10 @@ import { renderLevels } from './levels.js';
 import { fromWca, mountSkewb, skewbNet } from './skewb3d.js';
 import { mountSkewbNet } from './skewb-net.js';
 import { doneBox, isDone, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { SKEWB } from './depth-skewb-text.js';
 import { mountLessonCases } from './lesson-cases.js';
+addDepth(SKEWB);
 
 const go = (arg = '') => switchTab('skewb', arg);
 const opened = () => (store.getItem('skewbOpened') || '').split(',').filter(Boolean);

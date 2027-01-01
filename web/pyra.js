@@ -19,8 +19,10 @@ import { renderLevels } from './levels.js';
 import { mountPyra, pyraNet } from './pyra3d.js';
 import { mountPyraNet } from './pyra-net.js';
 import { doneBox, isDone, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { PYRA } from './depth-pyra-text.js';
 import { mountLessonCases } from './lesson-cases.js';
+addDepth(PYRA);
 
 const go = (arg = '') => switchTab('pyra', arg);
 const opened = () => (store.getItem('pyraOpened') || '').split(',').filter(Boolean);

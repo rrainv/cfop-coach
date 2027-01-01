@@ -21,7 +21,9 @@ import { renderLevels } from './levels.js';
 import { S2, SETS, algHtml, picOf, fullName, onlyYellow } from './two-data.js';
 import { TASKS, renderTask } from './two-tasks.js';
 import { doneBox, isDone, partsHtml } from './lesson-parts.js';
-import { introOf } from './lesson-depth.js';
+import { addDepth, introOf } from './lesson-depth.js';
+import { TWO } from './depth-two-text.js';
+addDepth(TWO);
 
 const go = (arg = '') => switchTab('two', arg);
 const opened = () => (store.getItem('twoOpened') || '').split(',').filter(Boolean);
