@@ -17,7 +17,7 @@ export async function renderMarkKnown(from = 'oll') {
     <p class="muted">Cases you mark come back in your reviews now and then, so that they stay. Your plan skips them.</p>
     <p class="muted" id="mksay" aria-live="polite">Nothing changed yet.</p><div id="mkhost"></div></div>`;
   const say = () => { const { add, drop } = changeOf(was, known); $('#mksay').textContent = [add.length && `${many(add.length)} to mark as known.`, drop.length && `${many(drop.length)} no longer known.`].filter(Boolean).join(' ') || 'Nothing changed yet.'; $('#mksave').disabled = !add.length && !drop.length; };
-  mountPicker($('#mkhost'), presets, known, say); say();
+  mountPicker($('#mkhost'), presets, known, say, { keep: true }); say();          // what you marked before and were not asked about stays
   $('#mkback').onclick = back;
   $('#mksave').onclick = async () => {
     const { add, drop } = changeOf(was, known); $('#mksave').disabled = true;

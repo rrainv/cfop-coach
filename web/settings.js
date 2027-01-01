@@ -88,7 +88,7 @@ const TABS = {
       <p class="muted">The event icons are from <a href="https://github.com/cubing/icons" target="_blank" rel="noopener">cubing/icons</a>, the set used at competitions (MIT licence).</p>
       <p class="muted">This app is not affiliated with SpeedCubeDB. Every alg is checked again by the app's own cube simulator, so mistakes in what is shown here are ours. Scrambles use Herbert Kociemba's two-phase method. The app is free software under GPL-3.0.</p>
       <p><button id="audit">Check every 3x3 alg now</button> <span id="auditres" class="muted" aria-live="polite"></span></p>${supportHtml()}`, () => {
-    $('#audit').onclick = async e => { const b = e.target; b.disabled = true; $('#auditres').textContent = 'Checking…'; try { const r = await api('/api/audit'); $('#auditres').textContent = r.failures.length ? `${r.failures.length} algs are wrong. Please report this under Help.` : `All ${r.algs_checked} algs solve their cases.`; } catch (x) { $('#auditres').textContent = x.message; } b.disabled = false; };
+    $('#audit').onclick = async e => { const b = e.target, out = $('#auditres'); b.disabled = true; out.textContent = 'Checking…'; try { const r = await api('/api/audit'); out.textContent = r.failures.length ? `${r.failures.length} algs are wrong. Please report this under Help.` : `All ${r.algs_checked} algs solve their cases.`; } catch (x) { out.textContent = x.message; } b.disabled = false; };
   }],
 };
 const GROUPS = [['The app', ['look', 'events', 'atlas']], ['Practice', ['practice', 'timer', 'keys', 'triggers']], ['System', ['profiles', 'data', 'updates', 'help', 'about']]];

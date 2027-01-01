@@ -3,7 +3,8 @@ import { blocked } from './dialog.js';
 import { request } from './net.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
-export { esc } from './html.js';
+import { esc } from './html.js';
+export { esc };
 // an error without a readable message (a crash page, a list of field errors) still says something plain
 export const api = (u, o) => request(u, o).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => Promise.reject(Object.assign(new Error(typeof e.detail === 'string' ? e.detail : `the request failed (${r.status})`), { status: r.status }))));
 export const put = (u, b) => api(u, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });

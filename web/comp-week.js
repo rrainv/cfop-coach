@@ -1,9 +1,12 @@
 // The week of a competition: you choose the date and your events, and each day has its list. The plan is in comp-week-rules.js.
-import { $, head, cancelTimers, esc } from './core.js';
+import { $, S, api, head, cancelTimers, esc } from './core.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { langNow } from './lang.js';
 import { IDS, NAMES, weekPlan } from './comp-week-rules.js';
+import { DEFAULT_LIMIT, EVENTS } from './round-rules.js';
+import { FEWEST, expect, percent, within } from './expect-rules.js';
+import { fmt } from './clock-text.js';
 
 const read = key => { try { const v = JSON.parse(store.getItem(key)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 const saved = () => { const v = read('compWeek'); return { date: typeof v.date === 'string' ? v.date : '', events: Array.isArray(v.events) ? v.events.filter(e => IDS.includes(e)) : [] }; };
@@ -20,9 +23,21 @@ export function renderCompWeek() {
     <section class="panel cwform"><label>Date of the competition <input type="date" id="cwDate" value="${esc(now.date)}"></label>
       <fieldset><legend>Events you entered</legend>${IDS.map(id => `<label><input type="checkbox" value="${id}"${now.events.includes(id) ? ' checked' : ''}> <span>${NAMES[id]}</span></label>`).join('')}</fieldset>
       <p class="muted">Competitions differ in cutoffs, time limits, groups and schedule. For those, ask the organisers.</p></section>
-    <div id="cwPlan"></div></div>`;
+    <div id="cwExpect"></div><div id="cwPlan"></div></div>`;
   const view = $('#view');
-  let days = [], date = now.date;
+  let days = [], date = now.date, asked = 0;
+  // every event you entered in one table, from your own last solves
+  async function ahead(events) {
+    const mine = ++asked, gen = S.gen, list = events.filter(e => EVENTS[e]), box = $('#cwExpect');
+    if (!list.length) { box.innerHTML = ''; return; }
+    const got = await Promise.all(list.map(e => api(`/api/solve-list/latest?n=50&event=${e}`).then(r => r.times, () => [])));
+    if (gen !== S.gen || mine !== asked) return;
+    const time = v => v === null ? 'DNF' : fmt(v, 2);
+    box.innerHTML = `<section class="gstep"><h2>What to expect</h2><p class="muted">Half of your rounds should end between these two results. They are drawn from your last practice solves, as they are at home.</p>
+      <table class="table cwexp"><tr><th>Event</th><th>Counts</th><th>Good</th><th>Less good</th><th>DNF</th><th></th></tr>${list.map((e, i) => {
+        const x = expect(e, within(got[i], EVENTS[e].noLimit ? 0 : DEFAULT_LIMIT), 3000), go = `<td><button class="sm" data-round="${e}">Open a round</button></td>`;
+        return `<tr><td>${NAMES[e]}</td><td>${{ ao5: 'Average of 5', mo3: 'Mean of 3', bo3: 'Best of 3', bo5: 'Best of 5' }[EVENTS[e].format]}</td>${x ? `<td>${time(x.low)}</td><td>${time(x.high)}</td><td>${percent(x.dnf)}</td>` : `<td colspan="3" class="muted">${got[i].length} of ${FEWEST} solves</td>`}${go}</tr>`; }).join('')}</table></section>`;
+  }
   function draw() {
     const cfg = saved(), done = ticks(cfg.date), plan = weekPlan({ date: cfg.date, today: new Date().toLocaleDateString('en-CA'), events: cfg.events, ticked: done });
     days = plan.days; date = cfg.date;
@@ -38,13 +53,13 @@ export function renderCompWeek() {
       return;
     }
     store.setItem('compWeek', JSON.stringify({ date: $('#cwDate').value, events: [...view.querySelectorAll('.cwform fieldset input:checked')].map(x => x.value) }));
-    draw();
+    draw(); ahead(saved().events);
   };
   view.onclick = e => {
-    const b = e.target.closest('[data-cw]'); if (!b) return;
-    const [i, j] = b.dataset.cw.split('.'), go = days[i].tasks[j].go;
+    const b = e.target.closest('[data-cw], [data-round]'); if (!b) return;
+    const [i, j] = (b.dataset.cw || '').split('.'), go = b.dataset.round ? { tab: 'round', event: b.dataset.round } : days[i].tasks[j].go;
     if (go.event) store.setItem('roundCfg', JSON.stringify({ ...read('roundCfg'), event: go.event }));          // the round page opens on this event
     switchTab(go.tab, go.arg);
   };
-  draw();
+  draw(); ahead(now.events);
 }

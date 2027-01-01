@@ -23,7 +23,7 @@ export function histogramSvg(hist, { width = 420, height = 170 } = {}) {
   const left = 8, floor = height - 20, tall = floor - 18, cw = (width - 2 * left) / buckets.length;
   const bars = buckets.map((b, i) => {
     const h = tall * b.count / top, x = left + i * cw;
-    return `<rect class="bar-of" x="${n1(x + 1)}" y="${n1(floor - h)}" width="${n1(Math.max(1, cw - 2))}" height="${n1(h)}" rx="2" fill="var(--accent)" opacity="${b.from == null || b.to == null ? .4 : .75}"><title>${range(b)}: ${b.count}</title></rect>`
+    return `<rect class="bar-of" x="${n1(x + 1)}" y="${n1(floor - h)}" width="${n1(Math.max(1, cw - 2))}" height="${n1(h)}" rx="2" fill="var(--accent)" opacity="${b.from == null || b.to == null ? .4 : .75}"><title>${say(`${range(b)}: ${b.count}`)}</title></rect>`
       + (b === most ? text(x + cw / 2, floor - h - 4, String(b.count), 'middle', 'var(--fg)') : '');
   }).join('');
   // at most about five numbers under the bars, at the left edge of their bucket
@@ -56,8 +56,8 @@ export function trendSvg(trend, record = [], { width = 760, height = 240 } = {})
   record.forEach((r, i) => { steps += i ? `H${n1(x(r.index))}V${n1(y(r.value))}` : `M${n1(x(r.index))},${n1(y(r.value))}`; });
   const day = ts => ts ? `, ${String(ts).slice(0, 10)}` : '';
   const recordLine = record.length ? `<path d="${steps}H${n1(x(n - 1))}" fill="none" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="5 3"/>`
-    + record.slice(-60).map(r => `<circle cx="${n1(x(r.index))}" cy="${n1(y(r.value))}" r="3" fill="var(--ok)"><title>Record ${short(r.value)}, solve ${r.index + 1}${esc(day(r.ts))}</title></circle>`).join('') : '';
-  const titles = trend.blocks.filter(b => b.median != null).map(b => `<rect x="${n1(x(b.from))}" y="${pad.t}" width="${n1(Math.max(1, x(b.to) - x(b.from)))}" height="${height - pad.t - pad.b}" fill="transparent"><title>Solves ${b.from + 1} to ${b.to + 1}: median ${short(b.median)}, middle half ${short(b.q1)} to ${short(b.q3)}${b.dnf ? `, ${b.dnf} DNF` : ''}</title></rect>`).join('');
+    + record.slice(-60).map(r => `<circle cx="${n1(x(r.index))}" cy="${n1(y(r.value))}" r="3" fill="var(--ok)"><title>${say(`Record ${short(r.value)}, solve ${r.index + 1}${esc(day(r.ts))}`)}</title></circle>`).join('') : '';
+  const titles = trend.blocks.filter(b => b.median != null).map(b => `<rect x="${n1(x(b.from))}" y="${pad.t}" width="${n1(Math.max(1, x(b.to) - x(b.from)))}" height="${height - pad.t - pad.b}" fill="transparent"><title>${say(`Solves ${b.from + 1} to ${b.to + 1}: median ${short(b.median)}, middle half ${short(b.q1)} to ${short(b.q3)}${b.dnf ? `, ${b.dnf} DNF` : ''}`)}</title></rect>`).join('');
   const part = (s, colour) => `<tspan dx="${s === 'line: median' ? 0 : 18}" fill="${colour}">${esc(say(s))}</tspan>`;
   const legend = `<text x="${pad.l}" y="13" font-size="11">${part('line: median', 'var(--fg)')}${part('band: middle half', 'var(--muted)')}${record.length ? part('dashed: record single', 'var(--ok)') : ''}</text>`;
   const label = `Trend over ${n} solves in blocks of ${trend.size}. Latest median ${short(last.median)}.${best ? ` Record single ${short(best.value)}.` : ''}`;

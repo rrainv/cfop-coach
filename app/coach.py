@@ -80,7 +80,7 @@ def _from_solves(row: dict, steps: dict | None) -> dict:
 def profile(attempts: list[dict], states: dict, cases: dict, solves_ms: list[float], steps: dict | None = None) -> dict:
     goal = goal_seconds(solves_ms)
     return {"goal": goal, "current": round(median(solves_ms[-50:]) / 1000, 1) if solves_ms else None, "solves": len(solves_ms),
-            "skills": [_from_solves(_skill(s, attempts, states, cases, goal), steps) for s in SKILLS]}
+            "skills": [{**_from_solves(_skill(s, attempts, states, cases, goal), steps), "ready": len(_practisable(s, states, cases)) if s in ("oll", "pll") else None} for s in SKILLS]}
 
 
 def _practisable(stage: str, states: dict, cases: dict) -> list[str]:

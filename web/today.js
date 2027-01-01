@@ -104,7 +104,7 @@ export async function renderToday() {
       <label><input type="checkbox" id="sugon" ${sug.on ? 'checked' : ''}> Suggest what to practise</label></p></div>`}`;
   const checkup = async () => { const items = await api('/api/coach/checkup'); if (gen === S.gen) run(items, 'checkup'); };
   const begin = {
-    drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), speed: a => startSpeedRound(a.stage, a.case_id, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), stuck: () => switchTab('lessons', 'stuck'), known: a => switchTab('known', a.stage), checkup,
+    drill: a => startDrill(a.items, HOME), look: a => startLookalikes(a.stage, a.ids, a.name, HOME), speed: a => startSpeedRound(a.stage, a.case_id, HOME), lesson: a => switchTab('lessons', a.id), timer: () => switchTab('timer', '3x3'), stuck: () => switchTab('lessons', 'stuck'), known: () => switchTab('known', 'session'), checkup,
     round: a => { let cfg = {}; try { cfg = JSON.parse(store.getItem('roundCfg')) || {}; } catch { /* as if none was kept */ } store.setItem('roundCfg', JSON.stringify({ ...cfg, event: a.event })); switchTab('round'); },
     coach: async a => { const items = await api(`/api/coach/plan?only=${a.skill}`); if (gen !== S.gen) return; items.length ? run(items, 'today') : toast('No case of this part is marked as known yet.'); },
   };

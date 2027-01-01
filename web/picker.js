@@ -9,7 +9,7 @@ export const knownNow = () => new Set(Object.entries(S.user).filter(([k, s]) => 
 const caseBy = key => caseOf(...key.split(':'));
 
 /** Draws the picker into `host`; `known` is a Set of keys that it keeps up to date. */
-export function mountPicker(host, presets, known, changed = () => {}) {
+export function mountPicker(host, presets, known, changed = () => {}, { keep = false } = {}) {      // keep: the quick check leaves what it did not ask
   const chip = p => `<button class="preset" data-preset="${p.id}" title="${esc(p.note)}">${esc(p.label)}<small>${p.cases.length}</small></button>`;
   // a shape is picked by its picture: the first case of the set stands for it
   const shape = p => { const c = caseBy(p.cases[0]); return `<button class="preset" data-preset="${p.id}" title="${esc(p.note)}">${diagram(p.puzzle, c, c.algs[0], 40, 'top')}<span>${esc(p.label)}</span><small>${p.cases.length}</small></button>`; };
@@ -40,7 +40,7 @@ export function mountPicker(host, presets, known, changed = () => {}) {
     else if (b.dataset.preset) {
       const { cases } = presets.find(p => p.id === b.dataset.preset), all = cases.every(k => known.has(k));
       cases.forEach(k => all ? known.delete(k) : known.add(k));
-    } else if ('check' in b.dataset) return quickCheck(host, presets, known, () => { draw(); changed(); });
+    } else if ('check' in b.dataset) return quickCheck(host, presets, known, () => { draw(); changed(); }, changed, keep);
     else return;
     paint(); changed();
   };
@@ -48,16 +48,16 @@ export function mountPicker(host, presets, known, changed = () => {}) {
 }
 
 // ---------- the quick check ----------
-function quickCheck(host, presets, known, done) {
+function quickCheck(host, presets, known, done, changed, keep) {
   const groups = checkOrder(presets), total = groups.flat().length;
   let group = 0, at = 0, asked = 0, misses = 0, shown = false;
   const next = ok => {
     const key = groups[group][at];
     ok ? known.add(key) : known.delete(key);
     misses = ok ? 0 : misses + 1; asked++; at++; shown = false;
-    if (misses >= 3) { groups[group].slice(at).forEach(k => known.delete(k)); asked += groups[group].length - at; at = groups[group].length; }
+    if (misses >= 3) { if (!keep) groups[group].slice(at).forEach(k => known.delete(k)); asked += groups[group].length - at; at = groups[group].length; }
     if (at >= groups[group].length) { group++; at = 0; misses = 0; }
-    group < groups.length ? draw() : leave();
+    changed(); group < groups.length ? draw() : leave();
   };
   let off = () => {};
   const leave = () => { off(); done(); };

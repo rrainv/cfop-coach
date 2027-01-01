@@ -113,7 +113,7 @@ export function weekPlan({ date, today, events, ticked = [] }) {
   if (!chosen.length) return { status: 'empty', begins, days: [] };
   const lefts = []; for (let l = Math.min(7, toGo); l >= -1; l--) lefts.push(l);
   const longFirst = [...chosen].sort((a, b) => (LONG_FIRST.indexOf(a) + 1 || 99) - (LONG_FIRST.indexOf(b) + 1 || 99));
-  const tipped = new Set();
+  const tipped = new Set(['expect', 'rules'].filter(key => [7, 6, 5, 4, 3].some(l => l > toGo && ticked.has(`${l}.${key}`))));      // ticked on a day that is gone: done
   const rounds = new Map([...placed(chosen, [7, 6, 5], toGo, ticked), ...placed(longFirst, [4, 3], toGo, ticked)]);
   const days = lefts.map(left => ({
     left, date: dayOf(at - left * DAY), today: left === toGo,

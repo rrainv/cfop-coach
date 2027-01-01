@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import random
 import re
+from datetime import timedelta
 from statistics import median, quantiles
 
 from fastapi import APIRouter, Body, HTTPException
@@ -117,10 +118,15 @@ def _cold(rows: list) -> float | None:
     return round(median(each[-10:]), 3) if len(each) > 3 else None
 
 
+STEPS_FRESH = 90                                            # days: older step times say little about you now
+
+
 def step_times(event: str) -> dict | None:
-    """The same for one event of the timer, for Today."""
+    """The same for one event of the timer, for Today: the newest solves by date that were timed in steps, of the last three months."""
     from . import steps
-    rows = _main().con.execute("SELECT time_ms,penalty,splits,extra FROM solves WHERE event=? AND session NOT IN ('warm-up','on-screen cube') ORDER BY id DESC LIMIT ?", (event, steps.RECENT)).fetchall()
+    since = (_main()._now() - timedelta(days=STEPS_FRESH)).isoformat()
+    rows = _main().con.execute("SELECT time_ms,penalty,splits,extra FROM solves WHERE event=? AND session NOT IN ('warm-up','on-screen cube') AND splits NOT IN ('','[]','null') AND ts>=? "
+                               "ORDER BY ts DESC, id DESC LIMIT ?", (event, since, steps.RECENT)).fetchall()
     return _steps(rows, event)
 
 

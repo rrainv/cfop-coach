@@ -33,3 +33,10 @@ def test_a_wrong_list_changes_nothing(client, body):
     before = client.get("/api/state").json()
     assert client.post("/api/known", json=body).status_code == 422
     assert client.get("/api/state").json() == before
+
+def test_the_quick_check_leaves_what_it_did_not_ask():
+    """Three misses end a group; cases you had marked and were not shown stay as they were (web/picker.js)."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    assert "if (!keep) groups[group].slice(at)" in (root / "web/picker.js").read_text("utf-8")
+    assert "{ keep: true }" in (root / "web/mark-known.js").read_text("utf-8")

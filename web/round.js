@@ -12,7 +12,7 @@ import { timerOf } from './today-event.js';
 import { isMine } from './myevents.js';
 import { compare, lineOf, readLine, written } from './round-share.js';
 import { copyText } from './browse.js';
-import { FEWEST, expect, makesCutoff, percent, under } from './expect-rules.js';
+import { FEWEST, expect, makesCutoff, percent, under, within } from './expect-rules.js';
 import { EVENTS, SESSION, DEFAULT_LIMIT, countOf, cutoffAttempts, inspectionPenalty, truncate, attempt, standing, possible, parseTime, usual, againstPractice } from './round-rules.js';
 
 const FORMAT = { ao5: 'Average of 5', mo3: 'Mean of 3', bo5: 'Best of 5', bo3: 'Best of 3' };
@@ -79,7 +79,7 @@ export function mountRound(root) {
       q('#rWait').value = c.wait ?? 60;
       past(k); ahead(k);
     };
-    q('#rCut').oninput = q('#rCutN').onchange = chances;
+    q('#rCut').oninput = q('#rCutN').onchange = chances; q('#rLimit').onchange = foresee;
     q('#rEvent').onchange = () => { fill(); q('#rCode').value = ''; q('#rCopy').hidden = true; };          // a code belongs to one event
     q('#rMake').onclick = async () => {
       try { const got = await api('/api/shared-round/new?event=' + q('#rEvent').value); if (dead || q('#rEvent')?.value !== got.event) return; q('#rCode').value = written(got.code); q('#rCopy').hidden = false; q('#rErr').textContent = ''; }
@@ -104,19 +104,23 @@ export function mountRound(root) {
     fill();
   }
   // what your last solves say about a round, and about the cutoff typed above
-  let seen = null;
+  let seen = null, latest = null;
   async function ahead(event) {
-    seen = null; const box = q('#rExpect'), name = EVENTS[event].name, word = { ao5: 'average', mo3: 'mean' }[EVENTS[event].format];
-    const { times } = await api('/api/solve-list/latest?n=50&event=' + event).catch(() => ({ times: [] }));
-    if (dead || !box.isConnected || q('#rEvent')?.value !== event) return;
-    const e = expect(event, times), what = word ? `${word}s` : 'results';
+    seen = latest = null; const box = q('#rExpect');
+    try { latest = { event, times: (await api('/api/solve-list/latest?n=50&event=' + event)).times }; } catch { if (!dead && box.isConnected) box.innerHTML = ''; return; }
+    if (!dead && box.isConnected && q('#rEvent')?.value === event) foresee();
+  }
+  function foresee() {
+    if (!latest || q('#rEvent')?.value !== latest.event) return;
+    const { event } = latest, box = q('#rExpect'), word = { ao5: 'average', mo3: 'mean' }[EVENTS[event].format], typed = q('#rLimit').value.trim(), goal = q('#rUnder')?.value || '';
+    const times = within(latest.times, (typed ? parseTime(typed) : 0) || (EVENTS[event].noLimit ? 0 : DEFAULT_LIMIT)), e = expect(event, times), what = word ? `${word}s` : 'results';
     if (!e) { box.innerHTML = `<h3>What to expect</h3><p class="muted">This needs ${FEWEST} practice solves of this event. You have ${times.length}.</p>`; return; }
     seen = { event, times, e }; const over = againstPractice(read('roundHistory', []).filter(h => h.event === event));
     box.innerHTML = `<h3>What to expect</h3><p class="muted">From your last ${e.n} practice solves, drawn at random into 10000 rounds.</p>
-      <table class="table rexp"><tr><td>Half of the ${what}</td><td>${e.high === null ? `${show(e.low)} or slower` : `${show(e.low)} to ${show(e.high)}`}</td></tr>
-        <tr><td>One in ten is better than</td><td>${show(e.lucky)}</td></tr><tr><td>${word ? `The ${word} is a DNF` : 'No success at all'}</td><td>${percent(e.dnf)}</td></tr>
+      <table class="table rexp"><tr><td>Half of the ${what}</td><td>${e.low === null ? 'DNF' : e.high === null ? `${show(e.low)} or slower` : `${show(e.low)} to ${show(e.high)}`}</td></tr>
+        <tr><td>One in ten is better than</td><td>${e.lucky === null ? '—' : show(e.lucky)}</td></tr><tr><td>${word ? `The ${word} is a DNF` : 'No success at all'}</td><td>${percent(e.dnf)}</td></tr>
         ${cutoffAttempts(event) ? '<tr><td>You make the cutoff typed above</td><td id="rMakes"></td></tr>' : ''}
-        <tr><td><label>${word ? `The ${word}` : 'The result'} is under <input id="rUnder" size="7" inputmode="decimal" placeholder="time"></label></td><td id="rGoal"></td></tr></table>
+        <tr><td><label>${word ? `The ${word}` : 'The result'} is under <input id="rUnder" size="7" inputmode="decimal" placeholder="0.00" value="${esc(goal)}"></label></td><td id="rGoal"></td></tr></table>
       <p class="muted">It takes your solves as they are at home. Nerves can make you slower there. ${over && over.rounds > 1 ? overall(over) : 'Your rounds on this page show by how much.'}</p>`;
     q('#rUnder').oninput = chances; chances();
   }

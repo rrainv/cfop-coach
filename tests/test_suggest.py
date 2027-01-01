@@ -231,3 +231,30 @@ def test_a_no_keeps_the_week_in_mind():
     got = c.post("/api/suggest/no?days=4&event=3x3", json={"id": "x", "group": "x", "title": "x", "how": "today"}).json()
     assert not any(i["group"] == "new" for i in got["choices"])
     c.request("DELETE", "/api/suggest/no", json={"id": "x"})
+
+
+# ---------- what the coach reads from solves timed in steps ----------
+def test_a_part_with_cases_you_are_learning_is_practised_and_not_marked():
+    part = dict(seconds=6.0, cost=3.0, success=1.0, coverage=0, confidence="measured")
+    assert suggest.skill(prof(20, oll={**part, "ready": 8}))[0]["action"] == {"type": "coach", "skill": "oll"}
+    assert suggest.skill(prof(20, oll={**part, "ready": 0}))[0]["action"]["type"] == "known"
+
+
+def test_older_solves_that_come_in_later_do_not_hide_the_steps():
+    from app import skills_api
+    now = datetime.now(timezone.utc)
+    def add(n, days, steps):
+        with main.con:
+            for i in range(n):
+                main.con.execute("INSERT INTO solves(event,session,time_ms,penalty,scramble,splits,extra,ts) VALUES('3x3','steps test',20000,'','',?,?,?)",
+                                 (json.dumps([3000, 10000, 3000, 4000]) if steps else "[]", json.dumps({"steps": "cfop"}) if steps else "{}", (now - timedelta(days=days, minutes=i)).isoformat()))
+    try:
+        add(40, 1, True)
+        before = skills_api.step_times("3x3")
+        assert before and before["count"] == 40
+        add(150, 2000, False)                                       # an import of old times
+        add(30, 2000, True)                                         # and old steps say nothing about now
+        assert skills_api.step_times("3x3") == before
+    finally:
+        with main.con:
+            main.con.execute("DELETE FROM solves WHERE session='steps test'")

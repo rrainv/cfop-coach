@@ -38,3 +38,7 @@ def test_only_practice_counts():
         assert c.post("/api/solves", json={"event": "fto", "session": session, "time_ms": ms, "penalty": penalty}).status_code == 200
     assert c.get("/api/solve-list/latest", params={"event": "fto"}).json()["times"] == [None, 6000, 1000]
     assert c.get("/api/solve-list/latest", params={"event": "fto", "n": 1}).json()["times"] == [None]
+
+def test_the_time_limit_makes_a_dnf():
+    got = run("const t = Array.from({ length: 30 }, (_, i) => 590000 + 2000 * i); console.log(JSON.stringify([m.within(t, 600000).filter(x => x !== null).length, m.expect('6x6', m.within(t, 600000)).dnf > .95, m.within([null, 5], 0), m.within([600000, 599990], 600000)]))")
+    assert got == [5, True, [None, 5], [None, 599990]]

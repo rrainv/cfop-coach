@@ -21,7 +21,7 @@ export async function renderLearn() {
   const mine = loops.fidget.filter(l => l.alg === Math.min(stateOf('oll', l.case).active_alg, caseOf('oll', l.case).algs.length - 1) && l.visits.some(v => v.oll && v.oll !== l.case));
   const pairs = loops.inverse_pairs.filter((p, i, a) => a.findIndex(q => q.a === p.a && q.b === p.b) === i);
   const alg = (id, n) => `<div class="lnalg">${mini(id, 48)}<div>${ref(id)}<div class="alg">${esc(caseOf('oll', id).algs[n].alg)}</div></div></div>`;
-  $('#view').innerHTML = `<div class="page">${head('Learn next', '<button class="ghost" data-go="plan">Study plan</button><button class="ghost" data-go="known">Mark what you know</button>')}
+  $('#view').innerHTML = `<div class="page">${head('Learn next', '<button class="ghost" data-go="plan">Study plan</button><button class="ghost" data-go="known:learn">Mark what you know</button>')}
     <p class="muted">The next OLL cases of your study plan.</p>
     <section class="panel"><p>You solve the OLL in one look in about ${pct(f.known_pct)} of your solves.${f.cases.length ? ` <span>With the cases below it is about ${pct(f.after_pct)}.</span>` : ''}</p>
       <div class="progress"><i style="width:${f.known_pct}%"></i><i class="next" style="left:${f.known_pct}%;width:${(f.after_pct - f.known_pct).toFixed(1)}%"></i></div></section>
@@ -36,7 +36,7 @@ export async function renderLearn() {
       <table class="table">${mine.map(l => `<tr><td>${mini(l.case, 40)}</td><td>${ref(l.case)}</td><td>${chunksHtml(caseOf('oll', l.case).algs[l.alg])}</td><td><b>×${l.order}</b></td><td>${l.visits.map(v => v.oll ? ref(v.oll) : '·').join(' → ')}</td></tr>`).join('') || '<tr><td class="muted">None of the algs you use does this.</td></tr>'}</table></details></div>`;
   $('#view').onclick = async e => {
     const { learn, open, go } = e.target.closest('button')?.dataset || {};
-    if (learn) { await setStatus('oll', learn, 'learning'); startDrill([{ kind: 'new', stage: 'oll', case_id: learn, reason: 'learn next' }]); }
+    if (learn) { await setStatus('oll', learn, 'learning'); if (gen === S.gen) startDrill([{ kind: 'new', stage: 'oll', case_id: learn, reason: 'learn next' }]); }
     else if (open) openCase('oll', open);
     else if (go) { const [page, ...arg] = go.split(':'); switchTab(page, arg.join(':') || undefined); }
   };

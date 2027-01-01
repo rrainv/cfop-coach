@@ -17,6 +17,8 @@ export function expect(event, solves, draws = DRAWS) {
   const at = p => results[Math.floor(p * (draws - 1))];
   return { n: solves.length, results, lucky: at(.1), low: at(.25), mid: at(.5), high: at(.75), dnf: share(results, r => r === null) };
 }
+/** An attempt at or over the time limit is a DNF. 0 is no limit. */
+export const within = (solves, limit) => limit ? solves.map(x => x !== null && x >= limit ? null : x) : solves;
 /** How often the cutoff is made: one attempt strictly under it is enough. */
 export const makesCutoff = (solves, { attempts, time }) => 1 - (1 - share(solves, x => x !== null && x < time)) ** attempts;
 /** How often a round ends under a time. */

@@ -139,10 +139,10 @@ def skill(profile: dict) -> list[dict]:
         if s["confidence"] == "solves":
             whole = {"cross": "cross", "f2l": "F2L", "oll": "OLL", "pll": "PLL"}[s["skill"]]
             each, aim = (f", {s['seconds']:.1f} s for each pair", 4 * s["target"]) if s["skill"] == "f2l" else ("", s["target"])
-            why = [f"In your last {s['from']} timed solves your {whole} usually took {s['seconds'] * (4 if each else 1):.1f} s{each}. A sub-{profile['goal']} solve leaves about {aim:.1f} s for it, looking included."]
+            why = [f"In your last {s['from']} solves timed in steps your {whole} usually took {s['seconds'] * (4 if each else 1):.1f} s{each}. A sub-{profile['goal']} solve leaves about {aim:.1f} s for it, looking included."]
         if s["success"] is not None and s["success"] < .8:
             why.append(f"{round((1 - s['success']) * 100)}% of the last ones did not work out.")
-        unmarked = s["coverage"] == 0
+        unmarked = s["coverage"] == 0 and not s.get("ready")      # a case you are learning can be practised too
         if unmarked:
             why.append(f"No {part[5:]} is marked as known. Mark yours, and you can practise the slow ones.")
         elif s["coverage"] is not None and s["coverage"] < .95:

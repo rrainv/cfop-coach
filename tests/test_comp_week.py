@@ -100,3 +100,11 @@ def test_the_plan_stays_the_same_from_day_to_day():
     name = "Pyraminx" if moved == "pyra" else moved
     again = where(plans({**ask(today="2027-01-03", events=events), "ticked": [f"{today[name]}.r.{moved}"]})["plans"][0])
     assert again == today, "a tick moves nothing"
+
+@needs_node
+def test_a_line_ticked_on_a_day_that_is_gone_does_not_come_back():
+    def keys(**kw): return [t["id"] for d in plans({**ask(), **kw})["plans"][0]["days"] for t in d["tasks"]]
+    assert "7.expect" in keys(ticked=["7.expect"])                                                    # today it stays, ticked
+    assert not any(k.endswith(".expect") for k in keys(today="2027-01-03", ticked=["7.expect"]))
+    assert "6.expect" in keys(today="2027-01-03")
+    assert not any(k.endswith((".rules", ".order")) for k in keys(today="2027-01-06", ticked=["4.rules"]))

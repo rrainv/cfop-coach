@@ -16,7 +16,7 @@ export function skillRows(p) {
   const guess = p.solves >= 5 ? '' : `<p class="muted">The targets assume a sub-${p.goal} solve. The app has ${p.solves ? `only ${p.solves}` : 'none'} of your timed solves, so treat them as a guess until it has five.</p>`;
   return `<table class="table skills"><tr><th>Skill</th><th>You</th><th>Target</th><th>Worked</th><th>Costs you per solve</th></tr>${p.skills.map(s => `<tr>
     <td><b>${s.name}</b>${s.coverage == null ? '' : `<div class="muted">${Math.round(s.coverage * 100)}% of cases marked known</div>`}</td>
-    <td>${secs(s.seconds)}<div class="muted">${s.from ? `in your last ${s.from} timed solves` : s.attempts ? `${s.attempts} ${s.attempts === 1 ? 'try' : 'tries'}${s.confidence === 'rough' ? ', too few to be sure' : ''}` : 'not measured'}</div></td><td>${secs(s.target)}</td>
+    <td>${secs(s.seconds)}<div class="muted">${s.from ? `in your last ${s.from} solves timed in steps` : s.attempts ? `${s.attempts} ${s.attempts === 1 ? 'try' : 'tries'}${s.confidence === 'rough' ? ', too few to be sure' : ''}` : 'not measured'}</div></td><td>${secs(s.target)}</td>
     <td>${s.success == null ? '—' : Math.round(s.success * 100) + '%'}</td>
     <td>${s.cost == null ? '—' : `<div class="cost"><i style="width:${Math.round(100 * s.cost / top)}%"></i></div>${s.cost ? secs(s.cost) : 'on target'}`}</td></tr>`).join('')}</table>${p.skills.some(s => s.from) ? '<p class="muted">These times come from the steps of your solves, so looking is included, in the targets too. The check-up times each part on its own.</p>' : ''}${guess}<div data-coachnotes></div>`;
 }
