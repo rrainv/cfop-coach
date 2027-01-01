@@ -11,6 +11,7 @@ import { box, modal, showModal, closeModal, CLOSE } from './modal.js';
 import { mountPlayer } from './cube3d.js';
 import { netSvg } from './tools.js';
 import { showMemo } from './bld-suggest.js';
+import { startTrial, trialButton } from './alg-trial.js';
 import { SB, SETS, setName, haveSets, ending, paintPieces, bldData, bldState, saveBld, algsFor, activeIndex, activeFor, fullName, where, written, invert, only, movesWord, spot, bufferOf, shelf, pairsFrom } from './bld-data.js';
 
 const F = { q: '', status: '', kind: '' }, MOST = 200;
@@ -116,7 +117,7 @@ async function panel(id) {
     ${caseTabs([['read', 'How it works', `<h3>What it does</h3><p>${esc(does)}</p>${pair ? '<h3>Your picture for it</h3><div id="bword"></div>' : ''}${ending(c) ? `<h3>Who it is for</h3><p>Advanced solvers, once the commutators or single letters are safe.</p><p>${esc(SAVES[c.set])}</p><h3>In your memo</h3><p>Trace the edges as if UB and UL had traded places: where you would write the letter of one, write the letter of the other. The edge letters then come out even, and this alg puts the two edges right.</p>` : ''}
     ${a.a ? `<h3>Its parts</h3>${partsHtml(a)}` : ''}
     ${why ? explainHtml(why, why === a, c, ctx) : ''}`], ['algs', c.set === 'letters' ? 'Your setup' : `Algs (${algs.length})`, `${c.set === 'letters' ? '' : `<h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${written(x)}<div class="muted same">${esc(x.notation ? `${x.alg}, ` : '')}${movesWord(x.length)}${x.custom ? ', yours' : ''}</div>${notesHtml('bldalg', id, x.alg, ['alg'])}</div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}`}
-    ${c.set !== 'letters' ? `<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example [R U R', D2] or the plain moves" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`
+    ${c.set !== 'letters' ? `${trialButton(algs)}<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example [R U R', D2] or the plain moves" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`
       : id.startsWith('m2-') ? '' : `<details class="ownalg"><summary class="muted">Use your own setup</summary><div class="row"><input id="town" value="${esc(a.setup)}" placeholder="For example D' L2" aria-label="Your own setup"><button id="tset">Check and use</button>${c.mine ? '<button class="ghost" id="tdef">Back to the default</button>' : ''}</div><div class="bad" id="tmsg" role="alert"></div></details>`}`]], 'read')}
     ${back ? `<h3>The other way round</h3><div class="twins"><button class="twin" data-to="${back.id}"><span><b>${esc(back.name)}</b><span class="muted">The same moves backwards do this one: <span class="alg">${esc(invert(a.alg))}</span></span></span></button></div>${a.a ? `<p class="muted">${a.setup ? 'It is the same alg backwards because undoing [S: [A, B]] gives [S: [B, A]]: the same setup and the same two parts, the other part first.' : 'It is the same alg backwards because undoing [A, B] gives [B, A]: the same two parts, the other one first.'}</p>` : ''}` : ''}
     <p class="muted credit">Found by the app's own search and checked on the simulator. White on top, green in front.</p>`;
@@ -134,6 +135,11 @@ async function panel(id) {
   box.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => goTo(b.dataset.to); });
   box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(algs[+b.dataset.copy].alg, b); });
   box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await saveBld(id, { active_alg: algs[+b.dataset.use].key }); redo(); }; });
+  $('#mtrial')?.addEventListener('click', () => {
+    const tab = S.tab, sub = S.sub; closeModal(false);
+    startTrial({ key: `bldalg:${id}`, title: fullName(c), algs: algs.map((x, i) => ({ alg: x.alg, html: written(x), moves: movesWord(x.length), now: i === use, use: () => saveBld(id, { active_alg: x.key }) })),
+      back: [`Back to ${fullName(c)}`, async () => { await switchTab(tab, sub); openBld(id, ctx); }] });
+  });
   box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { await api(`/api/custom_alg/bldalg/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].text }) }); SB.states = await api('/api/bld/states'); redo(); toast('Alg removed'); }; });
   box.querySelectorAll('[data-watch]').forEach(b => { b.onclick = () => {
     const host = box.querySelector(`[data-under="${b.dataset.watch}"]`), again = !!host.innerHTML, x = algs[+b.dataset.watch];

@@ -155,6 +155,20 @@ fakeMenu();
 // the inspection trainers of the Pyraminx and the 2x2, every grade
 out.inspect = await (await import('./inspect_run.mjs')).run(app, (await import(web + 'store.js')).store);
 
+// Which alg is faster: a round to warm up, five that count, a failed try done again, and the alg taken over.
+{
+  const press = k => { const e = { key: k, target: {}, preventDefault() {}, stopPropagation() {} }; for (const f of document.ls.keydown.slice()) f(e); };
+  const { startTrial } = await import(web + 'alg-trial.js'), { store } = await import(web + 'store.js'), used = [], calls = []; let left = 0;
+  hooks.push((u, o) => { if (o?.method && o.method !== 'GET') calls.push(u); });
+  startTrial({ key: 'oll:27', title: 'OLL 27', algs: ['one', 'two', 'three'].map((alg, i) => ({ alg, html: `<i>${alg}</i>`, moves: '7 moves', now: i === 1, use: () => { used.push(alg); } })), back: ['Back', () => { left++; }] });
+  const first = view.innerHTML; press(' ');
+  const warm = view.innerHTML.includes('Warming up'); press(' '); press('x'); let tries = 1;
+  while (!view.innerHTML.includes('trialres') && tries < 40) { press(' '); await wait(2); press(' '); tries++; }
+  const shown = view.innerHTML, kept = JSON.parse(store.getItem('algTrials'))['oll:27'];
+  press(' '); const more = view.innerHTML.includes('Round 6 of 10'); press('Escape');
+  out.trial = { first: (first.match(/data-pick/g) || []).length, now: (first.match(/The one you use/g) || []).length, warm, tries, take: (shown.match(/data-take/g) || []).length, rows: kept.rows.length, more, left, used, calls: [...calls] };
+}
+
 // A speed round: 2 slow, 5 fast, then from memory among other cases. It saves one round and never reviews.
 {
   const until = async f => { for (let i = 0; i < 300 && !await f(); i++) await wait(25); };

@@ -465,3 +465,11 @@ def test_a_solve_on_the_cube_on_the_screen_is_saved_with_its_moves(ran):
     s = ran["screen"]
     assert (s["rotation"], s["first"]) == ("ready", "running")
     assert s["saved"] == [1, True, True, True] and s["shown"] and s["givenUp"] == ["ready", 1]
+
+
+def test_two_algs_of_a_case_against_each_other(ran):
+    t = ran["trial"]
+    assert (t["first"], t["now"], t["take"], t["rows"]) == (3, 1, 1, 2)           # the one you use and the next one are chosen
+    assert t["warm"] and t["tries"] == 1 + 2 + 5 * 2                              # the failed try is done again, the first round does not count
+    assert t["more"] and t["left"] == 1 and not t["used"]
+    assert not [u for u in t["calls"] if "prefs" not in u]                        # no review and no round is saved

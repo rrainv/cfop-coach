@@ -12,6 +12,7 @@ import { lean } from './lean.js';
 import { notesHtml, allNotes } from './case-notes.js';
 import { twoLines } from './charts.js';
 import { movesWord, whatsNext, heldText } from './event-data.js';
+import { startTrial, trialButton } from './alg-trial.js';
 
 const KEY = s => s.toLowerCase().replace(/eg-(\d)/g, 'eg$1').replace(/anti[- ]sune/g, 'antisune').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 let drop = () => {};                                    // forgets the cards of the library drawn last, so only one set is held
@@ -144,7 +145,7 @@ export function libraryOf(p) {
       ${does ? `<h3>What it does</h3>${does}` : ''}
       <h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}
       ${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${p.algHtml(x)}<div class="muted same">${esc(meta(x))}</div>${notesHtml(p.event, id, x.alg, ['alg'])}</div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
-      <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example ${esc(p.ownExample)}" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`],
+      ${trialButton(algs)}<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example ${esc(p.ownExample)}" aria-label="Your own alg"><button id="tadd">Check and add</button></div><div class="bad" id="tmsg" role="alert"></div></details>`],
       ['you', 'You', (st.telemetry?.exec_ms || []).length > 1 ? `<div class="yalg"><h3>Your times</h3><span class="muted">The last ${st.telemetry.exec_ms.length} average ${(st.telemetry.exec_ms.reduce((x, y) => x + y, 0) / st.telemetry.exec_ms.length / 1000).toFixed(2)} s.</span></div>${twoLines([], st.telemetry.exec_ms)}` : '<p class="muted">Drill this case a few times, and your times for it show here.</p>']], (st.telemetry?.exec_ms || []).length > 1 && D.known(id) ? 'you' : 'read')}
       <p class="muted credit">${p.credit}</p>`;
     wireTabs(box);
@@ -155,6 +156,11 @@ export function libraryOf(p) {
     box.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => to(b.dataset.to); });
     box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(textOf(algs[+b.dataset.copy]), b); });
     box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await D.use(id, +b.dataset.use); redo(); }; });
+    $('#mtrial')?.addEventListener('click', () => {
+      const tab = S.tab, sub = S.sub; closeModal(false);
+      startTrial({ key: `${D.stage || p.event}:${id}`, title: full(c), algs: algs.map((x, i) => ({ alg: x.alg, html: p.algHtml(x), moves: meta(x), now: i === use, use: () => D.use(id, i) })),
+        back: [`Back to ${full(c)}`, async () => { await switchTab(tab, sub); openCase(id); }] });
+    });
     box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => { D.states[id] = await api(`/api/custom_alg/${p.event}/${id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alg: algs[+b.dataset.remove].alg }) }); await D.reload(); redo(); toast('Alg removed'); }; });
     box.querySelectorAll('[data-watch]').forEach(b => { b.onclick = () => {
       const host = box.querySelector(`[data-under="${b.dataset.watch}"]`), again = !!host.innerHTML, x = algs[+b.dataset.watch];

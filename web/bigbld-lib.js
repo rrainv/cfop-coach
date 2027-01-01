@@ -3,6 +3,7 @@ import { notesHtml } from './case-notes.js';
 import { caseTabs, wireTabs } from './case-tabs.js';
 import { setPicture } from './printsheet.js';
 import { $, esc, api, post, put, S, STATUSES, head, onViewKey, toast } from './core.js';
+import { startTrial, trialButton } from './alg-trial.js';
 import { store } from './store.js';
 import { switchTab } from './app.js';
 import { copyText, label } from './browse.js';
@@ -158,7 +159,7 @@ async function panel(event, id) {
     <div data-under="${use}"></div>
     ${caseTabs([['read', 'How it works', `<h3>What it does</h3><p>${esc(does(event, c))}</p>
     ${a.a ? `<h3>Its parts</h3><p class="muted">A commutator, written [A, B], is A, then B, then A undone, then B undone.${a.setup ? ' Written [S: [A, B]], the setup S comes before it and is undone after it.' : ''}</p>${partsHtml(a)}` : ''}`], ['algs', `Algs (${algs.length})`, `<h3>Other algs</h3>${algs.length > 1 ? '' : '<p class="muted">None yet.</p>'}${algs.map((x, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${written(x)}<div class="muted same">${x.notation ? `<span class="alg">${esc(x.alg)}</span>, ` : ''}${movesWord(x.length)}${x.custom ? ', yours' : ''}</div>${notesHtml('bigbld', id, x.alg, ['alg'])}</div><span class="acts">${x.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-copy="${i}">Copy</button></span><button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
-    <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example [2R U 2R', D2] or the plain moves" aria-label="Your own alg"><button id="tadd">Check and add</button></div><p class="muted">Write the second layer as 2R. A small r is read as Rw, two layers.</p><div class="bad" id="tmsg" role="alert"></div></details>`]], 'read')}
+    ${trialButton(algs)}<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="town" placeholder="For example [2R U 2R', D2] or the plain moves" aria-label="Your own alg"><button id="tadd">Check and add</button></div><p class="muted">Write the second layer as 2R. A small r is read as Rw, two layers.</p><div class="bad" id="tmsg" role="alert"></div></details>`]], 'read')}
     ${back ? `<h3>The other way round</h3><div class="twins"><button class="twin" data-to="${back.id}"><span><b>${esc(back.name)}</b><span class="muted">The same moves backwards do this one: <span class="alg">${esc(invert(a.alg))}</span></span></span></button></div>` : ''}`;
   wireTabs(box);
   $('#tst').onchange = async e => { try { await save(event, c, { status: e.target.value }); } catch (err) { toast(`That did not work: ${err.message}`); } redo(); };
@@ -168,6 +169,11 @@ async function panel(event, id) {
   box.querySelectorAll('[data-to]').forEach(b => { b.onclick = () => goTo(b.dataset.to); });
   box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(algs[+b.dataset.copy].alg, b); });
   box.querySelectorAll('[data-use]').forEach(b => { b.onclick = async () => { await save(event, c, { active_alg: algs[+b.dataset.use].key }); redo(); }; });
+  $('#mtrial')?.addEventListener('click', () => {
+    const tab = S.tab, sub = S.sub; closeModal(false);
+    startTrial({ key: `${event}:${id}`, title: fullName(c), algs: algs.map((x, i) => ({ alg: x.alg, html: written(x), moves: movesWord(x.length), now: i === use, use: () => save(event, c, { active_alg: x.key }) })),
+      back: [`Back to ${fullName(c)}`, async () => { await switchTab(tab, sub); openCase(event, id); }] });
+  });
   box.querySelectorAll('[data-remove]').forEach(b => { b.onclick = async () => {
     await api(`/api/${event}/alg`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ case: id, alg: algs[+b.dataset.remove].text }) });
     await load(event); await redo(); toast('Alg removed');

@@ -13,6 +13,7 @@ import { switchTab } from './app.js';
 import { startDrill, pick } from './practice-screens.js';
 import { startLookalikes } from './lookalikes.js';
 import { startSpeedRound } from './speed-round.js';
+import { startTrial, trialButton } from './alg-trial.js';
 import { heldText } from './event-data.js';
 import { mountPlayer, playback } from './cube3d.js';
 import { caseTabs, wireTabs } from './case-tabs.js';
@@ -78,7 +79,7 @@ function renderModal() {
       ${algs.map((a, i) => i === use ? '' : `<div class="algrow"><div class="ralg">${pre(a)}${chunksHtml(a)}${same(a)}${notesHtml(stage, id, a.alg, ['alg'])}</div>
         <span class="acts">${a.custom ? `<button class="ghost sm" data-remove="${i}">Remove</button>` : ''}<button class="ghost sm" data-paint="${i}" title="Select moves and save them as a trigger">Mark trigger</button><button class="ghost sm" data-copy="${i}">Copy</button></span><span class="meta">${meta(a)}</span>
         <button class="sm" data-watch="${i}">Watch</button><button class="sm" data-use="${i}">Use</button></div><div data-under="${i}"></div>`).join('')}
-      <details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
+      ${trialButton(algs)}<details class="ownalg"><summary class="muted">Add your own alg</summary><div class="row"><input id="newalg" placeholder="For example R U R' U R U2 R'" aria-label="Your own alg"><button id="addalg">Check and add</button></div>
         <div id="algprev"></div><div class="bad" id="algmsg"></div></details>
       ${stage === 'f2l' ? '<div id="mhand"></div>' : '<div id="mkin"></div>'}`],
     ['you', 'You', `${times.length > 1 ? `<div class="yalg"><h3>Your times</h3><span class="muted">The last ${times.length} average ${avg(times)} s${recog.length > 1 ? `, ${avg(recog)} s of it to recognise` : ''}.</span></div>${twoLines(recog, st.telemetry?.exec_ms) || spark(times)}` : '<p class="muted">Drill this case a few times, and your times for it show here.</p>'}
@@ -108,10 +109,14 @@ function renderModal() {
   $('#munflag')?.addEventListener('click', async () => { S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { comfort: 3 }); renderModal(); refresh(); });
   $('#mdrill').onclick = () => { const back = backTo(stage, id); closeModal(false); startDrill([pick(stage, id)], back); };
   $('#mspeed')?.addEventListener('click', () => { const back = backTo(stage, id); closeModal(false); startSpeedRound(stage, id, back); });
-  box.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
-    if (stage === 'f2l') store.setItem(`f2lAlg:${id}:${slotOf(c)}`, algs[+b.dataset.use].alg);
-    else S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { active_alg: +b.dataset.use });
-    renderModal(); refresh();
+  const slot = stage === 'f2l' && slotOf(c), take = async i => {
+    if (stage === 'f2l') store.setItem(`f2lAlg:${id}:${slot}`, algs[i].alg);
+    else S.user[`${stage}:${id}`] = await put(`/api/state/${stage}/${id}`, { active_alg: i });
+  };
+  box.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => { await take(+b.dataset.use); renderModal(); refresh(); });
+  $('#mtrial')?.addEventListener('click', () => {
+    const back = backTo(stage, id); closeModal(false);
+    startTrial({ key: `${stage}:${id}${stage === 'f2l' ? `:${slot}` : ''}`, title: `${stage.toUpperCase()} ${id}`, algs: algs.map((a, i) => ({ alg: a.alg, html: chunksHtml(a), moves: meta(a), now: i === use, use: () => take(i) })), back });
   });
   // Watch and Mark trigger open right under the alg they belong to; the same button closes them again
   if (stage === 'f2l') mountByHand($('#mhand'), id, {

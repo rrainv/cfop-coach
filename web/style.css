@@ -162,6 +162,8 @@ p .ref:not(.trig),li .ref:not(.trig){display:inline;padding:0;background:none;fo
 .drill{max-width:600px;margin:0 auto;text-align:center}
 .drill svg{margin:10px 0}
 .drill .big{font:600 42px var(--mono);margin:8px 0}
+.trialpick,.trialres{width:100%;display:grid;gap:8px;margin:12px 0;text-align:left}.trialpick label{display:flex;gap:12px;align-items:center;margin:0;cursor:pointer}.trialpick label>span>.muted,.trialres .panel>div:first-child>.muted{display:block;margin-top:4px}
+.trialres .panel{display:grid;grid-template-columns:minmax(0,1fr) 120px 110px;gap:14px;align-items:center;margin:0}.trialms{text-align:right}.trialms>*{display:block}.trialms b{font:600 20px var(--mono)}.drill .trialname{margin:6px 0}
 .drill .rate{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .drill #reveal,.drill #qres{margin-top:12px}
 /* The buttons of an exercise stand right under the question, and the answer opens below them: however long it is, it pushes no button.
