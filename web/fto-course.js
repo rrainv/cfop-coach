@@ -116,7 +116,7 @@ const ROUNDS = dressed('fto', {
     ['When should you learn this set?', ['After the triple cases', 'Before the first solve', 'Before the bottom triples'], 'You need the triple cases and the three triangles in all the other solves.'],
   ]], ['next', shortTop], ['do', 'Count the loose triangles, then solve the top with one alg.', { scramble: shortTop }]], bar: bar() },
   'first-plan': { do: [task('centre'), ['ask', [
-    ['Your way for the first centre has nine moves. What do you do?', ['Look for another start', 'Take it, that is normal', 'Leave out the last piece'], 'Most scrambles have a way of five or six moves.'],
+    ['Your way for the first centre has nine moves. What do you do?', ['Look for another start', 'Take it, that is normal', 'Leave out the last piece'], 'Most scrambles have a way of six or seven moves.'],
     ['Your centre is planned and there are five seconds left. What now?', ['Follow a corner of the next triple', 'Go over the plan a third time', 'Start at once'], 'Then you know where to look when the centre is done.'],
     ['Your hands do the planned centre. Where are your eyes?', ['On the corner of the next triple', 'On the centre that is being built', 'On your fingers'], 'You know the moves already.'],
     ['You lose the corner after three moves. How do you practise?', ['Follow it through three moves only', 'Follow two corners at the same time', 'Turn faster'], 'A short way first, then one move more.'],

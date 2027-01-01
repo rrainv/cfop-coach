@@ -431,3 +431,16 @@ def test_the_grey_centre_by_the_lesson():
         assert all(fto.SOLVED[s[i]] == fto.SOLVED[i] for i in stickers("cBR", "cBL", "t1", "t2"))
         worst = max(worst, n)
     assert worst <= 40
+
+
+def test_what_the_lesson_says_about_the_length_of_the_first_centre():
+    """"Six or seven moves on most scrambles", and more than seven is rarely needed: every place its six pieces can be in, counted."""
+    go = [g for m, g in fto._GO.items() if "w" not in m]
+    mine = [(i, piece[0]) for i, (piece, face) in enumerate(fto.KEYS) if face == "BL"]
+    start = (*(i for i, kind in mine if kind == "edge"), *sorted(i for i, kind in mine if kind == "centre"))
+    seen, front, sizes = {start}, [start], [1]
+    while front:
+        front = list({(g[a], g[b], g[c], *sorted((g[d], g[e], g[f]))) for a, b, c, d, e, f in front for g in go} - seen)
+        seen.update(front); sizes.append(len(front))
+    assert len(seen) == 290400
+    assert (sizes[6] + sizes[7]) / len(seen) > 0.8 and sum(sizes[:8]) / len(seen) > 0.95

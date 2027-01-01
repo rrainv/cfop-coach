@@ -192,8 +192,8 @@ export const LESSONS = dressed('fto', [
     slips: ['The finder shows nothing: every whole top is in the set, so check the colours. If the corners are home or the triples are formed, choose that in the finder.'],
     doit: [['library:whole', 'See all the cases', 'Sorted by how the corners lie and how many triangles are loose. The longer ones come last.'], ['solver', 'Open the case finder', 'Choose The whole top and give the colours.']] },
   { id: 'first-plan', level: 'Advanced', title: 'A plan with a next step', about: 'Plan the centre, and know where to look when it is done.', text: [
-    'The first centre takes five or six moves on most scrambles, if you find the short way. That is few enough to plan to its end.',
-    ['Find the way for the whole centre and count its moves.', 'If you count more than seven, look for another start. There is a shorter one.', 'Go through the moves once more and watch one corner that belongs to the first two triples. Where is it when the centre is done?', 'Start your hands, and look at that corner, not at the centre.'],
+    'The first centre takes six or seven moves on most scrambles, if you find the short way. That is few enough to plan to its end.',
+    ['Find the way for the whole centre and count its moves.', 'If you count more than seven, look for another start. There is almost always a shorter one.', 'Go through the moves once more and watch one corner that belongs to the first two triples. Where is it when the centre is done?', 'Start your hands, and look at that corner, not at the centre.'],
     'The third point is what makes the difference. A plan that ends with the centre ends with a stop. A plan that ends with the place of the next piece has no stop in it.',
     'When you cannot follow a corner through six moves, begin with the last three. Follow it from there on, and add a move each week.'],
     slips: ['The corner is not where you thought: say its place out loud after each move, once, slowly. You will hear at which move you lost it.', 'Your centre needs eight or nine moves: you build the halves one after the other. Look whether one turn helps both.'],
